@@ -278,8 +278,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .actions button span {display:none}
   .actions button {width:36px;padding:0}
   .actions button svg {height:17px;width:17px}
-  .actions #saveCopy span {display:inline}
-  .actions #saveCopy {width:auto;padding:0 6px}
   .identity,.project {gap:9px}
   .project {padding-left:10px}
   .listing .name {padding:5px 8px 5px 12px}
@@ -292,8 +290,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .period {font-size:11px}
   .project {flex-direction:column;align-items:flex-start;gap:1px}
   .identity h1 {font-size:15px}
-  .actions #saveCopy span {display:none}
-  .actions #saveCopy {width:36px}
 }
 @media screen and (max-width:680px) {
   header {display:grid;grid-template-columns:1fr auto;gap:1px 6px;padding:4px 2px 6px}
@@ -437,7 +433,9 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
 .screen p {max-width:60ch;margin:10px 0;color:var(--sub);font-size:17px}
 .screen .caption {font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
 .hero,.brief {display:grid;grid-template-columns:1.6fr 1fr;gap:7%}
-.hero {border-bottom:1px solid var(--line);padding-bottom:34px;margin-bottom:20px}
+.hero {border-bottom:1px solid var(--line);padding-bottom:16px}
+.hero p,.hero .completion {font-size:18px;line-height:1.4;letter-spacing:0;color:var(--ink);margin:0}
+.hero .textAction {margin:4px 0 0;min-height:40px}
 .hero progress {width:100%;height:8px;accent-color:var(--deep-teal)}
 .textAction {color:var(--deep-teal);text-align:left;font-weight:600;margin:10px 16px 10px 0}
 .textAction:hover{text-decoration:underline}
@@ -470,12 +468,33 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
   header:has(#workspaceTabs:not([hidden])) {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
-    grid-template-rows:56px 44px;
+    grid-template-rows:48px 44px;
     padding-block:0;
-    gap:0 16px;
+    gap:0 12px;
+    margin-bottom:8px;
   }
   header .actions {grid-column:2;grid-row:1;flex-wrap:nowrap}
-  .actions :is(#newPlan,#exportPlan) {width:auto;padding-inline:8px}
+  .actions #addTask {min-width:44px;min-height:44px}
+  #moreActions {position:relative}
+  #moreActions summary {
+    display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;
+    font-size:14px;font-weight:550;list-style:none;
+  }
+  #moreActions summary::-webkit-details-marker {display:none}
+  #moreActions summary::after {
+    content:"";width:6px;height:6px;border:solid currentColor;
+    border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);
+  }
+  #moreActions[open] summary::after {transform:translateY(2px) rotate(225deg)}
+  #moreActions summary:hover,#moreActions[open] summary {color:var(--deep-teal)}
+  #moreActions:has(.warning) summary {text-decoration:underline;text-decoration-color:var(--coral)}
+  .commands {
+    position:absolute;right:0;top:100%;z-index:10;min-width:158px;padding:4px;
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    box-shadow:0 6px 18px #0f111514;
+  }
+  #moreActions .commands button {display:flex;width:100%;height:44px;justify-content:start;padding:0 12px;font-size:14px}
+  #moreActions .commands button[hidden] {display:none}
   #workspaceTabs:not([hidden]) {
     grid-column:1/-1;
     grid-row:2;
@@ -490,16 +509,14 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
   #workspaceTabs button {flex:none;font-size:14px;padding:0 10px}
 }
 @media screen and (max-width:680px) {
-  header:has(#workspaceTabs:not([hidden])) {
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:48px 44px 44px;
-  }
-  header .actions {grid-column:1;grid-row:2;margin:0;justify-content:space-between}
-  #workspaceTabs:not([hidden]) {grid-row:3}
-  .actions :is(#newPlan,#exportPlan) {padding-inline:4px}
+  header:has(#workspaceTabs:not([hidden])) {column-gap:6px;grid-template-rows:52px 44px}
+  header .identity {grid-column:1}
+  header .project {flex-direction:column;align-items:start;gap:1px;padding:0}
+  header .actions #addTask {width:44px;padding:0}
+  header .actions #addTask span {display:none}
+  #moreActions summary {padding:0 6px}
 }
-.screen{padding-top:clamp(14px,2.5vw,36px)}
-.hero{margin-bottom:0}
+.screen{padding-top:clamp(10px,1.4vw,20px)}
 .metrics,.metricRow,.recordTop,.recordLine,.filters,.stageBar{display:flex;align-items:center;gap:16px}
 .metrics,.recordTop{justify-content:space-between;flex-wrap:wrap}
 .metrics{padding:18px 0 24px;margin-bottom:20px;border-bottom:1px solid var(--line)}
@@ -524,7 +541,8 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
 .editField textarea[rows]{height:110px;resize:vertical}
 @media(max-width:740px){
   .metrics{display:grid;grid-template-columns:1fr 1fr}
-  #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 4px}
+  #workspaceTabs:not([hidden]) {gap:2px}
+  #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 3px;min-width:44px}
   .recordLine{gap:6px;flex-wrap:wrap}
   .recordMain{grid-template-columns:minmax(0,1fr) auto;flex-basis:100%;gap:5px}
   .recordMain span:first-child{grid-column:1/-1}
@@ -545,6 +563,20 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
         <span id="period" class="period"></span>
       </div>
     </div>
+    <div class="actions">
+        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
+        </button>
+        <details id="moreActions" hidden>
+          <summary>More</summary>
+          <div class="commands">
+            <button id="saveCopy" type="button" title="Download an editable HTML file">Save copy</button>
+            <button id="exportPlan" type="button" title="Download a .rudi.json file for CLI and MCP" hidden>Export JSON</button>
+            <button id="print" type="button">Print</button>
+            <button id="newPlan" type="button" hidden>New</button>
+          </div>
+        </details>
+    </div>
     <div id="workspaceTabs" hidden class="viewSwitch" role="group" aria-label="Plan view">
       <button type="button" id="overviewTab">Overview</button>
       <button type="button" id="teamTab">Team</button>
@@ -556,21 +588,6 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
       <button type="button" hidden id="deliverablesTab">Deliverables</button>
       <button type="button" hidden id="analyticsTab">Analytics</button>
     </div>
-    <div class="actions">
-        <button id="newPlan" type="button" hidden>New</button>
-        <button id="exportPlan" title="Download a .rudi.json file for CLI and MCP" type="button" hidden>Export JSON</button>
-        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
-        </button>
-        <button id="saveCopy" type="button" title="Download a standalone HTML file with all edits" aria-label="Save copy">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-          <span>Save copy</span>
-        </button>
-        <button type="button" id="print" aria-label="Print" title="Print">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/></svg>
-          <span>Print</span>
-        </button>
-      </div>
   </header>
   <section class="screen" id="overview" hidden></section>
   <section class="screen" id="team" hidden></section>
@@ -955,7 +972,7 @@ let storeForPage;
 let lastUndo;
 let hideNotice;
 let unsaved=false;
-const localNote="Edits stay in this browser. Save copy downloads the edited HTML file.";
+const localNote="Edits stay in this browser. More → Save copy downloads the edited HTML file.";
 function notice(message,canUndo=false) {
   clearTimeout(hideNotice);
   get("noticeText").textContent=message;
@@ -993,7 +1010,7 @@ function openPlan() {
     storageMessage((restored?"Restored browser edits. ":"")+localNote);
   } catch {
     storeForPage=null;
-    storageMessage("Browser storage unavailable. Use Save copy to keep your edits.",true);
+    storageMessage("Browser storage unavailable. Use More → Save copy to keep your edits.",true);
   }
   return true;
 }
@@ -1030,8 +1047,8 @@ function commit(next,undo=false) {
   }
   unsaved=!storeForPage?.save(plan);
   render();
-  storageMessage(unsaved?"Storage unavailable or another tab made changes. Use Save copy before closing.":localNote,unsaved);
-  notice(unsaved?"Use Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
+  storageMessage(unsaved?"Storage unavailable or another tab made changes. Use More → Save copy before closing.":localNote,unsaved);
+  notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
 }
 function applyEdit(t,changes) {
   commit(updateTask(plan,{...t,...changes}));
@@ -1366,6 +1383,22 @@ get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{
   if (unsaved) { event.preventDefault(); event.returnValue=true; }
 });
+const more = get("moreActions");
+function closeCommands() {
+  more.open = false;
+  more.querySelector("summary").focus({preventScroll:true});
+}
+more.addEventListener("keydown", event => {
+  if (event.key === "Escape" && more.open) closeCommands();
+});
+document.addEventListener("click", event => {
+  if (!more.open) return;
+  if (!more.contains(event.target)) more.open = false;
+  else if (event.target.closest("button")) closeCommands();
+});
+more.addEventListener("focusout", event => {
+  if (event.relatedTarget && !more.contains(event.relatedTarget)) more.open = false;
+});
 get("print").addEventListener("click",()=>window.print());
 panel.addEventListener("click",event=>{
   if (event.target !== panel) return;
@@ -1381,6 +1414,7 @@ function selectSection(name){
   section=name;
   const start=pristinePlan();
   get("workspaceTabs").hidden=start;
+  more.hidden=start;
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
   get("schedule").hidden=!start&&!["gantt","list"].includes(name);
@@ -1468,14 +1502,11 @@ function drawOverview(){
   root.replaceChildren();
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
-  add(intro,"div","caption",plan.type+" overview");
-  add(intro,"h2","",plan.name);
   if(plan.objective)add(intro,"p","",plan.objective);
   action(intro,"Edit brief",()=>showProject(),"textAction");
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
-  add(progress,"div","caption","Progress");
-  add(progress,"h3","",done+" of "+tasks.length+" tasks complete");
+  add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
   const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];

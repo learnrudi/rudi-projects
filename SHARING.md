@@ -23,7 +23,7 @@ Pass the latest revision from read to each edit. For example, member takes id, r
 
 ### Offline copies
 
-Standalone HTML remains browser-local. Export JSON and place the new file in the configured folder under its exact exported ID to share an offline plan. Do not replace an existing plan. Save copy creates a standalone HTML snapshot. The shared server only accepts its current revision. A leftover .lock after a crash blocks writing until checked by the operator.
+Standalone HTML remains browser-local. Choose **More → Export JSON** and place the new file in the configured folder under its exact exported ID to share an offline plan. Do not replace an existing plan. **More → Save copy** creates a standalone HTML snapshot. The shared server only accepts its current revision. A leftover .lock after a crash blocks writing until checked by the operator.
 
 
 ## Working with records

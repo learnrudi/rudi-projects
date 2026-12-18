@@ -16,6 +16,20 @@
         <span id="period" class="period"></span>
       </div>
     </div>
+    <div class="actions">
+        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
+        </button>
+        <details id="moreActions" hidden>
+          <summary>More</summary>
+          <div class="commands">
+            <button id="saveCopy" type="button" title="Download an editable HTML file">Save copy</button>
+            <button id="exportPlan" type="button" title="Download a .rudi.json file for CLI and MCP" hidden>Export JSON</button>
+            <button id="print" type="button">Print</button>
+            <button id="newPlan" type="button" hidden>New</button>
+          </div>
+        </details>
+    </div>
     <div id="workspaceTabs" hidden class="viewSwitch" role="group" aria-label="Plan view">
       <button type="button" id="overviewTab">Overview</button>
       <button type="button" id="teamTab">Team</button>
@@ -27,21 +41,6 @@
       <button type="button" hidden id="deliverablesTab">Deliverables</button>
       <button type="button" hidden id="analyticsTab">Analytics</button>
     </div>
-    <div class="actions">
-        <button id="newPlan" type="button" hidden>New</button>
-        <button id="exportPlan" title="Download a .rudi.json file for CLI and MCP" type="button" hidden>Export JSON</button>
-        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
-        </button>
-        <button id="saveCopy" type="button" title="Download a standalone HTML file with all edits" aria-label="Save copy">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-          <span>Save copy</span>
-        </button>
-        <button type="button" id="print" aria-label="Print" title="Print">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/></svg>
-          <span>Print</span>
-        </button>
-      </div>
   </header>
   <section class="screen" id="overview" hidden></section>
   <section class="screen" id="team" hidden></section>

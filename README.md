@@ -5,18 +5,18 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 ## Start another project
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
-2. Open the duplicate. Choose **Set up project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
+2. Open the duplicate. Choose **New project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
 3. Choose **Add work item**. Type a phase to create a group or reuse an existing one. Enter people, dates and an optional role. Select prerequisites under **Depends on**.
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
 5. Switch to **Task list** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
 
 ## Keep your work
 
-Browser storage is local to this browser, file path and copy. File storage availability varies by browser. **Save copy** downloads an editable HTML snapshot with the current project, including any names and notes. Keep that file in the appropriate private workspace. Editing a page does not overwrite the original file or synchronize another person's browser. When a save fails, download a copy before closing the page.
+Browser storage is local to this browser, file path and copy. File storage availability varies by browser. **More → Save copy** downloads an editable HTML snapshot with the current project, including any names and notes. Keep that file in the appropriate private workspace. Editing a page does not overwrite the original file or synchronize another person's browser. When a save fails, download a copy before closing the page.
 
 ## Share a read-only timeline
 
-Keep the editable plan in a private folder. Use the CLI to export a separate, self-contained HTML timeline. Readers can fold workstreams, switch between a list and a timeline, and inspect dependencies. Only the selected tasks and reviewed labels appear. Plan names, notes, private team records, assignments, contact data and editing code stay out of the viewer.
+Keep the editable plan in a private folder. Use the CLI to export a separate, self-contained HTML timeline. Readers can open **Details** for the objective, review dates and last update. They can fold workstreams, switch between a list and a timeline, and inspect dependencies. Only the selected tasks and reviewed labels appear. Plan names, notes, private team records, assignments, contact data and editing code stay out of the viewer.
 
 Here is a complete demo using Node 24 on macOS or Linux. Start from the repository root.
 
