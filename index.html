@@ -1,0 +1,1697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUDI Projects</title>
+<style>
+:root {
+  color-scheme:light;
+  --ink:#0F1115; --sub:#3B4049; --line:#E6DFD0; --paper:#FFFDF8; --page:#FBF8F1;
+  --teal:#1FB8A8; --deep-teal:#177F74; --coral:#D95F49;
+  --shell:var(--ink); --grid:var(--line); --wash:#F2EDE3;
+  --mono:"IBM Plex Mono",Menlo,monospace;
+  --axis: 300px 172px minmax(0,1fr);
+  font:15px/1.45 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,button,form {margin:0}
+body {background:var(--page); color:var(--ink); -webkit-font-smoothing:antialiased}
+button,summary {font:inherit;color:inherit;cursor:pointer}
+button {padding:0;border:0;background:none}
+button:focus-visible,summary:focus-visible {outline:3px solid var(--ink);outline-offset:-3px;z-index:2}
+button svg,.fold svg {height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.page {max-width:1720px;margin:auto;padding:0 clamp(12px,1.65vw,28px) 20px}
+header,.identity,.project,.actions,.chartfoot,.key,.key>span,.guidance,.panelhead,.fold {display:flex;align-items:center}
+header,.chartfoot,.guidance,.panelhead {justify-content:space-between;gap:14px}
+header {min-height:68px;padding:8px 1px}
+.identity,.project {gap:13px;white-space:nowrap}
+.wordmark {display:block;width:64px;height:auto;flex:none}
+.project {padding-left:0}
+h1 {font-size:17px;line-height:1.3;font-weight:640;letter-spacing:-.025em}
+.period,.edition {font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.period span {padding:0 3px}
+.actions {gap:3px}
+.actions button,.panelhead button {display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.actions button {height:34px;padding:0 10px;gap:6px;font-size:12.5px;font-weight:500;color:var(--sub);white-space:nowrap}
+.actions button svg {width:15px;height:15px}
+.actions button:hover,.panelhead button:hover {background:var(--wash);color:var(--deep-teal)}
+.panelhead button {border:1px solid #6E6C64}
+.chartfoot {flex-wrap:wrap;padding:12px 2px 0}
+h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
+.key {gap:9px 19px;flex-wrap:wrap;color:var(--sub);font-size:12px;font-weight:500}
+.key>span {gap:8px}
+.key i {display:inline-block;width:20px;height:10px;border-radius:3px}
+.key .work {background:var(--deep-teal)}
+.estimate {background:repeating-linear-gradient(120deg,var(--sub) 0 3px,var(--wash) 3px 6px)}
+.key .decision,.key .call,.symbol {display:inline-block;transform:rotate(45deg);width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.key .decision,.symbol {background:var(--paper);box-shadow:inset 0 0 0 2.2px currentColor}
+.key .decision {color:var(--ink)}
+.key .call {background:var(--shell)}
+#chart {background:var(--paper);border-block:1px solid var(--line)}
+.columns {display:grid;grid-template-columns:var(--axis);align-items:stretch;width:100%;text-align:left}
+.sticky {position:sticky;top:0;z-index:4;background:var(--paper);border-radius:0}
+.axis {background:var(--shell);color:var(--paper);overflow:hidden;border-radius:0}
+.axisname,.axislead,.name,.lead {display:flex;align-items:center;min-width:0;padding:0 10px}
+.axisname,.name {padding-left:19px}
+.axisname,.axislead {font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--paper)}
+.months {display:grid;height:31px;align-items:stretch;font-size:13px;letter-spacing:.01em;font-weight:600}
+.months span {display:grid;place-items:center;border-left:1px solid #ffffff35}
+#weeks {height:23px;background:#ffffff10;position:relative;color:var(--paper);font-size:11px;line-height:23px;font-variant-numeric:tabular-nums}
+#weeks span {position:absolute;transform:translateX(-50%)}
+#weeks .monthline {background:#ffffff35}
+.track {display:block;position:relative;isolation:isolate;align-self:stretch;min-width:0}
+.weekend,.monday,.monthline {position:absolute;top:0;bottom:0;pointer-events:none;z-index:-1}
+.weekend {background:#0F111506}
+.monday {width:1px;background:var(--grid)}
+.monthline {width:1px;background:var(--line)}
+.group {--tone:var(--ink);border-bottom:1px solid var(--line)}
+.group:last-child {border:0;border-radius:0 0 12px 12px;overflow:hidden}
+.fold {background:var(--tint);color:var(--ink);width:100%;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.fold svg {margin-left:auto;transition:transform .16s ease}
+.fold[aria-expanded=false] svg {transform:rotate(-90deg)}
+.fold:hover {filter:brightness(.97)}
+.seq {font-size:11px;font-variant-numeric:tabular-nums;font-weight:650;letter-spacing:.04em;border-right:1px solid currentColor;padding:0 10px 0 3px}
+.job {min-height:34px;position:relative;background:var(--paper);font-size:13px;font-variant-numeric:tabular-nums;line-height:1.25}
+.job+.job {border-top:1px solid var(--line)}
+.job:is(:hover,:focus-visible) {background:var(--tint)}
+.name {font-weight:500;padding-block:6px}
+.lead {font-size:12px;color:var(--sub);font-weight:400}
+.name .symbol {width:9px;height:9px;color:var(--tone);margin-right:9px}
+.job.gate .name {color:var(--tone);font-weight:600}
+.mark {position:absolute;top:50%;transform:translateY(-50%);height:14px;border-radius:2px}
+.mark.work {background:var(--tone)}
+.mark.decision,.mark.meeting {width:13px;height:13px;color:var(--tone);transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
+.when {position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.5px;letter-spacing:.005em;font-weight:500;color:var(--sub)}
+.ship .when {color:var(--ink)}
+.gate .when {color:var(--tone);font-weight:650}
+.guidance {font-size:13px;color:var(--sub);padding:14px 1px 12px;align-items:flex-start}
+.hint {font-size:12px;white-space:nowrap}
+summary {width:fit-content;font-weight:550;color:var(--ink)}
+h3 {font-size:13px;font-weight:650;margin:0 0 4px;color:var(--ink)}
+dialog {color:var(--ink);background:var(--paper);border:0;width:min(570px,94vw);max-height:88dvh;padding:0;border-radius:9px;box-shadow:0 10px 32px #0F111522;overscroll-behavior:contain}
+dialog::backdrop {background:#0F111566}
+body:has(dialog[open]) {overflow:hidden}
+.panelhead {padding:15px 23px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:3}
+.panelhead button {padding:0;width:33px;height:33px}
+#eyebrow {font-weight:600;font-size:13px;color:var(--ink)}
+.panelbody {padding:21px 25px 27px}
+.panelbody h2 {font-size:25px}
+.panelbody p {font-size:14px;color:var(--sub);line-height:1.58}
+.panelbody h3 {font-size:14px;margin-top:18px}
+.subhead {font-size:13px;color:var(--ink);font-weight:600;margin:9px 0 16px}
+.dep {text-align:left;display:block;color:var(--deep-teal);font-size:14px;margin:7px 0;text-decoration:underline;text-underline-offset:3px}
+@media screen and (min-width:891px) and (pointer:fine) {
+  #chart {--group-height:clamp(24px,3.25svh,32px)}
+  .job {min-height:clamp(24px,calc((100svh - 116px - var(--phases) * var(--group-height)) / var(--count)),36px)}
+  .name {padding-block:3px}
+  .fold {min-height:var(--group-height);padding-block:2px}
+  .months {height:27px}
+  #weeks {height:20px;line-height:20px}
+  .mark.work,.mark.estimate {height:clamp(11px,1.55svh,15px)}
+}
+@media(max-width:1150px) {
+  :root {--axis:258px 150px minmax(0,1fr)}
+  .name,.axisname {padding-left:12px}
+  .name {font-size:12.5px}
+  .lead {font-size:11.5px;padding-left:4px}
+  .axislead {padding-left:4px}
+
+  .fold {padding-inline:10px}
+}
+@media(max-width:890px) {
+  :root {--axis:242px minmax(0,1fr)}
+  .axislead {display:none}
+  .job {grid-template-rows:auto auto}
+  .job .track {grid-column:2;grid-row:1/3}
+  .name {font-size:12px;padding:7px 8px 1px 12px;align-items:end}
+  .lead {font-size:11px;grid-row:2;padding:1px 10px 6px 12px;align-items:start}
+  .key {gap:8px 12px}
+  .when {font-size:11px}
+  .hint {white-space:normal;min-width:145px}
+}
+@media(max-width:680px) {
+  :root {--axis:1fr}
+  .axisname,.axislead,.hint {display:none}
+  .page {padding-inline:8px}
+  header {gap:3px;padding-block:2px}
+  .identity {gap:8px}
+  .wordmark {width:43px}
+  .project {gap:0;padding-left:9px;flex-direction:column;align-items:flex-start}
+  h1 {font-size:14px}
+  .period {font-size:11px}
+  .actions {gap:0}
+  .actions button {width:40px;height:40px;padding:0}
+  .actions button svg {width:17px;height:17px}
+  .actions button span {display:none}
+  .key {display:grid;grid-template-columns:auto auto;gap:7px 15px;font-size:11px}
+  .key .call,.key .decision {margin-inline:5px}
+  .chartfoot {gap:8px}
+  .edition {font-size:11px}
+  .axis .months {font-size:12px}
+  .job {display:flex;flex-direction:column;gap:2px;padding:6px 0 0}
+  .name,.lead {padding:0 12px;line-height:1.3}
+  .name {font-size:13px}
+  .lead {font-size:11.5px}
+  .job .track {display:block;flex:none;height:26px;margin:0}
+  .mark {height:12px}
+  .when {font-size:10.5px}
+  .fold {min-height:40px}
+  .panelhead,.panelbody {padding:15px}
+  .panelbody h2 {font-size:21px}
+  .actions button,.panelhead button {min-height:42px}
+}
+@media screen and (max-width:355px) {
+  .wordmark {width:37px}
+  .project {padding-left:6px}
+  .identity {gap:5px}
+  h1 {font-size:12.5px}
+  .actions button {width:38px}
+}
+@media(pointer:coarse) {
+  .job,.fold,.actions button,.panelhead button,.dep {min-height:44px}
+}
+@page {size:landscape;margin:8mm}
+@media print {
+  * {-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  :root {--axis:203px 122px minmax(0,1fr)}
+  body {background:var(--paper)}
+  .page {max-width:none;padding:0}
+  header {min-height:0;padding:0 0 6px}
+  .wordmark {width:41px}
+  .project {flex-direction:row;gap:10px}
+  h1 {font-size:15px}
+  .actions,.hint,.fold svg,dialog {display:none!important}
+  .chartfoot {padding:6px 0 0}
+  .period,.edition {font-size:9px}
+  .key {font-size:9px;display:flex}
+  .key i {height:7px}
+  #chart {box-shadow:none}
+  .sticky {position:static}
+  .columns {display:grid;grid-template-rows:auto;grid-template-columns:var(--axis)}
+  .columns .track {grid-column:3;grid-row:1}
+  .name,.lead,.axisname,.axislead {display:flex;align-items:center;grid-row:1;padding:1px 6px 1px 9px;font-size:9px}
+  .months {height:18px;font-size:10px}
+  #weeks {height:14px;line-height:14px;font-size:8px}
+  .when,.ship .when {font-size:8.5px}
+  .job {min-height:0;height:17px;gap:0;padding:0}
+  .job .track {height:auto}
+  .mark {height:9px}
+  .mark.decision {width:10px;height:10px}
+  .fold {min-height:0;height:18px;font-size:9.5px;padding:1px 6px;gap:7px}
+  .seq {font-size:8px}
+  .group > div[hidden] {display:block!important}
+  .guidance {font-size:9px;padding:6px 0 0}
+}
+
+/* The same task rows provide both views. */
+.viewSwitch {display:flex;gap:6px;flex-shrink:0}
+.viewSwitch button {border-bottom:2px solid transparent;font-size:12.5px;font-weight:550;line-height:28px;white-space:nowrap;padding:0 14px;color:var(--sub)}
+.viewSwitch button[aria-pressed="true"] {border-color:var(--deep-teal);color:var(--ink)}
+.viewSwitch button:hover {color:var(--deep-teal)}
+.actions #saveCopy {color:var(--deep-teal);font-weight:600}
+.actions #saveCopy.warning,.warning {color:var(--ink)}
+#notice {position:fixed;z-index:8;bottom:15px;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:9px;background:var(--ink);color:var(--paper);box-shadow:0 4px 16px #0F111522;font-size:13px;max-width:95vw;width:max-content}
+#notice:not([hidden]) {display:flex;align-items:center;gap:18px}
+#undo {color:var(--teal);font-weight:650;padding:3px}
+#storageNote {max-width:640px}
+button.job {user-select:none;-webkit-user-select:none}
+.assigneeLabel {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statusMark {margin-right:6px;font-size:13px;font-weight:650}
+.statusMark:empty,.clash[hidden] {display:none}
+.clash {background:var(--coral);color:var(--ink);border-radius:50%;font-size:11px;min-width:15px;line-height:15px;text-align:center;margin-right:6px;font-weight:bold}
+.mark {cursor:grab;touch-action:none}
+.mark:not(.decision,.meeting)::before {content:"";position:absolute;inset:-5px 0}
+.job .mark:hover,.dragging .mark {box-shadow:0 0 0 2px #0F111522}
+.job .mark.decision:hover,.dragging .mark.decision {box-shadow:inset 0 0 0 2.2px currentColor,0 0 0 2px #0F111522}
+.dragging .mark {cursor:grabbing}
+.job.dragging {background:var(--tint)}
+.grip {position:absolute;top:-5px;bottom:-5px;width:min(10px,30%);min-width:5px;cursor:ew-resize;touch-action:none}
+.grip[data-edge="start"] {left:-3px}
+.grip[data-edge="end"] {right:-3px}
+.grip::after {position:absolute;content:"";width:4px;height:12px;border-radius:2px;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);box-shadow:0 0 0 1px var(--tone);opacity:0}
+.job:is(:hover,.dragging,:focus-visible) .grip::after {opacity:1}
+.when {pointer-events:none}
+.job .when.inside {color:var(--paper);font-weight:600;transform:translate(-50%,-50%)}
+.job .when.inside.onEstimate {color:var(--ink);background:var(--wash);padding-inline:4px;border-radius:3px}
+.listOnly {display:none}
+.listing .listOnly {display:flex;min-width:0;align-items:center;padding:0 10px}
+.listing .columns {display:grid;grid-template-columns:2.1fr 1.45fr 1.45fr .68fr .68fr .95fr;grid-template-rows:auto}
+.listing .job {min-height:36px}
+@media screen and (min-width:891px) and (pointer:fine) {
+  .listing .job {min-height:clamp(25px,calc((100svh - 110px - var(--phases) * var(--group-height)) / var(--count)),42px)}
+}
+.listing .axis {min-height:42px;font-weight:550;font-size:12px}
+.listing :is(.track,.lead,.axislead,#scale,.statusMark),.listing + .chartfoot .key {display:none}
+.listing .name {align-items:center}
+.listing .teamCell,.listing .personCell,.listing .fromCell,.listing .endCell {font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding-block:3px}
+.listing .teamCell {color:var(--sub)}
+.personCell.muted {color:var(--sub)}
+.badge {font-size:11.5px;font-weight:550;color:var(--sub);background:var(--wash);border-radius:5px;padding:3px 8px;white-space:nowrap}
+[data-state="1"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="1"] .badge {background:var(--wash)}
+[data-state="2"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="2"] .badge {background:var(--coral)}
+[data-state="3"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="3"] .badge {background:var(--teal)}
+.editor {padding:14px;background:var(--wash);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:14px 0 18px;font-size:13px}
+.editField {display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600}
+.taskTitle,.editInfo {min-width:0;overflow-wrap:anywhere}
+.name .symbol,.name .clash {flex-shrink:0}
+.editField input,.editField select,.editField textarea {box-sizing:border-box;font:inherit;font-weight:400;font-family:inherit;font-size:13px;color:var(--ink);min-width:0;width:100%;height:36px;border:1px solid #6E6C64;background:var(--paper);border-radius:6px;padding:4px 7px}
+.editActions {display:flex;align-self:end;align-items:center;justify-content:end;gap:7px}
+.editActions button {padding:0 10px;font-weight:600;font-size:12px;min-height:36px;border-radius:6px}
+.cancel {color:var(--sub)}
+.cancel:hover {background:var(--wash)}
+.saveEdit {background:var(--teal);color:var(--ink)}
+.saveEdit:hover {background:var(--ink);color:var(--paper)}
+.editInfo {color:var(--sub);font-size:12px;grid-column:1/-1}
+.editInfo.warning {color:var(--ink)}
+@media screen and (max-width:1060px) {
+  .actions {gap:1px}
+  .actions button {padding:0 7px}
+  .viewSwitch button {padding:0 11px}
+  .period span {padding:0}
+  .listing .listOnly {padding-inline:6px}
+}
+@media screen and (max-width:947px) {
+  .actions button span {display:none}
+  .actions button {width:36px;padding:0}
+  .actions button svg {height:17px;width:17px}
+  .actions #saveCopy span {display:inline}
+  .actions #saveCopy {width:auto;padding:0 6px}
+  .identity,.project {gap:9px}
+  .project {padding-left:10px}
+  .listing .name {padding:5px 8px 5px 12px}
+  .listing .teamCell {display:none}
+  .listing .axis .listOnly:nth-child(3) {display:none}
+  .listing .columns {grid-template-columns:2.2fr 1.5fr .72fr .72fr .95fr}
+}
+@media screen and (max-width:785px) {
+  header {gap:5px}
+  .period {font-size:11px}
+  .project {flex-direction:column;align-items:flex-start;gap:1px}
+  .identity h1 {font-size:15px}
+  .actions #saveCopy span {display:none}
+  .actions #saveCopy {width:36px}
+}
+@media screen and (max-width:680px) {
+  header {display:grid;grid-template-columns:1fr auto;gap:1px 6px;padding:4px 2px 6px}
+  .identity {grid-column:1/-1}
+  .project {flex-direction:row;gap:9px}
+  .identity h1 {font-size:14px}
+  .viewSwitch {justify-self:start}
+  .viewSwitch button {padding:0 11px;line-height:29px}
+  .listing .sticky {display:none}
+  .listing .job {grid-template-columns:minmax(0,1fr) max-content max-content;gap:4px 8px;padding:9px 12px;align-items:center}
+  .listing .job :is(.name,.listOnly) {padding:0}
+  .listing .name {grid-column:1 / 3;grid-row:1}
+  .listing .statusCell {grid-column:3;grid-row:1;justify-content:end}
+  .listing .personCell {grid-column:1;grid-row:2}
+  .listing .fromCell {grid-column:2;grid-row:2}
+  .listing .endCell {grid-column:3;grid-row:2;justify-content:start}
+  .endCell::before {content:"–";padding-right:5px}
+  .assigneeLabel {white-space:normal;overflow-wrap:anywhere}
+  .guidance {font-size:12px}
+}
+@media screen and (max-width:550px) {
+  .editor {grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+  .editField input,.editField select,.editField textarea {font-size:16px;height:40px;padding-inline:4px}
+  .editField input[type="date"] {font-size:14px}
+  .editActions {grid-column:1/-1;order:1}
+}
+@media screen and (max-width:370px) {
+  .viewSwitch button {padding:0 8px}
+  .identity h1 {font-size:13px}
+  .project {gap:6px}
+}
+@media print {
+  .viewSwitch,#notice,.grip,#storageNote {display:none!important}
+  .job,.listing .job {min-height:17px;height:auto}
+  .listing .axis {min-height:20px}
+  .listing .listOnly,.listing .badge {font-size:9px;padding:2px 5px}
+  .listing .listOnly {min-height:16px}
+}
+/* Project header, blank canvas and editing fields. */
+.identity,.project,h1,#projectSettings,#title {min-width:0}
+.identity {flex:0 1 auto}
+.project {overflow:hidden}
+#projectSettings {display:flex;align-items:center;gap:5px;max-width:100%;text-align:left}
+#projectSettings:hover {color:var(--deep-teal)}
+#projectSettings svg {width:14px;flex:none}
+#title {overflow:hidden;text-overflow:ellipsis}
+.period,.actions {flex:none}
+.actions #addTask,#startProject {background:var(--teal);color:var(--ink);font-weight:600}
+.actions #addTask:hover,#startProject:hover {background:var(--ink);color:var(--paper)}
+#empty {position:relative;padding:clamp(50px,12vh,135px) 0;border-bottom:1px solid var(--line)}
+#empty h2 {font-size:clamp(34px,4.4vw,60px);letter-spacing:-.04em;font-weight:550;line-height:1.12;max-width:58%}
+#empty p {color:var(--sub);margin:16px 0 24px;font-size:clamp(17px,1.5vw,20px);max-width:min(52%,42ch)}
+#startProject {padding:10px 18px;border-radius:7px;font-size:14px}
+.page:has(#schedule:not([hidden]) #empty:not([hidden])) .chartfoot {display:none}
+#eyebrow,.fold span,.check {overflow-wrap:anywhere}
+#eyebrow {min-width:0}
+.panelhead form {flex:none}
+.editField.wide,.editActions,.dependencies {grid-column:1/-1}
+.editField textarea {height:60px;resize:vertical}
+.editField[hidden],.key[hidden] {display:none}
+.dependencies {color:var(--sub);font-size:12px}
+.dependencies summary {font-weight:600;color:var(--ink)}
+.dependencies[open] .choices {margin-top:6px;max-height:150px;overflow:auto}
+.check {display:flex;align-items:baseline;gap:7px;padding-block:4px;cursor:pointer}
+.check input {margin:0;flex:none}
+.editInfo:empty {display:none}
+.editActions {position:sticky;bottom:0;background:var(--wash);padding-block:6px;z-index:1}
+@media screen and (max-height:800px) {
+  .panelhead {padding-block:8px}
+  .panelbody {padding-block:12px}
+  .panelbody h2 {font-size:21px}
+  .subhead {margin:3px 0 9px}
+  .editor {margin:0;row-gap:8px;padding-block:10px}
+  .editField {gap:3px}
+  .editField textarea {height:48px}
+}
+.job .mark.meeting,.job.session .name .symbol {background:var(--shell);box-shadow:none}
+.session .when {font-weight:600}
+.group .mark.meeting {width:11px;height:11px}
+@media screen and (max-width:785px) {
+  .identity {max-width:100%}
+  .period {font-size:10.5px}
+}
+@media screen and (max-width:680px) {
+  .actions #addTask {width:auto;padding-inline:8px}
+  .actions #addTask span {display:inline}
+  .actions {gap:2px}
+  .viewSwitch button {padding:0 7px}
+  .project {flex:1;justify-content:space-between}
+  .identity h1 {max-width:100%}
+}
+@media screen and (max-width:400px) {
+  .actions #addTask {width:36px}
+  .actions #addTask span {display:none}
+  .editor {gap:10px 7px}
+  .editField input[type="date"] {font-size:13px}
+}
+@media print {
+  #projectSettings svg,#startProject {display:none}
+  #title {white-space:normal;overflow-wrap:anywhere}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html,dialog,.choices {scroll-behavior:smooth}
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold svg {transition:none}
+}
+.period,.seq,#weeks,#eyebrow {font-family:var(--mono)}
+#startProject {padding:12px 19px;font-size:15px;border-radius:6px}
+.editField input,.editField select,.editField textarea {accent-color:var(--deep-teal)}
+#empty .preview {position:absolute;width:35%;right:1%;top:50%;transform:translateY(-50%);max-width:390px}
+@media screen {
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) :is(.sticky,#hint,#addTask,#print) {display:none}
+  #chart:has(#empty:not([hidden])) {background:none}
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) header {display:flex;flex-wrap:wrap;min-height:76px}
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) .actions {margin-left:auto}
+}
+@media screen and (max-width:700px) {
+  #empty {padding:44px 0 28px;display:flex;flex-direction:column;align-items:flex-start}
+  #empty[hidden] {display:none}
+  #empty .preview {position:static;transform:none;width:85%;align-self:center;order:1;margin-top:42px}
+  #empty h2,#empty p {max-width:100%}
+  #empty #startCampaign {margin:12px 0 0}
+}
+
+[hidden],.actions button[hidden],.viewSwitch[hidden] {display:none!important}
+header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.page:has(.screen:not([hidden])) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
+.viewSwitch {flex-wrap:wrap}
+.viewSwitch button {padding-inline:9px}
+.actions {flex-wrap:wrap}
+#empty h2{font-size:clamp(32px,4.2vw,52px)}
+.primary,.secondary {padding:11px 17px;border-radius:6px;font-weight:600;font-size:15px}
+.primary{background:var(--teal)}
+.secondary{border:1px solid var(--sub)}
+#startCampaign{margin-left:8px}
+.primary:hover,.secondary:hover{background:var(--ink);color:var(--paper)}
+.screen {padding:clamp(20px,4vw,60px) 0;overflow-wrap:anywhere}
+.screen h2 {font-size:clamp(32px,4vw,54px);letter-spacing:-.04em;margin:10px 0 18px;font-weight:550}
+.screen h3 {font-size:21px;font-weight:550;margin:14px 0}
+.screen p {max-width:60ch;margin:10px 0;color:var(--sub);font-size:17px}
+.screen .caption {font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.hero,.brief {display:grid;grid-template-columns:1.6fr 1fr;gap:7%}
+.hero {border-bottom:1px solid var(--line);padding-bottom:34px;margin-bottom:20px}
+.hero progress {width:100%;height:8px;accent-color:var(--deep-teal)}
+.textAction {color:var(--deep-teal);text-align:left;font-weight:600;margin:10px 16px 10px 0}
+.textAction:hover{text-decoration:underline}
+.controls {display:flex;gap:12px;margin-bottom:24px}
+.screen .helper {font-size:14px;margin-bottom:28px}
+.member,.workLink {border-top:1px solid var(--line)}
+.member summary {display:flex;align-items:center;gap:20px;padding:18px 0;width:100%}
+.member summary:after {content:"+";font-size:20px}
+.member[open] summary:after {content:"−"}
+.member summary span {flex:1;font-size:18px}
+.member small {display:block;color:var(--sub);font-weight:400}
+.memberInfo {padding:0 0 22px 60px}
+.workLink {display:block;width:100%;text-align:left;padding:12px 0;overflow-wrap:anywhere}
+.workLink:hover,.member summary:hover {background:var(--wash)}
+@media(max-width:960px) {
+  header {display:flex;flex-wrap:wrap}
+  #workspaceTabs {order:3;width:100%;justify-content:flex-start}
+  .actions {margin-left:auto}
+}
+@media(max-width:700px) {
+  .hero,.brief {grid-template-columns:1fr;gap:18px}
+  .memberInfo{padding-left:0}
+  .member summary{gap:10px}
+  #workspaceTabs button {font-size:13px;padding-inline:6px}
+  .actions #exportPlan,.actions #newPlan {width:auto;padding-inline:6px}
+}
+@media print {#workspaceTabs,.controls,.textAction {display:none}}
+
+#workspaceTabs:not([hidden]){display:flex;order:3;width:100%;gap:6px;flex-wrap:wrap}
+header:has(#workspaceTabs:not([hidden])){padding-bottom:0;gap:6px 16px}
+#workspaceTabs button{font-size:14px;padding:6px 10px}
+.screen{padding-top:clamp(14px,2.5vw,36px)}
+.hero{margin-bottom:0}
+.metrics,.metricRow,.recordTop,.recordLine,.filters,.stageBar{display:flex;align-items:center;gap:16px}
+.metrics,.recordTop{justify-content:space-between;flex-wrap:wrap}
+.metrics{padding:18px 0 24px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.metrics b{display:block;font-size:30px;line-height:1.2;font-weight:500}
+.metrics small,.recordMain small,.filters small{display:block;color:var(--sub);font-size:14px}
+.metricRow{padding:10px 0;border-top:1px solid var(--line)}
+.metricRow progress{accent-color:var(--deep-teal);margin-left:auto;width:35%;height:9px}
+.recordTop h2{font-size:clamp(32px,3.4vw,46px)}
+.stageBar,.filters{flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.stageChoice{padding:5px 4px;border-bottom:2px solid transparent;font-size:14px}
+.stageChoice[aria-pressed=true],.stageChoice:hover{border-color:var(--deep-teal);font-weight:600}
+.filters input,.filters select,.recordLine select{font:inherit;color:var(--ink);border:1px solid #6E6C64;border-radius:5px;padding:7px;background:var(--paper);max-width:100%}
+.filters input{flex:1;min-width:160px}
+.filters input::placeholder{color:var(--sub)}
+.recordLine{border-top:1px solid var(--line);padding:6px 0}
+.recordLine:hover{background:var(--wash)}
+.recordMain{display:grid;grid-template-columns:1.2fr 1fr auto auto;text-align:left;align-items:center;gap:14px;flex:1;min-width:0;padding:9px 0;overflow-wrap:anywhere}
+.recordMain b{font-weight:600}
+.recordLine .textAction{margin:0;font-size:14px}
+.previewText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.controls button:disabled{opacity:.45;cursor:default}
+.editField textarea[rows]{height:110px;resize:vertical}
+@media(max-width:740px){
+  .metrics{display:grid;grid-template-columns:1fr 1fr}
+  #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 4px}
+  .recordLine{gap:6px;flex-wrap:wrap}
+  .recordMain{grid-template-columns:minmax(0,1fr) auto;flex-basis:100%;gap:5px}
+  .recordMain span:first-child{grid-column:1/-1}
+  .filters input{flex-basis:100%}
+  .recordMain span{font-size:14px}
+  .metricRow progress{max-width:28%}
+  .recordTop{gap:4px;margin-bottom:16px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="identity">
+      <img class="wordmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MDQiIGhlaWdodD0iNDE0IiB2aWV3Qm94PSI2OTYgMTg5IDgxMCAzNzEiIHJvbGU9ImltZyIgYXJpYS1sYWJlbGxlZGJ5PSJ0IGQiPgogIDx0aXRsZSBpZD0idCI+cnVkaSB3b3JkbWFyazwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkxvd2VyY2FzZSBydWRpIHdvcmRtYXJrIHRyYWNlZCBmcm9tIHRoZSBhcHByb3ZlZCBSVURJIGJyYW5kIGFzc2V0czsgdGhlIGRvdCBvZiB0aGUgaSBpbiB0ZWFsLjwvZGVzYz4KICA8cGF0aCBmaWxsPSIjMTUxODFGIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9IgogICAgTTEyNDQuMCA1MzAuNSBMMTIyOC41IDUyOS42IEwxMjE1LjUgNTI2LjkgTDEyMDEuMCA1MjIuMiBMMTE4OC4yIDUxNi4wIEwxMTY5LjUgNTAyLjkgTDExNjEuMCA0OTQuMyBMMTE1My40IDQ4NC41IEwxMTQ3LjEgNDc0LjUgTDExNDAuMSA0NTkuMCBMMTEzMy45IDQzMi41IEwxMTMyLjkgNDE4LjUgTDExMzMuOSA0MDQuNSBMMTEzNi40IDM5MS41IEwxMTQxLjUgMzc1LjkgTDExNTMuMyAzNTQuMCBMMTE2MS4wIDM0NC4wIEwxMTcxLjUgMzMzLjcgTDExODUuNSAzMjMuNiBMMTE5Ny4wIDMxNy42IEwxMjIwLjAgMzEwLjIgTDEyNDUuNSAzMDcuOCBMMTI3Mi4wIDMxMi4xIEwxMjgxLjUgMzE1LjIgTDEyOTMuMCAzMjEuMCBMMTMwNS4wIDMyOS43IEwxMzExLjUgMzM1LjkgTDEzMTMuNSAzMzYuNSBMMTMxNC43IDMzMi4wIEwxMzE0LjggMjM1LjUgTDEzMTYuMCAyMjkuMCBMMTMxOS4wIDIyNS40IEwxMzIzLjUgMjIzLjggTDEzNjQuMCAyMjMuOCBMMTM2OS4wIDIyNC41IEwxMzczLjUgMjI4LjIgTDEzNzQuOCAyMzMuNSBMMTM3NC4xIDUyMC4wIEwxMzcwLjUgNTI0LjAgTDEzNjUuNSA1MjUuNiBMMTMyMS41IDUyNS4xIEwxMzE4LjAgNTIzLjEgTDEzMTYuMiA1MjAuMCBMMTMxNS42IDUwMy4wIEwxMzE0LjAgNTAwLjYgTDEyOTguNSA1MTMuOSBMMTI4My41IDUyMi4yIEwxMjY3LjUgNTI3LjUgTDEyNDQuMCA1MzAuNSBaCiAgICBNNzc3LjAgNTI1LjYgTDczNC4wIDUyNS42IEw3MjguNSA1MjMuNiBMNzI2LjEgNTIwLjAgTDcyNi40IDMxOC4wIEw3MjkuMCAzMTQuOSBMNzMzLjAgMzEzLjggTDc4MC44IDMxNC41IEw3ODMuNSAzMTYuNSBMNzg1LjQgMzIwLjUgTDc4NS45IDM0MC41IEw3ODcuNSAzNDMuMiBMODAzLjUgMzI2LjcgTDgxOS41IDMxNi43IEw4MzIuNSAzMTIuMSBMODQyLjUgMzEwLjEgTDg1Ny41IDMxMC40IEw4NjAuMyAzMTIuNSBMODYxLjUgMzE1LjUgTDg2Ni43IDM1NS4wIEw4NjUuNSAzNjMuNiBMODYxLjUgMzY2LjEgTDg1MS4wIDM2NS44IEw4MzQuMCAzNjguMiBMODE2LjAgMzc0LjcgTDgwMi4wIDM4NS4yIEw3OTUuMCAzOTQuNSBMNzkwLjEgNDA0LjUgTDc4Ny4wIDQxNS4wIEw3ODQuOCA0MzEuMCBMNzg0LjcgNTE4LjAgTDc4Mi41IDUyMy4xIEw3NzcuMCA1MjUuNiBaCiAgICBNOTgzLjAgNTMwLjYgTDk2OC4wIDUyOS42IEw5NTYuNSA1MjcuNCBMOTQ0LjAgNTIzLjIgTDkzMy41IDUxNy45IEw5MjMuMiA1MTAuNSBMOTE0LjcgNTAyLjAgTDkwOS4wIDQ5NC4wIEw5MDIuMSA0ODAuMCBMODk4LjggNDY5LjUgTDg5NS44IDQ1MS4wIEw4OTUuOCAzMjIuNSBMODk2LjkgMzE3LjAgTDkwMC4wIDMxNC40IEw5MDQuNSAzMTMuOCBMOTQ4LjAgMzEzLjggTDk1MS41IDMxNC42IEw5NTQuMCAzMTcuMCBMOTU1LjggMzI0LjUgTDk1NS44IDQ0MC4wIEw5NTcuOCA0NTAuMCBMOTY0LjAgNDYyLjAgTDk3My41IDQ3MS4yIEw5ODQuNSA0NzYuNCBMOTk5LjAgNDc4LjYgTDEwMTMuNSA0NzYuMCBMMTAyNy41IDQ2OS4yIEwxMDMzLjMgNDY0LjUgTDEwMzguNSA0NTguMCBMMTA0NS4wIDQ0NC41IEwxMDQ3LjcgNDMwLjAgTDEwNDcuOCAzMjMuNSBMMTA0OS4xIDMxNy41IEwxMDUyLjAgMzE0LjYgTDEwNTUuNSAzMTMuOCBMMTA5OC41IDMxMy44IEwxMTAzLjUgMzE0LjggTDExMDYuNSAzMTguMCBMMTEwNy44IDMyNC41IEwxMTA3LjggNTE0LjAgTDExMDYuMiA1MjEuMCBMMTEwMy4wIDUyNC4yIEwxMDk3LjUgNTI1LjcgTDEwNTUuMCA1MjUuMSBMMTA1MS45IDUyMy4wIEwxMDUwLjIgNTIwLjAgTDEwNDkuNiA1MDQuMCBMMTA0OC4wIDUwMS42IEwxMDM1LjAgNTEzLjUgTDEwMTkuMCA1MjMuMCBMMTAwMS41IDUyOC41IEw5ODMuMCA1MzAuNiBaCiAgICBNMTQ2Ni4wIDUyNS42IEwxNDIxLjUgNTI1LjUgTDE0MTYuNyA1MjMuMCBMMTQxNC4xIDUxOC41IEwxNDEzLjggMzIyLjUgTDE0MTUuNCAzMTcuMCBMMTQxOS41IDMxNC4xIEwxNDY3LjAgMzEzLjkgTDE0NzEuMCAzMTUuNyBMMTQ3My42IDMyMC4wIEwxNDczLjcgNTE3LjAgTDE0NzEuNiA1MjMuMCBMMTQ2Ni4wIDUyNS42IFoKICAgIE0xMjYxLjMgNDc5LjUgTDEyNzMuMCA0NzYuOCBMMTI4Mi4yIDQ3My4wIEwxMjkxLjUgNDY3LjQgTDEyOTkuOSA0NjAuMCBMMTMwNi41IDQ1MS4wIEwxMzExLjQgNDQxLjAgTDEzMTQuNCA0MzAuMCBMMTMxNS41IDQxOC41IEwxMzEzLjQgNDA0LjUgTDEzMDkuNiAzOTQuMCBMMTMwMi4wIDM4MS44IEwxMjk0LjAgMzczLjYgTDEyODIuNSAzNjUuNyBMMTI3Mi4wIDM2MS43IEwxMjU4LjAgMzU4LjkgTDEyNDkuMCAzNTguOSBMMTIzNC41IDM2MS44IEwxMjI2LjUgMzY0LjkgTDEyMTYuMCAzNzEuMyBMMTIwNy43IDM3OS41IEwxMjAxLjUgMzg4LjQgTDExOTYuMSA0MDAuNSBMMTE5My44IDQxMi4wIEwxMTkzLjkgNDI3LjUgTDExOTYuNyA0NDAuMCBMMTIwMS41IDQ1MC4xIEwxMjA4LjAgNDU5LjMgTDEyMTYuMCA0NjcuMiBMMTIyNy4wIDQ3My45IEwxMjM4LjUgNDc4LjEgTDEyNDguMCA0NzkuNyBMMTI2MS4zIDQ3OS41IFoiLz4KICA8Y2lyY2xlIGN4PSIxNDQzLjUiIGN5PSIyNTEuNSIgcj0iMzIuNSIgZmlsbD0iIzFGQjhBOCIvPgo8L3N2Zz4K" alt="RUDI" width="64" height="29">
+      <div class="project">
+        <h1><button type="button" id="projectSettings" title="Edit project name and timeline" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
+        <span id="period" class="period"></span>
+      </div>
+    </div>
+    <div id="workspaceTabs" hidden class="viewSwitch" role="group" aria-label="Plan view">
+      <button type="button" id="overviewTab">Overview</button>
+      <button type="button" id="teamTab">Team</button>
+      <button type="button" id="ganttTab" aria-pressed="true" aria-controls="chart">Gantt</button>
+      <button type="button" id="listTab" aria-pressed="false" aria-controls="chart">Task list</button>
+      <button type="button" hidden id="prospectsTab">Prospects</button>
+      <button type="button" hidden id="sequencesTab">Sequences</button>
+      <button type="button" hidden id="pipelineTab">Pipeline</button>
+      <button type="button" hidden id="deliverablesTab">Deliverables</button>
+      <button type="button" hidden id="analyticsTab">Analytics</button>
+    </div>
+    <div class="actions">
+        <button id="newPlan" type="button" hidden>New</button>
+        <button id="exportPlan" title="Download a .rudi.json file for CLI and MCP" type="button" hidden>Export JSON</button>
+        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
+        </button>
+        <button id="saveCopy" type="button" title="Download a standalone HTML file with all edits" aria-label="Save copy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          <span>Save copy</span>
+        </button>
+        <button type="button" id="print" aria-label="Print" title="Print">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/></svg>
+          <span>Print</span>
+        </button>
+      </div>
+  </header>
+  <section class="screen" id="overview" hidden></section>
+  <section class="screen" id="team" hidden></section>
+  <section class="screen" id="records" hidden></section>
+  <main id="schedule">
+    <section id="chart" aria-label="Gantt chart">
+      <div class="sticky">
+        <div class="columns axis">
+          <div class="axisname">Work item</div><div class="axislead">Assignee / role</div>
+          <div class="listOnly">Role</div>
+          <div class="listOnly">Assignee</div>
+          <div class="listOnly">Start</div>
+          <div class="listOnly">Finish</div>
+          <div class="listOnly">Status</div>
+          <div id="scale">
+            <div class="months" id="months"></div>
+            <div id="weeks" aria-label="Weeks starting Monday"></div>
+          </div>
+        </div>
+      </div>
+      <div id="rows"></div>
+      <section id="empty" hidden>
+        <svg class="preview" viewBox="0 0 400 190" aria-hidden="true">
+          <path stroke="var(--line)" d="M10 8v174M86 8v174M162 8v174M238 8v174M314 8v174M390 8v174"/>
+          <path fill="none" stroke="var(--sub)" stroke-width="1.5" d="M148 30h14v41h15m85 0h14v44h14m62 0h18v44"/>
+          <rect x="10" y="20" width="138" height="20" rx="3" fill="var(--ink)"/>
+          <rect x="86" y="61" width="176" height="20" rx="3" fill="var(--teal)"/>
+          <rect x="238" y="105" width="114" height="20" rx="3" fill="var(--deep-teal)"/>
+          <path d="M370 146l12 12-12 12-12-12Z" fill="var(--page)" stroke="var(--ink)" stroke-width="3"/>
+        </svg>
+        <h2 id="welcome">Start a project</h2>
+        <p id="intro">Choose a name and a starting month for your timeline.</p>
+        <button type="button" class="saveEdit" id="startProject">New project</button>
+        <button type="button" class="secondary" id="startCampaign">New campaign</button>
+      </section>
+      <noscript>Open this file in a browser with JavaScript enabled to view the schedule.</noscript>
+    </section>
+    <div class="chartfoot">
+      <div class="key" aria-label="Chart legend">
+        <span><i class="work"></i>Task</span>
+        <span><i class="estimate"></i>Estimate</span>
+        <span><i class="decision"></i>Milestone</span>
+        <span><i class="call"></i>Meeting</span>
+      </div>
+      <span class="edition" id="progress"></span>
+    </div>
+  </main>
+    <div class="guidance">
+      <p id="storageNote" aria-live="polite"></p>
+      <span class="hint" id="hint">Drag a bar to move it. Select a work item to rename or edit it.</span>
+    </div>
+</div>
+<div id="notice" hidden>
+  <span id="noticeText" role="status"></span><button type="button" id="undo" hidden>Undo</button>
+</div>
+<script type="application/json" id="baseline">null</script>
+<dialog id="panel" aria-labelledby="detail-title">
+  <div class="panelhead">
+    <span id="eyebrow"></span>
+    <form method="dialog"><button aria-label="Close details" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button></form>
+  </div>
+  <div class="panelbody"><h2 id="detail-title"></h2><div id="content"></div></div>
+</dialog>
+<script type="module">
+const DAY = 86400000;
+function iso(time) {
+  return new Date(time).toISOString().slice(0,10);
+}
+function clean(value,label,limit,required=true) {
+  if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
+    throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
+  return value.trim();
+}
+export function bounds({month}) {
+  if (typeof month!=="string" || !/^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(month))
+    throw Error("Choose a starting month from 1900 through 2099.");
+  const [year, n] = month.split("-").map(Number);
+  return [month + "-01", iso(Date.UTC(year,n+2,0))];
+}
+export function createPlan(name, month, type="project") {
+  if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
+  bounds({month});
+  return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[]})};
+}
+export const statuses = ["Planned","In progress","Blocked","Done"];
+export const kinds = new Map([["work","Task"],["decision","Milestone"],["estimate","Estimate"],["meeting","Meeting"]]);
+export function singleDay(task) {
+  return task.kind==="decision" || task.kind==="meeting";
+}
+function validateTask(task,from,to) {
+  const {id,kind,start,end,status,needs,notes} = task;
+  if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) throw Error("Invalid task ID.");
+  if (!kinds.has(kind) || !statuses.includes(status)) throw Error("Choose a type and status.");
+  for (const date of [start,end]) {
+    if (typeof date!=="string" || !/^\d{4}-\d\d-\d\d$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || iso(Date.parse(date))!==date || date<from || date>to)
+      throw Error("Keep all task dates between "+from+" and "+to+".");
+  }
+  if (start>end) throw Error("The finish date must be on or after the start.");
+  if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
+  if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
+  if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
+  return {id,kind,start,end,status,needs:[...needs],notes,
+    name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
+    assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
+}
+export function validatePlan(plan) {
+  const result = createPlan(plan.name,plan.month,plan.type);
+  for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
+  const names=new Set();
+  for(const input of plan.team??[]){
+    const name=clean(input.name,"member name",100);
+    if(name.includes(",")||names.has(name.toLowerCase())) throw Error("Use unique names without commas.");
+    names.add(name.toLowerCase());
+    if(!["human","agent"].includes(input.type)) throw Error("Invalid member type.");
+    const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
+    if(input.type==="agent"){
+      for(const key of ["skills","connectors","context","permissions","supervisor"])
+        member[key]=clean(input[key]??"",key,600,false);
+    }
+    result.team.push(member);
+  }
+  for(const m of result.team) if(m.supervisor&&!result.team.some(h=>h.type==="human"&&h.name===m.supervisor))
+    throw Error("Choose a human supervisor on this team.");
+  const [from,to] = bounds(result);
+  if (!Array.isArray(plan.tasks)) throw Error("Expected a list of tasks.");
+  result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
+  const index = new Map(result.tasks.map(t=>[t.id,t]));
+  if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
+  const visiting = new Set(), visited = new Set();
+  function visit(id) {
+    if (visited.has(id)) return;
+    if (!index.has(id)) throw Error("This dependency is missing.");
+    if (visiting.has(id)) throw Error("These dependencies create a cycle.");
+    visiting.add(id);
+    index.get(id).needs.forEach(visit);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  result.tasks.forEach(t=>visit(t.id));
+  validateRecords(result,plan);
+  return result;
+}
+export function updateTask(plan, item) {
+  const tasks = plan.tasks.slice();
+  const index = tasks.findIndex(t=>t.id===item.id);
+  tasks[index<0 ? tasks.length : index] = item;
+  return validatePlan({...plan,tasks});
+}
+export function shiftDates(plan,task,mode,delta) {
+  const [first,last]=bounds(plan).map(Date.parse);
+  const days=(last-first)/DAY+1;
+  const dateAt=i=>iso(first+i*DAY);
+  const offset=d=>(Date.parse(d)-first)/DAY;
+  const a = offset(task.start), b = offset(task.end);
+  const clamp = (value,low,high)=>Math.max(low,Math.min(high,value));
+  if (!singleDay(task)) {
+    if (mode === "start") return [dateAt(clamp(a+delta,0,b)),task.end];
+    if (mode === "end") return [task.start,dateAt(clamp(b+delta,a,days-1))];
+  }
+  const shift = clamp(delta,-a,days-1-b);
+  return [dateAt(a+shift),dateAt(b+shift)];
+}
+// Snapshot data lives in an inert script element. Escape every tag opener.
+export function encodePlan(plan,edition) {
+  return JSON.stringify({version:1,edition,plan:validatePlan(plan)}).replace(/</g,"\\u003c");
+}
+export function decodePlan(raw,expected) {
+  const {version,edition,plan}=JSON.parse(raw);
+  if (version!==1 || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
+      || (expected && edition!==expected)) throw Error("Unrecognized project file.");
+  return {edition,plan:validatePlan(plan)};
+}
+export function planStore(storage,path,edition) {
+  const key="rudi-projects:v1:"+edition+":"+path;
+  // Never overwrite a different tab's newer edits with an older snapshot.
+  let lastRead;
+  return {
+    load(){
+      const raw=storage().getItem(key);
+      const restored=raw===null ? null : decodePlan(raw,edition).plan;
+      lastRead=raw;
+      return restored;
+    },
+    save(plan){
+      try {
+        const target=storage();
+        if (target.getItem(key)!==lastRead) return false;
+        const data=encodePlan(plan,edition);
+        target.setItem(key,data);
+        lastRead=data;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
+}
+
+export function putMember(plan,member,previous=""){
+  if(previous&&!plan.team.some(m=>m.name===previous))throw Error("Unknown member.");
+  const rename=name=>previous&&name===previous?member.name.trim():name;
+  const team=plan.team.map(m=>m.name===previous?member:{...m,supervisor:rename(m.supervisor)});
+  if(!previous)team.push(member);
+  const tasks=previous?plan.tasks.map(t=>({...t,assignee:t.assignee.split(",").map(x=>rename(x.trim())).join(", ")})):plan.tasks;
+  const owned=plan.type==="campaign"?"prospects":"deliverables";
+  return validatePlan({...plan,team,tasks,[owned]:plan[owned].map(r=>({...r,owner:rename(r.owner)}))});
+}
+export function memberTasks(plan,name){
+  return plan.tasks.filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
+}
+
+export const stages=["Qualified","Contacted","Connected","Replied","Demo booked","Demo held","Proposal","Won","Lost","Do not contact"];
+export const deliveryStates=["Planned","In progress","In review","Accepted","Blocked"];
+export const recordFields={
+  prospect:["name","company","role","opening","tools","wave","priority","profile","jobUrl","email","notes","stage","nextAction","followUp","owner"],
+  sequence:["name","prospectId","connection","followup","subject","email","notes"],
+  deliverable:["name","owner","due","status","criteria","link","notes"]
+};
+function recordText(value,key){
+  if(typeof value!=="string"||value.length>5000||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value))throw Error("Invalid "+key+" (maximum 5000 characters).");
+  return value.trim();
+}
+function dateField(s){
+  return !s||(/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&iso(Date.parse(s))===s);
+}
+function validateRecord(type,item,plan){
+  const {id}=item;
+  if(typeof id!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(id))throw Error("Invalid record ID.");
+  const row={id};
+  for(const k of recordFields[type])row[k]=recordText(item[k]??"",k);
+  row.name=clean(row.name,"name",180);
+  if(row.owner&&!plan.team.some(m=>m.name===row.owner))throw Error("Unknown owner. Choose a team member.");
+  for(const url of [row.profile,row.jobUrl,row.link]){
+    if(url&&!/^https?:\/\//i.test(url))throw Error("Use an HTTP or HTTPS link.");
+    if(url)new URL(url);
+  }
+  if(type==="prospect"){
+    row.company=clean(row.company,"company",180);
+    row.stage ||= stages[0];
+    if(!stages.includes(row.stage)||!dateField(row.followUp))throw Error("Invalid stage or follow-up date.");
+    if(row.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))throw Error("Invalid email.");
+    if(row.priority&&!/^(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)$/.test(row.priority))throw Error("Priority must be 0 to 100.");
+    row.history=(item.history??[]).map(({from,to,at})=>{
+      if(!stages.includes(from)||!stages.includes(to)||typeof at!=="string"||!Number.isFinite(Date.parse(at)))throw Error("Invalid stage history.");
+      return {from,to,at};
+    });
+    if(row.history.length&&row.history.at(-1).to!==row.stage)throw Error("Inconsistent stage history.");
+  }
+  if(type==="sequence"){
+    if(row.prospectId&&!plan.prospects.some(p=>p.id===row.prospectId))throw Error("Unknown prospect.");
+    if(!row.connection&&!row.followup&&!row.email)throw Error("Enter at least one message.");
+  }
+  if(type==="deliverable"){
+    row.status ||= deliveryStates[0];
+    if(!deliveryStates.includes(row.status)||!dateField(row.due))throw Error("Invalid status or due date.");
+  }
+  return row;
+}
+function validateRecords(plan,input){
+  for(const type of Object.keys(recordFields)){
+    const key=type+"s";
+    if(!(key in plan)){
+      if(input[key]!==undefined)throw Error("Wrong plan type for "+key);
+      continue;
+    }
+    const items=input[key]??[];
+    if(!Array.isArray(items))throw Error("Invalid "+key);
+    plan[key]=items.map(row=>validateRecord(type,row,plan));
+    if(new Set(plan[key].map(row=>row.id)).size!==items.length)throw Error("Duplicate record ID.");
+  }
+}
+export function editRecord(plan,type,input){
+  const key=type+"s",list=plan[key];
+  if(!Object.hasOwn(recordFields,type)||!Array.isArray(list))throw Error("Wrong plan type for "+key);
+  const old=list.find(row=>row.id===input.id);
+  if(input.id!==undefined&&!old)throw Error("Unknown record ID.");
+  const item={id:crypto.randomUUID(),...old,...input};
+  if(old&&type==="prospect"&&item.stage!==old.stage){
+    item.history=[...old.history,{from:old.stage,to:item.stage,at:new Date().toISOString()}];
+  }
+  return validatePlan({...plan,[key]:old?list.map(r=>r===old?item:r):[...list,item]});
+}
+function counts(items,key,labels){
+  return Object.fromEntries(Array.from(labels,label=>[label,items.filter(x=>x[key]===label).length]));
+}
+export function analytics(plan){
+  const tasks=counts(plan.tasks,"status",statuses);
+  if(plan.type==="project")return {tasks,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  const people=plan.prospects;
+  return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
+    sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
+    stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
+}
+
+"use strict";
+const get = id => document.getElementById(id);
+const panel = get("panel");
+const content = get("content");
+const percent = n => (n * 100 / days) + "%";
+function add(parent, type, cls, value) {
+  const element = document.createElement(type);
+  if (cls) element.className = cls;
+  if (value != null) element.textContent = value;
+  parent.append(element);
+  return element;
+}
+function button(parent, cls, name, action) {
+  const element = add(parent,"button",cls);
+  element.type = "button";
+  element.setAttribute("aria-label", name);
+  element.addEventListener("click", action);
+  return element;
+}
+function guide(container, cls, left, width) {
+  const el = add(container,"i",cls);
+  el.setAttribute("aria-hidden","true");
+  el.style.left = percent(left);
+  if (width) el.style.width = percent(width);
+}
+
+const today=new Date();
+const todayISO=iso(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()));
+const palette=[
+  ["var(--deep-teal)","var(--wash)"],["var(--sub)","var(--wash)"],["var(--ink)","var(--wash)"]
+];
+const folded=new Set();
+let plan=createPlan("Untitled project",todayISO.slice(0,7));
+let first, days, grid, tasks;
+const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
+const monthShort=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
+function shortDate(date) {
+  return monthShort.format(Date.parse(date))+" "+Number(date.slice(-2));
+}
+function rangeLabel(t) {
+  if(t.start===t.end) return shortDate(t.start);
+  if(t.start.slice(0,7)===t.end.slice(0,7)) return shortDate(t.start)+"–"+Number(t.end.slice(-2));
+  return shortDate(t.start)+" – "+shortDate(t.end);
+}
+function span(start,end) {
+  return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
+}
+function calendarGrid() {
+  const [begin,end]=bounds(plan);
+  first=Date.parse(begin);
+  days=(Date.parse(end)-first)/DAY+1;
+  const months=get("months"),weeks=get("weeks");
+  months.replaceChildren();
+  weeks.replaceChildren();
+  const fragment=document.createDocumentFragment();
+  const widths=[];
+  for (let d=0;d<days;d++) {
+    const date=new Date(first+d*DAY);
+    const n=date.getUTCDate();
+    const weekday=date.getUTCDay();
+    if (n===1) {
+      add(months,"span","",monthLabel.format(date));
+      widths.push(new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()+"fr");
+      guide(fragment,"monthline",d);
+      guide(weeks,"monthline",d);
+    }
+    if (weekday===0 || weekday===6) guide(fragment,"weekend",d,1);
+    if (weekday===1) {
+      const tick=add(weeks,"span","",n);
+      tick.style.left=percent(Math.min(days-2,Math.max(2,d+.5)));
+      if (n!==1) guide(fragment,"monday",d);
+    }
+  }
+  months.style.gridTemplateColumns=widths.join(" ");
+  const crosses=begin.slice(0,4)!==end.slice(0,4);
+  get("period").textContent=monthShort.format(first)+(crosses?" "+begin.slice(0,4):"")+" – "+
+    monthShort.format(Date.parse(end))+" "+end.slice(0,4);
+  return fragment;
+}
+// Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
+const template=document.documentElement.cloneNode(true);
+const rows=new Map();
+let storeForPage;
+let lastUndo;
+let hideNotice;
+let unsaved=false;
+const localNote="Edits stay in this browser. Save copy downloads the edited HTML file.";
+function notice(message,canUndo=false) {
+  clearTimeout(hideNotice);
+  get("noticeText").textContent=message;
+  get("undo").hidden=!canUndo;
+  get("notice").hidden=false;
+  hideNotice=setTimeout(()=>{get("notice").hidden=true;},canUndo?7500:4200);
+}
+function storageMessage(message,warning=false) {
+  get("storageNote").textContent=message;
+  get("storageNote").classList.toggle("warning",warning);
+  get("saveCopy").classList.toggle("warning",warning);
+}
+
+function openPlan() {
+  const raw=get("baseline").textContent;
+  let edition="base";
+  if (raw!=="null"&&!location.search.startsWith("?draft=")) {
+    try {
+      ({plan,edition}=decodePlan(raw));
+    } catch {
+      storageMessage("This copy has damaged data. Return to the last saved file.",true);
+      for (const btn of document.querySelectorAll("header button")) btn.disabled=true;
+      return false;
+    }
+  }
+  if(shared){
+    revision=edition==="base"?null:edition;
+    storageMessage("Shared plan · Refresh to see agent edits.");
+    return true;
+  }
+  try {
+    storeForPage=planStore(()=>window.localStorage,location.pathname+location.search,edition);
+    const restored=storeForPage.load();
+    if(restored) plan=restored;
+    storageMessage((restored?"Restored browser edits. ":"")+localNote);
+  } catch {
+    storeForPage=null;
+    storageMessage("Browser storage unavailable. Use Save copy to keep your edits.",true);
+  }
+  return true;
+}
+function saveCopy() {
+  try {
+    const snapshot=encodePlan(plan,crypto.randomUUID());
+    template.querySelector("#baseline").textContent=snapshot;
+    const file=new Blob(["<!doctype html>\n",template.outerHTML],{type:"text/html;charset=utf-8"});
+    const url=URL.createObjectURL(file);
+    const link=add(document.body,"a");
+    link.href=url;
+    link.download=(plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "rudi-project")+"-"+todayISO+".html";
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    notice("Check Downloads for your editable copy.");
+  } catch {
+    storageMessage("The download could not start. Keep this tab open and try Save copy again.",true);
+  }
+}
+
+function scheduleIssues(task) {
+  return tasks.filter(other =>
+    (task.needs.includes(other.id) && other.end>=task.start) ||
+    (other.needs.includes(task.id) && task.end>=other.start));
+}
+function commit(next,undo=false) {
+  if (JSON.stringify(plan)===JSON.stringify(next)) return;
+  const before=plan;
+  lastUndo=undo ? null : ()=>commit(before,true);
+  plan=next;
+  if(shared){
+    render();saveShared(next);return;
+  }
+  unsaved=!storeForPage?.save(plan);
+  render();
+  storageMessage(unsaved?"Storage unavailable or another tab made changes. Use Save copy before closing.":localNote,unsaved);
+  notice(unsaved?"Use Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
+}
+function applyEdit(t,changes) {
+  commit(updateTask(plan,{...t,...changes}));
+}
+function setView(isList) {
+  get("chart").classList.toggle("listing",isList);
+  get("chart").setAttribute("aria-label",isList?"Task list":"Gantt chart");
+  get("ganttTab").setAttribute("aria-pressed",String(!isList));
+  get("listTab").setAttribute("aria-pressed",String(isList));
+  get("hint").textContent=!tasks.length?"":isList?"Select a row to rename or edit a work item.":
+    "Drag to move a bar or pull its edges to resize it.";
+}
+function showPanel(section,title,sub,tone) {
+  panel.style.setProperty("--tone",tone);
+  get("eyebrow").textContent = section;
+  get("detail-title").textContent = title;
+  content.replaceChildren();
+  add(content,"div","subhead",sub);
+  if (!panel.open) panel.showModal();
+  panel.scrollTop = 0;
+  panel.querySelector("button").focus({preventScroll:true});
+}
+
+// Both views and the blank canvas edit the same project object.
+function editor() {
+  const form=add(content,"form","editor");
+  const info=add(form,"div","editInfo");
+  info.setAttribute("aria-live","polite");
+  function field(label,type,value,options={}) {
+    const wrap=add(form,"label","editField"+(options.wide?" wide":""));
+    add(wrap,"span","",label);
+    const el=add(wrap,["select","textarea"].includes(type)?type:"input");
+    if(el.tagName==="INPUT") el.type=type;
+    if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
+    if(options.suggestions?.length) {
+      const list=add(wrap,"datalist");
+      list.id="options-"+form.elements.length;
+      el.setAttribute("list",list.id);
+      for (const suggestion of new Set(options.suggestions)) add(list,"option").value=suggestion;
+    }
+    el.value=value;
+    el.required=Boolean(options.required);
+    if(options.max) el.maxLength=options.max;
+    if(type==="date") [el.min,el.max]=bounds(plan);
+    return el;
+  }
+  function finish(text,save,hint="") {
+    form.append(info);
+    info.textContent=hint;
+    const actions=add(form,"div","editActions");
+    button(actions,"cancel","Cancel",()=>panel.close()).textContent="Cancel";
+    add(actions,"button","saveEdit",text).type="submit";
+    form.addEventListener("submit",event=>{
+      event.preventDefault();
+      try {
+        save();
+        panel.close();
+      } catch (error) {
+        info.classList.add("warning");
+        info.textContent=error.message;
+      }
+    });
+  }
+  return {form,field,finish};
+}
+function showProject(type=plan.type) {
+  const creating=pristinePlan();
+  const label=type==="campaign"?"Campaign":"Project";
+  showPanel("RUDI Projects",label+" brief","Set a starting month for the three-month schedule.",palette[0][0]);
+  const {field,finish}=editor();
+  const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});
+  const month=field("Starting month","month",plan.month,{required:true,wide:true});
+  month.min="1900-01";
+  month.max="2099-12";
+  const objective=field("Objective","text",plan.objective,{wide:true,max:600});
+  const strategy=field(type==="campaign"?"Audience and approach":"Scope and approach","text",plan.strategy,{wide:true,max:600});
+  const target=field("Success measure","text",plan.target,{wide:true,max:600});
+  finish(creating?"Create "+type:"Save brief",()=>{
+    if(title.value.trim()==="Untitled project")throw Error("Choose another name.");
+    if(creating)section="overview";
+    const source=creating?createPlan(title.value,month.value,type):plan;
+    commit(validatePlan({...source,type,name:title.value,month:month.value,objective:objective.value,strategy:strategy.value,target:target.value}));
+  });
+  title.focus();
+  title.select();
+}
+function showTask(item,owner="") {
+  const [from,to]=bounds(plan);
+  const day=todayISO<from || todayISO>to ? from : todayISO;
+  const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group:tasks.at(-1)?.group||"Planning",
+    kind:"work",lead:"",notes:"",status:statuses[0],start:day,
+    end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(to))),needs:[]};
+  showPanel(plan.name,item?"Edit work item":"Add work item",get("period").textContent,palette[0][0]);
+  const {form,field,finish}=editor();
+  const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
+  title.placeholder="What needs to happen?";
+  const phase=field("Phase","text",t.group,{max:60,required:true,suggestions:tasks.map(v=>v.group)});
+  const kind=field("Type","select",t.kind,{choices:kinds});
+  const person=field("Assigned to","text",t.assignee,{max:120,
+    suggestions:[...plan.team.map(m=>m.name),...tasks.flatMap(v=>v.assignee.split(",").map(s=>s.trim()).filter(Boolean))]});
+  person.placeholder="Names, comma-separated";
+  const lead=field("Role","text",t.lead,{max:80,suggestions:tasks.map(v=>v.lead).filter(Boolean)});
+  lead.placeholder="Optional";
+  const start=field("Start date","date",t.start,{required:true});
+  const end=field("Finish date","date",t.end,{required:true});
+  function syncDates() {
+    end.disabled=singleDay({kind:kind.value});
+    if (end.disabled) end.value=start.value;
+  }
+  kind.addEventListener("change",syncDates);
+  start.addEventListener("input",syncDates);
+  syncDates();
+  const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
+  const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
+  const options=[];
+  const others=tasks.filter(v=>v.id!==t.id);
+  if (others.length) {
+    const area=add(form,"details","dependencies");
+    const summary=add(area,"summary");
+    const list=add(area,"div","choices");
+    const count=()=>{summary.textContent="Depends on ("+options.filter(c=>c.checked).length+")";};
+    for (const other of others) {
+      const label=add(list,"label","check");
+      const control=add(label,"input");
+      control.type="checkbox";
+      control.checked=t.needs.includes(other.id);
+      control.value=other.id;
+      control.addEventListener("change",count);
+      options.push(control);
+      add(label,"span","",other.name+" · "+rangeLabel(other));
+    }
+    count();
+  }
+  const conflicts=scheduleIssues(t);
+  finish(item?"Save changes":"Add work item",()=>{
+    const task={...t,name:title.value,group:phase.value,assignee:person.value,lead:lead.value,kind:kind.value,
+      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+    const next=updateTask(plan,task);
+    folded.delete(task.group.trim());
+    commit(next);
+  },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
+  if (!item) title.focus();
+}
+function positionBar(parts,t) {
+  const [start,width]=span(t.start,t.end);
+  const milestone=singleDay(t);
+  const {bar,when}=parts;
+  bar.style.left=percent(start+(milestone ? .5 : 0));
+  if (!milestone) bar.style.width=percent(width);
+  const right=start+width;
+  const before=start>days-right;
+  const space=before?days-start:right;
+  when.textContent=rangeLabel(t);
+  when.style.left="";
+  when.style.right="";
+  when.classList.toggle("inside",width>=days*.5);
+  when.classList.toggle("onEstimate",t.kind==="estimate");
+  if (width>=days*.5) {
+    when.style.left=percent(start+width/2);
+  } else {
+    when.style[before?"right":"left"]="calc("+percent(space)+" + "+(milestone?12:8)+"px)";
+  }
+}
+function updateRow(t) {
+  const parts=rows.get(t.id);
+  const {row,lead,flag,owner,from,to,badge,statusMark}=parts;
+  parts.title.textContent=t.name;
+  const issues=scheduleIssues(t);
+  const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
+  const label=t.assignee||t.lead||"Unassigned";
+  lead.textContent=label;
+  lead.title=t.assignee?[label,t.lead].filter(Boolean).join(" · "):label;
+  flag.hidden=!issueLabel;
+  flag.title=issueLabel;
+  owner.textContent=t.assignee||"Unassigned";
+  owner.classList.toggle("muted",!t.assignee);
+  owner.title=owner.textContent;
+  from.textContent=shortDate(t.start);
+  to.textContent=shortDate(t.end);
+  badge.textContent=t.status;
+  statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
+  statusMark.title=t.status;
+  row.dataset.state=String(statuses.indexOf(t.status));
+  row.setAttribute("aria-label",[t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,"edit task"].filter(Boolean).join(", "));
+  positionBar(parts,t);
+}
+function enableDragging(t,parts) {
+  const {row,bar,lane}=parts;
+  let drag=null;
+  let moved=false;
+  row.addEventListener("pointerdown",()=>{moved=false;},true);
+  row.addEventListener("click",event=>{
+    if (!moved || event.detail===0) showTask(t);
+    moved=false;
+  });
+  bar.addEventListener("pointerdown",event=>{
+    if (!event.isPrimary || event.button!==0 || drag) return;
+    const scale=lane.getBoundingClientRect().width/days;
+    if (!scale) return;
+    drag={id:event.pointerId,x:event.clientX,scale,mode:event.target.dataset.edge||"move",start:t.start,end:t.end};
+    bar.setPointerCapture(event.pointerId);
+    document.addEventListener("keydown",cancelOnEscape);
+  });
+  function preview(event) {
+    if (!drag || drag.id!==event.pointerId) return;
+    const diff=event.clientX-drag.x;
+    if (!moved && Math.abs(diff)<3) return;
+    moved=true;
+    row.classList.add("dragging");
+    [drag.start,drag.end]=shiftDates(plan,t,drag.mode,Math.round(diff/drag.scale));
+    positionBar(parts,{...t,start:drag.start,end:drag.end});
+  }
+  function finish(event,commit) {
+    if (!drag || (event && drag.id!==event.pointerId)) return;
+    const {id,start,end}=drag;
+    drag=null;
+    document.removeEventListener("keydown",cancelOnEscape);
+    if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
+    row.classList.remove("dragging");
+    if (moved && commit) applyEdit(t,{start,end});
+    positionBar(parts,t);
+  }
+  function cancelOnEscape(event) {
+    if (event.key==="Escape") {
+      moved=true;
+      finish(null,false);
+    }
+  }
+  bar.addEventListener("pointermove",preview);
+  bar.addEventListener("pointerup",event=>{preview(event);finish(event,true);});
+  bar.addEventListener("pointercancel",event=>finish(event,false));
+  bar.addEventListener("lostpointercapture",event=>finish(event,false));
+}
+function renderTask(list,t) {
+  const milestone=singleDay(t);
+  const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
+  const row=add(list,"button","columns job "+css);
+  row.type="button";
+  row.dataset.task=t.id;
+  const name=add(row,"span","name");
+  const flag=add(name,"span","clash","!");
+  const statusMark=add(name,"span","statusMark");
+  if (milestone) add(name,"i","symbol");
+  const title=add(name,"span","taskTitle");
+  const slot=add(row,"span","lead");
+  const lead=add(slot,"span","assigneeLabel");
+  const lane=add(row,"span","track");
+  lane.append(grid.cloneNode(true));
+  const bar=add(lane,"i","mark "+t.kind+(milestone?" symbol":""));
+  bar.title=milestone?"Drag to move the date":"Drag to move · Pull either edge to resize";
+  if (!milestone) {
+    for (const edge of ["start","end"]) {
+      const grip=add(bar,"i","grip");
+      grip.dataset.edge=edge;
+      grip.title=edge==="start"?"Drag to change start":"Drag to change finish";
+    }
+  }
+  const when=add(lane,"span","when");
+  add(row,"span","listOnly teamCell",t.lead);
+  const owner=add(row,"span","listOnly personCell");
+  const from=add(row,"span","listOnly fromCell");
+  const to=add(row,"span","listOnly endCell");
+  const badge=add(add(row,"span","listOnly statusCell"),"span","badge");
+  const parts={row,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
+  rows.set(t.id,parts);
+  updateRow(t);
+  enableDragging(t,parts);
+}
+function renderGroup(g,index) {
+  const section = add(get("rows"),"section","group");
+  section.style.setProperty("--tone",g.ink);
+  section.style.setProperty("--tint",g.tint);
+  const heading = add(section,"h3");
+  heading.style.margin = "0";
+  const fold = button(heading,"fold",g.name,()=>{
+    body.hidden = !body.hidden;
+    if (body.hidden) folded.add(g.name); else folded.delete(g.name);
+    fold.setAttribute("aria-expanded",String(!body.hidden));
+  });
+  const body = add(section,"div");
+  body.id = "phase-"+index;
+  body.hidden=folded.has(g.name);
+  fold.setAttribute("aria-expanded",String(!body.hidden));
+  fold.setAttribute("aria-controls",body.id);
+  add(fold,"span","seq",String(index+1).padStart(2,"0"));
+  add(fold,"span","",g.name);
+  const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  arrow.setAttribute("viewBox","0 0 24 24");
+  arrow.setAttribute("aria-hidden","true");
+  const path = document.createElementNS(arrow.namespaceURI,"path");
+  path.setAttribute("d","m6 9 6 6 6-6");
+  arrow.append(path);
+  fold.append(arrow);
+  for (const t of tasks) if (t.group === g.name) renderTask(body,t);
+}
+function render() {
+  tasks=plan.tasks;
+  rows.clear();
+  get("rows").replaceChildren();
+  grid=calendarGrid();
+  const pristine=pristinePlan();
+  get("title").textContent=pristine?"Projects":plan.name;
+  get("projectSettings").title=plan.name+" · Edit project name and timeline";
+  document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
+  const phases=[...new Set(tasks.map(t=>t.group))];
+  get("chart").style.setProperty("--phases",phases.length);
+  get("chart").style.setProperty("--count",Math.max(tasks.length,1));
+  phases.forEach((name,i)=>{
+    const [ink,tint]=palette[i%palette.length];
+    renderGroup({name,ink,tint},i);
+  });
+  get("empty").hidden=Boolean(tasks.length);
+  get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
+  get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
+    "Assign a task and set its dates to start your timeline.";
+  get("startProject").textContent=pristine?"New project":"Add work item";
+  get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
+  const assigned=tasks.filter(t=>t.assignee).length;
+  const done=tasks.filter(t=>t.status==="Done").length;
+  const issues=tasks.filter(t=>scheduleIssues(t).length).length;
+  get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
+  drawOverview();drawTeam();selectSection(section);
+}
+get("projectSettings").onclick=()=>showProject();
+get("startCampaign").onclick=()=>showProject("campaign");
+get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draft="+crypto.randomUUID();window.open(link,"_blank","noopener")};
+get("exportPlan").onclick=exportPlan;
+for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
+get("addTask").addEventListener("click",()=>showTask());
+get("saveCopy").addEventListener("click",saveCopy);
+get("undo").addEventListener("click",()=>lastUndo?.());
+window.addEventListener("beforeunload",event=>{
+  if (unsaved) { event.preventDefault(); event.returnValue=true; }
+});
+get("print").addEventListener("click",()=>window.print());
+panel.addEventListener("click",event=>{
+  if (event.target !== panel) return;
+  const r = panel.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
+});
+
+let section="overview";
+const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.team.length&&!plan.objective;
+function selectSection(name){
+  const allowed=viewKeys();
+  if(!allowed.includes(name))name="overview";
+  section=name;
+  const start=pristinePlan();
+  get("workspaceTabs").hidden=start;
+  get("overview").hidden=start||name!=="overview";
+  get("team").hidden=start||name!=="team";
+  get("schedule").hidden=!start&&!["gantt","list"].includes(name);
+  for(const tab of get("workspaceTabs").querySelectorAll("button")){
+    const key=tab.id.slice(0,-3);
+    tab.hidden=!allowed.includes(key);
+    tab.setAttribute("aria-pressed",String(key===name));
+  }
+  const records=get("records");
+  records.hidden=start||["overview","team","gantt","list"].includes(name);
+  if(!records.hidden)recordView(name);
+  if(!start&&["list","gantt"].includes(name))setView(name==="list");
+  get("startCampaign").hidden=!start;
+  get("addTask").hidden=start;
+  get("newPlan").hidden=start||!!shared;
+  get("exportPlan").hidden=start;
+  get("saveCopy").hidden=start;
+  get("print").hidden=start;
+  get("period").hidden=start;
+}
+function action(parent,label,fn,cls="textAction"){
+  const control=button(parent,cls,label,fn);
+  control.textContent=label;
+  return control;
+}
+function showMember(member,type){
+  const agent=type==="agent";
+  showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"agent":"human"),agent?"Describe the assignment. This does not authorize tool access.":"Add a person who can own tasks or supervise agents.",palette[0][0]);
+  const {field,finish}=editor();
+  const inputs={};
+  inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
+  inputs.role=field("Role","text",member?.role??"",{max:120});
+  if(agent){
+    for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Context references"],["permissions","Permissions and approval rules"]])
+      inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
+    const humans=plan.team.filter(m=>m.type==="human").map(m=>[m.name,m.name]);
+    inputs.supervisor=field("Human supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});
+  }
+  finish("Save member",()=>{
+    const next={type};
+    for(const [key,el] of Object.entries(inputs))next[key]=el.value;
+    commit(putMember(plan,next,member?.name));
+  },agent?"Reference connector names only. Never enter credentials.":"");
+  inputs.name.focus();
+}
+function drawTeam(){
+  const root=get("team");
+  const expanded=new Set([...root.querySelectorAll("details[open]")].map(el=>el.dataset.name));
+  root.replaceChildren();
+  add(root,"div","caption",plan.name);
+  add(root,"h2","","Team");
+  const controls=add(root,"div","controls");
+  action(controls,"Add human",()=>showMember(null,"human"),"primary");
+  action(controls,"Add agent",()=>showMember(null,"agent"),"secondary");
+  add(root,"p","helper","Assignments describe responsibility. Agents need a connected host to run.");
+  const members=new Map(plan.team.map(m=>[m.name,m]));
+  for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
+    if(!members.has(name))members.set(name,{name,type:"unlinked"});
+  for(const m of members.values()){
+    const list=memberTasks(plan,m.name);
+    const row=add(root,"details","member");
+    row.dataset.name=m.name;
+    row.open=expanded.has(m.name);
+    const head=add(row,"summary");
+    add(head,"small","caption",m.type==="unlinked"?"Task":m.type);
+    const title=add(head,"span");
+    add(title,"b","",m.name||"Unassigned");
+    if(m.role)add(title,"small","",m.role);
+    add(head,"small","",list.length+(list.length===1?" task":" tasks"));
+    const info=add(row,"div","memberInfo");
+    if(m.type==="agent"){
+      for(const key of ["skills","connectors","context","permissions","supervisor"]){
+        const line=add(info,"p");
+        add(line,"b","",key[0].toUpperCase()+key.slice(1)+" · ");
+        line.append(m[key]||"Not specified");
+      }
+    }
+    if(m.type!=="unlinked")action(info,"Edit profile",()=>showMember(m,m.type));
+    action(info,"Add task",()=>showTask(null,m.name));
+    for(const t of list)action(info,t.name+" · "+t.status,()=>showTask(t),"workLink");
+  }
+}
+function drawOverview(){
+  const root=get("overview");
+  root.replaceChildren();
+  const hero=add(root,"div","hero");
+  const intro=add(hero,"div");
+  add(intro,"div","caption",plan.type+" overview");
+  add(intro,"h2","",plan.name);
+  if(plan.objective)add(intro,"p","",plan.objective);
+  action(intro,"Edit brief",()=>showProject(),"textAction");
+  const progress=add(hero,"div");
+  const done=tasks.filter(t=>t.status==="Done").length;
+  add(progress,"div","caption","Progress");
+  add(progress,"h3","",done+" of "+tasks.length+" tasks complete");
+  const bar=add(progress,"progress");
+  bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
+  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
+  else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
+  drawMetrics(root);
+  if(shared&&plan.type==="campaign"&&document.body.dataset.materials){
+    const links=add(root,"nav","controls");
+    links.setAttribute("aria-label","Campaign materials");
+    links.style.flexWrap="wrap";
+    for(const file of document.body.dataset.materials.split(",")){
+      if(file.endsWith(".html")&&plan.prospects.length)continue;
+      const link=add(links,"a","textAction",file==="Campaign.md"?"Brief":file.split(".")[0]);
+      link.href=location.pathname+"/"+encodeURIComponent(file);
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+    }
+  }
+  const body=add(root,"div","brief");
+  const details=add(body,"div");
+  add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
+  add(details,"p","",plan.strategy||"Add your approach in the brief.");
+  if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
+  const group=add(body,"div");
+  add(group,"h3","","Team");
+  for(const m of plan.team)action(group,m.name+" · "+m.type+" · "+memberTasks(plan,m.name).length,()=>selectSection("team"),"workLink");
+  action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
+}
+function exportPlan(){
+  const id=plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,64).replace(/^-|-$/g,"")||"plan";
+  const link=add(document.body,"a");
+  link.href=URL.createObjectURL(new Blob([encodePlan(plan,id)],{type:"application/json"}));
+  link.download=id+".rudi.json";
+  link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+
+// These views use the same record validation as the CLI and MCP.
+const filters=new Map();
+function viewKeys(){
+  const common=["overview","team","gantt","list"];
+  return plan.type==="campaign"?[...common,"prospects","sequences","pipeline","analytics"]:[...common,"deliverables","analytics"];
+}
+function namedLink(root,label,url){
+  if(!url)return;
+  const a=add(root,"a","textAction",label+" ↗");
+  a.href=url;a.target="_blank";a.rel="noopener noreferrer";
+}
+const fieldNames={
+  name:"Name",company:"Company",opening:"Job opening",profile:"Profile URL",jobUrl:"Job URL",tools:"Software",
+  priority:"Priority /100",wave:"Wave",stage:"Stage",nextAction:"Next action",followUp:"Follow-up date",
+  prospectId:"Recipient",connection:"LinkedIn invitation",followup:"LinkedIn follow-up",subject:"Email subject",
+  criteria:"Acceptance criteria",due:"Due date",link:"Output URL",email:"Email",role:"Role",notes:"Notes",status:"Status",owner:"Owner"
+};
+function recordForm(type,old,seed={}){
+  const values={...seed,...old};
+  showPanel(plan.name,(old?"Edit ":"Add ")+type,type==="sequence"?"Drafts only. Review before sending.":"",palette[0][0]);
+  const {field,finish}=editor();
+  const inputs={};
+  const options=items=>items.map(x=>[x,x]);
+  const choices={stage:options(stages),status:options(deliveryStates),
+    owner:[["","Unassigned"],...options(plan.team.map(m=>m.name))]};
+  if(type==="sequence")choices.prospectId=[["","Reusable template"],...plan.prospects.map(p=>[p.id,p.name+" · "+p.company])];
+  for(const key of recordFields[type]){
+    const long=["notes","criteria","connection","followup"].includes(key)||(key==="email"&&type==="sequence");
+    const kind=choices[key]?"select":long?"textarea":["due","followUp"].includes(key)?"date":key==="email"?"email":"text";
+    const label=type==="sequence"&&key==="email"?"Email body":fieldNames[key];
+    inputs[key]=field(label,kind,values[key]||choices[key]?.[0][0]||"",{
+      choices:choices[key],max:5000,required:["name","company"].includes(key),
+      wide:long||["link","nextAction","subject","prospectId"].includes(key)
+    });
+    if(kind==="date"){inputs[key].removeAttribute("min");inputs[key].removeAttribute("max")}
+    if(long)inputs[key].rows=4;
+  }
+  if(type==="sequence"&&values.prospectId){
+    const recipient=plan.prospects.find(p=>p.id===values.prospectId);
+    if(recipient?.stage==="Do not contact")add(content,"p","warning","Do not contact this person.");
+  }
+  if(old&&type==="prospect"){
+    namedLink(content,"Profile",old.profile);namedLink(content,"Job",old.jobUrl);
+    for(const event of [...old.history].reverse())add(content,"p","editInfo",event.at.slice(0,10)+" · "+event.from+" → "+event.to);
+  }
+  finish("Save "+type,()=>{
+    const data=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
+    if(old)data.id=old.id;
+    const next=editRecord(plan,type,data);
+    if(!old)filters.delete(section);
+    commit(next);
+  });
+}
+function metricStrip(root,pairs){
+  const strip=add(root,"div","metrics");
+  for(const [label,value] of pairs){
+    const item=add(strip,"div");
+    add(item,"b","",String(value));add(item,"small","",label);
+  }
+}
+function drawMetrics(root){
+  const a=analytics(plan);
+  metricStrip(root,plan.type==="campaign"?
+    [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
+    [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
+}
+function drawAnalytics(root){
+  drawMetrics(root);
+  const data=analytics(plan);
+  add(root,"p","helper",plan.type==="campaign"?"Current stage per person. Drafts do not count as sent messages.":"Current status of each output and task.");
+  const columns=add(root,"div","brief");
+  const groups=plan.type==="campaign"?[["Current pipeline",data.stages],["Prospects by wave",data.waves]]:[["Deliverable status",data.states]];
+  groups.push(["Task status",data.tasks]);
+  for(const [label,group] of groups){
+    const col=add(columns,"div");
+    add(col,"h3","",label);
+    const total=Object.values(group).reduce((a,b)=>a+b,0);
+    for(const [k,v] of Object.entries(group)){
+      const row=add(col,"div","metricRow");
+      add(row,"span","",k||"No wave");
+      const bar=add(row,"progress");
+      bar.max=total||1;bar.value=v;bar.setAttribute("aria-label",k||"No wave");
+      add(row,"b","",String(v));
+    }
+  }
+}
+function recordView(key){
+  const root=get("records");
+  root.replaceChildren();
+  add(root,"div","caption",plan.name);
+  const top=add(root,"div","recordTop");
+  add(top,"h2","",get(key+"Tab").textContent);
+  if(key==="analytics")return drawAnalytics(root);
+  const type=key==="pipeline"?"prospect":key.slice(0,-1);
+  const items=plan[type+"s"];
+  action(top,"Add "+type,()=>recordForm(type),"primary");
+  const people=new Map(plan.prospects?.map(p=>[p.id,p]));
+  const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
+  filters.set(key,state);
+  if(key==="pipeline"){
+    const totals=analytics(plan).stages;
+    const strip=add(root,"div","stageBar");
+    for(const stage of stages){
+      const btn=action(strip,stage+" · "+totals[stage],()=>{
+        state.filter=state.filter===stage?"":stage;state.page=0;recordView(key);
+      },"stageChoice");
+      btn.setAttribute("aria-pressed",String(stage===state.filter));
+    }
+  }
+  const controls=add(root,"div","filters");
+  const search=add(controls,"input");
+  search.type="search";search.placeholder=type==="prospect"?"Name, company, role or software":"Search "+key;
+  search.setAttribute("aria-label","Search "+key);search.value=state.query;
+  search.oninput=()=>{state.query=search.value;state.page=0;refresh()};
+  function filter(label,values,field){
+    const select=add(controls,"select");
+    select.setAttribute("aria-label",label);
+    add(select,"option","",label).value="";
+    for(const v of values)add(select,"option","",v).value=v;
+    select.value=state[field];
+    select.onchange=()=>{state[field]=select.value;state.page=0;recordView(key)};
+  }
+  if(type==="prospect"){
+    filter("All stages",stages,"filter");
+    filter("All waves",new Set(items.map(p=>p.wave).filter(Boolean)),"wave");
+  }else if(type==="deliverable")filter("All statuses",deliveryStates,"filter");
+  const count=add(controls,"small");
+  const list=add(root,"div","recordList");
+  function refresh(){
+    const query=state.query.trim().toLowerCase();
+    const matches=items.filter(row=>{
+      const p=people.get(row.prospectId);
+      if(state.filter&&state.filter!==(row.stage||row.status))return false;
+      if(state.wave&&row.wave!==state.wave)return false;
+      return !query||[...Object.values(row),p?.name,p?.company].join(" ").toLowerCase().includes(query);
+    });
+    const size=25;
+    state.page=Math.max(0,Math.min(state.page,Math.ceil(matches.length/size)-1));
+    const offset=state.page*size;
+    count.textContent=matches.length?(offset+1)+"–"+Math.min(offset+size,matches.length)+" of "+matches.length:"0 results";
+    list.replaceChildren();
+    if(!matches.length)add(list,"p","helper",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
+    for(const row of matches.slice(offset,offset+size)){
+      const person=people.get(row.prospectId);
+      const line=add(list,"div","recordLine");
+      const edit=action(line,"",()=>recordForm(type,row),"recordMain");
+      const title=add(edit,"span");
+      add(title,"b","",row.name);
+      const sub=type==="prospect"?row.company+" · "+(row.role||row.opening):
+        type==="sequence"?(person?person.name+" · "+person.company:"Reusable template"):row.owner||"Unassigned";
+      add(title,"small","",sub);
+      if(type==="prospect"){
+        add(edit,"span","",key==="pipeline"?[row.nextAction||"No next action",row.followUp].filter(Boolean).join(" · "):row.opening||row.wave);
+        add(edit,"small","",key==="pipeline"?row.owner||"Unassigned":row.priority||"—");
+        if(key==="pipeline"){
+          const stage=add(line,"select");
+          stage.setAttribute("aria-label","Stage for "+row.name);
+          for(const s of stages)add(stage,"option","",s).value=s;
+          stage.value=row.stage;
+          stage.onchange=()=>commit(editRecord(plan,"prospect",{id:row.id,stage:stage.value}));
+        }else{
+          add(edit,"small","",row.stage);
+          const drafts=plan.sequences.filter(s=>s.prospectId===row.id);
+          action(line,drafts.length?"View drafts":"Draft sequence",()=>{
+            if(drafts.length===1)return recordForm("sequence",drafts[0]);
+            if(!drafts.length)return recordForm("sequence",null,{name:row.name+" outreach",prospectId:row.id});
+            filters.set("sequences",{query:row.name,filter:"",wave:"",page:0});selectSection("sequences");
+          });
+        }
+      }else if(type==="sequence"){
+        add(edit,"span","previewText",row.connection||row.followup||row.subject||row.email);
+        add(edit,"small","",person?.stage==="Do not contact"?"Do not contact":"Draft");
+      }else{
+        add(edit,"span","",row.due||"No due date");
+        add(edit,"small","",row.status);
+        namedLink(line,"Open",row.link);
+      }
+    }
+    if(matches.length>size){
+      const pager=add(list,"div","controls");
+      for(const [name,delta] of [["Previous",-1],["Next",1]]){
+        const control=action(pager,name,()=>{state.page+=delta;refresh();controls.scrollIntoView({block:"start"})});
+        control.disabled=state.page+delta<0||(state.page+delta)*size>=matches.length;
+      }
+    }
+  }
+  refresh();
+}
+
+const shared=location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
+let revision,failed=false,pending=Promise.resolve();
+function saveShared(snapshot){
+  unsaved=true;
+  storageMessage("Saving shared plan…");
+  pending=pending.then(async()=>{
+    if(failed)return;
+    const res=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
+    if(!res.ok)throw Error("Not saved");
+    revision=(await res.json()).revision;
+    if(snapshot===plan){unsaved=false;storageMessage("Shared plan saved · Refresh to see agent edits.");notice("Saved to workspace",true)}
+  }).catch(()=>{
+    failed=true;
+    storageMessage("Shared plan changed or disconnected. Save a copy before reloading.",true);
+    notice("Changes are local only. Save a copy.");
+  });
+}
+if(openPlan())render();
+</script>
+</body>
+</html>

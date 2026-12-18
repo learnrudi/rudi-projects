@@ -1,0 +1,501 @@
+:root {
+  color-scheme:light;
+  --ink:#0F1115; --sub:#3B4049; --line:#E6DFD0; --paper:#FFFDF8; --page:#FBF8F1;
+  --teal:#1FB8A8; --deep-teal:#177F74; --coral:#D95F49;
+  --shell:var(--ink); --grid:var(--line); --wash:#F2EDE3;
+  --mono:"IBM Plex Mono",Menlo,monospace;
+  --axis: 300px 172px minmax(0,1fr);
+  font:15px/1.45 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,button,form {margin:0}
+body {background:var(--page); color:var(--ink); -webkit-font-smoothing:antialiased}
+button,summary {font:inherit;color:inherit;cursor:pointer}
+button {padding:0;border:0;background:none}
+button:focus-visible,summary:focus-visible {outline:3px solid var(--ink);outline-offset:-3px;z-index:2}
+button svg,.fold svg {height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.page {max-width:1720px;margin:auto;padding:0 clamp(12px,1.65vw,28px) 20px}
+header,.identity,.project,.actions,.chartfoot,.key,.key>span,.guidance,.panelhead,.fold {display:flex;align-items:center}
+header,.chartfoot,.guidance,.panelhead {justify-content:space-between;gap:14px}
+header {min-height:68px;padding:8px 1px}
+.identity,.project {gap:13px;white-space:nowrap}
+.wordmark {display:block;width:64px;height:auto;flex:none}
+.project {padding-left:0}
+h1 {font-size:17px;line-height:1.3;font-weight:640;letter-spacing:-.025em}
+.period,.edition {font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.period span {padding:0 3px}
+.actions {gap:3px}
+.actions button,.panelhead button {display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.actions button {height:34px;padding:0 10px;gap:6px;font-size:12.5px;font-weight:500;color:var(--sub);white-space:nowrap}
+.actions button svg {width:15px;height:15px}
+.actions button:hover,.panelhead button:hover {background:var(--wash);color:var(--deep-teal)}
+.panelhead button {border:1px solid #6E6C64}
+.chartfoot {flex-wrap:wrap;padding:12px 2px 0}
+h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
+.key {gap:9px 19px;flex-wrap:wrap;color:var(--sub);font-size:12px;font-weight:500}
+.key>span {gap:8px}
+.key i {display:inline-block;width:20px;height:10px;border-radius:3px}
+.key .work {background:var(--deep-teal)}
+.estimate {background:repeating-linear-gradient(120deg,var(--sub) 0 3px,var(--wash) 3px 6px)}
+.key .decision,.key .call,.symbol {display:inline-block;transform:rotate(45deg);width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.key .decision,.symbol {background:var(--paper);box-shadow:inset 0 0 0 2.2px currentColor}
+.key .decision {color:var(--ink)}
+.key .call {background:var(--shell)}
+#chart {background:var(--paper);border-block:1px solid var(--line)}
+.columns {display:grid;grid-template-columns:var(--axis);align-items:stretch;width:100%;text-align:left}
+.sticky {position:sticky;top:0;z-index:4;background:var(--paper);border-radius:0}
+.axis {background:var(--shell);color:var(--paper);overflow:hidden;border-radius:0}
+.axisname,.axislead,.name,.lead {display:flex;align-items:center;min-width:0;padding:0 10px}
+.axisname,.name {padding-left:19px}
+.axisname,.axislead {font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--paper)}
+.months {display:grid;height:31px;align-items:stretch;font-size:13px;letter-spacing:.01em;font-weight:600}
+.months span {display:grid;place-items:center;border-left:1px solid #ffffff35}
+#weeks {height:23px;background:#ffffff10;position:relative;color:var(--paper);font-size:11px;line-height:23px;font-variant-numeric:tabular-nums}
+#weeks span {position:absolute;transform:translateX(-50%)}
+#weeks .monthline {background:#ffffff35}
+.track {display:block;position:relative;isolation:isolate;align-self:stretch;min-width:0}
+.weekend,.monday,.monthline {position:absolute;top:0;bottom:0;pointer-events:none;z-index:-1}
+.weekend {background:#0F111506}
+.monday {width:1px;background:var(--grid)}
+.monthline {width:1px;background:var(--line)}
+.group {--tone:var(--ink);border-bottom:1px solid var(--line)}
+.group:last-child {border:0;border-radius:0 0 12px 12px;overflow:hidden}
+.fold {background:var(--tint);color:var(--ink);width:100%;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.fold svg {margin-left:auto;transition:transform .16s ease}
+.fold[aria-expanded=false] svg {transform:rotate(-90deg)}
+.fold:hover {filter:brightness(.97)}
+.seq {font-size:11px;font-variant-numeric:tabular-nums;font-weight:650;letter-spacing:.04em;border-right:1px solid currentColor;padding:0 10px 0 3px}
+.job {min-height:34px;position:relative;background:var(--paper);font-size:13px;font-variant-numeric:tabular-nums;line-height:1.25}
+.job+.job {border-top:1px solid var(--line)}
+.job:is(:hover,:focus-visible) {background:var(--tint)}
+.name {font-weight:500;padding-block:6px}
+.lead {font-size:12px;color:var(--sub);font-weight:400}
+.name .symbol {width:9px;height:9px;color:var(--tone);margin-right:9px}
+.job.gate .name {color:var(--tone);font-weight:600}
+.mark {position:absolute;top:50%;transform:translateY(-50%);height:14px;border-radius:2px}
+.mark.work {background:var(--tone)}
+.mark.decision,.mark.meeting {width:13px;height:13px;color:var(--tone);transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
+.when {position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.5px;letter-spacing:.005em;font-weight:500;color:var(--sub)}
+.ship .when {color:var(--ink)}
+.gate .when {color:var(--tone);font-weight:650}
+.guidance {font-size:13px;color:var(--sub);padding:14px 1px 12px;align-items:flex-start}
+.hint {font-size:12px;white-space:nowrap}
+summary {width:fit-content;font-weight:550;color:var(--ink)}
+h3 {font-size:13px;font-weight:650;margin:0 0 4px;color:var(--ink)}
+dialog {color:var(--ink);background:var(--paper);border:0;width:min(570px,94vw);max-height:88dvh;padding:0;border-radius:9px;box-shadow:0 10px 32px #0F111522;overscroll-behavior:contain}
+dialog::backdrop {background:#0F111566}
+body:has(dialog[open]) {overflow:hidden}
+.panelhead {padding:15px 23px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:3}
+.panelhead button {padding:0;width:33px;height:33px}
+#eyebrow {font-weight:600;font-size:13px;color:var(--ink)}
+.panelbody {padding:21px 25px 27px}
+.panelbody h2 {font-size:25px}
+.panelbody p {font-size:14px;color:var(--sub);line-height:1.58}
+.panelbody h3 {font-size:14px;margin-top:18px}
+.subhead {font-size:13px;color:var(--ink);font-weight:600;margin:9px 0 16px}
+.dep {text-align:left;display:block;color:var(--deep-teal);font-size:14px;margin:7px 0;text-decoration:underline;text-underline-offset:3px}
+@media screen and (min-width:891px) and (pointer:fine) {
+  #chart {--group-height:clamp(24px,3.25svh,32px)}
+  .job {min-height:clamp(24px,calc((100svh - 116px - var(--phases) * var(--group-height)) / var(--count)),36px)}
+  .name {padding-block:3px}
+  .fold {min-height:var(--group-height);padding-block:2px}
+  .months {height:27px}
+  #weeks {height:20px;line-height:20px}
+  .mark.work,.mark.estimate {height:clamp(11px,1.55svh,15px)}
+}
+@media(max-width:1150px) {
+  :root {--axis:258px 150px minmax(0,1fr)}
+  .name,.axisname {padding-left:12px}
+  .name {font-size:12.5px}
+  .lead {font-size:11.5px;padding-left:4px}
+  .axislead {padding-left:4px}
+
+  .fold {padding-inline:10px}
+}
+@media(max-width:890px) {
+  :root {--axis:242px minmax(0,1fr)}
+  .axislead {display:none}
+  .job {grid-template-rows:auto auto}
+  .job .track {grid-column:2;grid-row:1/3}
+  .name {font-size:12px;padding:7px 8px 1px 12px;align-items:end}
+  .lead {font-size:11px;grid-row:2;padding:1px 10px 6px 12px;align-items:start}
+  .key {gap:8px 12px}
+  .when {font-size:11px}
+  .hint {white-space:normal;min-width:145px}
+}
+@media(max-width:680px) {
+  :root {--axis:1fr}
+  .axisname,.axislead,.hint {display:none}
+  .page {padding-inline:8px}
+  header {gap:3px;padding-block:2px}
+  .identity {gap:8px}
+  .wordmark {width:43px}
+  .project {gap:0;padding-left:9px;flex-direction:column;align-items:flex-start}
+  h1 {font-size:14px}
+  .period {font-size:11px}
+  .actions {gap:0}
+  .actions button {width:40px;height:40px;padding:0}
+  .actions button svg {width:17px;height:17px}
+  .actions button span {display:none}
+  .key {display:grid;grid-template-columns:auto auto;gap:7px 15px;font-size:11px}
+  .key .call,.key .decision {margin-inline:5px}
+  .chartfoot {gap:8px}
+  .edition {font-size:11px}
+  .axis .months {font-size:12px}
+  .job {display:flex;flex-direction:column;gap:2px;padding:6px 0 0}
+  .name,.lead {padding:0 12px;line-height:1.3}
+  .name {font-size:13px}
+  .lead {font-size:11.5px}
+  .job .track {display:block;flex:none;height:26px;margin:0}
+  .mark {height:12px}
+  .when {font-size:10.5px}
+  .fold {min-height:40px}
+  .panelhead,.panelbody {padding:15px}
+  .panelbody h2 {font-size:21px}
+  .actions button,.panelhead button {min-height:42px}
+}
+@media screen and (max-width:355px) {
+  .wordmark {width:37px}
+  .project {padding-left:6px}
+  .identity {gap:5px}
+  h1 {font-size:12.5px}
+  .actions button {width:38px}
+}
+@media(pointer:coarse) {
+  .job,.fold,.actions button,.panelhead button,.dep {min-height:44px}
+}
+@page {size:landscape;margin:8mm}
+@media print {
+  * {-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  :root {--axis:203px 122px minmax(0,1fr)}
+  body {background:var(--paper)}
+  .page {max-width:none;padding:0}
+  header {min-height:0;padding:0 0 6px}
+  .wordmark {width:41px}
+  .project {flex-direction:row;gap:10px}
+  h1 {font-size:15px}
+  .actions,.hint,.fold svg,dialog {display:none!important}
+  .chartfoot {padding:6px 0 0}
+  .period,.edition {font-size:9px}
+  .key {font-size:9px;display:flex}
+  .key i {height:7px}
+  #chart {box-shadow:none}
+  .sticky {position:static}
+  .columns {display:grid;grid-template-rows:auto;grid-template-columns:var(--axis)}
+  .columns .track {grid-column:3;grid-row:1}
+  .name,.lead,.axisname,.axislead {display:flex;align-items:center;grid-row:1;padding:1px 6px 1px 9px;font-size:9px}
+  .months {height:18px;font-size:10px}
+  #weeks {height:14px;line-height:14px;font-size:8px}
+  .when,.ship .when {font-size:8.5px}
+  .job {min-height:0;height:17px;gap:0;padding:0}
+  .job .track {height:auto}
+  .mark {height:9px}
+  .mark.decision {width:10px;height:10px}
+  .fold {min-height:0;height:18px;font-size:9.5px;padding:1px 6px;gap:7px}
+  .seq {font-size:8px}
+  .group > div[hidden] {display:block!important}
+  .guidance {font-size:9px;padding:6px 0 0}
+}
+
+/* The same task rows provide both views. */
+.viewSwitch {display:flex;gap:6px;flex-shrink:0}
+.viewSwitch button {border-bottom:2px solid transparent;font-size:12.5px;font-weight:550;line-height:28px;white-space:nowrap;padding:0 14px;color:var(--sub)}
+.viewSwitch button[aria-pressed="true"] {border-color:var(--deep-teal);color:var(--ink)}
+.viewSwitch button:hover {color:var(--deep-teal)}
+.actions #saveCopy {color:var(--deep-teal);font-weight:600}
+.actions #saveCopy.warning,.warning {color:var(--ink)}
+#notice {position:fixed;z-index:8;bottom:15px;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:9px;background:var(--ink);color:var(--paper);box-shadow:0 4px 16px #0F111522;font-size:13px;max-width:95vw;width:max-content}
+#notice:not([hidden]) {display:flex;align-items:center;gap:18px}
+#undo {color:var(--teal);font-weight:650;padding:3px}
+#storageNote {max-width:640px}
+button.job {user-select:none;-webkit-user-select:none}
+.assigneeLabel {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statusMark {margin-right:6px;font-size:13px;font-weight:650}
+.statusMark:empty,.clash[hidden] {display:none}
+.clash {background:var(--coral);color:var(--ink);border-radius:50%;font-size:11px;min-width:15px;line-height:15px;text-align:center;margin-right:6px;font-weight:bold}
+.mark {cursor:grab;touch-action:none}
+.mark:not(.decision,.meeting)::before {content:"";position:absolute;inset:-5px 0}
+.job .mark:hover,.dragging .mark {box-shadow:0 0 0 2px #0F111522}
+.job .mark.decision:hover,.dragging .mark.decision {box-shadow:inset 0 0 0 2.2px currentColor,0 0 0 2px #0F111522}
+.dragging .mark {cursor:grabbing}
+.job.dragging {background:var(--tint)}
+.grip {position:absolute;top:-5px;bottom:-5px;width:min(10px,30%);min-width:5px;cursor:ew-resize;touch-action:none}
+.grip[data-edge="start"] {left:-3px}
+.grip[data-edge="end"] {right:-3px}
+.grip::after {position:absolute;content:"";width:4px;height:12px;border-radius:2px;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);box-shadow:0 0 0 1px var(--tone);opacity:0}
+.job:is(:hover,.dragging,:focus-visible) .grip::after {opacity:1}
+.when {pointer-events:none}
+.job .when.inside {color:var(--paper);font-weight:600;transform:translate(-50%,-50%)}
+.job .when.inside.onEstimate {color:var(--ink);background:var(--wash);padding-inline:4px;border-radius:3px}
+.listOnly {display:none}
+.listing .listOnly {display:flex;min-width:0;align-items:center;padding:0 10px}
+.listing .columns {display:grid;grid-template-columns:2.1fr 1.45fr 1.45fr .68fr .68fr .95fr;grid-template-rows:auto}
+.listing .job {min-height:36px}
+@media screen and (min-width:891px) and (pointer:fine) {
+  .listing .job {min-height:clamp(25px,calc((100svh - 110px - var(--phases) * var(--group-height)) / var(--count)),42px)}
+}
+.listing .axis {min-height:42px;font-weight:550;font-size:12px}
+.listing :is(.track,.lead,.axislead,#scale,.statusMark),.listing + .chartfoot .key {display:none}
+.listing .name {align-items:center}
+.listing .teamCell,.listing .personCell,.listing .fromCell,.listing .endCell {font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding-block:3px}
+.listing .teamCell {color:var(--sub)}
+.personCell.muted {color:var(--sub)}
+.badge {font-size:11.5px;font-weight:550;color:var(--sub);background:var(--wash);border-radius:5px;padding:3px 8px;white-space:nowrap}
+[data-state="1"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="1"] .badge {background:var(--wash)}
+[data-state="2"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="2"] .badge {background:var(--coral)}
+[data-state="3"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="3"] .badge {background:var(--teal)}
+.editor {padding:14px;background:var(--wash);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:14px 0 18px;font-size:13px}
+.editField {display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600}
+.taskTitle,.editInfo {min-width:0;overflow-wrap:anywhere}
+.name .symbol,.name .clash {flex-shrink:0}
+.editField input,.editField select,.editField textarea {box-sizing:border-box;font:inherit;font-weight:400;font-family:inherit;font-size:13px;color:var(--ink);min-width:0;width:100%;height:36px;border:1px solid #6E6C64;background:var(--paper);border-radius:6px;padding:4px 7px}
+.editActions {display:flex;align-self:end;align-items:center;justify-content:end;gap:7px}
+.editActions button {padding:0 10px;font-weight:600;font-size:12px;min-height:36px;border-radius:6px}
+.cancel {color:var(--sub)}
+.cancel:hover {background:var(--wash)}
+.saveEdit {background:var(--teal);color:var(--ink)}
+.saveEdit:hover {background:var(--ink);color:var(--paper)}
+.editInfo {color:var(--sub);font-size:12px;grid-column:1/-1}
+.editInfo.warning {color:var(--ink)}
+@media screen and (max-width:1060px) {
+  .actions {gap:1px}
+  .actions button {padding:0 7px}
+  .viewSwitch button {padding:0 11px}
+  .period span {padding:0}
+  .listing .listOnly {padding-inline:6px}
+}
+@media screen and (max-width:947px) {
+  .actions button span {display:none}
+  .actions button {width:36px;padding:0}
+  .actions button svg {height:17px;width:17px}
+  .actions #saveCopy span {display:inline}
+  .actions #saveCopy {width:auto;padding:0 6px}
+  .identity,.project {gap:9px}
+  .project {padding-left:10px}
+  .listing .name {padding:5px 8px 5px 12px}
+  .listing .teamCell {display:none}
+  .listing .axis .listOnly:nth-child(3) {display:none}
+  .listing .columns {grid-template-columns:2.2fr 1.5fr .72fr .72fr .95fr}
+}
+@media screen and (max-width:785px) {
+  header {gap:5px}
+  .period {font-size:11px}
+  .project {flex-direction:column;align-items:flex-start;gap:1px}
+  .identity h1 {font-size:15px}
+  .actions #saveCopy span {display:none}
+  .actions #saveCopy {width:36px}
+}
+@media screen and (max-width:680px) {
+  header {display:grid;grid-template-columns:1fr auto;gap:1px 6px;padding:4px 2px 6px}
+  .identity {grid-column:1/-1}
+  .project {flex-direction:row;gap:9px}
+  .identity h1 {font-size:14px}
+  .viewSwitch {justify-self:start}
+  .viewSwitch button {padding:0 11px;line-height:29px}
+  .listing .sticky {display:none}
+  .listing .job {grid-template-columns:minmax(0,1fr) max-content max-content;gap:4px 8px;padding:9px 12px;align-items:center}
+  .listing .job :is(.name,.listOnly) {padding:0}
+  .listing .name {grid-column:1 / 3;grid-row:1}
+  .listing .statusCell {grid-column:3;grid-row:1;justify-content:end}
+  .listing .personCell {grid-column:1;grid-row:2}
+  .listing .fromCell {grid-column:2;grid-row:2}
+  .listing .endCell {grid-column:3;grid-row:2;justify-content:start}
+  .endCell::before {content:"–";padding-right:5px}
+  .assigneeLabel {white-space:normal;overflow-wrap:anywhere}
+  .guidance {font-size:12px}
+}
+@media screen and (max-width:550px) {
+  .editor {grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+  .editField input,.editField select,.editField textarea {font-size:16px;height:40px;padding-inline:4px}
+  .editField input[type="date"] {font-size:14px}
+  .editActions {grid-column:1/-1;order:1}
+}
+@media screen and (max-width:370px) {
+  .viewSwitch button {padding:0 8px}
+  .identity h1 {font-size:13px}
+  .project {gap:6px}
+}
+@media print {
+  .viewSwitch,#notice,.grip,#storageNote {display:none!important}
+  .job,.listing .job {min-height:17px;height:auto}
+  .listing .axis {min-height:20px}
+  .listing .listOnly,.listing .badge {font-size:9px;padding:2px 5px}
+  .listing .listOnly {min-height:16px}
+}
+/* Project header, blank canvas and editing fields. */
+.identity,.project,h1,#projectSettings,#title {min-width:0}
+.identity {flex:0 1 auto}
+.project {overflow:hidden}
+#projectSettings {display:flex;align-items:center;gap:5px;max-width:100%;text-align:left}
+#projectSettings:hover {color:var(--deep-teal)}
+#projectSettings svg {width:14px;flex:none}
+#title {overflow:hidden;text-overflow:ellipsis}
+.period,.actions {flex:none}
+.actions #addTask,#startProject {background:var(--teal);color:var(--ink);font-weight:600}
+.actions #addTask:hover,#startProject:hover {background:var(--ink);color:var(--paper)}
+#empty {position:relative;padding:clamp(50px,12vh,135px) 0;border-bottom:1px solid var(--line)}
+#empty h2 {font-size:clamp(34px,4.4vw,60px);letter-spacing:-.04em;font-weight:550;line-height:1.12;max-width:58%}
+#empty p {color:var(--sub);margin:16px 0 24px;font-size:clamp(17px,1.5vw,20px);max-width:min(52%,42ch)}
+#startProject {padding:10px 18px;border-radius:7px;font-size:14px}
+.page:has(#schedule:not([hidden]) #empty:not([hidden])) .chartfoot {display:none}
+#eyebrow,.fold span,.check {overflow-wrap:anywhere}
+#eyebrow {min-width:0}
+.panelhead form {flex:none}
+.editField.wide,.editActions,.dependencies {grid-column:1/-1}
+.editField textarea {height:60px;resize:vertical}
+.editField[hidden],.key[hidden] {display:none}
+.dependencies {color:var(--sub);font-size:12px}
+.dependencies summary {font-weight:600;color:var(--ink)}
+.dependencies[open] .choices {margin-top:6px;max-height:150px;overflow:auto}
+.check {display:flex;align-items:baseline;gap:7px;padding-block:4px;cursor:pointer}
+.check input {margin:0;flex:none}
+.editInfo:empty {display:none}
+.editActions {position:sticky;bottom:0;background:var(--wash);padding-block:6px;z-index:1}
+@media screen and (max-height:800px) {
+  .panelhead {padding-block:8px}
+  .panelbody {padding-block:12px}
+  .panelbody h2 {font-size:21px}
+  .subhead {margin:3px 0 9px}
+  .editor {margin:0;row-gap:8px;padding-block:10px}
+  .editField {gap:3px}
+  .editField textarea {height:48px}
+}
+.job .mark.meeting,.job.session .name .symbol {background:var(--shell);box-shadow:none}
+.session .when {font-weight:600}
+.group .mark.meeting {width:11px;height:11px}
+@media screen and (max-width:785px) {
+  .identity {max-width:100%}
+  .period {font-size:10.5px}
+}
+@media screen and (max-width:680px) {
+  .actions #addTask {width:auto;padding-inline:8px}
+  .actions #addTask span {display:inline}
+  .actions {gap:2px}
+  .viewSwitch button {padding:0 7px}
+  .project {flex:1;justify-content:space-between}
+  .identity h1 {max-width:100%}
+}
+@media screen and (max-width:400px) {
+  .actions #addTask {width:36px}
+  .actions #addTask span {display:none}
+  .editor {gap:10px 7px}
+  .editField input[type="date"] {font-size:13px}
+}
+@media print {
+  #projectSettings svg,#startProject {display:none}
+  #title {white-space:normal;overflow-wrap:anywhere}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html,dialog,.choices {scroll-behavior:smooth}
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold svg {transition:none}
+}
+.period,.seq,#weeks,#eyebrow {font-family:var(--mono)}
+#startProject {padding:12px 19px;font-size:15px;border-radius:6px}
+.editField input,.editField select,.editField textarea {accent-color:var(--deep-teal)}
+#empty .preview {position:absolute;width:35%;right:1%;top:50%;transform:translateY(-50%);max-width:390px}
+@media screen {
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) :is(.sticky,#hint,#addTask,#print) {display:none}
+  #chart:has(#empty:not([hidden])) {background:none}
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) header {display:flex;flex-wrap:wrap;min-height:76px}
+  .page:has(#schedule:not([hidden]) #empty:not([hidden])) .actions {margin-left:auto}
+}
+@media screen and (max-width:700px) {
+  #empty {padding:44px 0 28px;display:flex;flex-direction:column;align-items:flex-start}
+  #empty[hidden] {display:none}
+  #empty .preview {position:static;transform:none;width:85%;align-self:center;order:1;margin-top:42px}
+  #empty h2,#empty p {max-width:100%}
+  #empty #startCampaign {margin:12px 0 0}
+}
+
+[hidden],.actions button[hidden],.viewSwitch[hidden] {display:none!important}
+header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.page:has(.screen:not([hidden])) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
+.viewSwitch {flex-wrap:wrap}
+.viewSwitch button {padding-inline:9px}
+.actions {flex-wrap:wrap}
+#empty h2{font-size:clamp(32px,4.2vw,52px)}
+.primary,.secondary {padding:11px 17px;border-radius:6px;font-weight:600;font-size:15px}
+.primary{background:var(--teal)}
+.secondary{border:1px solid var(--sub)}
+#startCampaign{margin-left:8px}
+.primary:hover,.secondary:hover{background:var(--ink);color:var(--paper)}
+.screen {padding:clamp(20px,4vw,60px) 0;overflow-wrap:anywhere}
+.screen h2 {font-size:clamp(32px,4vw,54px);letter-spacing:-.04em;margin:10px 0 18px;font-weight:550}
+.screen h3 {font-size:21px;font-weight:550;margin:14px 0}
+.screen p {max-width:60ch;margin:10px 0;color:var(--sub);font-size:17px}
+.screen .caption {font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.hero,.brief {display:grid;grid-template-columns:1.6fr 1fr;gap:7%}
+.hero {border-bottom:1px solid var(--line);padding-bottom:34px;margin-bottom:20px}
+.hero progress {width:100%;height:8px;accent-color:var(--deep-teal)}
+.textAction {color:var(--deep-teal);text-align:left;font-weight:600;margin:10px 16px 10px 0}
+.textAction:hover{text-decoration:underline}
+.controls {display:flex;gap:12px;margin-bottom:24px}
+.screen .helper {font-size:14px;margin-bottom:28px}
+.member,.workLink {border-top:1px solid var(--line)}
+.member summary {display:flex;align-items:center;gap:20px;padding:18px 0;width:100%}
+.member summary:after {content:"+";font-size:20px}
+.member[open] summary:after {content:"−"}
+.member summary span {flex:1;font-size:18px}
+.member small {display:block;color:var(--sub);font-weight:400}
+.memberInfo {padding:0 0 22px 60px}
+.workLink {display:block;width:100%;text-align:left;padding:12px 0;overflow-wrap:anywhere}
+.workLink:hover,.member summary:hover {background:var(--wash)}
+@media(max-width:960px) {
+  header {display:flex;flex-wrap:wrap}
+  #workspaceTabs {order:3;width:100%;justify-content:flex-start}
+  .actions {margin-left:auto}
+}
+@media(max-width:700px) {
+  .hero,.brief {grid-template-columns:1fr;gap:18px}
+  .memberInfo{padding-left:0}
+  .member summary{gap:10px}
+  #workspaceTabs button {font-size:13px;padding-inline:6px}
+  .actions #exportPlan,.actions #newPlan {width:auto;padding-inline:6px}
+}
+@media print {#workspaceTabs,.controls,.textAction {display:none}}
+
+#workspaceTabs:not([hidden]){display:flex;order:3;width:100%;gap:6px;flex-wrap:wrap}
+header:has(#workspaceTabs:not([hidden])){padding-bottom:0;gap:6px 16px}
+#workspaceTabs button{font-size:14px;padding:6px 10px}
+.screen{padding-top:clamp(14px,2.5vw,36px)}
+.hero{margin-bottom:0}
+.metrics,.metricRow,.recordTop,.recordLine,.filters,.stageBar{display:flex;align-items:center;gap:16px}
+.metrics,.recordTop{justify-content:space-between;flex-wrap:wrap}
+.metrics{padding:18px 0 24px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.metrics b{display:block;font-size:30px;line-height:1.2;font-weight:500}
+.metrics small,.recordMain small,.filters small{display:block;color:var(--sub);font-size:14px}
+.metricRow{padding:10px 0;border-top:1px solid var(--line)}
+.metricRow progress{accent-color:var(--deep-teal);margin-left:auto;width:35%;height:9px}
+.recordTop h2{font-size:clamp(32px,3.4vw,46px)}
+.stageBar,.filters{flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.stageChoice{padding:5px 4px;border-bottom:2px solid transparent;font-size:14px}
+.stageChoice[aria-pressed=true],.stageChoice:hover{border-color:var(--deep-teal);font-weight:600}
+.filters input,.filters select,.recordLine select{font:inherit;color:var(--ink);border:1px solid #6E6C64;border-radius:5px;padding:7px;background:var(--paper);max-width:100%}
+.filters input{flex:1;min-width:160px}
+.filters input::placeholder{color:var(--sub)}
+.recordLine{border-top:1px solid var(--line);padding:6px 0}
+.recordLine:hover{background:var(--wash)}
+.recordMain{display:grid;grid-template-columns:1.2fr 1fr auto auto;text-align:left;align-items:center;gap:14px;flex:1;min-width:0;padding:9px 0;overflow-wrap:anywhere}
+.recordMain b{font-weight:600}
+.recordLine .textAction{margin:0;font-size:14px}
+.previewText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.controls button:disabled{opacity:.45;cursor:default}
+.editField textarea[rows]{height:110px;resize:vertical}
+@media(max-width:740px){
+  .metrics{display:grid;grid-template-columns:1fr 1fr}
+  #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 4px}
+  .recordLine{gap:6px;flex-wrap:wrap}
+  .recordMain{grid-template-columns:minmax(0,1fr) auto;flex-basis:100%;gap:5px}
+  .recordMain span:first-child{grid-column:1/-1}
+  .filters input{flex-basis:100%}
+  .recordMain span{font-size:14px}
+  .metricRow progress{max-width:28%}
+  .recordTop{gap:4px;margin-bottom:16px}
+}
