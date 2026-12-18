@@ -300,7 +300,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .identity {grid-column:1/-1}
   .project {flex-direction:row;gap:9px}
   .identity h1 {font-size:14px}
-  .viewSwitch {justify-self:start}
   .viewSwitch button {padding:0 11px;line-height:29px}
   .listing .sticky {display:none}
   .listing .job {grid-template-columns:minmax(0,1fr) max-content max-content;gap:4px 8px;padding:9px 12px;align-items:center}
@@ -347,7 +346,7 @@ button.job {user-select:none;-webkit-user-select:none}
 #empty h2 {font-size:clamp(34px,4.4vw,60px);letter-spacing:-.04em;font-weight:550;line-height:1.12;max-width:58%}
 #empty p {color:var(--sub);margin:16px 0 24px;font-size:clamp(17px,1.5vw,20px);max-width:min(52%,42ch)}
 #startProject {padding:10px 18px;border-radius:7px;font-size:14px}
-.page:has(#schedule:not([hidden]) #empty:not([hidden])) .chartfoot {display:none}
+#schedule:has(#empty:not([hidden])) .chartfoot {display:none}
 #eyebrow,.fold span,.check {overflow-wrap:anywhere}
 #eyebrow {min-width:0}
 .panelhead form {flex:none}
@@ -407,11 +406,11 @@ button.job {user-select:none;-webkit-user-select:none}
 .editField input,.editField select,.editField textarea {accent-color:var(--deep-teal)}
 #empty .preview {position:absolute;width:35%;right:1%;top:50%;transform:translateY(-50%);max-width:390px}
 @media screen {
-  .page:has(#schedule:not([hidden]) #empty:not([hidden])) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
-  .page:has(#schedule:not([hidden]) #empty:not([hidden])) :is(.sticky,#hint,#addTask,#print) {display:none}
+  .page:has(#workspaceTabs[hidden]) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
+  #chart:has(#empty:not([hidden])) .sticky, .page:has(#workspaceTabs[hidden]) :is(#hint,#addTask,#print) {display:none}
   #chart:has(#empty:not([hidden])) {background:none}
-  .page:has(#schedule:not([hidden]) #empty:not([hidden])) header {display:flex;flex-wrap:wrap;min-height:76px}
-  .page:has(#schedule:not([hidden]) #empty:not([hidden])) .actions {margin-left:auto}
+  .page:has(#workspaceTabs[hidden]) header {display:flex;flex-wrap:wrap;min-height:76px}
+  .page:has(#workspaceTabs[hidden]) .actions {margin-left:auto}
 }
 @media screen and (max-width:700px) {
   #empty {padding:44px 0 28px;display:flex;flex-direction:column;align-items:flex-start}
@@ -423,7 +422,6 @@ button.job {user-select:none;-webkit-user-select:none}
 
 [hidden],.actions button[hidden],.viewSwitch[hidden] {display:none!important}
 header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-bottom:16px}
-.page:has(.screen:not([hidden])) {max-width:1240px;padding-inline:clamp(18px,5vw,70px)}
 .viewSwitch {flex-wrap:wrap}
 .viewSwitch button {padding-inline:9px}
 .actions {flex-wrap:wrap}
@@ -456,21 +454,50 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
 .workLink:hover,.member summary:hover {background:var(--wash)}
 @media(max-width:960px) {
   header {display:flex;flex-wrap:wrap}
-  #workspaceTabs {order:3;width:100%;justify-content:flex-start}
   .actions {margin-left:auto}
 }
 @media(max-width:700px) {
   .hero,.brief {grid-template-columns:1fr;gap:18px}
   .memberInfo{padding-left:0}
   .member summary{gap:10px}
-  #workspaceTabs button {font-size:13px;padding-inline:6px}
-  .actions #exportPlan,.actions #newPlan {width:auto;padding-inline:6px}
 }
 @media print {#workspaceTabs,.controls,.textAction {display:none}}
 
-#workspaceTabs:not([hidden]){display:flex;order:3;width:100%;gap:6px;flex-wrap:wrap}
-header:has(#workspaceTabs:not([hidden])){padding-bottom:0;gap:6px 16px}
-#workspaceTabs button{font-size:14px;padding:6px 10px}
+/* All views share the header width. Only reading content uses a narrower measure. */
+@media screen {
+  html {scrollbar-gutter:stable}
+  .screen {max-width:1100px;margin-inline:auto}
+  header:has(#workspaceTabs:not([hidden])) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:56px 44px;
+    padding-block:0;
+    gap:0 16px;
+  }
+  header .actions {grid-column:2;grid-row:1;flex-wrap:nowrap}
+  .actions :is(#newPlan,#exportPlan) {width:auto;padding-inline:8px}
+  #workspaceTabs:not([hidden]) {
+    grid-column:1/-1;
+    grid-row:2;
+    display:flex;
+    place-self:stretch;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    min-width:0;
+    gap:6px;
+  }
+  #workspaceTabs button {flex:none;font-size:14px;padding:0 10px}
+}
+@media screen and (max-width:680px) {
+  header:has(#workspaceTabs:not([hidden])) {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:48px 44px 44px;
+  }
+  header .actions {grid-column:1;grid-row:2;margin:0;justify-content:space-between}
+  #workspaceTabs:not([hidden]) {grid-row:3}
+  .actions :is(#newPlan,#exportPlan) {padding-inline:4px}
+}
 .screen{padding-top:clamp(14px,2.5vw,36px)}
 .hero{margin-bottom:0}
 .metrics,.metricRow,.recordTop,.recordLine,.filters,.stageBar{display:flex;align-items:center;gap:16px}
