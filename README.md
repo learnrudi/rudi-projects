@@ -70,4 +70,6 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
+Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+
 Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.
