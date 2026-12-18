@@ -84,7 +84,7 @@ let storeForPage;
 let lastUndo;
 let hideNotice;
 let unsaved=false;
-const localNote="Edits stay in this browser. Save copy downloads the edited HTML file.";
+const localNote="Edits stay in this browser. More → Save copy downloads the edited HTML file.";
 function notice(message,canUndo=false) {
   clearTimeout(hideNotice);
   get("noticeText").textContent=message;
@@ -122,7 +122,7 @@ function openPlan() {
     storageMessage((restored?"Restored browser edits. ":"")+localNote);
   } catch {
     storeForPage=null;
-    storageMessage("Browser storage unavailable. Use Save copy to keep your edits.",true);
+    storageMessage("Browser storage unavailable. Use More → Save copy to keep your edits.",true);
   }
   return true;
 }
@@ -159,8 +159,8 @@ function commit(next,undo=false) {
   }
   unsaved=!storeForPage?.save(plan);
   render();
-  storageMessage(unsaved?"Storage unavailable or another tab made changes. Use Save copy before closing.":localNote,unsaved);
-  notice(unsaved?"Use Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
+  storageMessage(unsaved?"Storage unavailable or another tab made changes. Use More → Save copy before closing.":localNote,unsaved);
+  notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
 }
 function applyEdit(t,changes) {
   commit(updateTask(plan,{...t,...changes}));
@@ -495,6 +495,22 @@ get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{
   if (unsaved) { event.preventDefault(); event.returnValue=true; }
 });
+const more = get("moreActions");
+function closeCommands() {
+  more.open = false;
+  more.querySelector("summary").focus({preventScroll:true});
+}
+more.addEventListener("keydown", event => {
+  if (event.key === "Escape" && more.open) closeCommands();
+});
+document.addEventListener("click", event => {
+  if (!more.open) return;
+  if (!more.contains(event.target)) more.open = false;
+  else if (event.target.closest("button")) closeCommands();
+});
+more.addEventListener("focusout", event => {
+  if (event.relatedTarget && !more.contains(event.relatedTarget)) more.open = false;
+});
 get("print").addEventListener("click",()=>window.print());
 panel.addEventListener("click",event=>{
   if (event.target !== panel) return;
@@ -510,6 +526,7 @@ function selectSection(name){
   section=name;
   const start=pristinePlan();
   get("workspaceTabs").hidden=start;
+  more.hidden=start;
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
   get("schedule").hidden=!start&&!["gantt","list"].includes(name);
@@ -597,14 +614,11 @@ function drawOverview(){
   root.replaceChildren();
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
-  add(intro,"div","caption",plan.type+" overview");
-  add(intro,"h2","",plan.name);
   if(plan.objective)add(intro,"p","",plan.objective);
   action(intro,"Edit brief",()=>showProject(),"textAction");
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
-  add(progress,"div","caption","Progress");
-  add(progress,"h3","",done+" of "+tasks.length+" tasks complete");
+  add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
   const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];

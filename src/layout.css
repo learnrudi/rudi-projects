@@ -271,8 +271,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .actions button span {display:none}
   .actions button {width:36px;padding:0}
   .actions button svg {height:17px;width:17px}
-  .actions #saveCopy span {display:inline}
-  .actions #saveCopy {width:auto;padding:0 6px}
   .identity,.project {gap:9px}
   .project {padding-left:10px}
   .listing .name {padding:5px 8px 5px 12px}
@@ -285,8 +283,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .period {font-size:11px}
   .project {flex-direction:column;align-items:flex-start;gap:1px}
   .identity h1 {font-size:15px}
-  .actions #saveCopy span {display:none}
-  .actions #saveCopy {width:36px}
 }
 @media screen and (max-width:680px) {
   header {display:grid;grid-template-columns:1fr auto;gap:1px 6px;padding:4px 2px 6px}
@@ -430,7 +426,9 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
 .screen p {max-width:60ch;margin:10px 0;color:var(--sub);font-size:17px}
 .screen .caption {font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
 .hero,.brief {display:grid;grid-template-columns:1.6fr 1fr;gap:7%}
-.hero {border-bottom:1px solid var(--line);padding-bottom:34px;margin-bottom:20px}
+.hero {border-bottom:1px solid var(--line);padding-bottom:16px}
+.hero p,.hero .completion {font-size:18px;line-height:1.4;letter-spacing:0;color:var(--ink);margin:0}
+.hero .textAction {margin:4px 0 0;min-height:40px}
 .hero progress {width:100%;height:8px;accent-color:var(--deep-teal)}
 .textAction {color:var(--deep-teal);text-align:left;font-weight:600;margin:10px 16px 10px 0}
 .textAction:hover{text-decoration:underline}
@@ -463,12 +461,33 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
   header:has(#workspaceTabs:not([hidden])) {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
-    grid-template-rows:56px 44px;
+    grid-template-rows:48px 44px;
     padding-block:0;
-    gap:0 16px;
+    gap:0 12px;
+    margin-bottom:8px;
   }
   header .actions {grid-column:2;grid-row:1;flex-wrap:nowrap}
-  .actions :is(#newPlan,#exportPlan) {width:auto;padding-inline:8px}
+  .actions #addTask {min-width:44px;min-height:44px}
+  #moreActions {position:relative}
+  #moreActions summary {
+    display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;
+    font-size:14px;font-weight:550;list-style:none;
+  }
+  #moreActions summary::-webkit-details-marker {display:none}
+  #moreActions summary::after {
+    content:"";width:6px;height:6px;border:solid currentColor;
+    border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);
+  }
+  #moreActions[open] summary::after {transform:translateY(2px) rotate(225deg)}
+  #moreActions summary:hover,#moreActions[open] summary {color:var(--deep-teal)}
+  #moreActions:has(.warning) summary {text-decoration:underline;text-decoration-color:var(--coral)}
+  .commands {
+    position:absolute;right:0;top:100%;z-index:10;min-width:158px;padding:4px;
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    box-shadow:0 6px 18px #0f111514;
+  }
+  #moreActions .commands button {display:flex;width:100%;height:44px;justify-content:start;padding:0 12px;font-size:14px}
+  #moreActions .commands button[hidden] {display:none}
   #workspaceTabs:not([hidden]) {
     grid-column:1/-1;
     grid-row:2;
@@ -483,16 +502,14 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
   #workspaceTabs button {flex:none;font-size:14px;padding:0 10px}
 }
 @media screen and (max-width:680px) {
-  header:has(#workspaceTabs:not([hidden])) {
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:48px 44px 44px;
-  }
-  header .actions {grid-column:1;grid-row:2;margin:0;justify-content:space-between}
-  #workspaceTabs:not([hidden]) {grid-row:3}
-  .actions :is(#newPlan,#exportPlan) {padding-inline:4px}
+  header:has(#workspaceTabs:not([hidden])) {column-gap:6px;grid-template-rows:52px 44px}
+  header .identity {grid-column:1}
+  header .project {flex-direction:column;align-items:start;gap:1px;padding:0}
+  header .actions #addTask {width:44px;padding:0}
+  header .actions #addTask span {display:none}
+  #moreActions summary {padding:0 6px}
 }
-.screen{padding-top:clamp(14px,2.5vw,36px)}
-.hero{margin-bottom:0}
+.screen{padding-top:clamp(10px,1.4vw,20px)}
 .metrics,.metricRow,.recordTop,.recordLine,.filters,.stageBar{display:flex;align-items:center;gap:16px}
 .metrics,.recordTop{justify-content:space-between;flex-wrap:wrap}
 .metrics{padding:18px 0 24px;margin-bottom:20px;border-bottom:1px solid var(--line)}
@@ -517,7 +534,8 @@ header{flex-wrap:wrap;gap:10px 18px;border-bottom:1px solid var(--line);margin-b
 .editField textarea[rows]{height:110px;resize:vertical}
 @media(max-width:740px){
   .metrics{display:grid;grid-template-columns:1fr 1fr}
-  #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 4px}
+  #workspaceTabs:not([hidden]) {gap:2px}
+  #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 3px;min-width:44px}
   .recordLine{gap:6px;flex-wrap:wrap}
   .recordMain{grid-template-columns:minmax(0,1fr) auto;flex-basis:100%;gap:5px}
   .recordMain span:first-child{grid-column:1/-1}
