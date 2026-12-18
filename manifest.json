@@ -1,0 +1,39 @@
+{
+  "id": "stack:rudi-projects",
+  "kind": "stack",
+  "name": "RUDI Projects",
+  "version": "0.2.0",
+  "runtime": "node",
+  "description": "Shared local project and campaign planning for people and AI agents.",
+  "command": [
+    "node",
+    "scripts/projects.mjs",
+    "mcp"
+  ],
+  "provides": {
+    "tools": [
+      "projects_list",
+      "projects_read",
+      "projects_create",
+      "projects_brief",
+      "projects_member",
+      "projects_task",
+      "projects_inbox",
+      "projects_prospects",
+      "projects_prospect",
+      "projects_sequences",
+      "projects_sequence",
+      "projects_pipeline",
+      "projects_move",
+      "projects_analytics",
+      "projects_deliverables",
+      "projects_deliverable"
+    ]
+  },
+  "related": {
+    "operatorSkill": "skill:rudi-projects",
+    "skills": [
+      "skill:rudi-projects"
+    ]
+  }
+}

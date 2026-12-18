@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{{HASH}}'; base-uri 'none'; form-action 'none'">
+<title>Project schedule</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<header>
+  <div class="frame top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--blue)"/><path d="M6 23 17 7h5L11 23zm9 0 8-12 3 4-6 8z" fill="#fff"/></svg>
+      <b id="client"></b><span>Project schedule</span>
+    </div>
+    <div class="meta"><span id="updated"></span><b><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 12v3"/></svg>View only</b></div>
+  </div>
+</header>
+<main class="frame">
+  <div class="intro">
+    <div><h1><span id="title"></span><small id="period"></small></h1>
+      <p id="objective"></p></div>
+    <div class="reviews"><b>Scheduled reviews</b><div id="dates"></div></div>
+  </div>
+  <div class="tools">
+    <div class="switch" role="group" aria-label="View">
+      <button id="timeline" aria-pressed="true"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h7M6 9h10M4 14h8"/></svg>Timeline</button>
+      <button id="list" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4h10M6 9h10M6 14h10M2 4h.3M2 9h.3M2 14h.3"/></svg>List</button>
+    </div>
+    <select id="filter" aria-label="Workstream"><option value="all">All workstreams</option></select>
+    <div class="key"><span><i></i>Proposed work</span><span><i></i>Delivery estimate</span><span><i></i>Decision</span></div>
+  </div>
+  <section id="chart" aria-label="Project activities">
+    <div class="grid axis"><span id="count" aria-live="polite"></span><span class="team">Lead team</span>
+      <div id="months"></div><span class="listing">Dates</span><span class="listing">Status</span></div>
+    <div id="groups"></div>
+  </section>
+  <noscript>Enable JavaScript to see the project timeline.</noscript>
+  <footer><span>Select an activity for dates, status and dependencies.</span><span id="caveat"></span></footer>
+</main>
+<dialog id="detail" aria-labelledby="detail-title">
+  <button id="close" aria-label="Close details" autofocus>×</button>
+  <div id="detail-group"></div><h2 id="detail-title"></h2>
+  <dl id="facts"></dl><div id="relations"></div>
+</dialog>
+<script type="application/json" id="schedule-data">{{DATA}}</script>
+<script>{{JS}}</script>
+</body>
+</html>

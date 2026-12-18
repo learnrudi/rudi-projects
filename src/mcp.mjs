@@ -1,0 +1,91 @@
+import {createInterface} from "node:readline";
+import {statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
+
+const str={type:"string"};
+const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
+const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,skills:str,context:str,
+  permissions:str,supervisor:str,connectors:str},["name"]);
+const task=object({id:str,name:str,group:str,assignee:str,lead:str,notes:str,status:{type:"string",enum:statuses},
+  kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
+const brief={name:str,month:str,objective:str,strategy:str,target:str};
+const page={id:str,query:str,recordId:str,offset:{type:"integer",minimum:0},limit:{type:"integer",minimum:1,maximum:50}};
+function schemaFor(type){
+  const props=Object.fromEntries(["id",...recordFields[type]].map(k=>[k,str]));
+  if(type==="prospect")props.stage={type:"string",enum:stages};
+  if(type==="deliverable")props.status={type:"string",enum:deliveryStates};
+  return object(props);
+}
+const change={id:str,revision:str};
+function tool(action,description,fields,required=["id"]){
+  return {name:"projects_"+action,description,inputSchema:object(fields,required),
+    annotations:{readOnlyHint:["list","read","inbox","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
+}
+export const tools=[
+  tool("prospects","List contacts. Filter by query, wave, stage or recordId. Pages default to 10 records.",{...page,wave:str,stage:str}),
+  tool("prospect","Add a prospect with name and company or patch by prospect.id. Priority is a string from 0 to 100.",{...change,prospect:schemaFor("prospect")},["id","revision","prospect"]),
+  tool("sequences","List draft sequences by query, recordId or prospectId.",{...page,prospectId:str}),
+  tool("sequence","Create or edit by sequence.id. Provide name and at least one message. Optional prospectId links a person. Never sends.",{...change,sequence:schemaFor("sequence")},["id","revision","sequence"]),
+  tool("pipeline","Get stage counts and a page of contacts, optionally filtered by wave or stage.",{...page,stage:str,wave:str}),
+  tool("move","Record a stage change for a prospect. No outreach. Optional nextAction and followUp (YYYY-MM-DD).",{...change,prospectId:str,stage:{type:"string",enum:stages},nextAction:str,followUp:str},["id","revision","prospectId","stage"]),
+  tool("analytics","Get current counts from recorded campaign stages or project deliverables and tasks.",{id:str}),
+  tool("deliverables","List outputs by query, status or recordId.",{...page,status:str}),
+  tool("deliverable","Create a named project deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
+  tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
+  tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
+  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
+  tool("brief","Update the brief or starting month using a current revision.",{...change,...brief},["id","revision"]),
+  tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
+  tool("task","Create a task with name and YYYY-MM-DD start, or patch by task.id. Assign a team member by name. No agent execution.",{...change,task},["id","revision","task"]),
+  tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
+];
+export function execute(run,action,args){
+  const spec=tools.find(item=>item.name==="projects_"+action);
+  if(!spec)throw Error("Unknown command.");
+  function check(schema,value){
+    if(schema.type==="object"){
+      if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Expected an object.");
+      for(const k of schema.required)if(!Object.hasOwn(value,k))throw Error("Missing "+k);
+      for(const [k,v] of Object.entries(value)){
+        if(!Object.hasOwn(schema.properties,k))throw Error("Unknown field "+k);
+        check(schema.properties[k],v);
+      }
+    }else if(schema.type==="integer"){
+      if(!Number.isSafeInteger(value)||value<schema.minimum||value>(schema.maximum??Number.MAX_SAFE_INTEGER))throw Error("Invalid page bounds.");
+    }else if(schema.type==="array"){
+      if(!Array.isArray(value))throw Error("Expected an array.");
+      value.forEach(item=>check(schema.items,item));
+    }else if(typeof value!=="string"||(schema.enum&&!schema.enum.includes(value)))throw Error("Invalid field value.");
+  }
+  check(spec.inputSchema,args);
+  const result=run(action,args);
+  if(result.plan){
+    const {prospects,sequences,deliverables,...core}=result.plan;
+    if(prospects?.length||sequences?.length||deliverables?.length)
+      return {...result,plan:core,counts:{prospects:prospects?.length,sequences:sequences?.length,deliverables:deliverables?.length}};
+  }
+  return result;
+}
+const content=value=>[{type:"text",text:JSON.stringify(value)}];
+export async function stdio(run){
+  const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];
+  for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
+    let msg;
+    try{msg=JSON.parse(line)}catch{
+      console.log(JSON.stringify({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Invalid JSON"}}));continue;
+    }
+    if(msg?.id==null)continue;
+    const {id,method,params}=msg;
+    const reply={id,jsonrpc:"2.0"};
+    if(msg.jsonrpc!=="2.0")reply.error={code:-32600,message:"Invalid request"};
+    else if(method==="initialize")reply.result={
+      protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
+      capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version:"0.1.0"}};
+    else if(method==="ping")reply.result={};
+    else if(method==="tools/list")reply.result={tools};
+    else if(method==="tools/call"&&tools.some(t=>t.name===params?.name)){
+      try{reply.result={content:content(execute(run,params.name.slice(9),params.arguments??{}))}}
+      catch(e){reply.result={isError:true,content:content({error:e.message})}}
+    }else reply.error={code:-32601,message:"Unknown method or tool"};
+    console.log(JSON.stringify(reply));
+  }
+}

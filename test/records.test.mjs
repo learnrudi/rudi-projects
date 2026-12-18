@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as model from "../src/plan.mjs";
+test("campaign edits, stage history and drafts survive HTML snapshots",()=>{
+ let p=model.createPlan("Pilot","2027-02","campaign");
+ p=model.editRecord(p,"prospect",{name:"Ada",company:"Example"});
+ const id=p.prospects[0].id;
+ p=model.editRecord(p,"sequence",{name:"Connect",prospectId:id,connection:"Hi Ada"});
+ p=model.editRecord(p,"prospect",{id,stage:"Replied"});
+ const copy=model.decodePlan(model.encodePlan(p,"test")).plan;
+ assert.equal(copy.sequences[0].connection,"Hi Ada");
+ assert.equal(model.analytics(copy).stages.Replied,1);
+ assert.equal(copy.prospects[0].history.length,1);
+ assert.throws(()=>model.editRecord(p,"sequence",{name:"Orphan",prospectId:"missing",email:"Hello"}));
+ assert.throws(()=>model.editRecord(p,"prospect",{id,stage:"Bad"}));
+ assert.throws(()=>model.editRecord(p,"prospect",{id,profile:"javascript:void(0)"}));
+ assert.throws(()=>model.editRecord(p,"deliverable",{name:"Wrong"}));
+});
+test("project deliverables follow the team owner on rename",()=>{
+ let p=model.putMember(model.createPlan("Build","2027-01"),{name:"Ari",type:"human"});
+ p=model.editRecord(p,"deliverable",{name:"Review",owner:"Ari",status:"Accepted",due:"2027-01-02"});
+ p=model.putMember(p,{name:"Sam",type:"human"},"Ari");
+ assert.equal(p.deliverables[0].owner,"Sam");
+ assert.equal(model.analytics(p).states.Accepted,1);
+ assert.throws(()=>model.editRecord(p,"prospect",{name:"Wrong",company:"Example"}));
+});
+import {workspace} from "../src/workspace.mjs";
+import {execute} from "../src/mcp.mjs";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+test("operators page, link, move and edit records using one revision stream",t=>{
+ const root=mkdtempSync(join(tmpdir(),"rudi-records-"));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const run=workspace(root);
+ const call=(action,args)=>execute(run,action,{id:"demo",...args});
+ const a=call("create",{name:"Demo",type:"campaign",month:"2027-01"});
+ const b=call("prospect",{revision:a.revision,prospect:{company:"Example",name:"Ada",wave:"First"}});
+ const prospectId=b.record.id;
+ const c=call("sequence",{revision:b.revision,sequence:{name:"Intro",prospectId,email:"Draft only"}});
+ assert.throws(()=>call("move",{prospectId,revision:b.revision,stage:"Contacted"}),/changed/);
+ const d=call("move",{prospectId,revision:c.revision,stage:"Contacted"});
+ assert.equal(call("pipeline",{stage:"Contacted"}).items[0].history.length,1);
+ assert.equal(call("prospects",{wave:"First",limit:1,offset:1}).items.length,0);
+ assert.equal(call("sequences",{query:"Ada"}).total,1);
+ assert.equal(call("analytics",{}).withDrafts,1);
+ assert.equal(call("read",{}).revision,d.revision);
+ assert.throws(()=>call("deliverables",{}));
+ assert.throws(()=>call("prospects",{limit:51}));
+ const project=call("create",{id:"build",name:"Build",type:"project",month:"2027-01"});
+ const output=call("deliverable",{id:"build",revision:project.revision,deliverable:{name:"Documentation"}});
+ call("deliverable",{id:"build",revision:output.revision,deliverable:{id:output.record.id,status:"Accepted"}});
+ assert.equal(call("deliverables",{id:"build",status:"Accepted"}).total,1);
+ assert.throws(()=>call("pipeline",{id:"build"}));
+});

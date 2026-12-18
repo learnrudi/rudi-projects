@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUDI Projects</title>
+<!-- STYLES -->
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="identity">
+      <img class="wordmark" src="data:image/svg+xml;base64,__RUDI_WORDMARK__" alt="RUDI" width="64" height="29">
+      <div class="project">
+        <h1><button type="button" id="projectSettings" title="Edit project name and timeline" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
+        <span id="period" class="period"></span>
+      </div>
+    </div>
+    <div id="workspaceTabs" hidden class="viewSwitch" role="group" aria-label="Plan view">
+      <button type="button" id="overviewTab">Overview</button>
+      <button type="button" id="teamTab">Team</button>
+      <button type="button" id="ganttTab" aria-pressed="true" aria-controls="chart">Gantt</button>
+      <button type="button" id="listTab" aria-pressed="false" aria-controls="chart">Task list</button>
+      <button type="button" hidden id="prospectsTab">Prospects</button>
+      <button type="button" hidden id="sequencesTab">Sequences</button>
+      <button type="button" hidden id="pipelineTab">Pipeline</button>
+      <button type="button" hidden id="deliverablesTab">Deliverables</button>
+      <button type="button" hidden id="analyticsTab">Analytics</button>
+    </div>
+    <div class="actions">
+        <button id="newPlan" type="button" hidden>New</button>
+        <button id="exportPlan" title="Download a .rudi.json file for CLI and MCP" type="button" hidden>Export JSON</button>
+        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
+        </button>
+        <button id="saveCopy" type="button" title="Download a standalone HTML file with all edits" aria-label="Save copy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          <span>Save copy</span>
+        </button>
+        <button type="button" id="print" aria-label="Print" title="Print">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/></svg>
+          <span>Print</span>
+        </button>
+      </div>
+  </header>
+  <section class="screen" id="overview" hidden></section>
+  <section class="screen" id="team" hidden></section>
+  <section class="screen" id="records" hidden></section>
+  <main id="schedule">
+    <section id="chart" aria-label="Gantt chart">
+      <div class="sticky">
+        <div class="columns axis">
+          <div class="axisname">Work item</div><div class="axislead">Assignee / role</div>
+          <div class="listOnly">Role</div>
+          <div class="listOnly">Assignee</div>
+          <div class="listOnly">Start</div>
+          <div class="listOnly">Finish</div>
+          <div class="listOnly">Status</div>
+          <div id="scale">
+            <div class="months" id="months"></div>
+            <div id="weeks" aria-label="Weeks starting Monday"></div>
+          </div>
+        </div>
+      </div>
+      <div id="rows"></div>
+      <section id="empty" hidden>
+        <svg class="preview" viewBox="0 0 400 190" aria-hidden="true">
+          <path stroke="var(--line)" d="M10 8v174M86 8v174M162 8v174M238 8v174M314 8v174M390 8v174"/>
+          <path fill="none" stroke="var(--sub)" stroke-width="1.5" d="M148 30h14v41h15m85 0h14v44h14m62 0h18v44"/>
+          <rect x="10" y="20" width="138" height="20" rx="3" fill="var(--ink)"/>
+          <rect x="86" y="61" width="176" height="20" rx="3" fill="var(--teal)"/>
+          <rect x="238" y="105" width="114" height="20" rx="3" fill="var(--deep-teal)"/>
+          <path d="M370 146l12 12-12 12-12-12Z" fill="var(--page)" stroke="var(--ink)" stroke-width="3"/>
+        </svg>
+        <h2 id="welcome">Start a project</h2>
+        <p id="intro">Choose a name and a starting month for your timeline.</p>
+        <button type="button" class="saveEdit" id="startProject">New project</button>
+        <button type="button" class="secondary" id="startCampaign">New campaign</button>
+      </section>
+      <noscript>Open this file in a browser with JavaScript enabled to view the schedule.</noscript>
+    </section>
+    <div class="chartfoot">
+      <div class="key" aria-label="Chart legend">
+        <span><i class="work"></i>Task</span>
+        <span><i class="estimate"></i>Estimate</span>
+        <span><i class="decision"></i>Milestone</span>
+        <span><i class="call"></i>Meeting</span>
+      </div>
+      <span class="edition" id="progress"></span>
+    </div>
+  </main>
+    <div class="guidance">
+      <p id="storageNote" aria-live="polite"></p>
+      <span class="hint" id="hint">Drag a bar to move it. Select a work item to rename or edit it.</span>
+    </div>
+</div>
+<div id="notice" hidden>
+  <span id="noticeText" role="status"></span><button type="button" id="undo" hidden>Undo</button>
+</div>
+<script type="application/json" id="baseline">null</script>
+<dialog id="panel" aria-labelledby="detail-title">
+  <div class="panelhead">
+    <span id="eyebrow"></span>
+    <form method="dialog"><button aria-label="Close details" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button></form>
+  </div>
+  <div class="panelbody"><h2 id="detail-title"></h2><div id="content"></div></div>
+</dialog>
+<!-- SCRIPTS -->
+</body>
+</html>

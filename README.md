@@ -1,2 +1,73 @@
-# rudi-projects
-Local-first project planning with an editable timeline, revision-checked tasks, and read-only HTML exports.
+# RUDI Projects
+
+Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a three-month timeline. There are no accounts or server dependencies.
+
+## Start another project
+
+1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
+2. Open the duplicate. Choose **Set up project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
+3. Choose **Add work item**. Type a phase to create a group or reuse an existing one. Enter people, dates and an optional role. Select prerequisites under **Depends on**.
+4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
+5. Switch to **Task list** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
+
+## Keep your work
+
+Browser storage is local to this browser, file path and copy. File storage availability varies by browser. **Save copy** downloads an editable HTML snapshot with the current project, including any names and notes. Keep that file in the appropriate private workspace. Editing a page does not overwrite the original file or synchronize another person's browser. When a save fails, download a copy before closing the page.
+
+## Share a read-only timeline
+
+Keep the editable plan in a private folder. Use the CLI to export a separate, self-contained HTML timeline. Readers can fold workstreams, switch between a list and a timeline, and inspect dependencies. Only the selected tasks and reviewed labels appear. Plan names, notes, private team records, assignments, contact data and editing code stay out of the viewer.
+
+Here is a complete demo using Node 24 on macOS or Linux. Start from the repository root.
+
+```sh
+export RUDI_PROJECTS_DIR="$(mktemp -d)"
+node scripts/projects.mjs create '{"id":"sample","name":"Launch","month":"2027-04","type":"project"}'
+node scripts/projects.mjs serve sample
+```
+
+Add a task and save it. Stop the local server with Control-C. Run `node scripts/projects.mjs read '{"id":"sample"}'` in the same shell to find the ID and kind. Create a private `profile.local.json` outside version control. Replace the sample ID below with the exact ID returned by the CLI.
+
+```json
+{
+  "client": "Example team",
+  "title": "Launch schedule",
+  "period": "Q2 2027",
+  "updated": "2027-03-22",
+  "objective": "Test the first release with the pilot group.",
+  "accent": "#14645d",
+  "colors": ["#14645d", "#3751b8"],
+  "activities": [
+    {"id":"example-task","kind":"work","title":"Test the release","group":"Pilot","team":"Product"}
+  ]
+}
+```
+
+```sh
+node scripts/projects.mjs export '{"id":"sample","profile":"profile.local.json","output":"preview.private.html"}'
+```
+
+Each export requires a new output filename. The profile sets the title, organization, activity labels, group order, team labels, optional objective and caveat, review date and up to four phase colors. Only include approved IDs. Each selected task contributes its ID, type, status, dates and links to other selected activities. Use opaque IDs. A meeting entry needs only `id` and `kind` set to `meeting`. Only the meeting date appears. A decision is a single-day milestone. For a delivery already in progress at the start of the quarter, an estimate can supply `earlier` with its original `start` and the approved end date `through`. The earlier date applies only while that quarter segment is unchanged.
+
+### Private hosting
+
+Review the rendered page and its embedded schedule before distributing it. Anyone with the file can read its contents. For a restricted site, put authentication in front of the entire hostname and allow only approved accounts. Verify allowed and denied sign-ins with a harmless sample first. Serve only the reviewed viewer in an isolated directory. Keep the editor, plans, profile, access lists and environment files outside that directory. Disable alternate public and preview endpoints. Replace the reviewed snapshot at the same URL for updates.
+
+To create an offline editable snapshot from an existing plan, call `build({mode:"editor",snapshot})` from `scripts/package.mjs` with the private JSON string. This embeds the full plan. Keep it private. See [Sharing and automation](SHARING.md) for revisions, the loopback editor and MCP.
+
+## License
+
+The source code and documentation are available under the [MIT License](LICENSE). The RUDI name and logo are reserved. The logo artwork in `assets/rudi-wordmark.svg` and its embedded copy are excluded from the software license. Replace the artwork for your own branded distribution. Client projects, plans and hosted data remain with their respective owners.
+
+## Development
+
+The local product repository owns the reusable interface. Keep project-specific data, exports and client conversations in the owning workspace. Use the standalone editor or a separate private plan folder.
+
+Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inlines the wordmark, styles, schedule model and view into one `index.html`. The view shares the model's module scope in this file. No package installation, network connection or build service is required.
+
+- `src/plan.mjs` handles dates, task validation, dependencies, snapshots and browser storage.
+- `src/view.mjs` renders both views and handles edits and dragging.
+- `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
+- `test/` checks behavior and the self-contained output.
+
+Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.

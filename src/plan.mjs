@@ -1,0 +1,231 @@
+const DAY = 86400000;
+function iso(time) {
+  return new Date(time).toISOString().slice(0,10);
+}
+function clean(value,label,limit,required=true) {
+  if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
+    throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
+  return value.trim();
+}
+export function bounds({month}) {
+  if (typeof month!=="string" || !/^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(month))
+    throw Error("Choose a starting month from 1900 through 2099.");
+  const [year, n] = month.split("-").map(Number);
+  return [month + "-01", iso(Date.UTC(year,n+2,0))];
+}
+export function createPlan(name, month, type="project") {
+  if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
+  bounds({month});
+  return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[]})};
+}
+export const statuses = ["Planned","In progress","Blocked","Done"];
+export const kinds = new Map([["work","Task"],["decision","Milestone"],["estimate","Estimate"],["meeting","Meeting"]]);
+export function singleDay(task) {
+  return task.kind==="decision" || task.kind==="meeting";
+}
+function validateTask(task,from,to) {
+  const {id,kind,start,end,status,needs,notes} = task;
+  if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) throw Error("Invalid task ID.");
+  if (!kinds.has(kind) || !statuses.includes(status)) throw Error("Choose a type and status.");
+  for (const date of [start,end]) {
+    if (typeof date!=="string" || !/^\d{4}-\d\d-\d\d$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || iso(Date.parse(date))!==date || date<from || date>to)
+      throw Error("Keep all task dates between "+from+" and "+to+".");
+  }
+  if (start>end) throw Error("The finish date must be on or after the start.");
+  if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
+  if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
+  if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
+  return {id,kind,start,end,status,needs:[...needs],notes,
+    name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
+    assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
+}
+export function validatePlan(plan) {
+  const result = createPlan(plan.name,plan.month,plan.type);
+  for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
+  const names=new Set();
+  for(const input of plan.team??[]){
+    const name=clean(input.name,"member name",100);
+    if(name.includes(",")||names.has(name.toLowerCase())) throw Error("Use unique names without commas.");
+    names.add(name.toLowerCase());
+    if(!["human","agent"].includes(input.type)) throw Error("Invalid member type.");
+    const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
+    if(input.type==="agent"){
+      for(const key of ["skills","connectors","context","permissions","supervisor"])
+        member[key]=clean(input[key]??"",key,600,false);
+    }
+    result.team.push(member);
+  }
+  for(const m of result.team) if(m.supervisor&&!result.team.some(h=>h.type==="human"&&h.name===m.supervisor))
+    throw Error("Choose a human supervisor on this team.");
+  const [from,to] = bounds(result);
+  if (!Array.isArray(plan.tasks)) throw Error("Expected a list of tasks.");
+  result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
+  const index = new Map(result.tasks.map(t=>[t.id,t]));
+  if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
+  const visiting = new Set(), visited = new Set();
+  function visit(id) {
+    if (visited.has(id)) return;
+    if (!index.has(id)) throw Error("This dependency is missing.");
+    if (visiting.has(id)) throw Error("These dependencies create a cycle.");
+    visiting.add(id);
+    index.get(id).needs.forEach(visit);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  result.tasks.forEach(t=>visit(t.id));
+  validateRecords(result,plan);
+  return result;
+}
+export function updateTask(plan, item) {
+  const tasks = plan.tasks.slice();
+  const index = tasks.findIndex(t=>t.id===item.id);
+  tasks[index<0 ? tasks.length : index] = item;
+  return validatePlan({...plan,tasks});
+}
+export function shiftDates(plan,task,mode,delta) {
+  const [first,last]=bounds(plan).map(Date.parse);
+  const days=(last-first)/DAY+1;
+  const dateAt=i=>iso(first+i*DAY);
+  const offset=d=>(Date.parse(d)-first)/DAY;
+  const a = offset(task.start), b = offset(task.end);
+  const clamp = (value,low,high)=>Math.max(low,Math.min(high,value));
+  if (!singleDay(task)) {
+    if (mode === "start") return [dateAt(clamp(a+delta,0,b)),task.end];
+    if (mode === "end") return [task.start,dateAt(clamp(b+delta,a,days-1))];
+  }
+  const shift = clamp(delta,-a,days-1-b);
+  return [dateAt(a+shift),dateAt(b+shift)];
+}
+// Snapshot data lives in an inert script element. Escape every tag opener.
+export function encodePlan(plan,edition) {
+  return JSON.stringify({version:1,edition,plan:validatePlan(plan)}).replace(/</g,"\\u003c");
+}
+export function decodePlan(raw,expected) {
+  const {version,edition,plan}=JSON.parse(raw);
+  if (version!==1 || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
+      || (expected && edition!==expected)) throw Error("Unrecognized project file.");
+  return {edition,plan:validatePlan(plan)};
+}
+export function planStore(storage,path,edition) {
+  const key="rudi-projects:v1:"+edition+":"+path;
+  // Never overwrite a different tab's newer edits with an older snapshot.
+  let lastRead;
+  return {
+    load(){
+      const raw=storage().getItem(key);
+      const restored=raw===null ? null : decodePlan(raw,edition).plan;
+      lastRead=raw;
+      return restored;
+    },
+    save(plan){
+      try {
+        const target=storage();
+        if (target.getItem(key)!==lastRead) return false;
+        const data=encodePlan(plan,edition);
+        target.setItem(key,data);
+        lastRead=data;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
+}
+
+export function putMember(plan,member,previous=""){
+  if(previous&&!plan.team.some(m=>m.name===previous))throw Error("Unknown member.");
+  const rename=name=>previous&&name===previous?member.name.trim():name;
+  const team=plan.team.map(m=>m.name===previous?member:{...m,supervisor:rename(m.supervisor)});
+  if(!previous)team.push(member);
+  const tasks=previous?plan.tasks.map(t=>({...t,assignee:t.assignee.split(",").map(x=>rename(x.trim())).join(", ")})):plan.tasks;
+  const owned=plan.type==="campaign"?"prospects":"deliverables";
+  return validatePlan({...plan,team,tasks,[owned]:plan[owned].map(r=>({...r,owner:rename(r.owner)}))});
+}
+export function memberTasks(plan,name){
+  return plan.tasks.filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
+}
+
+export const stages=["Qualified","Contacted","Connected","Replied","Demo booked","Demo held","Proposal","Won","Lost","Do not contact"];
+export const deliveryStates=["Planned","In progress","In review","Accepted","Blocked"];
+export const recordFields={
+  prospect:["name","company","role","opening","tools","wave","priority","profile","jobUrl","email","notes","stage","nextAction","followUp","owner"],
+  sequence:["name","prospectId","connection","followup","subject","email","notes"],
+  deliverable:["name","owner","due","status","criteria","link","notes"]
+};
+function recordText(value,key){
+  if(typeof value!=="string"||value.length>5000||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value))throw Error("Invalid "+key+" (maximum 5000 characters).");
+  return value.trim();
+}
+function dateField(s){
+  return !s||(/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&iso(Date.parse(s))===s);
+}
+function validateRecord(type,item,plan){
+  const {id}=item;
+  if(typeof id!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(id))throw Error("Invalid record ID.");
+  const row={id};
+  for(const k of recordFields[type])row[k]=recordText(item[k]??"",k);
+  row.name=clean(row.name,"name",180);
+  if(row.owner&&!plan.team.some(m=>m.name===row.owner))throw Error("Unknown owner. Choose a team member.");
+  for(const url of [row.profile,row.jobUrl,row.link]){
+    if(url&&!/^https?:\/\//i.test(url))throw Error("Use an HTTP or HTTPS link.");
+    if(url)new URL(url);
+  }
+  if(type==="prospect"){
+    row.company=clean(row.company,"company",180);
+    row.stage ||= stages[0];
+    if(!stages.includes(row.stage)||!dateField(row.followUp))throw Error("Invalid stage or follow-up date.");
+    if(row.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))throw Error("Invalid email.");
+    if(row.priority&&!/^(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)$/.test(row.priority))throw Error("Priority must be 0 to 100.");
+    row.history=(item.history??[]).map(({from,to,at})=>{
+      if(!stages.includes(from)||!stages.includes(to)||typeof at!=="string"||!Number.isFinite(Date.parse(at)))throw Error("Invalid stage history.");
+      return {from,to,at};
+    });
+    if(row.history.length&&row.history.at(-1).to!==row.stage)throw Error("Inconsistent stage history.");
+  }
+  if(type==="sequence"){
+    if(row.prospectId&&!plan.prospects.some(p=>p.id===row.prospectId))throw Error("Unknown prospect.");
+    if(!row.connection&&!row.followup&&!row.email)throw Error("Enter at least one message.");
+  }
+  if(type==="deliverable"){
+    row.status ||= deliveryStates[0];
+    if(!deliveryStates.includes(row.status)||!dateField(row.due))throw Error("Invalid status or due date.");
+  }
+  return row;
+}
+function validateRecords(plan,input){
+  for(const type of Object.keys(recordFields)){
+    const key=type+"s";
+    if(!(key in plan)){
+      if(input[key]!==undefined)throw Error("Wrong plan type for "+key);
+      continue;
+    }
+    const items=input[key]??[];
+    if(!Array.isArray(items))throw Error("Invalid "+key);
+    plan[key]=items.map(row=>validateRecord(type,row,plan));
+    if(new Set(plan[key].map(row=>row.id)).size!==items.length)throw Error("Duplicate record ID.");
+  }
+}
+export function editRecord(plan,type,input){
+  const key=type+"s",list=plan[key];
+  if(!Object.hasOwn(recordFields,type)||!Array.isArray(list))throw Error("Wrong plan type for "+key);
+  const old=list.find(row=>row.id===input.id);
+  if(input.id!==undefined&&!old)throw Error("Unknown record ID.");
+  const item={id:crypto.randomUUID(),...old,...input};
+  if(old&&type==="prospect"&&item.stage!==old.stage){
+    item.history=[...old.history,{from:old.stage,to:item.stage,at:new Date().toISOString()}];
+  }
+  return validatePlan({...plan,[key]:old?list.map(r=>r===old?item:r):[...list,item]});
+}
+function counts(items,key,labels){
+  return Object.fromEntries(Array.from(labels,label=>[label,items.filter(x=>x[key]===label).length]));
+}
+export function analytics(plan){
+  const tasks=counts(plan.tasks,"status",statuses);
+  if(plan.type==="project")return {tasks,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  const people=plan.prospects;
+  return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
+    sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
+    stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
+}

@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {workspace} from "../src/workspace.mjs";
+test("shared plans reject stale edits and assignment errors",t=>{
+ const root=mkdtempSync(join(tmpdir(),"rudi-test-"));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const run=workspace(root);
+ const id="demo";
+ const a=run("create",{id,name:"Pilot",type:"campaign",month:"2027-01"});
+ assert.equal(run("read",{id}).plan.type,"campaign");
+ assert.throws(()=>run("read",{id:"../demo"}));
+ assert.throws(()=>run("create",{id,name:"Duplicate",month:"2027-01"}));
+ const b=run("member",{id,revision:a.revision,member:{type:"agent",name:"Scout"}});
+ const task={name:"Research",assignee:"Scout",start:"2027-01-02"};
+ assert.throws(()=>run("task",{id,revision:a.revision,task}),/changed/);
+ assert.throws(()=>run("task",{id,revision:b.revision,task:{...task,assignee:"Wrong"}}),/member/);
+ const c=run("task",{id,revision:b.revision,task});
+ assert.equal(run("inbox",{id,name:"Scout"}).tasks[0].name,"Research");
+ const entry=c.plan.tasks[0];
+ const d=run("task",{id,revision:c.revision,task:{id:entry.id,status:"Done"}});
+ assert.equal(d.plan.tasks[0].status,"Done");
+ assert.equal(run("list",{}).length,1);
+});
