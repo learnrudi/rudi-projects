@@ -33,6 +33,18 @@ def measure(page):
     }""")
 
 
+def check_schedule_surface(page):
+    """Navigation and calendar marks remain distinct without a card around the rows."""
+    framed = page.locator("#chart, #chart .axis, #chart .fold, #chart .job, #filter").evaluate_all("""
+        nodes => nodes.filter(el => {
+          const css = getComputedStyle(el);
+          return css.boxShadow !== "none" || css.borderRadius !== "0px" ||
+            ["Top", "Right", "Bottom", "Left"].some(side => css["border"+side+"Width"] !== "0px");
+        }).map(el => el.id || el.className)
+    """)
+    assert not framed, ("Unexpected frame around schedule content", framed[:4])
+
+
 def check_viewer(page, folder):
     path = Path(folder) / "viewer.html"
     path.write_bytes(check_output(["node", "--input-type=module", "-e", """
@@ -52,6 +64,7 @@ def check_viewer(page, folder):
         page.set_viewport_size({"width": width, "height": 768})
         assert not page.locator("#objective").is_visible(), "The brief pushes down the first activity"
         assert page.locator(".job").first.is_visible()
+        check_schedule_surface(page)
         details = page.get_by_text("Details", exact=True)
         details.press("Enter")
         assert page.locator("#objective").inner_text() == "Plan the launch."
@@ -98,6 +111,8 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                 assert not page.locator("#saveCopy").is_visible()
             for tab in page.locator("#workspaceTabs button:visible").all():
                 tab.click()
+                if tab.get_attribute("id") in ("ganttTab", "listTab"):
+                    check_schedule_surface(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)
                 assert actual["tabs"][3] == 44
