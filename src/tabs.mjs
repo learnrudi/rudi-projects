@@ -1,0 +1,131 @@
+// The packager places these helpers in the editor's module scope.
+const coreViews=["overview","team","gantt","list"];
+function optionalTabs(){
+  return plan.tabs??defaultTabs(plan.type);
+}
+function viewKeys(){
+  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)];
+}
+function arrangeTabs(){
+  const nav=get("workspaceTabs");
+  for(const control of nav.querySelectorAll("[data-custom]"))control.remove();
+  for(const tab of optionalTabs()){
+    if(!tab.items){
+      nav.append(get(tab.id+"Tab"));
+      continue;
+    }
+    const control=action(nav,tab.name,()=>selectSection(tab.id),"customTab");
+    control.id=tab.id+"Tab";
+    control.dataset.custom="";
+    control.setAttribute("aria-controls","records");
+  }
+}
+
+function tabOption(row,tab){
+  const check=add(row,"input");
+  check.type="checkbox";
+  check.checked=tab.visible;
+  check.onchange=()=>{tab.visible=check.checked};
+  if(!tab.items){
+    const label=get(tab.id+"Tab").textContent;
+    check.setAttribute("aria-label","Show "+label);
+    const text=add(row,"label","tabLabel",label);
+    text.htmlFor=check.id="show-"+tab.id;
+    return;
+  }
+  const input=add(row,"input","tabName");
+  input.type="text";
+  input.setAttribute("aria-label","Tab name");
+  input.placeholder="Tab name";
+  input.maxLength=32;
+  input.required=true;
+  input.value=tab.name;
+  input.oninput=()=>{
+    tab.name=input.value;
+    check.setAttribute("aria-label","Show "+(tab.name||"new tab"));
+    for(const control of row.querySelectorAll("[data-move]")){
+      control.setAttribute("aria-label","Move "+tab.name+" "+control.dataset.move);
+    }
+  };
+  input.oninput();
+}
+
+function customizeTabs(){
+  showPanel(plan.name,"Customize tabs","Overview, Team, Gantt and Tasks are always visible.",palette[0][0]);
+  const draft=optionalTabs().map(tab=>({...tab}));
+  const {form,finish}=editor();
+  const list=add(form,"div","tabOptions");
+  function draw(){
+    list.replaceChildren();
+    draft.forEach((tab,index)=>{
+      const row=add(list,"div","tabOption");
+      tabOption(row,tab);
+      const name=tab.name??get(tab.id+"Tab").textContent;
+      for(const [direction,step,icon] of [["up",-1,"↑"],["down",1,"↓"]]){
+        const to=index+step;
+        const move=button(row,"tabMove","Move "+name+" "+direction,()=>{
+          [draft[index],draft[to]]=[draft[to],draft[index]];
+          draw();
+          list.children[to].querySelector("input").focus();
+        });
+        move.dataset.move=direction;
+        move.textContent=icon;
+        move.disabled=to<0||to>=draft.length;
+      }
+      if(tab.items?.length===0){
+        const remove=button(row,"tabMove","Remove empty tab",()=>{
+          draft.splice(index,1);
+          draw();
+        });
+        remove.textContent="×";
+      }
+    });
+  }
+  draw();
+  action(form,"Add tab",()=>{
+    const pos=draft.findLastIndex(tab=>tab.visible)+1;
+    draft.splice(pos,0,{id:"custom-"+crypto.randomUUID(),name:"",visible:true,items:[]});
+    draw();
+    list.children[pos].querySelector(".tabName").focus();
+  },"textAction tabAdd");
+  finish("Save tabs",()=>commit(validatePlan({...plan,tabs:draft})),
+    "Hiding a tab keeps its records. Changes apply to this "+plan.type+" only.");
+}
+
+function saveTabItems(tab,items){
+  const tabs=plan.tabs.map(current=>current===tab?{...tab,items}:current);
+  commit(validatePlan({...plan,tabs}));
+}
+function editTabItem(tab,index){
+  const item=tab.items[index];
+  showPanel(tab.name,item?"Edit item":"Add item","",palette[0][0]);
+  const {field,finish}=editor();
+  const name=field("Item title","text",item?.name??"",{max:120,wide:true,required:true});
+  const notes=field("Notes","textarea",item?.notes??"",{max:5000,wide:true});
+  notes.rows=5;
+  finish("Save item",()=>{
+    const items=tab.items.slice();
+    items[index]={name:name.value,notes:notes.value,done:item?.done??false};
+    saveTabItems(tab,items);
+  });
+  name.focus();
+}
+function drawTabItems(root,top,tab){
+  action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
+  if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
+  tab.items.forEach((item,index)=>{
+    const row=add(root,"div","tabItem");
+    const check=add(row,"input");
+    check.type="checkbox";
+    check.checked=item.done;
+    check.setAttribute("aria-label","Complete "+item.name);
+    check.onchange=()=>{
+      const items=tab.items.slice();
+      items[index]={...item,done:check.checked};
+      saveTabItems(tab,items);
+    };
+    const open=button(row,"workLink","Edit "+item.name,()=>editTabItem(tab,index));
+    add(open,"b","",item.name);
+    if(item.notes)add(open,"small","",item.notes);
+  });
+}

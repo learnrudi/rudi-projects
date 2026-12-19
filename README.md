@@ -14,6 +14,20 @@ See [Shared editing](SHARING.md) for private workspace selection, scoped CLI com
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
 5. Switch to **Task list** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
 
+## Customize a plan
+
+Open **Customize tabs** on Overview or choose **More → Customize tabs**.
+Overview, Team, Gantt and Tasks stay in place. Check the other views you
+want, use the arrows to order them, then choose **Save tabs**. If you
+hide the active tab the editor returns to Overview. Show it again to
+recover the same records.
+
+Choose **Add tab** and give it a unique name to start a list for this plan.
+Use **Add item** for a title and notes, select an item's title to edit it,
+and check it off when complete. These lists are independent of scheduled
+tasks. Rename a list in Customize tabs. You can remove an empty list or
+hide a populated one. Each plan keeps its own choices.
+
 ## Keep your work
 
 Browser storage is local to this browser, file path and copy. File storage availability varies by browser. **More → Save copy** downloads an editable HTML snapshot with the current project, including any names and notes. Keep that file in the appropriate private workspace. Editing a page does not overwrite the original file or synchronize another person's browser. When a save fails, download a copy before closing the page.
@@ -70,10 +84,13 @@ The local product repository owns the reusable interface. Keep project-specific 
 Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inlines the wordmark, styles, schedule model and view into one `index.html`. The view shares the model's module scope in this file. No package installation, network connection or build service is required.
 
 - `src/plan.mjs` handles dates, task validation, dependencies, snapshots and browser storage.
-- `src/view.mjs` renders both views and handles edits and dragging.
+- `src/view.mjs` renders the schedule and records and handles edits and dragging.
+- `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
-Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+
+Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 
 Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.

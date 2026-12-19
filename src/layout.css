@@ -537,3 +537,23 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .metricRow progress{max-width:28%}
   .recordTop{gap:4px;margin-bottom:16px}
 }
+
+.tabOptions {grid-column:1/-1;min-width:0}
+.tabOption {display:flex;gap:10px;align-items:center;min-height:48px;border-bottom:1px solid var(--line)}
+.tabOption input[type=checkbox] {flex:none;width:18px;height:18px;margin:0;accent-color:var(--deep-teal)}
+.tabLabel,.tabName,.tabItem .workLink {flex:1;min-width:0}
+.tabLabel {cursor:pointer;padding-block:10px;font-size:14px;font-weight:550}
+.tabName {font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--sub);border-radius:5px;padding:7px}
+.tabMove {font-size:18px;height:36px;width:34px;border-radius:6px}
+.tabMove:disabled {opacity:.3;cursor:default}
+.tabMove:enabled:hover {background:var(--wash);color:var(--deep-teal)}
+.tabAdd {grid-column:1/-1;justify-self:start;margin-block:0;min-height:40px}
+.tabAdd::before {content:"+ ";font-size:16px}
+.tabItem {display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--line)}
+.tabItem input {width:18px;height:18px;accent-color:var(--deep-teal)}
+.tabItem input:checked + button b {text-decoration:line-through;color:var(--sub)}
+.tabItem small {display:block;white-space:pre-wrap;color:var(--sub);margin-top:4px;font-weight:400}
+@media (max-width:520px) {
+  .tabOption {gap:4px}
+  .tabName {font-size:16px}
+}
