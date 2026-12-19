@@ -2,7 +2,7 @@
   "id": "stack:rudi-projects",
   "kind": "stack",
   "name": "RUDI Projects",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "runtime": "node",
   "description": "Shared local project and campaign planning for people and AI agents.",
   "command": [

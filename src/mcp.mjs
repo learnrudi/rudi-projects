@@ -1,6 +1,8 @@
+import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
 import {statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
 
+const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
 const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,skills:str,context:str,
@@ -79,7 +81,7 @@ export async function stdio(run){
     if(msg.jsonrpc!=="2.0")reply.error={code:-32600,message:"Invalid request"};
     else if(method==="initialize")reply.result={
       protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
-      capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version:"0.1.0"}};
+      capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version}};
     else if(method==="ping")reply.result={};
     else if(method==="tools/list")reply.result={tools};
     else if(method==="tools/call"&&tools.some(t=>t.name===params?.name)){
