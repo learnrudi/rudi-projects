@@ -91,4 +91,6 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 
 Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
+Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
+
 Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.
