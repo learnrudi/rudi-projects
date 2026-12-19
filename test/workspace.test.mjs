@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {mkdirSync,writeFileSync,mkdtempSync,rmSync,symlinkSync,renameSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {workspace} from "../src/workspace.mjs";
@@ -23,4 +24,171 @@ test("shared plans reject stale edits and assignment errors",t=>{
  const d=run("task",{id,revision:c.revision,task:{id:entry.id,status:"Done"}});
  assert.equal(d.plan.tasks[0].status,"Done");
  assert.equal(run("list",{}).length,1);
+});
+test("a registered plan is discovered and edited only in its project directory",t=>{
+ const root=mkdtempSync(join(tmpdir(),"rudi-index-"));
+ const folder=mkdtempSync(join(tmpdir(),"rudi-app-"));
+ t.after(()=>[root,folder].forEach(path=>rmSync(path,{recursive:true,force:true})));
+ const id="music",local=workspace(folder);
+ const {revision}=local("create",{id,name:"Music",month:"2026-12",type:"project"});
+ local("create",{id:"other",name:"Other",month:"2026-12",type:"project"});
+ const run=workspace(root,{[id]:folder});
+ assert.deepEqual(run("list").map(row=>row.id),[id]);
+ run("brief",{id,revision,name:"Updated"});
+ assert.equal(local("read",{id}).plan.name,"Updated");
+ assert.throws(()=>run("brief",{id,revision,name:"Old"}),/changed/);
+ assert.deepEqual(workspace(root)("list"),[]);
+});
+
+test("CLI loads only registrations scoped to the selected workspace",t=>{
+ const home=mkdtempSync(join(tmpdir(),"rudi-home-"));
+ t.after(()=>rmSync(home,{recursive:true,force:true}));
+ const config=join(home,".config","rudi-projects"), folder=join(home,"app");
+ mkdirSync(config,{recursive:true});
+ mkdirSync(folder);
+ const id="music";
+ workspace(folder)("create",{id,name:"Music",type:"project",month:"2026-12"});
+ writeFileSync(join(config,"locations.json"),JSON.stringify({[home]:{music:folder}}));
+ const list=dir=>JSON.parse(execFileSync(process.execPath,["scripts/projects.mjs","list","--registered","--dir",dir],{env:{...process.env,HOME:home}}));
+ assert.equal(list(home)[0]?.id,id);
+ assert.deepEqual(list(config),[]);
+ workspace(home,{})("create",{id,name:"Duplicate",type:"project",month:"2026-12"});
+ assert.match(list(home)[0].error,/duplicate/);
+ assert.throws(()=>workspace(home,{music:folder})("read",{id}),/Duplicate/);
+});
+
+test("direct CLI access ignores a conflicting registration for the same ID",t=>{
+  const home=mkdtempSync(join(tmpdir(),"rudi-direct-"));
+  t.after(()=>rmSync(home,{recursive:true,force:true}));
+  const config=join(home,".config","rudi-projects");
+  mkdirSync(config,{recursive:true});
+  const id="example";
+  const {revision}=workspace(home,{})("create",{id,name:"Selected",month:"2026-12"});
+  writeFileSync(join(config,"locations.json"),JSON.stringify({[home]:{[id]:config}}));
+  const result=JSON.parse(execFileSync(process.execPath,
+    ["scripts/projects.mjs","list","{}","--direct","--dir",home],{env:{...process.env,HOME:home}}));
+  assert.deepEqual(result,[{id,name:"Selected",type:"project",revision}]);
+});
+
+test("a registered plan cannot be silently recreated by the editor after removal",t=>{
+  const root=mkdtempSync(join(tmpdir(),"rudi-removed-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const folder=join(root,"app");
+  mkdirSync(folder);
+  const id="music",run=workspace(root,{[id]:folder});
+  assert.throws(()=>run("read",{id}),/Registered plan unavailable/);
+  assert.throws(()=>run("initialize",{id,plan:{name:"Blank",type:"project",month:"2026-12"}}),
+    /Registered plan unavailable/);
+  assert.deepEqual(workspace(folder,{})("list"),[]);
+});
+
+test("an ancestor symlink cannot redirect a live registration to a different workspace",t=>{
+  const root=mkdtempSync(join(tmpdir(),"rudi-link-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const id="music",parent=join(root,"records"),other=join(root,"unrelated");
+  for(const dir of [parent,other]){
+    const folder=join(dir,id);
+    mkdirSync(folder,{recursive:true});
+    workspace(folder,{})("create",{id,name:dir===parent?"Expected":"Other",month:"2026-12"});
+  }
+  const run=workspace(root,{[id]:join(parent,id)});
+  assert.equal(run("read",{id}).plan.name,"Expected");
+  renameSync(parent,join(root,"saved"));
+  symlinkSync(other,parent,"dir");
+  assert.throws(()=>run("read",{id}),/link/i);
+  assert.ok(run("list")[0].error);
+});
+
+test("malformed and duplicate index entries fail before any plan is selected",t=>{
+  const home=mkdtempSync(join(tmpdir(),"rudi-index-input-"));
+  t.after(()=>rmSync(home,{recursive:true,force:true}));
+  const config=join(home,".config","rudi-projects");
+  mkdirSync(config,{recursive:true});
+  const file=join(config,"locations.json");
+  const list=()=>execFileSync(process.execPath,["scripts/projects.mjs","list","--registered","--dir",home],
+    {env:{...process.env,HOME:home},stdio:"pipe"});
+  for(const raw of [
+    `{"${home}":{"music":"/a","music":"/b"}}`,
+    `{"${home}":{"music":"${home}/../other"}}`,
+    `{"${home}":{"music":"relative"}}`,
+    `{"${home}":[]}`
+  ]){
+    writeFileSync(file,raw);
+    assert.throws(list,/Invalid project/);
+  }
+});
+
+test("a running workspace rejects writes after registration changes",t=>{
+  const home=mkdtempSync(join(tmpdir(),"rudi-reload-"));
+  t.after(()=>rmSync(home,{recursive:true,force:true}));
+  const config=join(home,".config","rudi-projects"), target=join(home,"app");
+  mkdirSync(config,{recursive:true});
+  mkdirSync(target);
+  const id="demo",run=workspace(target,{});
+  const {revision}=run("create",{id,name:"Initial",month:"2026-12"});
+  const index=join(config,"locations.json");
+  writeFileSync(index,JSON.stringify({[home]:{[id]:target}}));
+  const script=`
+    import {workspace} from "./src/workspace.mjs";
+    import {writeFileSync} from "node:fs";
+    import assert from "node:assert/strict";
+    const selected=workspace(process.env.HOME);
+    const id="demo",{revision}=selected("read",{id});
+    writeFileSync(process.argv[1],"{}");
+    assert.throws(()=>selected("brief",{id,revision,name:"Stale edit"}),/registration changed/i);`;
+  execFileSync(process.execPath,["--input-type=module","-e",script,index],
+    {env:{...process.env,HOME:home},stdio:"pipe"});
+  assert.equal(run("read",{id}).revision,revision);
+});
+
+test("replacement of a workspace directory stops registered writes",t=>{
+  const home=mkdtempSync(join(tmpdir(),"rudi-mount-"));
+  t.after(()=>rmSync(home,{recursive:true,force:true}));
+  const root=join(home,"shared"), local=join(home,"app");
+  mkdirSync(root);
+  mkdirSync(local);
+  const id="demo",project=workspace(local,{});
+  const {revision}=project("create",{id,name:"Initial",month:"2026-12"});
+  const selected=workspace(root,{[id]:local});
+  renameSync(root,join(home,"detached"));
+  mkdirSync(root);
+  assert.throws(()=>selected("brief",{id,revision,name:"Stale edit"}),/workspace changed/i);
+  assert.equal(project("read",{id}).revision,revision);
+});
+
+test("a dangling direct entry still conflicts with the registered plan",t=>{
+  const root=mkdtempSync(join(tmpdir(),"rudi-conflict-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const folder=join(root,"app"),id="music";
+  mkdirSync(folder);
+  workspace(folder,{})("create",{id,name:"Music",month:"2026-12"});
+  symlinkSync(join(root,"missing"),join(root,id+".rudi.json"));
+  assert.throws(()=>workspace(root,{[id]:folder})("read",{id}),/Duplicate/);
+  assert.throws(()=>workspace(root,{})("create",{id,name:"Conflict",month:"2026-12"}),/exists/);
+});
+
+test("a session pins a registered folder even if its replacement has identical bytes",t=>{
+  const root=mkdtempSync(join(tmpdir(),"rudi-pin-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const id="music",folder=join(root,"music"),data={id,name:"Original",month:"2026-12"};
+  mkdirSync(folder);
+  workspace(folder,{})("create",data);
+  const run=workspace(root,{[id]:folder});
+  const {revision}=run("read",{id});
+  renameSync(folder,join(root,"original"));
+  mkdirSync(folder);
+  const replacement=workspace(folder,{});
+  assert.equal(replacement("create",data).revision,revision);
+  assert.throws(()=>run("brief",{id,revision,name:"Wrong folder"}),/workspace changed/i);
+  assert.equal(replacement("read",{id}).revision,revision);
+});
+
+test("a stale registration cannot recreate a missing plan via create",t=>{
+  const root=mkdtempSync(join(tmpdir(),"rudi-no-recreate-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const id="music",dir=join(root,"app");
+  mkdirSync(dir);
+  const run=workspace(root,{[id]:dir});
+  assert.throws(()=>run("create",{id,name:"Removed",month:"2026-12"}),/direct/i);
+  assert.deepEqual(workspace(dir,{})("list"),[]);
 });

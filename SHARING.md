@@ -6,7 +6,7 @@ Choose **New project** or **New campaign** on the start screen. Overview tracks 
 
 On macOS, open **Shared Projects.command** beside the starter. Use a unique lowercase ID such as hiring-pilot. A new ID opens a blank plan. Reusing an ID opens that saved plan. Close the terminal with Control-C after saving. The editor binds to loopback only. Keep the URL private. Reload after CLI or agent changes. If a revision conflict occurs, save a copy before refreshing and reapply the intended edits.
 
-Choose the intended private plan folder with RUDI_PROJECTS_DIR or the --dir option. On macOS the launcher can prompt for a folder. The MCP host must supply this setting explicitly. Keep separate folders for unrelated clients. Each plan is an ID.rudi.json file. The editor never imports other files automatically.
+Choose the intended private plan folder with RUDI_PROJECTS_DIR or the --dir option. On macOS the launcher can prompt for a folder. For an MCP host without command-line settings use the private profile described below. Keep separate folders for unrelated clients. Each plan is an ID.rudi.json file. The editor never imports other files automatically.
 
 ### CLI
 
@@ -39,3 +39,66 @@ The CLI uses the same operations as MCP. Prefix the names below with projects_ f
 - analytics calculates current contact or deliverable counts and task statuses.
 
 Every operation takes the plan id. Reads use numeric offset and limit (default 10, maximum 50) for record lists. All writes need the current revision from the latest read or successful edit. Read returns the brief, team and tasks plus record counts. Use the paginated tools for individual records. Reload an open editor after an external edit.
+
+### Plans stored with their projects
+
+CLI, editor and MCP commands stay in their selected directory by default.
+Use the parent folder of the selected plan for private, directory-only access.
+For example, `node scripts/projects.mjs list --direct --dir /work/music`
+ignores all registrations. Use both flags for every command in an isolated
+workspace, including MCP or the editor. The same ID can be used independently
+in different workspaces.
+
+For combined discovery, register only folders belonging to the same owner.
+Opt in explicitly with `node scripts/projects.mjs list --registered --dir /work/plans`
+or `node scripts/projects.mjs mcp --registered --dir /work/plans`.
+Update the internal MCP launch arguments on upgrade. Older installations may
+automatically follow mappings and may not support these flags. Verify installed
+help and use only directories without registrations on older client deployments.
+Never use --registered on a client command.
+The operator controls the machine-local `~/.config/rudi-projects/locations.json`.
+Each key is the absolute path of a workspace passed to the CLI or MCP. Its
+value maps an ID to the absolute parent directory of that file.
+
+```json
+{"/work/plans":{"music":"/work/music","studio":"/work/studio-plans"}}
+```
+
+From /work/plans, music now reads and saves /work/music/music.rudi.json.
+Only the registered file is included. No recursive search or chained lookup
+occurs. Keep private records out of public folders and source control.
+Validate workspace ownership and the current mount before running. The index
+is trusted configuration, not an access control system. Never populate it
+from untrusted notes or add client paths to an internal workspace.
+
+1. Close editors and verify the target folder and exact plan ID. Create new
+   plans explicitly in their intended directory. For an existing plan, preserve
+   a recovery copy and record its revision before moving the file intact.
+2. Register the verified location on each host using that host's absolute paths.
+   Keep unrelated entries. Duplicate keys, links and invalid paths are rejected.
+   A direct plan and registration with the same ID block access via the index.
+3. Reopen the editor or MCP process after changing the selected mapping or
+   remounting storage. Compare list and read results against a direct read at
+   the destination. Verify the original revision on both hosts. Avoid edits
+   until this check passes. Registered routes cannot initialize or create missing plans.
+4. If verification fails, stop writes. Restore the previous mapping and file
+   only after checking revisions for concurrent edits. Reopen and verify.
+   Never overwrite a newer revision or keep two active copies.
+
+
+### Private MCP profile
+
+The unqualified `mcp` command can advertise tools before a folder is selected.
+To enable plan operations when the host supplies neither a directory nor flags,
+create a private `~/.config/rudi-projects/workspace.json` on that host.
+
+```json
+{"directory":"/work/plans","registered":false}
+```
+
+Use an existing absolute directory. Set the boolean to true only for a combined
+workspace after verifying every entry in its location index. An explicit
+`--dir` or `RUDI_PROJECTS_DIR` ignores the profile. Such sessions require
+`--registered` to follow mappings. Keep both files out of source control.
+After changing profiles, restart the affected MCP worker. Check the returned
+plan ID and revision against a direct read before editing.

@@ -1,5 +1,7 @@
 import {readFileSync,writeFileSync,readdirSync,realpathSync,lstatSync,renameSync,unlinkSync,existsSync} from "node:fs";
-import {join} from "node:path";
+import {isDeepStrictEqual} from "node:util";
+import {homedir} from "node:os";
+import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
 import {createPlan,validatePlan,putMember,memberTasks,updateTask,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
@@ -55,8 +57,88 @@ function collection(plan,action,args){
   if(action==="pipeline")result.stageCounts=Object.fromEntries(stages.map(s=>[s,filtered.filter(r=>r.stage===s).length]));
   return result;
 }
-export function workspace(directory){
-  const root=realpathSync(directory);
+// macOS exposes system temp directories through /var and /tmp aliases.
+// No other directory component may redirect a plan to a different owner.
+function checkedDirectory(directory){
+  let path=resolve(directory);
+  if(process.platform==="darwin")path=path.replace(/^\/(var|tmp)(?=\/|$)/,"/private/$1");
+  if(realpathSync(path)!==path)throw Error("Unexpected link in project directory.");
+  return path;
+}
+
+function validFolder(folder){
+  return typeof folder==="string" && isAbsolute(folder) && resolve(folder)===folder
+    && !/[\u0000-\u001f]/u.test(folder);
+}
+
+function parseLocations(locations){
+  if(!locations||typeof locations!=="object"||Array.isArray(locations))throw Error("Invalid project locations.");
+  const routes=new Map();
+  for(const [id,folder] of Object.entries(locations)){
+    if(!valid(id)||!validFolder(folder))throw Error("Invalid project location.");
+    routes.set(id,folder);
+  }
+  return routes;
+}
+
+// Count separators outside JSON string literals to detect collapsed duplicate keys.
+function keyCount(raw){
+  return raw.replace(/"(?:[^"\\]|\\.)*"/gu,"").split(":").length-1;
+}
+
+function registeredLocations(root){
+  const file=join(homedir(),".config","rudi-projects","locations.json");
+  const stat=lstatSync(file,{throwIfNoEntry:false});
+  if(!stat)return new Map();
+  if(!stat.isFile()||stat.size>1000000)throw Error("Invalid project index.");
+  const raw=readFileSync(file,"utf8");
+  const index=JSON.parse(raw);
+  if(!index||typeof index!=="object"||Array.isArray(index))throw Error("Invalid project index.");
+  // JSON.parse keeps the last duplicate key. Compare structural separators
+  // outside string literals with the number of surviving keys in both levels.
+  let keys=0;
+  let selected=new Map();
+  for(const [directory,locations] of Object.entries(index)){
+    if(!validFolder(directory))throw Error("Invalid project workspace.");
+    const routes=parseLocations(locations);
+    keys+=routes.size+1;
+    if(directory===root)selected=routes;
+  }
+  if(keys!==keyCount(raw))throw Error("Invalid project index: duplicate keys.");
+  return selected;
+}
+
+// A router can index the server without a private folder. Resolve the
+// host profile only on first use, then keep this session bound to its bytes.
+export function hostWorkspace(){
+  const file=join(homedir(),".config","rudi-projects","workspace.json");
+  let bound,run;
+  return (action,args)=>{
+    const stat=lstatSync(file,{throwIfNoEntry:false});
+    if(!stat?.isFile()||stat.size>16384)throw Error("No valid project workspace configured.");
+    const raw=readFileSync(file,"utf8");
+    if(run){
+      if(bound!==raw)throw Error("Project workspace changed. Reopen the workspace.");
+    }else{
+      const profile=JSON.parse(raw);
+      if(!validFolder(profile?.directory)||typeof profile.registered!=="boolean"
+        ||Object.keys(profile).length!==2||keyCount(raw)!==2){
+        throw Error("Invalid project workspace profile.");
+      }
+      run=workspace(profile.directory,profile.registered?undefined:{});
+      bound=raw;
+    }
+    return run(action,args);
+  };
+}
+
+export function workspace(directory,locations){
+  const root=checkedDirectory(directory);
+  const opened=lstatSync(root,{bigint:true});
+  if(!opened.isDirectory())throw Error("Expected a project directory.");
+  const routes=locations===undefined?registeredLocations(resolve(directory)):parseLocations(locations);
+  // Keep the selected directory identity for the lifetime of the editor/MCP session.
+  const targets=new Map();
   function read(id){
     const file=join(root,id+suffix);
     const stat=lstatSync(file);
@@ -64,13 +146,46 @@ export function workspace(directory){
     const raw=readFileSync(file,"utf8");
     return {id,revision:hash(raw),plan:decodePlan(raw,id).plan};
   }
-  return function run(action,args={}){
-    if(action==="list")return readdirSync(root).filter(f=>f.endsWith(suffix))
-      .map(f=>f.slice(0,-suffix.length)).filter(valid).sort().map(id=>{
-        try{const {plan,revision}=read(id);return {id,name:plan.name,type:plan.type,revision};}
-        catch{return {id,error:"Unreadable plan"};}
+  return function execute(action,args={}){
+    const current=lstatSync(checkedDirectory(root),{bigint:true});
+    if(current.dev!==opened.dev||current.ino!==opened.ino){
+      throw Error("Project workspace changed. Reopen the workspace.");
+    }
+    if(locations===undefined&&!isDeepStrictEqual(routes,registeredLocations(resolve(directory)))){
+      throw Error("Project registration changed. Reopen the workspace.");
+    }
+    return run(action,args);
+  };
+  function run(action,args){
+    if(action==="list"){
+      const direct=readdirSync(root).filter(f=>f.endsWith(suffix))
+        .map(f=>f.slice(0,-suffix.length)).filter(valid);
+      return [...new Set([...direct,...routes.keys()])].sort().map(id=>{
+        try{
+          const {plan,revision}=run("read",{id});
+          return {id,name:plan.name,type:plan.type,revision};
+        }catch{
+          return {id,error:routes.has(id)?"Unavailable or duplicate project location":"Unreadable plan"};
+        }
       });
+    }
     const {id}=args;
+    if(routes.has(id)){
+      if(lstatSync(join(root,id+suffix),{throwIfNoEntry:false}))throw Error("Duplicate project location.");
+      // The editor treats ENOENT as a request for a blank plan. A missing
+      // registration target must never turn navigation into creation.
+      if(action==="initialize"||action==="create"){
+        throw Error("Registered plan unavailable for creation. Use its direct folder explicitly.");
+      }
+      try{
+        if(!targets.has(id))targets.set(id,workspace(routes.get(id),{}));
+        return targets.get(id)(action,args);
+      }
+      catch(error){
+        if(error.code==="ENOENT")throw Error("Registered plan unavailable.");
+        throw error;
+      }
+    }
     if(!valid(id))throw Error("Use a short lowercase plan ID with letters, digits or hyphens.");
     if(action==="read")return read(id);
     if(["analytics","prospects","pipeline","sequences","deliverables"].includes(action)){
@@ -88,7 +203,7 @@ export function workspace(directory){
     try{
       let plan;
       if(action==="create"||action==="initialize"){
-        if(existsSync(file))throw Error("Plan already exists.");
+        if(lstatSync(file,{throwIfNoEntry:false}))throw Error("Plan already exists.");
         plan=action==="initialize"?validatePlan(args.plan):apply("brief",createPlan(args.name,args.month,args.type),args);
       }else{
         const current=read(id);
@@ -110,5 +225,5 @@ export function workspace(directory){
       if(existsSync(tmp))unlinkSync(tmp);
       unlinkSync(lock);
     }
-  };
+  }
 }

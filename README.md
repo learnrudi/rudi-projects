@@ -2,6 +2,10 @@
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a three-month timeline. There are no accounts or server dependencies.
 
+## Shared plans and MCP
+
+See [Shared editing](SHARING.md) for private workspace selection, scoped CLI commands, registered project folders and MCP configuration.
+
 ## Start another project
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
