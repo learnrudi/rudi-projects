@@ -482,12 +482,14 @@ function render() {
   const done=tasks.filter(t=>t.status==="Done").length;
   const issues=tasks.filter(t=>scheduleIssues(t).length).length;
   get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
+  arrangeTabs();
   drawOverview();drawTeam();selectSection(section);
 }
 get("projectSettings").onclick=()=>showProject();
 get("startCampaign").onclick=()=>showProject("campaign");
 get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draft="+crypto.randomUUID();window.open(link,"_blank","noopener")};
 get("exportPlan").onclick=exportPlan;
+get("customizeTabs").onclick=customizeTabs;
 for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
 get("addTask").addEventListener("click",()=>showTask());
 get("saveCopy").addEventListener("click",saveCopy);
@@ -616,6 +618,7 @@ function drawOverview(){
   const intro=add(hero,"div");
   if(plan.objective)add(intro,"p","",plan.objective);
   action(intro,"Edit brief",()=>showProject(),"textAction");
+  action(intro,"Customize tabs",customizeTabs);
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
@@ -657,10 +660,6 @@ function exportPlan(){
 
 // These views use the same record validation as the CLI and MCP.
 const filters=new Map();
-function viewKeys(){
-  const common=["overview","team","gantt","list"];
-  return plan.type==="campaign"?[...common,"prospects","sequences","pipeline","analytics"]:[...common,"deliverables","analytics"];
-}
 function namedLink(root,label,url){
   if(!url)return;
   const a=add(root,"a","textAction",label+" ↗");
@@ -748,6 +747,7 @@ function recordView(key){
   const top=add(root,"div","recordTop");
   add(top,"h2","",get(key+"Tab").textContent);
   if(key==="analytics")return drawAnalytics(root);
+  if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=plan[type+"s"];
   action(top,"Add "+type,()=>recordForm(type),"primary");
@@ -817,6 +817,7 @@ function recordView(key){
           stage.onchange=()=>commit(editRecord(plan,"prospect",{id:row.id,stage:stage.value}));
         }else{
           add(edit,"small","",row.stage);
+          if(!viewKeys().includes("sequences"))continue;
           const drafts=plan.sequences.filter(s=>s.prospectId===row.id);
           action(line,drafts.length?"View drafts":"Draft sequence",()=>{
             if(drafts.length===1)return recordForm("sequence",drafts[0]);

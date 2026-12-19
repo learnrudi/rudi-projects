@@ -76,6 +76,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
+  if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
   return result;
 }
 export function updateTask(plan, item) {
@@ -228,4 +229,34 @@ export function analytics(plan){
   return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
     stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
+}
+
+// Core views are never part of the editable layout. Older plans omit tabs.
+export function defaultTabs(type){
+  const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
+  return ids.map(id=>({id,visible:true}));
+}
+function validateTabs(type,tabs){
+  if(!Array.isArray(tabs))throw Error("Invalid tab layout.");
+  const required=new Set(defaultTabs(type).map(tab=>tab.id));
+  const ids=new Set();
+  const names=new Set(["overview","team","gantt","tasks",...required]);
+  const result=tabs.map(tab=>{
+    if(typeof tab?.visible!=="boolean"||typeof tab.id!=="string")throw Error("Invalid tab.");
+    const {id,visible}=tab;
+    if(ids.has(id))throw Error("Duplicate tab ID.");
+    ids.add(id);
+    if(required.delete(id))return {id,visible};
+    if(!/^custom-[a-z0-9-]{1,64}$/.test(id)||!Array.isArray(tab.items))throw Error("Invalid tab.");
+    const name=clean(tab.name,"tab name",32);
+    if(names.has(name.toLowerCase()))throw Error("Choose a unique tab name.");
+    names.add(name.toLowerCase());
+    const items=tab.items.map(item=>{
+      if(typeof item?.done!=="boolean")throw Error("Invalid tab item.");
+      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done};
+    });
+    return {id,name,visible,items};
+  });
+  if(required.size)throw Error("Missing built-in tab.");
+  return result;
 }

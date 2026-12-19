@@ -2,6 +2,22 @@
 
 Choose **New project** or **New campaign** on the start screen. Overview tracks the brief, next available task and progress. In Team, add a human first, then add an agent with a supervisor. Expand any member and choose Add task. Profile fields are instructions for a host, not credentials or access grants. The host decides what to run. This application never invokes a model or sends outreach.
 
+### Plan tabs
+
+Choose **More → Customize tabs** to show, hide or reorder optional views,
+or add a custom list. Overview, Team, Gantt and Tasks are fixed. A plan
+without a layout uses its original project or campaign defaults. Saving
+adds an optional `tabs` array to the plan. Each entry has an ID and
+visibility flag. Custom lists also have a name and items with a title,
+notes and completion state.
+
+Everyone editing a shared plan sees the same layout after reloading.
+Use version 0.4.0 or later for all writers, including editors, CLI tools and
+agents. Reopen older editors before customizing. Older versions discard
+unrecognized fields when saving. Hiding a tab changes navigation only.
+Its data remains in the private plan, editable copies and authorized reads.
+Reviewed schedule exports exclude custom list data.
+
 ### Shared editing
 
 On macOS, open **Shared Projects.command** beside the starter. Use a unique lowercase ID such as hiring-pilot. A new ID opens a blank plan. Reusing an ID opens that saved plan. Close the terminal with Control-C after saving. The editor binds to loopback only. Keep the URL private. Reload after CLI or agent changes. If a revision conflict occurs, save a copy before refreshing and reapply the intended edits.

@@ -544,6 +544,26 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .metricRow progress{max-width:28%}
   .recordTop{gap:4px;margin-bottom:16px}
 }
+
+.tabOptions {grid-column:1/-1;min-width:0}
+.tabOption {display:flex;gap:10px;align-items:center;min-height:48px;border-bottom:1px solid var(--line)}
+.tabOption input[type=checkbox] {flex:none;width:18px;height:18px;margin:0;accent-color:var(--deep-teal)}
+.tabLabel,.tabName,.tabItem .workLink {flex:1;min-width:0}
+.tabLabel {cursor:pointer;padding-block:10px;font-size:14px;font-weight:550}
+.tabName {font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--sub);border-radius:5px;padding:7px}
+.tabMove {font-size:18px;height:36px;width:34px;border-radius:6px}
+.tabMove:disabled {opacity:.3;cursor:default}
+.tabMove:enabled:hover {background:var(--wash);color:var(--deep-teal)}
+.tabAdd {grid-column:1/-1;justify-self:start;margin-block:0;min-height:40px}
+.tabAdd::before {content:"+ ";font-size:16px}
+.tabItem {display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--line)}
+.tabItem input {width:18px;height:18px;accent-color:var(--deep-teal)}
+.tabItem input:checked + button b {text-decoration:line-through;color:var(--sub)}
+.tabItem small {display:block;white-space:pre-wrap;color:var(--sub);margin-top:4px;font-weight:400}
+@media (max-width:520px) {
+  .tabOption {gap:4px}
+  .tabName {font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -563,6 +583,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
         <details id="moreActions" hidden>
           <summary>More</summary>
           <div class="commands">
+            <button id="customizeTabs" type="button" aria-haspopup="dialog">Customize tabs</button>
             <button id="saveCopy" type="button" title="Download an editable HTML file">Save copy</button>
             <button id="exportPlan" type="button" title="Download a .rudi.json file for CLI and MCP" hidden>Export JSON</button>
             <button id="print" type="button">Print</button>
@@ -574,7 +595,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
       <button type="button" id="overviewTab">Overview</button>
       <button type="button" id="teamTab">Team</button>
       <button type="button" id="ganttTab" aria-pressed="true" aria-controls="chart">Gantt</button>
-      <button type="button" id="listTab" aria-pressed="false" aria-controls="chart">Task list</button>
+      <button type="button" id="listTab" aria-pressed="false" aria-controls="chart">Tasks</button>
       <button type="button" hidden id="prospectsTab">Prospects</button>
       <button type="button" hidden id="sequencesTab">Sequences</button>
       <button type="button" hidden id="pipelineTab">Pipeline</button>
@@ -725,6 +746,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
+  if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
   return result;
 }
 export function updateTask(plan, item) {
@@ -877,6 +899,168 @@ export function analytics(plan){
   return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
     stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
+}
+
+// Core views are never part of the editable layout. Older plans omit tabs.
+export function defaultTabs(type){
+  const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
+  return ids.map(id=>({id,visible:true}));
+}
+function validateTabs(type,tabs){
+  if(!Array.isArray(tabs))throw Error("Invalid tab layout.");
+  const required=new Set(defaultTabs(type).map(tab=>tab.id));
+  const ids=new Set();
+  const names=new Set(["overview","team","gantt","tasks",...required]);
+  const result=tabs.map(tab=>{
+    if(typeof tab?.visible!=="boolean"||typeof tab.id!=="string")throw Error("Invalid tab.");
+    const {id,visible}=tab;
+    if(ids.has(id))throw Error("Duplicate tab ID.");
+    ids.add(id);
+    if(required.delete(id))return {id,visible};
+    if(!/^custom-[a-z0-9-]{1,64}$/.test(id)||!Array.isArray(tab.items))throw Error("Invalid tab.");
+    const name=clean(tab.name,"tab name",32);
+    if(names.has(name.toLowerCase()))throw Error("Choose a unique tab name.");
+    names.add(name.toLowerCase());
+    const items=tab.items.map(item=>{
+      if(typeof item?.done!=="boolean")throw Error("Invalid tab item.");
+      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done};
+    });
+    return {id,name,visible,items};
+  });
+  if(required.size)throw Error("Missing built-in tab.");
+  return result;
+}
+
+// The packager places these helpers in the editor's module scope.
+const coreViews=["overview","team","gantt","list"];
+function optionalTabs(){
+  return plan.tabs??defaultTabs(plan.type);
+}
+function viewKeys(){
+  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)];
+}
+function arrangeTabs(){
+  const nav=get("workspaceTabs");
+  for(const control of nav.querySelectorAll("[data-custom]"))control.remove();
+  for(const tab of optionalTabs()){
+    if(!tab.items){
+      nav.append(get(tab.id+"Tab"));
+      continue;
+    }
+    const control=action(nav,tab.name,()=>selectSection(tab.id),"customTab");
+    control.id=tab.id+"Tab";
+    control.dataset.custom="";
+    control.setAttribute("aria-controls","records");
+  }
+}
+
+function tabOption(row,tab){
+  const check=add(row,"input");
+  check.type="checkbox";
+  check.checked=tab.visible;
+  check.onchange=()=>{tab.visible=check.checked};
+  if(!tab.items){
+    const label=get(tab.id+"Tab").textContent;
+    check.setAttribute("aria-label","Show "+label);
+    const text=add(row,"label","tabLabel",label);
+    text.htmlFor=check.id="show-"+tab.id;
+    return;
+  }
+  const input=add(row,"input","tabName");
+  input.type="text";
+  input.setAttribute("aria-label","Tab name");
+  input.placeholder="Tab name";
+  input.maxLength=32;
+  input.required=true;
+  input.value=tab.name;
+  input.oninput=()=>{
+    tab.name=input.value;
+    check.setAttribute("aria-label","Show "+(tab.name||"new tab"));
+    for(const control of row.querySelectorAll("[data-move]")){
+      control.setAttribute("aria-label","Move "+tab.name+" "+control.dataset.move);
+    }
+  };
+  input.oninput();
+}
+
+function customizeTabs(){
+  showPanel(plan.name,"Customize tabs","Overview, Team, Gantt and Tasks are always visible.",palette[0][0]);
+  const draft=optionalTabs().map(tab=>({...tab}));
+  const {form,finish}=editor();
+  const list=add(form,"div","tabOptions");
+  function draw(){
+    list.replaceChildren();
+    draft.forEach((tab,index)=>{
+      const row=add(list,"div","tabOption");
+      tabOption(row,tab);
+      const name=tab.name??get(tab.id+"Tab").textContent;
+      for(const [direction,step,icon] of [["up",-1,"↑"],["down",1,"↓"]]){
+        const to=index+step;
+        const move=button(row,"tabMove","Move "+name+" "+direction,()=>{
+          [draft[index],draft[to]]=[draft[to],draft[index]];
+          draw();
+          list.children[to].querySelector("input").focus();
+        });
+        move.dataset.move=direction;
+        move.textContent=icon;
+        move.disabled=to<0||to>=draft.length;
+      }
+      if(tab.items?.length===0){
+        const remove=button(row,"tabMove","Remove empty tab",()=>{
+          draft.splice(index,1);
+          draw();
+        });
+        remove.textContent="×";
+      }
+    });
+  }
+  draw();
+  action(form,"Add tab",()=>{
+    const pos=draft.findLastIndex(tab=>tab.visible)+1;
+    draft.splice(pos,0,{id:"custom-"+crypto.randomUUID(),name:"",visible:true,items:[]});
+    draw();
+    list.children[pos].querySelector(".tabName").focus();
+  },"textAction tabAdd");
+  finish("Save tabs",()=>commit(validatePlan({...plan,tabs:draft})),
+    "Hiding a tab keeps its records. Changes apply to this "+plan.type+" only.");
+}
+
+function saveTabItems(tab,items){
+  const tabs=plan.tabs.map(current=>current===tab?{...tab,items}:current);
+  commit(validatePlan({...plan,tabs}));
+}
+function editTabItem(tab,index){
+  const item=tab.items[index];
+  showPanel(tab.name,item?"Edit item":"Add item","",palette[0][0]);
+  const {field,finish}=editor();
+  const name=field("Item title","text",item?.name??"",{max:120,wide:true,required:true});
+  const notes=field("Notes","textarea",item?.notes??"",{max:5000,wide:true});
+  notes.rows=5;
+  finish("Save item",()=>{
+    const items=tab.items.slice();
+    items[index]={name:name.value,notes:notes.value,done:item?.done??false};
+    saveTabItems(tab,items);
+  });
+  name.focus();
+}
+function drawTabItems(root,top,tab){
+  action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
+  if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
+  tab.items.forEach((item,index)=>{
+    const row=add(root,"div","tabItem");
+    const check=add(row,"input");
+    check.type="checkbox";
+    check.checked=item.done;
+    check.setAttribute("aria-label","Complete "+item.name);
+    check.onchange=()=>{
+      const items=tab.items.slice();
+      items[index]={...item,done:check.checked};
+      saveTabItems(tab,items);
+    };
+    const open=button(row,"workLink","Edit "+item.name,()=>editTabItem(tab,index));
+    add(open,"b","",item.name);
+    if(item.notes)add(open,"small","",item.notes);
+  });
 }
 
 "use strict";
@@ -1363,12 +1547,14 @@ function render() {
   const done=tasks.filter(t=>t.status==="Done").length;
   const issues=tasks.filter(t=>scheduleIssues(t).length).length;
   get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
+  arrangeTabs();
   drawOverview();drawTeam();selectSection(section);
 }
 get("projectSettings").onclick=()=>showProject();
 get("startCampaign").onclick=()=>showProject("campaign");
 get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draft="+crypto.randomUUID();window.open(link,"_blank","noopener")};
 get("exportPlan").onclick=exportPlan;
+get("customizeTabs").onclick=customizeTabs;
 for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
 get("addTask").addEventListener("click",()=>showTask());
 get("saveCopy").addEventListener("click",saveCopy);
@@ -1497,6 +1683,7 @@ function drawOverview(){
   const intro=add(hero,"div");
   if(plan.objective)add(intro,"p","",plan.objective);
   action(intro,"Edit brief",()=>showProject(),"textAction");
+  action(intro,"Customize tabs",customizeTabs);
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
@@ -1538,10 +1725,6 @@ function exportPlan(){
 
 // These views use the same record validation as the CLI and MCP.
 const filters=new Map();
-function viewKeys(){
-  const common=["overview","team","gantt","list"];
-  return plan.type==="campaign"?[...common,"prospects","sequences","pipeline","analytics"]:[...common,"deliverables","analytics"];
-}
 function namedLink(root,label,url){
   if(!url)return;
   const a=add(root,"a","textAction",label+" ↗");
@@ -1629,6 +1812,7 @@ function recordView(key){
   const top=add(root,"div","recordTop");
   add(top,"h2","",get(key+"Tab").textContent);
   if(key==="analytics")return drawAnalytics(root);
+  if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=plan[type+"s"];
   action(top,"Add "+type,()=>recordForm(type),"primary");
@@ -1698,6 +1882,7 @@ function recordView(key){
           stage.onchange=()=>commit(editRecord(plan,"prospect",{id:row.id,stage:stage.value}));
         }else{
           add(edit,"small","",row.stage);
+          if(!viewKeys().includes("sequences"))continue;
           const drafts=plan.sequences.filter(s=>s.prospectId===row.id);
           action(line,drafts.length?"View drafts":"Draft sequence",()=>{
             if(drafts.length===1)return recordForm("sequence",drafts[0]);
