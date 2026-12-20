@@ -36,7 +36,7 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .key>span {gap:8px}
 .key i {display:inline-block;width:20px;height:10px;border-radius:3px}
 .key .work {background:var(--deep-teal)}
-.estimate {background:repeating-linear-gradient(120deg,var(--sub) 0 3px,var(--wash) 3px 6px)}
+.estimate {background:repeating-linear-gradient(120deg,var(--tone,var(--sub)) 0 3px,var(--tint,var(--wash)) 3px 6px)}
 .key .decision,.key .call,.symbol {display:inline-block;transform:rotate(45deg);width:10px;height:10px;border-radius:2px;flex-shrink:0}
 .key .decision,.symbol {background:var(--paper);box-shadow:inset 0 0 0 2.2px currentColor}
 .key .decision {color:var(--ink)}
@@ -57,8 +57,12 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .weekend {background:#0F111506}
 .monday {width:1px;background:var(--grid)}
 .monthline {width:1px;background:var(--line)}
-.group {--tone:var(--ink)}
-.fold {background:var(--tint);color:var(--ink);width:100%;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.group {--tone:var(--ink);--edge:color-mix(in srgb,var(--tone) 68%,var(--ink))}
+.phaseHeading {display:flex;background:var(--tint)}
+.phaseAdd {flex:none;font-size:12px;font-weight:550;padding:0 12px;white-space:nowrap}
+.phaseAdd:hover {background:color-mix(in srgb, var(--tone) 12%, transparent)}
+.fold {background:var(--tint);color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.fold::before {content:"";flex:none;width:6px;height:1.2em;background:var(--tone);border-radius:2px}
 .fold svg {margin-left:auto;transition:transform .16s ease}
 .fold[aria-expanded=false] svg {transform:rotate(-90deg)}
 .fold:hover {filter:brightness(.97)}
@@ -67,14 +71,15 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .job:is(:hover,:focus-visible) {background:var(--tint)}
 .name {font-weight:500;padding-block:6px}
 .lead {font-size:12px;color:var(--sub);font-weight:400}
-.name .symbol {width:9px;height:9px;color:var(--tone);margin-right:9px}
-.job.gate .name {color:var(--tone);font-weight:600}
+.name .symbol {width:9px;height:9px;color:var(--edge);margin-right:9px}
+.job.gate .name {color:var(--ink);font-weight:600}
 .mark {position:absolute;top:50%;transform:translateY(-50%);height:14px;border-radius:2px}
 .mark.work {background:var(--tone)}
-.mark.decision,.mark.meeting {width:13px;height:13px;color:var(--tone);transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
+.mark.work,.mark.estimate {outline:1px solid var(--edge);outline-offset:-1px}
+.mark.decision,.mark.meeting {width:13px;height:13px;color:var(--edge);transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
 .when {position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.5px;letter-spacing:.005em;font-weight:500;color:var(--sub)}
 .ship .when {color:var(--ink)}
-.gate .when {color:var(--tone);font-weight:650}
+.gate .when {color:var(--ink);font-weight:650}
 .guidance {font-size:13px;color:var(--sub);padding:14px 1px 12px;align-items:flex-start}
 .hint {font-size:12px;white-space:nowrap}
 summary {width:fit-content;font-weight:550;color:var(--ink)}
@@ -171,7 +176,7 @@ body:has(dialog[open]) {overflow:hidden}
   .wordmark {width:41px}
   .project {flex-direction:row;gap:10px}
   h1 {font-size:15px}
-  .actions,.hint,.fold svg,dialog {display:none!important}
+  .actions,.hint,.fold svg,.phaseAdd,dialog {display:none!important}
   .chartfoot {padding:6px 0 0}
   .period,.edition {font-size:9px}
   .key {font-size:9px;display:flex}
@@ -218,11 +223,10 @@ button.job {user-select:none;-webkit-user-select:none}
 .grip {position:absolute;top:-5px;bottom:-5px;width:min(10px,30%);min-width:5px;cursor:ew-resize;touch-action:none}
 .grip[data-edge="start"] {left:-3px}
 .grip[data-edge="end"] {right:-3px}
-.grip::after {position:absolute;content:"";width:4px;height:12px;border-radius:2px;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);box-shadow:0 0 0 1px var(--tone);opacity:0}
+.grip::after {position:absolute;content:"";width:4px;height:12px;border-radius:2px;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);box-shadow:0 0 0 1px var(--edge);opacity:0}
 .job:is(:hover,.dragging,:focus-visible) .grip::after {opacity:1}
 .when {pointer-events:none}
-.job .when.inside {color:var(--paper);font-weight:600;transform:translate(-50%,-50%)}
-.job .when.inside.onEstimate {color:var(--ink);background:var(--wash);padding-inline:4px;border-radius:3px}
+.job .when.inside {color:var(--ink);background:var(--paper);padding-inline:4px;border-radius:3px;font-weight:600;transform:translate(-50%,-50%)}
 .listOnly {display:none}
 .listing .listOnly {display:flex;min-width:0;align-items:center;padding:0 10px}
 .listing .columns {display:grid;grid-template-columns:2.1fr 1.45fr 1.45fr .68fr .68fr .95fr;grid-template-rows:auto}
@@ -422,11 +426,11 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .hero,.brief {display:grid;grid-template-columns:1.6fr 1fr;gap:7%}
 .hero {padding-bottom:12px}
 .hero p,.hero .completion {font-size:18px;line-height:1.4;letter-spacing:0;color:var(--ink);margin:0}
-.hero .textAction {margin:4px 0 0;min-height:40px}
+.hero .textAction {margin:4px 14px 0 0;min-height:40px}
 .hero progress {width:100%;height:8px;accent-color:var(--deep-teal)}
 .textAction {color:var(--deep-teal);text-align:left;font-weight:600;margin:10px 16px 10px 0}
 .textAction:hover{text-decoration:underline}
-.controls {display:flex;gap:12px;margin-bottom:24px}
+.controls {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .screen .helper {font-size:14px;margin-bottom:28px}
 .member summary {display:flex;align-items:center;gap:20px;padding:18px 0;width:100%}
 .member summary:after {content:"+";font-size:20px}
@@ -493,6 +497,18 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
     gap:6px;
   }
   #workspaceTabs button {flex:none;font-size:14px;padding:0 10px}
+}
+@media screen and (min-width:681px) and (pointer:fine) {
+  header:has(#workspaceTabs:not([hidden])) {grid-template-rows:42px 36px}
+  .actions #addTask,.panelhead button,.editActions button {min-height:32px;height:32px;min-width:32px}
+  #moreActions summary,#moreActions .commands button {min-height:32px;height:32px;font-size:13px;padding:0 9px}
+  #workspaceTabs button {font-size:13px;padding:0 8px}
+  .primary,.secondary {font-size:13px;padding:6px 11px}
+  .textAction,.workLink {font-size:13px}
+  .hero .textAction {min-height:32px}
+  .workLink {padding:7px 0}
+  .member summary {padding:10px 0}
+  .member summary span {font-size:16px}
 }
 @media screen and (max-width:680px) {
   header:has(#workspaceTabs:not([hidden])) {column-gap:6px;grid-template-rows:52px 44px}

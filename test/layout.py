@@ -14,8 +14,9 @@ def fixture(kind, count):
         import {build} from "./scripts/package.mjs";
         let p = createPlan("Design and engineering · quarterly plan", "2028-12", process.argv[1]);
         for(let n = 0; n < Number(process.argv[2]); ++n) {
-          p = updateTask(p, {id:"t"+n, name:"Review milestone "+n, group:"Phase "+(n%4),
-            kind:"work", assignee:"", lead:"Design", start:"2028-12-01", end:"2028-12-10",
+          p = updateTask(p, {id:"t"+n, name:"Review milestone "+n, group:n%8===0?"0 · Research":"Phase "+(n%8),
+            kind:"work", assignee:"", lead:"Design", start:n%8===5?"2029-01-12":"2028-12-01",
+            end:n%8===6?"2029-01-31":n%8===5?"2029-01-13":"2028-12-10",
             status:"Planned", notes:"", needs:[]});
         }
         process.stdout.write(build({mode:"editor", snapshot:encodePlan(p,"layout")}));
@@ -43,6 +44,95 @@ def check_schedule_surface(page):
         }).map(el => el.id || el.className)
     """)
     assert not framed, ("Unexpected frame around schedule content", framed[:4])
+
+
+def check_phase_colors(page):
+    """Eight groups exercise the full palette, its wrap and the shared Tasks headings."""
+    styles = page.locator("#rows .group").evaluate_all("""
+        groups => groups.map(group => {
+          const fold = group.querySelector(".fold");
+          return {
+            bar: getComputedStyle(group.querySelector(".mark.work")).backgroundColor,
+            stripe: getComputedStyle(fold, "::before").backgroundColor,
+            band: getComputedStyle(fold).backgroundColor
+          };
+        })
+    """)
+    assert len(styles) == 8
+    assert len({row["bar"] for row in styles}) == 7, "Phase bars repeat too soon"
+    assert len({row["band"] for row in styles}) == 7, "Every phase needs its own tint"
+    assert styles[0] == styles[7]
+    assert all(row["bar"] == row["stripe"] != row["band"] for row in styles)
+    assert page.locator("#rows .fold").first.inner_text().strip() == "0 · Research"
+    assert page.locator(".when.inside").first.evaluate("""
+        el => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"
+    """), "Dates inside long bars need a readable backing"
+
+
+def check_phase_edits(page, count):
+    page.locator("#ganttTab").click()
+    form = page.locator("form.editor")
+    title = form.get_by_label("Work item name")
+    phase = form.get_by_role("combobox", name="Phase", exact=True)
+    new_name = form.get_by_label("New phase name")
+    groups = page.locator("#rows .group")
+    save = form.locator(".saveEdit")
+    if count:
+        first = groups.first
+        fold = first.locator(".fold")
+        fold.click()
+        add_task = first.get_by_role("button", name="Add task to 0 · Research")
+        assert add_task.count() == 1
+        add_task.press("Enter")
+        assert fold.get_attribute("aria-expanded") == "false"
+        assert phase.locator("option:checked").inner_text() == "0 · Research"
+        title.fill("Confirm scope")
+        form.get_by_label("Assigned to").fill("Alex")
+        save.click()
+        assert fold.get_attribute("aria-expanded") == "true"
+        assert first.get_by_text("Confirm scope", exact=True).is_visible()
+        page.locator("#listTab").click()
+        first.get_by_text("Confirm scope", exact=True).click()
+        assert form.get_by_label("Assigned to").input_value() == "Alex"
+        phase.select_option(label="Phase 2")
+        save.click()
+        assert first.get_by_text("Confirm scope").count() == 0
+        assert groups.nth(2).get_by_text("Confirm scope").is_visible()
+        page.locator("#addTask").click()
+        assert phase.input_value() == ""
+        title.fill("Check release")
+        save.click()
+        assert form.is_visible() and phase.evaluate("el => el.validity.valueMissing")
+        phase.select_option(label="Phase 5")
+        start = form.get_by_label("Start date")
+        finish = form.get_by_label("Finish date")
+        assert "2029-01-12" <= start.input_value() <= finish.input_value() <= "2029-01-13"
+        start.fill("2029-01-08")
+        phase.select_option(label="Phase 1")
+        assert start.input_value() == "2029-01-08"
+        form.get_by_role("combobox", name="Type").select_option(label="Milestone")
+        assert finish.is_disabled() and finish.input_value() == start.input_value()
+        phase.select_option(label="+ New phase")
+        new_name.fill(" phase 2 ")
+        save.click()
+        assert "already exists" in form.locator(".editInfo").inner_text()
+        form.locator(".cancel").click()
+        assert groups.count() == 8
+        groups.nth(5).locator(".phaseAdd").click()
+        assert "2029-01-12" <= start.input_value() <= finish.input_value() <= "2029-01-13"
+        phase.select_option(label="+ New phase")
+    else:
+        page.locator("#startProject").click()
+    title.fill("Check release")
+    new_name.fill("Release")
+    save.click()
+    assert groups.count() == (9 if count else 1)
+    assert groups.last.get_by_text("Check release", exact=True).is_visible()
+    assert groups.last.get_by_role("button", name="Add task to Release").is_visible()
+    page.reload()
+    page.locator("#listTab").click()
+    assert groups.last.get_by_text("Check release", exact=True).is_visible()
+    print("PASS phase selection, creation and persistence", count)
 
 
 def check_viewer(page, folder):
@@ -113,11 +203,15 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                 tab.click()
                 if tab.get_attribute("id") in ("ganttTab", "listTab"):
                     check_schedule_surface(page)
+                    if count:
+                        check_phase_colors(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)
-                assert actual["tabs"][3] == 44
+                assert actual["tabs"][3] == (36 if width > 680 else 44)
+                assert page.locator("#addTask").bounding_box()["height"] == (32 if width > 680 else 44)
                 assert not actual["overflow"], (kind, width, actual)
                 assert tab.get_attribute("aria-pressed") == "true"
                 assert actual["tabs"][1] >= actual["actions"][1] + actual["actions"][3]
             print("PASS", kind, count, width, "px", initial["bar"])
+        check_phase_edits(page, count)
     browser.close()
