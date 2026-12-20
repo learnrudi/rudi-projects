@@ -10,9 +10,13 @@ See [Shared editing](SHARING.md) for private workspace selection, scoped CLI com
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
 2. Open the duplicate. Choose **New project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
-3. Choose **Add work item**. Type a phase to create a group or reuse an existing one. Enter people, dates and an optional role. Select prerequisites under **Depends on**.
+3. Choose **+ Add task** beside a phase in Gantt or Tasks. You can also choose **Add work item** and select a phase or **+ New phase**. An empty plan asks for a phase name directly. Check the suggested dates, assign people and select prerequisites under **Depends on**.
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
-5. Switch to **Task list** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
+5. Switch to **Tasks** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
+
+A phase appears when you save its first item and disappears when its last item moves elsewhere. Selecting a phase for a new item suggests dates within its range until you set your own.
+
+The Gantt and Tasks views give each phase a tinted heading and a matching color marker. Gantt bars use the same phase color. The seven colors repeat in the order phases first appear. A heading such as `0 · Research` keeps its own number. Status symbols and milestone diamonds remain distinct from the phase colors.
 
 ## Customize a plan
 

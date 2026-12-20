@@ -27,8 +27,8 @@ function guide(container, cls, left, width) {
 const today=new Date();
 const todayISO=iso(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()));
 const palette=[
-  ["var(--deep-teal)","var(--wash)"],["var(--sub)","var(--wash)"],["var(--ink)","var(--wash)"]
-];
+  "var(--deep-teal)", "#3976D2", "#8254CC", "#BF477C", "#D96B24", "#5F8C36", "var(--teal)"
+].map(tone=>[tone, `color-mix(in srgb, ${tone} 14%, var(--paper))`]);
 const folded=new Set();
 let plan=createPlan("Untitled project",todayISO.slice(0,7));
 let first, days, grid, tasks;
@@ -247,18 +247,60 @@ function showProject(type=plan.type) {
   title.focus();
   title.select();
 }
-function showTask(item,owner="") {
+function phaseNames() {
+  return [...new Set(tasks.map(task=>task.group))];
+}
+function phaseField(field,group,onChange) {
+  const names=phaseNames();
+  const selected=names.indexOf(group);
+  const picker=names.length ? field("Phase","select",selected<0?"":String(selected),{
+    required:true,choices:[["","Choose a phase"],...names.map((name,i)=>[String(i),name]),["new","+ New phase"]]
+  }) : null;
+  const name=field("New phase name","text","",{max:60,wide:Boolean(picker)});
+  name.placeholder="e.g. Research";
+  function syncPhase() {
+    const creating=!picker || picker.value==="new";
+    name.parentElement.hidden=!creating;
+    name.disabled=!creating;
+    name.required=creating;
+  }
+  picker?.addEventListener("change",()=>{
+    syncPhase();
+    onChange(names[picker.value] || "");
+  });
+  syncPhase();
+  return ()=>{
+    if (name.disabled) return names[picker.value];
+    const value=name.value.trim();
+    if (names.some(n=>n.toLowerCase()===value.toLowerCase()))
+      throw Error("That phase already exists. Choose it from the Phase list.");
+    return value;
+  };
+}
+function suggestedDates(group) {
   const [from,to]=bounds(plan);
-  const day=todayISO<from || todayISO>to ? from : todayISO;
-  const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group:tasks.at(-1)?.group||"Planning",
-    kind:"work",lead:"",notes:"",status:statuses[0],start:day,
-    end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(to))),needs:[]};
+  const members=tasks.filter(task=>task.group===group);
+  const firstDay=members.length ? members.map(task=>task.start).sort()[0] : from;
+  const lastDay=members.length ? members.map(task=>task.end).sort().at(-1) : to;
+  const day=todayISO<firstDay || todayISO>lastDay ? firstDay : todayISO;
+  return {start:day,end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(lastDay)))};
+}
+function showTask(item,owner="",group="") {
+  const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
+    kind:"work",lead:"",notes:"",status:statuses[0],...suggestedDates(group),needs:[]};
   showPanel(plan.name,item?"Edit work item":"Add work item",get("period").textContent,palette[0][0]);
   const {form,field,finish}=editor();
   const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
   title.placeholder="What needs to happen?";
-  const phase=field("Phase","text",t.group,{max:60,required:true,suggestions:tasks.map(v=>v.group)});
   const kind=field("Type","select",t.kind,{choices:kinds});
+  let datesEdited=false;
+  const readPhase=phaseField(field,t.group,phase=>{
+    if (item || datesEdited) return;
+    const dates=suggestedDates(phase);
+    start.value=dates.start;
+    end.value=dates.end;
+    syncDates();
+  });
   const person=field("Assigned to","text",t.assignee,{max:120,
     suggestions:[...plan.team.map(m=>m.name),...tasks.flatMap(v=>v.assignee.split(",").map(s=>s.trim()).filter(Boolean))]});
   person.placeholder="Names, comma-separated";
@@ -271,7 +313,10 @@ function showTask(item,owner="") {
     if (end.disabled) end.value=start.value;
   }
   kind.addEventListener("change",syncDates);
-  start.addEventListener("input",syncDates);
+  for (const date of [start,end]) date.addEventListener("input",()=>{
+    datesEdited=true;
+    syncDates();
+  });
   syncDates();
   const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
@@ -296,7 +341,7 @@ function showTask(item,owner="") {
   }
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":"Add work item",()=>{
-    const task={...t,name:title.value,group:phase.value,assignee:person.value,lead:lead.value,kind:kind.value,
+    const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
@@ -317,7 +362,6 @@ function positionBar(parts,t) {
   when.style.left="";
   when.style.right="";
   when.classList.toggle("inside",width>=days*.5);
-  when.classList.toggle("onEstimate",t.kind==="estimate");
   if (width>=days*.5) {
     when.style.left=percent(start+width/2);
   } else {
@@ -433,8 +477,7 @@ function renderGroup(g,index) {
   const section = add(get("rows"),"section","group");
   section.style.setProperty("--tone",g.ink);
   section.style.setProperty("--tint",g.tint);
-  const heading = add(section,"h3");
-  heading.style.margin = "0";
+  const heading = add(section,"h3","phaseHeading");
   const fold = button(heading,"fold",g.name,()=>{
     body.hidden = !body.hidden;
     if (body.hidden) folded.add(g.name); else folded.delete(g.name);
@@ -445,7 +488,9 @@ function renderGroup(g,index) {
   body.hidden=folded.has(g.name);
   fold.setAttribute("aria-expanded",String(!body.hidden));
   fold.setAttribute("aria-controls",body.id);
-  add(fold,"span","seq",String(index+1).padStart(2,"0"));
+  // Keep an explicit phase number, including zero, instead of adding a second one.
+  if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
+    add(fold,"span","seq",String(index+1).padStart(2,"0"));
   add(fold,"span","",g.name);
   const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
   arrow.setAttribute("viewBox","0 0 24 24");
@@ -454,6 +499,9 @@ function renderGroup(g,index) {
   path.setAttribute("d","m6 9 6 6 6-6");
   arrow.append(path);
   fold.append(arrow);
+  const create=button(heading,"phaseAdd","Add task to "+g.name,()=>showTask(null,"",g.name));
+  create.textContent="+ Add task";
+  create.setAttribute("aria-haspopup","dialog");
   for (const t of tasks) if (t.group === g.name) renderTask(body,t);
 }
 function render() {
@@ -465,7 +513,7 @@ function render() {
   get("title").textContent=pristine?"Projects":plan.name;
   get("projectSettings").title=plan.name+" · Edit project name and timeline";
   document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
-  const phases=[...new Set(tasks.map(t=>t.group))];
+  const phases=phaseNames();
   get("chart").style.setProperty("--phases",phases.length);
   get("chart").style.setProperty("--count",Math.max(tasks.length,1));
   phases.forEach((name,i)=>{
@@ -475,7 +523,7 @@ function render() {
   get("empty").hidden=Boolean(tasks.length);
   get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
-    "Assign a task and set its dates to start your timeline.";
+    "Name the first phase and add a task to start your timeline.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   const assigned=tasks.filter(t=>t.assignee).length;
