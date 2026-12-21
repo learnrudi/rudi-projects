@@ -1,0 +1,73 @@
+# Connected task editor
+
+This local integration mounts the original Projects editor on Cloud's authenticated task services. It requires a Cloud build that includes the project authorization contract and collaboration writer. The standalone HTML and reviewed viewer have no managed session or access to this route.
+
+## Team permissions
+
+Open **Team → Permissions** as the internal project owner. Only people already approved for this workspace and project are eligible. The owner can hide or show seven tabs within the workspace limits. Tasks and Gantt can also allow editing for an eligible editor. **Edit task fields** controls actual task patches independently of posting and reassignment. Gantt access also limits dates in Tasks. The other five tabs are read-only surfaces in this adapter.
+
+Choose **No access**, **Read**, or **Read & post** for internal comments when available. Only editors with Tasks set to Edit can post or receive a time-limited reassignment delegation. **Keep current** preserves its existing deadline. New delegations last 24 hours or seven days. A viewer cannot become an editor through this panel. A restricted partner cannot receive private Notes, comments, author names or posting controls. The separate **Task access** command shows the effective rights on individual tasks and supports a read-only preview.
+
+**Revoke access** requires confirmation. It removes the member's project grant and preserves the work. **Restore access** starts with hidden tabs and requires an explicit choice. This panel does not invite people, change workspace membership, grant agent authority, edit a published viewer or change a provider login.
+
+### PostgreSQL binding
+
+The [Team schema](scripts/team-permissions.sql) is a candidate for review alongside Cloud's project-work schema. It is exercised in a disposable database. There is no automatic migration or default enrollment. The host must select one source of policy for a given binding.
+
+```js
+const editor = await managedTasks(cloudRoot, options, {
+  tenantId, workspaceId, projectId, teamPermissions: true, rows, recordDecision
+})
+const loadCollaboration = editor.collaboration(recordCloudDecision)
+const projects = projectRoutes(options, {
+  workspaces: [{ workspaceId, creators: [] }], loadCollaboration
+})
+app.on(["GET", "POST"], editor.path, c => editor.fetch(c.req.raw))
+app.route("/", projects)
+```
+
+Supply Cloud's trusted tenant profile, an authenticated session, and both decision recorders. The same resolver is designed for the scoped Cloud transports. Bind and test each exposed transport before a pilot. The browser API and the editor were tested together. Hosted MCP still needs its own binding and acceptance. The resolver only covers the explicit workspace and project. Do not expose a parallel unrestricted project route.
+
+- A trusted provisioner supplies one `project_team_access` row per project. Its tenant, workspace, project and owner must match the locked project. `audience` maps current principal IDs to the server's role, internal status, maximum tab levels and lists of permitted IDs under `tasks`, `file`, `deliverable` and `report`. Scope every record, including each task's ancestors. Provide `rows` for approved report and deliverable data. A missing list grants no records. The scoped Library returns approved filenames without file bytes or URLs.
+- `grants` maps approved IDs to seven tab levels, an edit flag, a comments mode and a nullable delegation deadline in epoch milliseconds. Provision an active internal owner with Team edit and Overview read access. Only the server determines ownership, identity, workspace status and available roles. Changes to the audience also require a new policy revision. Missing grants deny project access. See the fictional provisioning in `scripts/managed-proof.mjs` for the data shape.
+- A Team mutation validates both policy and project revisions. Cloud checks the owner and the current subject. The locked transaction advances one revision and writes the before and after grants, requester, subject and decision ID to `project_team_history`. An audit failure rolls the change back. Preserve this sensitive history on the server. General decision retention is the host's responsibility.
+- The server checks each request. The browser also checks the policy version on focus, when returning to a visible tab and every five seconds while active. A change clears stale data and asks the user to reload. Any unsaved input in that view is discarded. Browser timer throttling can delay visual invalidation. No write relies on the timer.
+
+## Existing host-supplied policies
+
+
+Load [managed-host.mjs](src/managed-host.mjs) from the server using a TypeScript-aware Node runtime. Pass a trusted, absolute Cloud source root, its existing ApprovalUiOptions and one explicit workspace and project binding. Only mount bindings the host has enabled. Route the exact path on the configured public origin to the returned Fetch handler. The host must keep its session cookie and use the same policy resolver on every other project write or read path.
+
+```js
+const editor = await managedTasks(cloudRoot, options, {
+  workspaceId, projectId, loadCollaboration, recordDecision
+})
+app.on(["GET", "POST"], editor.path, c => editor.fetch(c.req.raw))
+```
+
+The route is `/workspaces/{workspaceId}/projects/{projectId}/task-editor`. GET returns a data-free page. The page posts JSON to its own path with the browser session. Cloud checks the origin and session, locks the current membership and project for saves, then rereads authority after commit before releasing the response. The browser never supplies a principal or a grant. Avoid logging cookies, request bodies or responses.
+
+- `loadCollaboration(client, {scope, actorId, taskId})` is the Backend LoadCollaboration interface. Supply current, locked policy facts from the same transaction, or return null for missing access. Use one policy revision across the project and increment it for changes. Load human targets and owner delegations from trusted records. The browser can inspect rights and use an existing grant. It cannot issue one.
+- `recordDecision(event, {requestedBy, scope})` is the host's decision recorder. Keep the authenticated requester distinct from the evaluated subject of a member lookup. Cloud's writer separately records the actual change, authenticated actor, receipt and decision references in PostgreSQL.
+- The handler supports projects with visible tasks and one human assignment per task. The task revision is the stored project revision, so a competing change anywhere in that project can require a reload. Restricted agent-policy documents require Cloud's separate audience projection and fail closed here. This route does not run agents or convert local co-assignees.
+- A failed or interrupted response can follow a committed change. Reconcile the current project before retrying. The editor never automatically retries a write. Access is checked on requests. The host can dispatch `rudi-task-invalidated` to clear an already open document on a revocation notice.
+
+## Repeat the local checks
+
+Use Node 24, Python Playwright with Chrome, and PG17 binaries. Define CLOUD and CONNECTORS as absolute paths to the respective Cloud checkouts with dependencies installed, their matching app contracts built and the project permission changes present. The test harness creates an isolated PostgreSQL instance on a temporary private socket and a loopback HTTP listener. It uses generated browser sessions and fictional work. No provider login or existing database is required.
+
+```sh
+node --test
+node --input-type=module -e 'import {build} from "./scripts/package.mjs"; import {readFileSync} from "node:fs"; import {strictEqual} from "node:assert"; strictEqual(readFileSync("index.html","utf8"),build())'
+python3 -B test/layout.py
+python3 -B test/navigation.py
+python3 -B test/task_drawer.py
+python3 -B test/tabs.py
+python3 -B test/workspace_ui.py
+python3 -B test/task_permissions.py "$CONNECTORS"
+RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD"
+RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD" --team
+git diff --check
+```
+
+[Managed permissions](test/managed_permissions.py) uses the actual Cloud session, authorization, project writer and PostgreSQL records. The [Team suite](test/team_permissions.py) exercises both Cloud HTTP paths, four signed-in users, grant changes, stale writes, revocation and transaction rollback. The [proof harness](scripts/managed-proof.mjs) seeds synthetic sessions, scoped policies and delegations. Its administrative controls run only over the test process pipe. Never mount the proof harness as an application. The [separate contract checks](test/task_permissions.py) use the Connectors decision service with an in-memory record to cover co-assignees and agent supervision. Screenshots are written under `output/playwright/`.

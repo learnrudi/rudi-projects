@@ -1,0 +1,79 @@
+.actions #projectAccess {width:auto;min-height:40px;color:var(--deep-teal)}
+.discussion,.assignedLine,.accessSummary {grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.assignedLine {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px}
+.assignedLine>span,.transfer small,.discussion time,.accessSummary small {font-size:12px;color:var(--sub)}
+.assignedLine>span,.transfer {grid-column:1/-1}
+.assignedLine>strong {font-size:14px;font-weight:500}
+.assignedLine .textAction,.discussion .textAction {margin:0 12px 0 0;font-size:14px;min-height:34px}
+.transfer .editField,.accessSummary small,.discussion article,.discussion .editField {display:block;margin-top:8px}
+.discussion summary {color:var(--deep-teal);font-weight:600;line-height:36px}
+.discussion p {white-space:pre-wrap;margin:4px 0}
+.discussion time {margin-left:10px}
+.discussion .textAction:disabled {opacity:.55}
+.accessSummary p {display:flex;justify-content:space-between;gap:10px;margin:6px 0}
+.taskEditor .editField :disabled {opacity:1;background:transparent;color:var(--ink);border-color:transparent;padding-left:0}
+@media (pointer:coarse) {.assignedLine .textAction,.discussion .textAction,.discussion summary {min-height:44px}}
+@media print {#panel,.discussion {display:none!important}}
+
+#panel .editInfo {grid-column:1/-1}
+#panel .editInfo:empty {display:none}
+#panel .editActions {border-top:1px solid var(--line);padding-top:10px}
+#panel .discussion {border-top:1px solid var(--line);padding-top:4px}
+#panel .discussion article {padding:8px 10px;background:var(--wash);border-radius:6px}
+#panel .discussion summary {cursor:pointer}
+#panel .discussion time {display:block;margin:3px 0}
+#panel .transfer:empty {display:none}
+#panel .discussion .textAction {margin-top:4px}
+#panel .discussion {scroll-margin-bottom:60px}
+#panel .taskEditor:has(.discussion[open]) .editActions {position:static}
+#panel .assignedLine .textAction {margin-right:0}
+#panel .transfer .textAction {margin-right:10px}
+#panel .editField :is(input,textarea,select) {max-width:100%}
+#panel .editField input[type=date] {font-size:12px}
+#panel .editField textarea {height:76px}
+@media (max-width:480px) {
+  #panel .editField textarea {height:54px}
+  #panel .discussion article {padding:6px 9px;margin-top:5px}
+  #panel .discussion p {margin:2px 0}
+  #panel .editField input[type=date] {padding-inline:3px}
+}
+
+.teamNotice:not(:empty) {margin:12px 0;padding:10px 14px;border-left:3px solid var(--teal);background:var(--wash);font-size:14px}
+.teamLine b {font-weight:550}
+.member .teamLine small {margin-top:3px;font-size:13px}
+.member .teamLine .textAction {margin:0;font-size:14px}
+.member .teamLine .secondary {padding:7px 14px;font-size:14px}
+.permissionForm {margin-top:17px;font-size:14px}
+.permissionForm fieldset {border:0;border-top:1px solid var(--line);padding:6px 0 0;margin:0 0 15px;min-width:0}
+.permissionForm legend {font-size:12px;letter-spacing:.045em;text-transform:uppercase;color:var(--sub);font-weight:600;padding:0 9px 0 0}
+.permissionRow {display:grid;grid-template-columns:1fr minmax(114px,43%);align-items:center;gap:6px;min-height:41px}
+.permissionRow select {background:var(--paper);color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:6px;min-width:0;width:100%;height:34px;padding:0 7px}
+.permissionRow select:disabled {background:var(--wash);color:var(--sub);opacity:1}
+.permissionForm small,.accessHint,.permissionStatus {display:block;font-size:13px;line-height:1.45;color:var(--sub);margin:7px 0}
+.permissionStatus:not(:empty) {color:var(--ink);font-weight:550}
+.permissionForm .editActions {position:sticky;bottom:0;display:flex;align-items:center;background:var(--paper);padding:10px 0 4px;margin-top:12px}
+.permissionForm .saveEdit:disabled {background:var(--wash);color:var(--sub);cursor:default}
+.permissionForm .revokeAccess {color:#9e332b;order:-1;margin-right:auto}
+@media (max-width:550px) {
+  .member .teamLine {gap:8px;display:grid;grid-template-columns:1fr auto}
+  .teamLine span {grid-column:1/-1}
+  .teamLine button {min-height:40px;justify-self:start}
+  .permissionRow {min-height:44px}
+  .permissionRow select {height:38px}
+}
+
+#team.permissionsTeam {max-width:920px}
+.permissionsTeam .member {border-top:1px solid var(--line)}
+.permissionsTeam .member:last-child {border-bottom:1px solid var(--line)}
+.permissionsTeam .teamLine {padding:16px 0}
+.teamBadges {display:flex;flex-wrap:wrap;gap:6px}
+.member .teamBadges small {padding:4px 8px;background:var(--wash);border-radius:5px;color:var(--deep-teal);font-size:12px;font-weight:500}
+.permissionsTeam .member .teamLine span {min-width:0}
+.permissionForm small[hidden] {display:none}
+.permissionForm {padding-bottom:5px}
+@media (max-width:660px) {
+  .teamBadges {display:none}
+}
+@media (min-width:1100px) {
+  body:has(#panel.taskDrawer[open]) #team.permissionsTeam {margin-left:4%;max-width:min(920px,calc(96% - 392px))}
+}

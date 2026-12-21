@@ -11,9 +11,11 @@ let first, days, grid, tasks;
 const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
 const monthShort=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
 function shortDate(date) {
+  if(!date)return "—";
   return monthShort.format(Date.parse(date))+" "+Number(date.slice(-2));
 }
 function rangeLabel(t) {
+  if(!t.start||!t.end)return t.start?"From "+shortDate(t.start):t.end?"Due "+shortDate(t.end):"Unscheduled";
   if(t.start===t.end) return shortDate(t.start);
   if(t.start.slice(0,7)===t.end.slice(0,7)) return shortDate(t.start)+"–"+Number(t.end.slice(-2));
   return shortDate(t.start)+" – "+shortDate(t.end);
@@ -68,6 +70,12 @@ function setView(isList) {
     "Drag to move a bar or pull its edges to resize it.";
 }
 function positionBar(parts,t) {
+  if(!t.start||!t.end){
+    parts.bar.hidden=true;
+    parts.when.textContent=rangeLabel(t);
+    parts.when.style.left="6px";
+    return;
+  }
   const [raw,length]=span(t.start,t.end);
   // A reviewed estimate can start before the visible quarter.
   const start=Math.max(0,raw);
