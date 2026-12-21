@@ -36,7 +36,13 @@ function reviewedPlan(){
     library:reviewedLibrary()};
 }
 function showTask(t){
-  showPanel(t.group,t.name,[t.lead,rangeLabel(t),t.status].join(" · "),palette[review.groups.indexOf(t.group)%palette.length][0]);
+  showPanel(t.group,t.name,rangeLabel(t),palette[review.groups.indexOf(t.group)%palette.length][0],t.id);
+  const summary=add(content,"dl","taskSummary");
+  for(const [label,value] of [["Team",t.lead],["Status",t.status]]){
+    if(!value)continue;
+    add(summary,"dt","",label);
+    add(summary,"dd","",value);
+  }
   for(const [title,related] of [
     ["Depends on",tasks.filter(item=>t.needs.includes(item.id))],
     ["Needed by",tasks.filter(item=>item.needs.includes(t.id))]

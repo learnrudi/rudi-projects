@@ -38,6 +38,8 @@ Open a task and choose **Add subtask**. For a task with children, you can also c
 
 In **Gantt** and **Tasks**, each section starts open and subtasks start collapsed. A parent’s count shows how many subtasks are done. Use its chevron to open one task. Choose a section in **All sections** to focus on it. **Expand all** and **Collapse all** affect only the visible sections and their subtasks. Both tabs share these choices until reload. These controls do not change saved work.
 
+Open a work item in **Gantt** or **Tasks** to see its details on the right. On phones the panel uses the full width. Close it with **Escape** or the close button to return to your row. Editors keep their task controls and Notes. Reviewed exports show the approved schedule and dependency links without editing controls.
+
 Overview keeps the brief together. The active view scrolls between navigation and the status footer when needed. Team shows assignment counts. Analytics lists saved work in progress, blockers and open milestones with their owners. It does not monitor agent processes. Use 0.7.0 or later on all editors and tools for consistent parent completion.
 
 The Gantt and Tasks views give each phase a tinted heading and a matching color marker. Gantt bars use the same phase color. The seven colors repeat in the order phases first appear. A heading such as `0 · Research` keeps its own number. Status symbols and milestone diamonds remain distinct from the phase colors.

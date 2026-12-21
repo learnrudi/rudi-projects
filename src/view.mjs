@@ -201,7 +201,7 @@ function showTask(item,owner="",group="",parent=null) {
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
     kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
   const actionName=t.parentId?"Add subtask":"Add work item";
-  showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0]);
+  showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0],t.id);
   const {form,field,finish}=editor();
   form.classList.add("taskEditor");
   const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
