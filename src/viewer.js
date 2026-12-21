@@ -157,13 +157,147 @@ function setList(list) {
   byId("list").setAttribute("aria-pressed", String(list));
 }
 
+
+function overview(root) {
+  const intro=add(root,"div");
+  add(intro,"p",plan.objective,"purpose");
+  const done=plan.rows.filter(r=>r.status==="Done").length;
+  add(intro,"div",done+" of "+plan.rows.length+" activities complete · "+stamp(plan.first,true)+" – "+stamp(plan.last,true),"meta");
+  const open=plan.rows.filter(r=>r.status==="In progress"||r.status==="Blocked");
+  if(open.length){
+    const active=add(root,"div",undefined,"currentWork");
+    add(active,"h3","Current work");
+    for(const item of open){
+      const button=add(active,"button",undefined,"summaryRow");
+      add(button,"b",item.title);
+      add(button,"span",item.status+" · "+item.team);
+      button.onclick=()=>detail(item);
+    }
+  }
+  const columns=add(root,"div",undefined,"summaryColumns");
+  const work=add(columns,"div");
+  add(work,"h3","Workstreams");
+  plan.groups.forEach((group,index)=>{
+    const row=add(work,"button",undefined,"summaryRow");
+    row.dataset.group=index%4;
+    add(row,"b",group);
+    const count=plan.rows.filter(r=>r.group===index).length;
+    add(row,"span",count+(count===1?" activity":" activities")+" →");
+    row.onclick=()=>{
+      byId("filter").value=String(index);
+      folded.delete(index);
+      render();
+      byId("timeline").click();
+      byId("timeline").focus();
+    };
+  });
+  if(plan.meetings.length){
+    const dates=add(columns,"div");
+    add(dates,"h3","Scheduled reviews");
+    for(const date of plan.meetings)add(dates,"time",stamp(date,true)).dateTime=date;
+  }
+}
+
+function roster(root) {
+  add(root,"h2","Team");
+  const members=plan.workspace.team;
+  const leads=Array.from(new Set(plan.rows.map(r=>r.team)));
+  const teams=members.length?members:leads.map(name=>({
+    name,role:[...new Set(plan.rows.filter(r=>r.team===name).map(r=>plan.groups[r.group]))].join(", ")
+  }));
+  for(const {name,role} of teams){
+    const row=add(root,"div",undefined,"summaryRow person");
+    add(row,"b",name);
+    add(row,"span",role);
+  }
+}
+
+function documents(root){
+  add(root,"h2","Library");
+  add(root,"p","Project documents · Updated "+stamp(plan.updated,true));
+  function download(title,name,lines){
+    const row=add(root,"button",undefined,"summaryRow");
+    add(row,"b",title);
+    add(row,"span","Download TXT ↓");
+    row.onclick=()=>{
+      const link=document.createElement("a");
+      link.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"}));
+      link.download=name+".txt";
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    };
+  }
+  const title=plan.title+" · "+plan.period;
+  download("Project brief","project-brief",[title,plan.objective,"",...plan.groups,"",
+    ...plan.meetings.map(d=>"Review · "+stamp(d,true)),plan.caveat]);
+  download("Activity schedule","activity-schedule",[title,"",...plan.rows.map(r=>
+    [plan.groups[r.group],r.title,r.team,dates(r,true),r.status].join(" · ")),plan.caveat]);
+  for(const doc of plan.workspace.documents){
+    const row=add(root,"a",undefined,"summaryRow");
+    row.href=doc.url;
+    row.rel="noopener noreferrer";
+    row.target="_blank";
+    add(row,"b",doc.title);
+    add(row,"span",new URL(doc.url).hostname+" ↗");
+  }
+}
+function workspaceTabs(){
+  document.body.classList.add("workspace");
+  const brand=plan.workspace.branding;
+  if(brand){
+    const header=document.querySelector("header");
+    header.style.backgroundColor=brand.header;
+    header.style.color=brand.foreground;
+    document.documentElement.style.setProperty("--accent",brand.accent);
+    byId("client").textContent=brand.name;
+    if(brand.logo){
+      const img=byId("companyLogo");
+      img.src=brand.logo;
+      img.alt=brand.name;
+      img.hidden=false;
+      byId("client").hidden=true;
+    }
+  }
+  const panels={overview,team:roster,library:documents};
+  const tabs=document.querySelectorAll(".switch button");
+  const summary=byId("summary");
+  function show(id){
+    const schedule=id==="timeline"||id==="list";
+    byId("chart").hidden=!schedule;
+    byId("filter").hidden=!schedule;
+    document.querySelector(".key").hidden=!schedule;
+    byId("caveat").hidden=!schedule;
+    byId("hint").textContent=schedule?"Select an activity for dates, status and dependencies.":"View only · "+byId("updated").textContent;
+    summary.hidden=schedule;
+    if(schedule)setList(id==="list");
+    else{
+      summary.replaceChildren();
+      panels[id](summary);
+      summary.scrollTop=0;
+    }
+    for(const tab of tabs)tab.setAttribute("aria-pressed",String(id===tab.id));
+  }
+  document.querySelector(".brief").hidden=true;
+  for(const tab of tabs){
+    tab.hidden=false;
+    tab.onclick=()=>show(tab.id);
+  }
+  byId("timeline").textContent="Gantt";
+  byId("list").textContent="Tasks";
+  byId("powered").hidden=false;
+  show("overview");
+}
+
 for (const field of ["title","client","period","objective","caveat"]) byId(field).textContent = plan[field];
 byId("updated").textContent = "Updated " + stamp(plan.updated,true);
 for (const date of plan.meetings) add(byId("dates"),"time",stamp(date)).dateTime = date;
 plan.groups.forEach((name,i) => { add(byId("filter"),"option",name).value = i; });
 byId("filter").addEventListener("change",render);
-byId("timeline").addEventListener("click",() => setList(false));
-byId("list").addEventListener("click",() => setList(true));
+if(plan.workspace)workspaceTabs();
+else{
+  byId("timeline").addEventListener("click",() => setList(false));
+  byId("list").addEventListener("click",() => setList(true));
+}
 byId("close").addEventListener("click",() => dialog.close());
 calendar();
 render();

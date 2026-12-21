@@ -6,6 +6,16 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 See [Shared editing](SHARING.md) for private workspace selection, scoped CLI commands, registered project folders and MCP configuration.
 
+## Workspace branding and Library
+
+Use **0.8.0 or later** on every writer and reopen older editors before saving branding or documents. Each project or campaign keeps its own settings. An older writer can discard these fields.
+
+Open **More → Workspace settings**. Choose the name, header and accent colors. The editor picks a contrasting header text color. Upload a PNG, JPEG or WebP up to 4 MiB. The editor fits it into 480 × 180 pixels and stores a PNG up to 256 KiB. Remove the logo to display the name, or restore the original branding.
+
+Use **Library** to create folders, search, upload, move, rename, download or remove documents. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX, up to 1 MiB each and 2 MiB total per plan. The shared editor also limits the entire save request to 4,100,000 bytes. Files are embedded in the plan and its editable copies. Treat downloads as untrusted. Keep private copies in the owning workspace.
+
+The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
+
 ## Start another project
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
@@ -48,7 +58,7 @@ Browser storage is local to this browser, file path and copy. File storage avail
 
 ## Share a read-only timeline
 
-Keep the editable plan in a private folder. Use the CLI to export a separate, self-contained HTML timeline. Readers can open **Details** for the objective, review dates and last update. They can fold workstreams, switch between a list and a timeline, and inspect dependencies. Only the selected tasks and reviewed labels appear. Plan names, notes, private team records, assignments, contact data and editing code stay out of the viewer.
+Keep the editable plan in a private folder. Use the CLI to export a separate, self-contained HTML timeline. Readers can open **Details** for the objective, review dates and last update. They can fold workstreams, switch between a list and a timeline, and inspect dependencies. The default profile includes only selected tasks and reviewed labels. The optional workspace profile above can add approved names, roles, branding and document links. Private notes, assignments, uploads and editing tools stay out of both views.
 
 Here is a complete demo using Node 24 on macOS or Linux. Start from the repository root.
 

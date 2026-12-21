@@ -65,8 +65,8 @@ export function execute(run,action,args){
   check(spec.inputSchema,args);
   const result=run(action,args);
   if(result.plan){
-    const {prospects,sequences,deliverables,...core}=result.plan;
-    if(prospects?.length||sequences?.length||deliverables?.length)
+    const {prospects,sequences,deliverables,library,branding,...core}=result.plan;
+    if(library||branding||prospects?.length||sequences?.length||deliverables?.length)
       return {...result,plan:core,counts:{prospects:prospects?.length,sequences:sequences?.length,deliverables:deliverables?.length}};
   }
   return result;

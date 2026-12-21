@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {bounds,decodePlan} from "./plan.mjs";
+import {bounds,decodePlan,validateBranding,documentLink} from "./plan.mjs";
 
 const read = name => readFileSync(new URL(name,import.meta.url),"utf8");
 function label(value, max=120) {
@@ -15,6 +15,23 @@ function date(value) {
     throw Error("Expected a valid date in YYYY-MM-DD format.");
   }
   return value;
+}
+
+function reviewedWorkspace(plan,{branding,team=[],documents=[]}){
+  if(!Array.isArray(team)||!Array.isArray(documents))throw Error("Review the team and documents.");
+  const seen=new Set();
+  const members=team.map(({name,role})=>{
+    if(!plan.team.some(m=>m.type==="human"&&m.name===name&&m.role===role)||
+       seen.has(name)||!role||name.includes("@")||role.includes("@"))
+      throw Error("Review each team name and responsibility against the current plan.");
+    seen.add(name);
+    return {name,role};
+  });
+  return {
+    team:members,
+    documents:documents.map(({title,url})=>({title:label(title),url:documentLink(url)})),
+    ...(branding?{branding:validateBranding(branding===true?plan.branding:branding)}:{})
+  };
 }
 
 // Only reviewed display labels and schedule metadata may reach a stakeholder.
@@ -49,7 +66,8 @@ export function projectView(snapshot,profile) {
   if (!rows.length) throw Error("Select at least one activity.");
   return {client:label(profile.client),title:label(profile.title),period:label(profile.period,40),
     updated:date(profile.updated),first,last,objective:label(profile.objective??"Project schedule",600),
-    caveat:profile.caveat ? label(profile.caveat,300) : "",groups,rows,meetings:meetings.sort()};
+    caveat:profile.caveat ? label(profile.caveat,300) : "",groups,rows,meetings:meetings.sort(),
+    ...(profile.workspace?{workspace:reviewedWorkspace(plan,profile.workspace)}:{})};
 }
 
 function theme({accent="#254fd4",colors=[]}) {

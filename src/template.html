@@ -11,7 +11,8 @@
 <div class="page">
   <header>
     <div class="identity">
-      <img class="wordmark" src="data:image/svg+xml;base64,__RUDI_WORDMARK__" alt="RUDI" width="64" height="29">
+      <strong class="brandName" id="brandName" hidden></strong>
+      <img id="companyLogo" class="wordmark" src="data:image/svg+xml;base64,__RUDI_WORDMARK__" alt="RUDI" width="64" height="29">
       <div class="project">
         <h1><button type="button" id="projectSettings" title="Edit project name and timeline" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
         <span id="period" class="period"></span>
@@ -27,7 +28,8 @@
         <details id="moreActions" hidden>
           <summary>More</summary>
           <div class="commands">
-            <button id="customizeTabs" type="button" aria-haspopup="dialog">Customize tabs</button>
+          <button id="workspaceSettings" type="button" aria-haspopup="dialog">Workspace settings</button>
+          <button id="customizeTabs" type="button" aria-haspopup="dialog">Customize tabs</button>
             <button id="saveCopy" type="button" title="Download an editable HTML file">Save copy</button>
             <button id="exportPlan" type="button" title="Download a .rudi.json file for CLI and MCP" hidden>Export JSON</button>
             <button id="print" type="button">Print</button>
@@ -45,6 +47,7 @@
       <button type="button" hidden id="pipelineTab">Pipeline</button>
       <button type="button" hidden id="deliverablesTab">Deliverables</button>
       <button type="button" hidden id="analyticsTab">Analytics</button>
+      <button type="button" hidden id="libraryTab">Library</button>
     </div>
   </header>
   <section class="screen" tabindex="0" aria-label="Overview" id="overview" hidden></section>
@@ -96,11 +99,13 @@
     <footer class="guidance">
       <p id="storageNote" aria-live="polite"></p>
       <span class="edition" id="progress"></span>
+      <span class="platform" id="powered" hidden>RUDI Projects</span>
     </footer>
 </div>
 <div id="notice" hidden>
   <span id="noticeText" role="status"></span><button type="button" id="undo" hidden>Undo</button>
 </div>
+<script type="application/json" id="workspaceBrand">null</script>
 <script type="application/json" id="baseline">null</script>
 <dialog id="panel" aria-labelledby="detail-title">
   <div class="panelhead">
