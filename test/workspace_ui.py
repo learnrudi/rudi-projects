@@ -79,24 +79,29 @@ def viewer(browser,folder):
     """]))
     page=browser.new_page()
     page.set_default_timeout(2800)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(target.as_uri())
+    assert page.locator("#workspaceTabs button:visible").all_text_contents()==["Overview","Team","Gantt","Tasks","Library"],errors
+    assert not page.locator("#saveCopy,#addTask,#moreActions,.phaseAdd,.phaseRename,.grip,form").count()
     for width in (1280,390,320):
         page.set_viewport_size({"width":width,"height":700})
-        page.locator("#overview").click()
-        assert "Run a pilot." in page.locator("#summary").inner_text()
-        page.locator(".summaryColumns .summaryRow").click()
+        page.locator("#overviewTab").click()
+        assert "Run a pilot." in page.locator("#overview").inner_text()
+        page.locator("#overview").get_by_text("Launch →").click()
         assert page.locator("#filter").input_value()=="0"
-        page.locator("#list").click()
+        page.locator("#listTab").click()
         assert page.locator(".job").is_visible()
-        page.locator("#team").click()
-        assert "Pilot lead" in page.locator(".person").inner_text()
-        page.locator("#library").click()
-        assert page.locator("#summary a").get_attribute("href")=="https://example.org/book"
+        page.locator("#teamTab").click()
+        assert "Pilot lead" in page.locator(".member").inner_text()
+        page.locator("#libraryTab").click()
+        assert page.locator("#records a").get_attribute("href")=="https://example.org/book"
         with page.expect_download() as doc:
-            page.locator("#summary button").last.click()
+            page.get_by_role("button",name="Download Activity schedule").click()
         text=doc.value.path().read_text()
         assert "Private task" not in text and "Review" in text
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert not errors,errors
     page.close()
     print("PASS reviewed workspace tabs, navigation, team and downloads")
 

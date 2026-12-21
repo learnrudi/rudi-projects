@@ -1,27 +1,3 @@
-// Shared and portable editors render the same validated workspace identity.
-const defaultLogo=document.getElementById("companyLogo").getAttribute("src");
-const presetBrand=JSON.parse(document.getElementById("workspaceBrand").textContent);
-const activeBrand=()=>plan.branding??presetBrand;
-const textOn=color=>contrast(color,"#ffffff")>=4.5?"#ffffff":"#000000";
-
-function paintBrand(){
-  const brand=activeBrand();
-  const root=document.documentElement;
-  root.classList.toggle("branded",!!brand);
-  const logo=get("companyLogo");
-  logo.src=brand?.logo||defaultLogo;
-  logo.alt=brand?.name||"RUDI";
-  logo.hidden=!!brand && !brand.logo;
-  get("brandName").hidden=!logo.hidden;
-  get("brandName").textContent=brand?.name??"";
-  get("powered").hidden=!brand;
-  for(const [key,value] of Object.entries({
-    header:brand?.header,foreground:brand?.foreground,accent:brand?.accent,
-    button:brand?textOn(brand.accent):null,
-    link:brand&&contrast(brand.accent,"#ffffff")>=4.5?brand.accent:null
-  }))root.style.setProperty("--brand-"+key,value??"");
-}
-
 async function readLogo(file){
   if(file.size>4194304 || !["image/png","image/jpeg","image/webp"].includes(file.type))
     throw Error("Choose a PNG, JPEG or WebP image up to 4 MiB.");
@@ -100,8 +76,6 @@ function workspaceSettings(){
   ready();
 }
 
-const libraryState={folder:"",query:""};
-const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function saveLibrary(library){
   commit(validatePlan({...plan,library}));
 }
@@ -164,58 +138,9 @@ function documentForm(upload,item){
     reader.readAsDataURL(selected);
   };
 }
-function downloadFile(item){
-  const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
-  const link=document.createElement("a");
-  link.href=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
-  link.download=item.filename;
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-}
-function drawLibrary(root,top){
-  const lib=currentLibrary();
-  if(!lib.folders.includes(libraryState.folder))libraryState.folder="";
+function libraryActions(top){
   const tools=add(top,"div","libraryActions");
   action(tools,"New folder",createFolder);
   action(tools,"Link document",()=>documentForm(false));
   action(tools,"Upload file",()=>documentForm(true),"primary");
-  const filters=add(root,"div","libraryActions");
-  const search=add(filters,"input");
-  search.type="search";
-  search.placeholder="Search library";
-  search.setAttribute("aria-label",search.placeholder);
-  search.value=libraryState.query;
-  const folder=add(filters,"select");
-  folder.setAttribute("aria-label","Filter by folder");
-  add(folder,"option","","All folders").value="";
-  for(const f of lib.folders)add(folder,"option","",f).value=f;
-  folder.value=libraryState.folder;
-  const list=add(root,"div","libraryList");
-  function display(){
-    libraryState.folder=folder.value;
-    libraryState.query=search.value;
-    const query=search.value.trim().toLowerCase();
-    list.replaceChildren();
-    for(const doc of lib.items){
-      if(folder.value&&folder.value!==doc.folder)continue;
-      if(![doc.title,doc.filename,doc.folder,doc.url].join(" ").toLowerCase().includes(query))continue;
-      const row=add(list,"div","docRow");
-      const line=add(row,"div");
-      if(doc.url){
-        const link=add(line,"a","",doc.title);
-        link.href=doc.url;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
-      }else action(line,doc.title,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
-      add(line,"small","",(doc.folder||"Unfiled")+" · "+(doc.url?new URL(doc.url).hostname:doc.filename));
-      action(row,"Edit",()=>documentForm(!doc.url,doc));
-      action(row,"Remove",()=>{
-        if(confirm("Remove “"+doc.title+"” from this workspace?"))
-          saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
-      });
-    }
-    if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":"Upload a file or link a document to get started.");
-  }
-  search.oninput=folder.onchange=display;
-  display();
 }

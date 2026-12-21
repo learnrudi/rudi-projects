@@ -1,27 +1,15 @@
-const DAY = 86400000;
-function iso(time) {
-  return new Date(time).toISOString().slice(0,10);
-}
+import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
+export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
+
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
     throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
   return value.trim();
 }
-export function bounds({month}) {
-  if (typeof month!=="string" || !/^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(month))
-    throw Error("Choose a starting month from 1900 through 2099.");
-  const [year, n] = month.split("-").map(Number);
-  return [month + "-01", iso(Date.UTC(year,n+2,0))];
-}
 export function createPlan(name, month, type="project") {
   if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
   bounds({month});
   return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[]})};
-}
-export const statuses = ["Planned","In progress","Blocked","Done"];
-export const kinds = new Map([["work","Task"],["decision","Milestone"],["estimate","Estimate"],["meeting","Meeting"]]);
-export function singleDay(task) {
-  return task.kind==="decision" || task.kind==="meeting";
 }
 function validateTask(task,from,to) {
   const {id,kind,start,end,status,needs,notes} = task;
@@ -43,10 +31,6 @@ function validateTask(task,from,to) {
   return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
-}
-// Older plans use the first appearance of a task group to order their sections.
-export function sectionNames(plan) {
-  return [...new Set([...(plan.sections??[]),...plan.tasks.map(t=>t.group)])];
 }
 export function editSection(plan,name,previous) {
   const label=clean(name,"section",60);
@@ -156,15 +140,6 @@ function binaryData(value,maxBytes,label) {
   return decoded;
 }
 
-function luminance(hex) {
-  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
-    .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
-  return .2126*r+.7152*g+.0722*b;
-}
-function contrast(a,b) {
-  const x=luminance(a)+.05,y=luminance(b)+.05;
-  return Math.max(x,y)/Math.min(x,y);
-}
 export function validateBranding(brand) {
   const name=clean(brand?.name,"workspace name",64);
   const {header,foreground,accent,logo=""}=brand;
@@ -337,9 +312,6 @@ export function putMember(plan,member,previous=""){
   const tasks=previous?plan.tasks.map(t=>({...t,assignee:t.assignee.split(",").map(x=>rename(x.trim())).join(", ")})):plan.tasks;
   const owned=plan.type==="campaign"?"prospects":"deliverables";
   return validatePlan({...plan,team,tasks,[owned]:plan[owned].map(r=>({...r,owner:rename(r.owner)}))});
-}
-export function memberTasks(plan,name){
-  return plan.tasks.filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
 }
 
 export const stages=["Qualified","Contacted","Connected","Replied","Demo booked","Demo held","Proposal","Won","Lost","Do not contact"];

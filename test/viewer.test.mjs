@@ -35,7 +35,7 @@ test("brand and phase colors come from the profile and untrusted markup stays te
   const snapshot=encodePlan(plan,"sample");
   const html=build({snapshot,profile});
   assert.ok(html.includes("--blue:#097956"),"Missing theme accent");
-  assert.ok(html.includes("--tone:#254bad"));
+  assert.ok(html.includes("--phase-0:#254bad"));
   assert.ok(!html.includes("</script><img"));
   profile.accent="red;background:url(https://example.org/)";
   assert.throws(()=>build({snapshot,profile}),/color/);
@@ -83,4 +83,56 @@ test("only reviewed names, roles, links and branding reach the optional viewer w
   }
   profile.workspace={documents:[{title:"Unsafe",url:"javascript:alert(1)"}]};
   assert.throws(page);
+});
+
+test("one shared view ships without private editor capabilities",()=>{
+  const {plan,profile}=example();
+  profile.workspace={};
+  const snapshot=encodePlan(plan,"sample");
+  const editor=build({mode:"editor",snapshot});
+  const guest=build({snapshot,profile});
+  for(const id of ["workspaceTabs","overviewTab","teamTab","ganttTab","listTab","libraryTab","schedule","rows","panel"])
+    for(const html of [editor,guest])assert.ok(html.includes('id="'+id+'"'),id);
+  for(const fn of ["renderTask","renderGroup","drawTeam","drawOverview","drawLibrary","selectSection"])
+    for(const html of [editor,guest])assert.ok(html.includes("function "+fn+"("),fn);
+  assert.doesNotMatch(guest,/id="(?:addTask|moreActions|addSection|baseline|undo)"|function (?:commit|editor|enableDragging|saveShared|saveCopy)\(|localStorage|<form|<input/);
+  assert.match(guest,/script-src 'sha256-/);
+});
+
+test("a reviewed profile can narrow the static audience but cannot add write access",()=>{
+  const {plan,profile}=example();
+  plan.team[0].role="Program lead";
+  const snapshot=encodePlan(plan,"sample");
+  const team=[plan.team[0]],documents=[{title:"Only in library",url:"https://example.org/secret"}];
+  profile.objective="Only in overview";
+  const render=tabs=>build({snapshot,profile:{...profile,workspace:{team,documents,tabs}}});
+  const onlyTasks=render({tasks:"view"});
+  assert.doesNotMatch(onlyTasks,/Internal contact|Program lead|Only in library|example.org\/secret|Only in overview/);
+  assert.match(onlyTasks,/Reviewed task/);
+  assert.doesNotMatch(render({team:"view"}),/Reviewed task|Program team|Only in overview|example.org\/secret/);
+  for(const invalid of [{},{gantt:"edit"},{tasks:true},{bogus:"view"},{tasks:"hidden"},null,[]])
+    assert.throws(()=>render(invalid));
+});
+
+test("navigation requires a current validated read and never turns a mutation into access",async()=>{
+  const {decisionNavigation,navigation}=await import("../src/visibility.mjs");
+  const tabs={overview:"view",team:"hidden",gantt:"view",tasks:"edit",analytics:"hidden",library:"hidden",deliverables:"view"};
+  const decision={version:1,decision:"allow",access:{tabs}};
+  assert.deepEqual(decisionNavigation(decision,()=>true),["overview","gantt","list","deliverables"]);
+  assert.deepEqual(decisionNavigation(decision,()=>false),[]);
+  for(const bad of [{decision:"deny"},{version:2},{access:null},{access:{tabs:{tasks:"edit"}}}])
+    assert.deepEqual(decisionNavigation({...decision,...bad},()=>true),[]);
+  assert.deepEqual(navigation({...tabs,library:"read"}),[]);
+});
+test("the same display modules and CSS are bundled in both modes",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const {plan,profile}=example();
+  const editor=build(),guest=build({snapshot:encodePlan(plan,"demo"),profile});
+  for(const file of ["surface.mjs","timeline.mjs","layout.css","branding.css"]){
+    const source=readFileSync(new URL("../src/"+file,import.meta.url),"utf8");
+    assert.ok(editor.includes(source)&&guest.includes(source),file);
+  }
+  const js=guest.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  const {createHash}=await import("node:crypto");
+  assert.ok(guest.includes("sha256-"+createHash("sha256").update(js).digest("base64")));
 });

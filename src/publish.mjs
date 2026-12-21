@@ -1,8 +1,7 @@
-import {readFileSync} from "node:fs";
-import {createHash} from "node:crypto";
+import {page} from "./shell.mjs";
+import {reviewTabs} from "./visibility.mjs";
 import {bounds,decodePlan,validateBranding,documentLink} from "./plan.mjs";
 
-const read = name => readFileSync(new URL(name,import.meta.url),"utf8");
 function label(value, max=120) {
   if (typeof value !== "string" || !value.trim() || value.length > max || /[\x00-\x1f]/.test(value)) {
     throw Error("Review the viewer labels.");
@@ -17,8 +16,8 @@ function date(value) {
   return value;
 }
 
-function reviewedWorkspace(plan,{branding,team=[],documents=[]}){
-  if(!Array.isArray(team)||!Array.isArray(documents))throw Error("Review the team and documents.");
+function reviewedWorkspace(plan,{branding,team=[],documents=[],strategy,target,sections=[],reviews={}},tabs,meetings){
+  if(![team,documents,sections].every(Array.isArray))throw Error("Review the team and documents.");
   const seen=new Set();
   const members=team.map(({name,role})=>{
     if(!plan.team.some(m=>m.type==="human"&&m.name===name&&m.role===role)||
@@ -28,8 +27,15 @@ function reviewedWorkspace(plan,{branding,team=[],documents=[]}){
     return {name,role};
   });
   return {
-    team:members,
-    documents:documents.map(({title,url})=>({title:label(title),url:documentLink(url)})),
+    team:tabs.team==="view"?members:[],
+    documents:tabs.library==="view"?documents.map(({title,url})=>({title:label(title),url:documentLink(url)})):[],
+    ...(tabs.overview==="view"?{reviews:Object.fromEntries(meetings.filter(day=>Object.hasOwn(reviews,day))
+      .map(day=>[day,label(reviews[day],180)]))}:{}),
+    ...(tabs.overview==="view"&&strategy?{strategy:label(strategy,600)}:{}),
+    ...(tabs.overview==="view"&&target?{target:label(target,600)}:{}),
+    ...(tabs.overview==="view"&&sections.length?{sections:sections.map(s=>({
+      title:label(s.title),body:label(s.body,4000)
+    }))}:{}),
     ...(branding?{branding:validateBranding(branding===true?plan.branding:branding)}:{})
   };
 }
@@ -64,10 +70,14 @@ export function projectView(snapshot,profile) {
       kind:t.kind,status:t.status});
   }
   if (!rows.length) throw Error("Select at least one activity.");
-  return {client:label(profile.client),title:label(profile.title),period:label(profile.period,40),
-    updated:date(profile.updated),first,last,objective:label(profile.objective??"Project schedule",600),
-    caveat:profile.caveat ? label(profile.caveat,300) : "",groups,rows,meetings:meetings.sort(),
-    ...(profile.workspace?{workspace:reviewedWorkspace(plan,profile.workspace)}:{})};
+  const tabs=reviewTabs(profile.workspace);
+  const schedule=tabs.gantt==="view"||tabs.tasks==="view";
+  const brief=!profile.workspace||tabs.overview==="view";
+  return {tabs,client:label(profile.client),title:label(profile.title),period:label(profile.period,40),
+    updated:date(profile.updated),first,last,objective:brief?label(profile.objective??"Project schedule",600):"",
+    caveat:schedule&&profile.caveat ? label(profile.caveat,300) : "",
+    groups:schedule?groups:[],rows:schedule?rows:[],meetings:brief?meetings.sort():[],
+    ...(profile.workspace?{workspace:reviewedWorkspace(plan,profile.workspace,tabs,meetings)}:{})};
 }
 
 function theme({accent="#254fd4",colors=[]}) {
@@ -75,16 +85,10 @@ function theme({accent="#254fd4",colors=[]}) {
       ![accent,...colors].every(value=>typeof value==="string" && /^#[0-9a-f]{6}$/i.test(value)))
     throw Error("Use six-digit hexadecimal colors and up to four phase colors.");
   return [":root{--blue:"+accent+"}",
-    ...colors.map((value,i)=>'[data-group="'+i+'"]{--tone:'+value+';--wash:color-mix(in srgb,'+value+' 8%,white)}')].join("\n");
+    ...colors.map((value,i)=>':root{--phase-'+i+':'+value+';--phase-tint-'+i+':color-mix(in srgb,'+value+' 14%,var(--paper))}')].join("\n");
 }
 
 export function viewer({snapshot,profile}) {
   const view=projectView(snapshot,profile);
-  const JS=read("viewer.js");
-  const slots={
-    CSS:read("viewer.css")+"\n"+theme(profile), JS,
-    HASH:createHash("sha256").update(JS).digest("base64"),
-    DATA:JSON.stringify(view).replaceAll("<","\\u003c")
-  };
-  return read("viewer.html").replace(/\{\{([A-Z]+)\}\}/g,(_,key)=>slots[key]);
+  return page({reviewed:view,theme:theme(profile)});
 }

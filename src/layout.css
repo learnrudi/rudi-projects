@@ -432,10 +432,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .textAction:hover{text-decoration:underline}
 .controls {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .screen .helper {font-size:14px;margin-bottom:28px}
-.member summary {display:flex;align-items:center;gap:20px;padding:18px 0;width:100%}
+.member .memberHeading {display:flex;align-items:center;gap:20px;padding:18px 0;width:100%}
 .member summary:after {content:"+";font-size:20px}
 .member[open] summary:after {content:"−"}
-.member summary span {flex:1;font-size:18px}
+.member .memberHeading span {flex:1;font-size:18px}
 .member small {display:block;color:var(--sub);font-weight:400}
 .memberInfo {padding:0 0 22px 60px}
 .workLink {display:block;width:100%;text-align:left;padding:12px 0;overflow-wrap:anywhere}
@@ -447,7 +447,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 @media(max-width:700px) {
   .hero,.brief {grid-template-columns:1fr;gap:18px}
   .memberInfo{padding-left:0}
-  .member summary{gap:10px}
+  .member .memberHeading{gap:10px}
 }
 @media print {#workspaceTabs,.controls,.textAction {display:none}}
 
@@ -507,8 +507,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .textAction,.workLink {font-size:13px}
   .hero .textAction {min-height:32px}
   .workLink {padding:7px 0}
-  .member summary {padding:10px 0}
-  .member summary span {font-size:16px}
+  .member .memberHeading {padding:10px 0}
+  .member .memberHeading span {font-size:16px}
 }
 @media screen and (max-width:680px) {
   header:has(#workspaceTabs:not([hidden])) {column-gap:6px;grid-template-rows:52px 44px}
@@ -719,4 +719,29 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 @media screen and (max-width:360px){
   #workspaceTabs button{font-size:11px;padding-inline:1px}
+}
+
+/* Every access mode uses the same scroll areas, typography and tab geometry. */
+#filter {border:0;color:var(--sub);font:inherit;background:transparent;max-width:40%;text-overflow:ellipsis}
+#filter:focus-visible {outline:2px solid var(--deep-teal)}
+.readOnly .mark {cursor:pointer;touch-action:pan-y}
+.readOnly #projectSettings {cursor:default}
+.readOnly .memberHeading small {overflow-wrap:anywhere}
+.readOnly .guidance {gap:8px}
+.readOnly .edition {white-space:normal;text-align:right}
+.reviewText {white-space:pre-wrap;overflow-wrap:anywhere}
+.reviewDates {display:grid;gap:8px;color:var(--sub)}
+.reviewDates time {display:flex;flex-wrap:wrap;gap:4px 16px}
+.reviewDates time span {color:var(--ink);overflow-wrap:anywhere}
+.readOnly .workLink,.readOnly .docRow a {overflow-wrap:anywhere}
+@media screen and (max-width:840px){
+  #schedule .chartfoot:has(#filter:not([hidden])) {display:flex;padding:3px 0}
+  #schedule .chartfoot:has(#filter:not([hidden])) .hint {display:none}
+  #schedule .chartfoot #filter {height:34px;font-size:13px}
+}
+@media screen and (max-width:680px){
+  .chartfoot:has(#filter:not([hidden])) {flex-wrap:wrap;gap:4px}
+  .chartfoot #filter {max-width:100%}
+  .readOnly .memberHeading{gap:10px}
+  .readOnly .guidance .edition{text-align:left}
 }

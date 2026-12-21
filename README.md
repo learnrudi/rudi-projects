@@ -16,6 +16,16 @@ Use **Library** to create folders, search, upload, move, rename, download or rem
 
 The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
 
+## Shared interface in Projects 0.9.0
+
+Editor and reviewed exports use the same template, CSS, tabs, Overview, Team, schedule and Library components. Editors include the local forms, storage and save logic. A reviewed export receives only the approved projection and has no writer. Regenerate older HTML files to adopt the shared layout.
+
+In a private export profile, `workspace.tabs` can narrow the read-only audience. If supplied, every omitted tab is hidden. For example, `{"overview":"view","team":"view","gantt":"view","tasks":"view","library":"view"}` enables the five reviewed areas. Use `"hidden"` to omit an area explicitly. Gantt and Tasks share the same approved schedule fields. Hide both to omit the schedule. Deliverables and Analytics remain private. The profile rejects write access and unknown areas. Everyone with a copy receives the same snapshot.
+
+Approve additional Overview text with `workspace.strategy`, `workspace.target`, `workspace.sections` (title and body pairs) and `workspace.reviews` (meeting dates mapped to labels). Confirm the entire export, including names in free text. Library links retain their provider protections. Hidden tabs in the local editor are a layout preference only.
+
+The seven project tab names follow the v1 authorization contract. A hosted frontend can pass a server decision and its contract validator to `decisionNavigation` in `src/visibility.mjs` for navigation. It returns no tabs on a denial or missing read mask. Use the server to project fields, recheck each action, and enforce changes in membership. This static export has no individual sign-in, invitation or write service.
+
 ## Start another project
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
@@ -108,13 +118,14 @@ The local product repository owns the reusable interface. Keep project-specific 
 Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inlines the wordmark, styles, schedule model and view into one `index.html`. The view shares the model's module scope in this file. No package installation, network connection or build service is required.
 
 - `src/plan.mjs` handles dates, task validation, dependencies, snapshots and browser storage.
-- `src/view.mjs` renders the schedule and records and handles edits and dragging.
+- `src/shell.mjs` packages the common UI from `src/surface.mjs` and `src/timeline.mjs`. The shared display helpers live in `src/display.mjs`.
+- `src/view.mjs`, `src/records.mjs`, `src/settings.mjs` and `src/session.mjs` supply editor operations. `src/viewer.js` adapts the reviewed data for the same interface.
 - `src/links.mjs` renders private project links and their local icons.
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
-Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
 Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 
