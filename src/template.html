@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RUDI Projects</title>
 <!-- STYLES -->
@@ -53,7 +54,7 @@
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">
-          <div class="axisname">Work item</div><div class="axislead">Assignee / role</div>
+          <div class="axisname">Work item<button type="button" id="toggleSubtasks" aria-controls="rows" hidden>Collapse subtasks</button></div><div class="axislead">Assignee / role</div>
           <div class="listOnly">Role</div>
           <div class="listOnly">Assignee</div>
           <div class="listOnly">Start</div>

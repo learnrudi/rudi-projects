@@ -38,7 +38,9 @@ function validateTask(task,from,to) {
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
   const parentId=task.parentId;
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
-  return {id,kind,start,end,status,needs:[...needs],notes,...(parentId?{parentId}:{}),
+  const resume=task.resumeStatus;
+  if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
+  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -72,6 +74,80 @@ function checkHierarchy(result,plan,index) {
     if(parent.group!==item.group)throw Error("A subtask must be in the same section as its parent.");
   }
 }
+// Work on the validated copies so an undo snapshot never changes underneath the editor.
+// Only ordinary top-level work can own children. Decision milestones stay manual.
+function syncParentCompletion(tasks) {
+  const complete=new Map();
+  for(const task of tasks){
+    if(task.parentId)complete.set(task.parentId,complete.get(task.parentId)!==false && task.status==="Done");
+  }
+  for(const task of tasks){
+    if(complete.get(task.id)){
+      if(task.status!=="Done")task.resumeStatus=task.status;
+      task.status="Done";
+    }else if(task.resumeStatus){
+      if(task.status==="Done")task.status=task.resumeStatus;
+      delete task.resumeStatus;
+    }else if(complete.has(task.id) && task.status==="Done"){
+      // A previously finished standalone task now has open work.
+      task.status="In progress";
+    }
+  }
+}
+
+function validateLink(item) {
+  if(!item || typeof item.id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id))throw Error("Invalid link ID.");
+  const title=clean(item.title,"link title",120);
+  const description=clean(item.description??"","link description",400,false);
+  const url=clean(item.url,"link URL",4096);
+  const authority=/^https?:\/\/([^/?#]+)/i.exec(url)?.[1];
+  if(!authority || authority.includes("@") || /[\s\\]/u.test(url))
+    throw Error("Use an HTTP or HTTPS link without spaces or embedded credentials.");
+  let address;
+  try {address=new URL(url)} catch {throw Error("Enter a valid web address.")}
+  if(!address.hostname || address.username || address.password)throw Error("Check the link address.");
+  return {id:item.id,title,url,description};
+}
+
+export function editLink(plan,link,operation="save",position) {
+  const links=[...(plan.links??[])];
+  const index=links.findIndex(item=>item.id===link.id);
+  if(index<0 && (link.id!==undefined || operation!=="save"))throw Error("Unknown project link.");
+  if(operation!=="move" && position!==undefined)throw Error("Position is only used to move a link.");
+  if(operation==="save"){
+    if(index<0)links.push({...link,id:crypto.randomUUID()});
+    else links[index]={...links[index],...link};
+  }else if(operation==="remove"){
+    links.splice(index,1);
+  }else if(operation==="move"){
+    if(!Number.isInteger(position) || position<0 || position>=links.length)throw Error("Invalid link position.");
+    const [item]=links.splice(index,1);
+    links.splice(position,0,item);
+  }else throw Error("Unknown link operation.");
+  return validatePlan({...plan,links});
+}
+
+// Offline hints only. Never fetch titles, favicons or previews from linked sites.
+export function linkSource(url) {
+  const {hostname,pathname}=new URL(url);
+  const host=hostname.replace(/\.$/,"");
+  const matches=domain=>host===domain || host.endsWith("."+domain);
+  if(matches("docs.google.com")){
+    if(pathname.startsWith("/spreadsheets/"))return "Google Sheets";
+    if(pathname.startsWith("/presentation/"))return "Google Slides";
+    return "Google Docs";
+  }
+  if(matches("drive.google.com"))return "Google Drive";
+  if(["outlook.office.com","outlook.office365.com","outlook.live.com","outlook.cloud.microsoft"].some(matches))return "Outlook";
+  if(matches("otter.ai"))return "Otter";
+  if(matches("1drv.ms") || matches("onedrive.live.com") || host.endsWith("-my.sharepoint.com"))return "OneDrive";
+  if(matches("sharepoint.com"))return "SharePoint";
+  if(matches("slack.com"))return "Slack";
+  if(matches("asana.com"))return "Asana";
+  if(matches("github.com"))return "GitHub";
+  return "Website";
+}
+
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
   for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
@@ -97,6 +173,7 @@ export function validatePlan(plan) {
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
+  syncParentCompletion(result.tasks);
   const visiting = new Set(), visited = new Set();
   function visit(id) {
     if (visited.has(id)) return;
@@ -109,12 +186,22 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
+  if(plan.links!==undefined){
+    if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
+    const links=plan.links.map(validateLink);
+    if(new Set(links.map(item=>item.id)).size!==links.length)throw Error("Duplicate link ID.");
+    if(links.length)result.links=links;
+  }
   if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
   return result;
 }
 export function updateTask(plan, item) {
   const tasks = plan.tasks.slice();
   const index = tasks.findIndex(t=>t.id===item.id);
+  if(index>=0 && item.status!==tasks[index].status && tasks.some(t=>t.parentId===item.id)){
+    if(item.status==="Done")throw Error("Finish the remaining subtasks first.");
+    if(tasks[index].status==="Done")throw Error("Reopen one of the subtasks first.");
+  }
   const moved=index>=0 && tasks[index].group!==item.group;
   if(moved) for(const [i,t] of tasks.entries())
     if(t.parentId===item.id) tasks[i]={...t,group:item.group};

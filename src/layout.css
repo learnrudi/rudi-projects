@@ -573,17 +573,46 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .tabOption {gap:4px}
   .tabName {font-size:16px}
 }
+.linksHead {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.linksHead .textAction,.toggleLinks {font-size:13px;min-height:32px;margin:0}
+.linksHead .textAction::before {content:"+ ";font-weight:400}
+.resourceList {list-style:none;padding:0;margin:0}
+.projectLink {display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--line)}
+.resource {display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:7px 0;text-decoration:none;color:var(--ink);font-size:14px}
+.resource b {font-weight:550}
+.resource:hover b {text-decoration:underline;text-underline-offset:3px}
+.resource svg {flex:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.resource small {display:block;font-size:12px;color:var(--sub)}
+.linkMove,.editLink {min-width:28px;min-height:30px;border-radius:4px;font-size:16px;color:var(--sub)}
+.linkMove:disabled {opacity:.35;cursor:default}
+.linkMove:enabled:hover,.editLink:hover {background:var(--wash);color:var(--ink)}
+.editLink {font-size:12px;font-weight:550;padding:0 6px}
+.editActions .removeLink {order:-1;margin-right:auto;color:#a23b2a}
+@media (pointer:coarse),(max-width:680px) {
+  .linkMove,.editLink,.linksHead .textAction,.toggleLinks {min-width:44px;min-height:44px}
+  .projectLink {flex-wrap:wrap}
+  .resource {min-width:min(150px,100%)}
+}
+@media print {.linksHead,.resourceList,.toggleLinks {display:none!important}}
+
 /* The active view owns scrolling. The title, navigation and status stay in place. */
 .taskLine {position:relative}
-.subtask .name::before {content:"↳";flex:none;margin-right:7px;color:var(--sub)}
+.taskLine.subtask .name {font-weight:400}
+.subtask .mark.work {height:10px;background:color-mix(in srgb,var(--tone) 78%,var(--paper));outline:0}
+.subtask .name {position:relative}
+.childCount {flex:none;margin-left:auto;padding:1px 5px;font:11px/1.45 var(--mono);color:var(--edge);background:var(--tint);border-radius:4px;white-space:nowrap}
+.parentTask .taskTitle {font-weight:600;margin-right:7px}
 @media screen {
   html {scrollbar-gutter:auto}
   .page {display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100dvh;padding-bottom:0}
   .page > .screen,.page > #schedule {grid-row:2;min-height:0;min-width:0}
   .screen {width:100%;padding-bottom:16px}
   #schedule {display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
-  .screen,#chart {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px}
-  .screen:focus-visible,#chart:focus-visible {outline:2px solid var(--deep-teal);outline-offset:-2px}
+  .screen,#chart {overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;outline:none}
+  :is(.screen,#chart,#workspaceTabs,dialog,.choices,.commands) {scrollbar-width:none;scrollbar-gutter:auto}
+  :is(.screen,#chart,#workspaceTabs,dialog,.choices,.commands)::-webkit-scrollbar {display:none}
+  /* Give keyboard users a focus cue on the current tab without framing the pane. */
+  .page:has(:is(.screen,#chart):focus-visible) #workspaceTabs [aria-pressed=true] {text-decoration:underline;text-underline-offset:4px}
   #chart {scroll-padding-top:54px}
   .guidance {grid-row:3;align-items:center;border-top:1px solid var(--line);font-size:12px;padding:7px 2px;line-height:1.4}
   .guidance .edition {text-align:right}
@@ -593,11 +622,22 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .phaseRename {padding:0 7px}
   .phaseRename:hover,.addSubtask:hover {color:var(--ink);background:var(--tint)}
   .emptySection {font-size:13px;padding:9px 16px;color:var(--sub)}
-  .taskLine {--indent:28px}
+  #chart {--indent:30px}
+  #toggleSubtasks {margin-left:auto;padding:5px 6px;white-space:nowrap;font-size:11.5px;min-height:30px;color:var(--paper)}
+  #toggleSubtasks:hover {text-decoration:underline;text-underline-offset:3px}
+  #toggleSubtasks:focus-visible {outline-color:var(--teal)}
   .taskLine .job .name {padding-left:var(--indent)}
-  .taskLine.subtask .job .name {padding-left:calc(var(--indent) + 10px);font-weight:400}
-  .addSubtask {position:absolute;left:1px;top:0;height:100%;width:calc(var(--indent) - 2px);font-size:16px}
-  .taskLine:has(.addSubtask:hover) .job {background:var(--tint)}
+  .taskFold {position:absolute;z-index:1;inset:0 auto 0 0;width:var(--indent);color:var(--edge);display:grid;place-items:center}
+  .taskFold[aria-expanded=false] svg {transform:rotate(-90deg)}
+  .taskLine:has(.taskFold:hover) .job {background:var(--tint)}
+  .taskLine.subtask .job .name {padding-left:calc(var(--indent) + 10px)}
+  .subtasks {position:relative}
+  .subtasks::before,.subtask .name::before,.subtasks>.addSubtask::before {content:"";position:absolute;left:calc(var(--indent) / 2);background:color-mix(in srgb,var(--tone) 40%,var(--paper));pointer-events:none}
+  .subtasks::before {top:0;bottom:14px;width:1px}
+  .subtask .name::before,.subtasks>.addSubtask::before {top:50%;height:1px;width:calc(var(--indent) / 2 + 2px)}
+  .subtasks>.addSubtask {position:relative;display:block;min-height:28px;padding:0 10px 0 calc(var(--indent) + 8px);color:var(--edge)}
+  .editActions .addSubtask {order:-1;margin-right:auto;color:var(--deep-teal)}
+  .editActions .addSubtask:hover {background:var(--wash)}
   .actions #addSection {white-space:nowrap;color:var(--deep-teal)}
   #moreActions .commands {max-height:calc(100dvh - 62px);overflow:auto}
   #title {white-space:nowrap}
@@ -625,8 +665,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #overview .hero .textAction {margin-top:0}
 }
 @media screen and (pointer:coarse), screen and (max-width:680px) {
-  .taskLine {--indent:40px}
-  .addSubtask {height:42px;top:0}
+  #chart {--indent:44px}
+  .subtasks>.addSubtask,#toggleSubtasks {min-height:44px}
+  .subtasks::before {bottom:22px}
+  .editActions {flex-wrap:wrap}
   .phaseAdd,.phaseRename {min-height:44px;padding-inline:7px}
   .actions #addSection {min-width:40px;min-height:44px;padding:0}
 }
@@ -639,6 +681,16 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .activityRow {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
   .activityRow span:nth-child(2) {text-align:right}
   .job .lead {padding-left:var(--indent)}
+  .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
+  .taskFold {height:44px}
+  .listing .job {padding-left:0}
+  .listing .job .personCell {padding-left:var(--indent)}
+  .listing .subtask .job .personCell {padding-left:calc(var(--indent) + 10px)}
+  #chart:has(#toggleSubtasks:not([hidden])) .sticky {display:block}
+  #chart:has(#toggleSubtasks:not([hidden])) .axis {display:block}
+  #chart:has(#toggleSubtasks:not([hidden])) .axisname {display:flex}
+  .listing .axis .listOnly {display:none}
+  #chart:not(.listing):has(#toggleSubtasks:not([hidden])) {scroll-padding-top:98px}
   .phaseHeading .fold {gap:5px;padding-inline:5px}
 }
 @media screen and (max-width:400px) {header .period {display:none}}
@@ -647,6 +699,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .guidance {font-size:11px;padding:3px 0}
 }
 @media print {
-  .phaseRename,.addSubtask,.emptySection {display:none}
+  .phaseRename,.addSubtask,.emptySection,#toggleSubtasks,.taskFold,.childCount {display:none!important}
+  .subtasks[hidden] {display:block!important}
   .taskLine.subtask .name {padding-left:20px}
 }

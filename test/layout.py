@@ -91,7 +91,11 @@ def check_sections(page):
     group.locator(".phaseAdd").click()
     form.get_by_label("Work item name").fill("Publish")
     submit.click()
-    group.get_by_role("button", name="Add subtask to Publish").click()
+    assert page.locator("#toggleSubtasks").is_hidden()
+    assert group.locator(".taskFold").count() == 0
+    group.get_by_text("Publish", exact=True).click()
+    form.get_by_role("button", name="Add subtask", exact=True).click()
+    assert form.get_by_label("Parent task").locator("option:checked").inner_text()=="Publish"
     form.get_by_label("Work item name").fill("Proofread")
     form.get_by_label("Assigned to").fill("Pat")
     form.get_by_role("combobox", name="Status").select_option(label="In progress")
@@ -124,6 +128,9 @@ def check_scroll(page):
     before = footer.bounding_box()
     assert before["y"] + before["height"] <= page.viewport_size["height"] + 1
     active = page.locator("#overview:visible, #team:visible, #records:visible, #chart:visible")
+    assert active.evaluate("el=>getComputedStyle(el).scrollbarWidth==='none'")
+    active.focus()
+    assert active.evaluate("el=>getComputedStyle(el).outlineStyle==='none'")
     if active.evaluate("el => el.scrollHeight > el.clientHeight + 1"):
         active.evaluate("el => el.scrollTop = el.scrollHeight")
         assert active.evaluate("el => el.scrollTop > 0")

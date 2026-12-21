@@ -216,7 +216,7 @@ function editor() {
     form.addEventListener("submit",event=>{
       event.preventDefault();
       try {
-        save();
+        save(event.submitter);
         panel.close();
       } catch (error) {
         info.classList.add("warning");
@@ -338,6 +338,12 @@ function showTask(item,owner="",group="",parent=null) {
   });
   syncDates();
   const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
+  if(tasks.some(other=>other.parentId===t.id)){
+    status.disabled=t.status==="Done";
+    if(!status.disabled)status.querySelector('option[value="Done"]').disabled=true;
+    add(status.parentElement,"small","parentHint",status.disabled?
+      "All subtasks are done. Reopen one to clear the check.":"This task completes when all its subtasks are done.");
+  }
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
   const options=[];
   const others=tasks.filter(v=>v.id!==t.id);
@@ -359,15 +365,28 @@ function showTask(item,owner="",group="",parent=null) {
     count();
   }
   const conflicts=scheduleIssues(t);
-  finish(item?"Save changes":actionName,()=>{
+  finish(item?"Save changes":actionName,submitter=>{
     const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
     if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
+    if(task.parentId)collapsedTasks.delete(task.parentId);
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
+    if(submitter?.classList.contains("addSubtask")){
+      const saved=next.tasks.find(other=>other.id===task.id);
+      queueMicrotask(()=>showTask(null,saved.assignee,saved.group,saved));
+    }
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
+  if(item && !t.parentId && t.kind==="work"){
+    const create=add(form.querySelector(".editActions"),"button","addSubtask","Add subtask");
+    create.type="submit";
+    form.addEventListener("input",()=>{
+      create.hidden=kind.value!=="work";
+      create.textContent="Save & add subtask";
+    });
+  }
   if (!item) title.focus();
 }
 function positionBar(parts,t) {
@@ -459,18 +478,69 @@ function enableDragging(t,parts) {
   bar.addEventListener("pointercancel",event=>finish(event,false));
   bar.addEventListener("lostpointercapture",event=>finish(event,false));
 }
-function renderTask(list,t) {
+// View state belongs to this editor only. Section folds and parent folds are independent.
+const collapsedTasks=new Set();
+const branches=new Map();
+const bulkFold=get("toggleSubtasks");
+
+function syncFolds() {
+  let anyOpen=false;
+  for(const [id,{list,control,task}] of branches){
+    const closed=collapsedTasks.has(id);
+    list.hidden=closed;
+    control.setAttribute("aria-expanded",String(!closed));
+    const label=(closed?"Expand":"Collapse")+" subtasks for "+task.name;
+    control.setAttribute("aria-label",label);
+    control.title=label;
+    if(!closed)anyOpen=true;
+  }
+  bulkFold.hidden=!branches.size;
+  bulkFold.textContent=anyOpen?"Collapse subtasks":"Expand subtasks";
+}
+bulkFold.onclick=()=>{
+  const collapse=[...branches.keys()].some(id=>!collapsedTasks.has(id));
+  collapsedTasks.clear();
+  if(collapse)for(const id of branches.keys())collapsedTasks.add(id);
+  syncFolds();
+};
+
+function addChevron(fold) {
+  const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  arrow.setAttribute("viewBox","0 0 24 24");
+  arrow.setAttribute("aria-hidden","true");
+  const path = document.createElementNS(arrow.namespaceURI,"path");
+  path.setAttribute("d","m6 9 6 6 6-6");
+  arrow.append(path);
+  fold.append(arrow);
+}
+function renderBranch(body,task,children) {
+  const line=add(body,"div","taskLine parentTask");
+  const control=button(line,"taskFold","Subtasks for "+task.name,()=>{
+    if(collapsedTasks.has(task.id))collapsedTasks.delete(task.id);else collapsedTasks.add(task.id);
+    syncFolds();
+  });
+  addChevron(control);
+  renderTask(line,task);
+  const count=children.filter(child=>child.status==="Done").length;
+  const progress=add(line.querySelector(".name"),"span","childCount",count+" / "+children.length);
+  progress.title=count+" of "+children.length+" subtasks done";
+  progress.id="progress-"+task.id;
+  control.setAttribute("aria-describedby",progress.id);
+  const list=add(body,"div","subtasks");
+  list.id="children-"+task.id;
+  list.setAttribute("role","group");
+  list.setAttribute("aria-label","Subtasks of "+task.name);
+  control.setAttribute("aria-controls",list.id);
+  branches.set(task.id,{list,control,task});
+  for(const child of children)renderTask(add(list,"div","taskLine subtask"),child);
+  const create=button(list,"addSubtask","Add subtask to "+task.name,()=>showTask(null,task.assignee,task.group,task));
+  create.setAttribute("aria-haspopup","dialog");
+  create.textContent="＋ Add subtask";
+}
+function renderTask(line,t) {
   const milestone=singleDay(t);
   const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
-  const line=add(list,"div",t.parentId?"taskLine subtask":"taskLine");
   const row=add(line,"button","columns job "+css);
-  if(t.kind==="work"&&!t.parentId){
-    const label="Add subtask to "+t.name;
-    const create=button(line,"addSubtask",label,()=>showTask(null,t.assignee,t.group,t));
-    create.title=label;
-    create.setAttribute("aria-haspopup","dialog");
-    create.textContent="+";
-  }
   row.type="button";
   row.dataset.task=t.id;
   const name=add(row,"span","name");
@@ -521,13 +591,7 @@ function renderGroup(g,index,children) {
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
     add(fold,"span","seq",String(index+1).padStart(2,"0"));
   add(fold,"span","",g.name);
-  const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
-  arrow.setAttribute("viewBox","0 0 24 24");
-  arrow.setAttribute("aria-hidden","true");
-  const path = document.createElementNS(arrow.namespaceURI,"path");
-  path.setAttribute("d","m6 9 6 6 6-6");
-  arrow.append(path);
-  fold.append(arrow);
+  addChevron(fold);
   const rename=button(heading,"phaseRename","Rename section "+g.name,()=>showSection(g.name));
   rename.title="Rename section";
   rename.textContent="Rename";
@@ -536,14 +600,15 @@ function renderGroup(g,index,children) {
   create.setAttribute("aria-haspopup","dialog");
   const roots=tasks.filter(t=>!t.parentId && t.group===g.name);
   for(const root of roots){
-    renderTask(body,root);
-    for(const child of children.get(root.id)??[])renderTask(body,child);
+    if(children.has(root.id))renderBranch(body,root,children.get(root.id));
+    else renderTask(add(body,"div","taskLine"),root);
   }
   if(!roots.length)add(body,"p","emptySection","No tasks yet. Choose + Add task to get started.");
 }
 function render() {
   tasks=plan.tasks;
   rows.clear();
+  branches.clear();
   get("rows").replaceChildren();
   grid=calendarGrid();
   const pristine=pristinePlan();
@@ -562,6 +627,7 @@ function render() {
     const [ink,tint]=palette[i%palette.length];
     renderGroup({name,ink,tint},i,children);
   });
+  syncFolds();
   get("empty").hidden=Boolean(phases.length);
   get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
@@ -612,7 +678,7 @@ panel.addEventListener("click",event=>{
 });
 
 let section="overview";
-const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.objective;
+const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
   if(!allowed.includes(name))name="overview";
@@ -749,6 +815,7 @@ function drawOverview(){
   add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
+  drawLinks(details);
   const group=add(body,"div");
   add(group,"h3","","Team");
   for(const m of plan.team)action(group,m.name+" · "+m.type+" · "+memberTasks(plan,m.name).length,()=>selectSection("team"),"workLink");

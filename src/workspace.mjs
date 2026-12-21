@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from "node:util";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
-import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
+import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 const suffix=".rudi.json";
 const valid=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
@@ -26,6 +26,7 @@ function apply(action,plan,args){
     for(const k of ["name","objective","strategy","target","month"])if(k in args)patch[k]=args[k];
     return validatePlan({...plan,...patch});
   }
+  if(action==="link")return editLink(plan,args.link,args.operation,args.position);
   if(action==="section")return editSection(plan,args.name,args.previous);
   if(action==="member"){
     if(!args.member?.name)throw Error("Supply a member.");

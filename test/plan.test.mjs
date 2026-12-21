@@ -15,6 +15,33 @@ const empty = app.createPlan("Spring", "2028-01");
 const item = {id:"t1",name:"First task",group:"Phase A",kind:"work",assignee:"Rae",lead:"Design",
   start:"2028-01-26",end:"2028-02-04",status:"Planned",notes:"",needs:[]};
 
+
+test("a parent's check follows its children across reopen, reparent, detach and reload",()=>{
+  const first={...item,status:"Blocked"};
+  const second={...item,id:"t2",name:"Another",status:"In progress"};
+  const child={...item,id:"c",parentId:first.id,status:"Done"};
+  const decision={...child,id:"approval",kind:"decision",end:item.start,status:"Planned"};
+  let p=app.validatePlan({...empty,tasks:[first,second,child,decision]});
+  assert.equal(p.tasks[0].status,"Blocked");
+  assert.throws(()=>app.updateTask(p,{...first,status:"Done"}),/subtasks/);
+  p=app.updateTask(p,{...decision,status:"Done"});
+  assert.equal(p.tasks[0].status,"Done");
+  assert.equal(app.analytics(p).tasks.Done,3);
+  assert.equal(p.tasks[1].status,"In progress");
+  p=app.decodePlan(app.encodePlan(p,"sample")).plan;
+  p=app.updateTask(p,{...child,status:"Planned"});
+  assert.equal(p.tasks[0].status,"Blocked");
+  assert.equal(p.tasks[3].status,"Done");
+  p=app.updateTask(p,{...child,parentId:second.id});
+  assert.deepEqual(p.tasks.map(t=>t.status),["Done","Done","Done","Done"]);
+  p=app.updateTask(p,{...child,parentId:""});
+  assert.equal(p.tasks[1].status,"In progress");
+  p=app.updateTask(p,{...item,id:"late",parentId:first.id});
+  assert.equal(p.tasks[0].status,"Blocked");
+  assert.equal(p.tasks[3].status,"Done");
+  assert.equal(first.status,"Blocked");
+});
+
 test("adding and renaming work preserves references, membership and other fields", () => {
   const one = app.updateTask(empty, item);
   const two = app.updateTask(one, {...item,id:"t2",name:"Next task",needs:["t1"]});

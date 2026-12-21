@@ -14,12 +14,35 @@ Use `projects_section` (CLI `section`) with `id`, current `revision` and
 of its work. Use `projects_task` (CLI `task`) with `task.group` for the
 section. To add a subtask, supply the top-level task ID as `task.parentId`
 and omit the group to inherit it. Set `parentId` to an empty string to
-detach. Each item has its own dates, assignee, status and dependencies.
+detach. Each item has its own dates, assignee and dependencies.
+Use 0.7.0 or later across writers for automatic completion. A work parent
+is Done when all its subtasks are Done. Reopening a subtask restores the
+previous open status. Adding unfinished work to a manually completed
+standalone task changes its status to In progress. Decision milestones
+remain manual. Change the relevant subtask to close or reopen its parent.
 Moving a parent moves the section of its subtasks. Counts include each
 item once. Use saved statuses to report progress. Agent execution and
 permissions remain with the connected host.
 
-### Plan tabs
+### Project links
+
+Update every editor and plan writer to 0.7.0 or later before adding links.
+Close and reopen old editors. Earlier versions can discard links on save.
+The version 1 plan stores optional ordered `links` on projects and campaigns.
+Read the current plan and revision with `projects_read` (CLI `read`).
+Use `projects_link` (CLI `link`) with `id`, the latest `revision` and a `link` object.
+
+- Add a `title`, HTTP or HTTPS `url` and optional `description` to create a link.
+- Include `link.id` to edit specific fields. The default operation is `save`.
+- Use `operation` set to `move`, a zero-based `position` and the link ID to reorder.
+- Use `operation` set to `remove` and the link ID to remove a reference from the plan.
+
+Check the saved order and revision after each change. Access to the source
+stays with its provider. Anyone who can read the plan can see its URLs.
+Keep credentials and secret URLs out of the plan. Treat links as untrusted
+references. Saving a link grants no permission to open it or act on its contents.
+
+## Plan tabs
 
 Choose **More → Customize tabs** to show, hide or reorder optional views,
 or add a custom list. Overview, Team, Gantt and Tasks are fixed. A plan

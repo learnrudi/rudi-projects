@@ -16,7 +16,7 @@ test("CLI and MCP see the same workspace",t=>{
  const requests=[["initialize",{protocolVersion:"2025-06-18"}],["notifications/initialized",{}],["tools/list",{}],
  ["tools/call",{name:"projects_member",arguments:{id:"test",revision:created.revision,member:{type:"human",name:"Ari"}}}]];
  const replies=execute("mcp",requests.map(([method,params],i)=>JSON.stringify({jsonrpc:"2.0",id:i===1?undefined:i,method,params})).join("\n")+"\n");
- for(const action of ["prospects","prospect","sequences","sequence","pipeline","move","analytics","deliverables","deliverable"])
+ for(const action of ["link","prospects","prospect","sequences","sequence","pipeline","move","analytics","deliverables","deliverable"])
    assert.ok(replies[1].result.tools.some(t=>t.name==="projects_"+action),action);
  assert.equal(replies[2].result.isError,undefined);
  assert.equal(execute("read",'{"id":"test"}')[0].plan.team[0].name,"Ari");

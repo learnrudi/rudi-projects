@@ -14,11 +14,19 @@ See [Shared editing](SHARING.md) for private workspace selection, scoped CLI com
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
 5. Switch to **Tasks** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
 
-Choose **+** to the left of a task to add a subtask. It starts with the parent's dates and assignee. Changing those values, marking work done and setting dependencies are independent for each item. Moving a parent to another section moves its subtasks with it. Use **Parent task** on a subtask to change its parent in that section or promote it to the top level. Empty sections remain available. Rename one from its heading.
+Open a task and choose **Add subtask**. For a task with children, you can also choose **+ Add subtask** below its expanded rows. It starts with the parent's dates and assignee. Dates, assignments and dependencies remain independent. Completing the last subtask checks the parent automatically. Reopen a subtask or add unfinished work to restore the parent's prior open status. A decision milestone always requires its own decision. Moving a parent to another section moves its subtasks with it. Use **Parent task** on a subtask to change its parent in that section or promote it to the top level. Empty sections remain available. Rename one from its heading.
 
-Overview keeps the brief together. The active view scrolls between navigation and the status footer when needed. Team shows assignment counts. Analytics lists saved work in progress, blockers and open milestones with their owners. It does not monitor agent processes. Use 0.6.0 or later on all editors and tools for plans with sections or subtasks.
+In **Gantt** or **Tasks**, use the chevron beside a parent to fold its subtasks. The count shows completed subtasks out of the total. **Collapse subtasks** and **Expand subtasks** apply to all parents, including those in folded sections. These controls leave section visibility and saved work unchanged. The two views share your folds until you reload the editor.
+
+Overview keeps the brief together. The active view scrolls between navigation and the status footer when needed. Team shows assignment counts. Analytics lists saved work in progress, blockers and open milestones with their owners. It does not monitor agent processes. Use 0.7.0 or later on all editors and tools for consistent parent completion.
 
 The Gantt and Tasks views give each phase a tinted heading and a matching color marker. Gantt bars use the same phase color. The seven colors repeat in the order phases first appear. A heading such as `0 · Research` keeps its own number. Status symbols and milestone diamonds remain distinct from the phase colors.
+
+## Keep important links on Overview
+
+Choose **Add link** below the brief to save a title, a web address and an optional description. Use the arrows to change the order, or **Edit** to change or remove a reference. The first three links stay visible. Choose **Show all** for the rest. Opening a link uses a new tab and the provider’s existing permissions. Icons come from the editor, so saving a link never loads the site.
+
+Private editable copies include links. Reviewed schedule exports omit them. Update all editors and plan writers to **0.7.0 or later** before adding links, since older versions can drop them on save. Reopen any older sessions.
 
 ## Customize a plan
 
@@ -91,11 +99,12 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 
 - `src/plan.mjs` handles dates, task validation, dependencies, snapshots and browser storage.
 - `src/view.mjs` renders the schedule and records and handles edits and dragging.
+- `src/links.mjs` renders private project links and their local icons.
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
-Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
 Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 

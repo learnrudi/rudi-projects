@@ -28,6 +28,29 @@ test("loopback editor creates a shared plan and rejects stale or foreign writes"
  assert.equal((await save(revision)).status,409);
  assert.equal(run("read",{id}).plan.objective,"Changed from CLI");
 });
+test("shared link edits survive reloads and conflict with stale clients",async t=>{
+ const dir=mkdtempSync(join(tmpdir(),"rudi-links-"));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const run=workspace(dir),id="demo";
+ const state=run("create",{id,name:"Demo",type:"project",month:"2027-01"});
+ let url;
+ const server=serve(run,id,location=>{url=location});
+ t.after(()=>server.close());
+ await once(server,"listening");
+ const headers={origin:new URL(url).origin,"content-type":"application/json"};
+ const post=(revision,plan)=>fetch(url,{method:"POST",headers,body:JSON.stringify({revision,plan})});
+ const link={id:"doc",title:"Review",url:"https://example.org/q?b=1#notes"};
+ const first=await post(state.revision,{...state.plan,links:[link]});
+ assert.equal(first.status,200);
+ const {revision}=await first.json();
+ assert.equal((await post(state.revision,state.plan)).status,409);
+ assert.equal((await post(revision,{...state.plan,links:[{...link,url:"javascript:void(0)"}]})).status,409);
+ const html=await (await fetch(url)).text();
+ const baseline=JSON.parse(html.match(/id="baseline">([^<]+)<\/script>/)[1]);
+ assert.equal(baseline.edition,revision);
+ assert.equal(baseline.plan.links[0].url,link.url);
+ assert.equal(run("read",{id}).revision,revision);
+});
 test("only explicitly attached campaign materials are available on the private plan route",async t=>{
  const dir=mkdtempSync(join(tmpdir(),"rudi-materials-"));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));

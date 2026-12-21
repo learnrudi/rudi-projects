@@ -17,7 +17,7 @@ export function build(options) {
   }
   const body=read("src/template.html");
   const styles=read("src/layout.css");
-  const code=read("src/plan.mjs")+"\n"+read("src/tabs.mjs")+"\n"+read("src/view.mjs");
+  const code=read("src/plan.mjs")+"\n"+read("src/tabs.mjs")+"\n"+read("src/links.mjs")+"\n"+read("src/view.mjs");
   if (/<\/script/i.test(code) || /<\/style/i.test(styles)) throw Error("Unsafe inline content.");
   return body.replace("__RUDI_WORDMARK__",()=>read("assets/rudi-wordmark.svg","base64"))
     .replace("<!-- STYLES -->",()=>"<style>\n"+styles+"</style>")
