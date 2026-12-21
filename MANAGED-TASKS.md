@@ -1,6 +1,48 @@
 # Connected task editor
 
-This local integration mounts the original Projects editor on Cloud's authenticated task services. It requires a Cloud build that includes the project authorization contract and collaboration writer. The standalone HTML and reviewed viewer have no managed session or access to this route.
+This integration mounts the original Projects editor on Cloud's authenticated task services. It requires a Cloud build that includes the project authorization contract and collaboration writer. The standalone HTML and reviewed viewer have no managed session or access to this route.
+
+## Internal Cloud host
+
+The production image runs compiled JavaScript. Generate an isolated server module folder from a reviewed Projects revision. Record the commit and printed SHA-256 value with the consuming Cloud change. Use a fresh directory for each build. The digest covers the eight module names, byte lengths and contents in sorted order. Do not serve the directory as static content.
+
+```sh
+node scripts/package-cloud.mjs dist/internal-projects
+```
+
+Import `createInternalProjects` from that folder's `index.mjs` in the Cloud server build. Pass an object with the 16 named service exports listed in [the Cloud adapter](src/managed-host.mjs) using Cloud's own compiled modules and shared app contract. The build includes the connected page, without test data, proof controls, a TypeScript loader or any sign-in implementation. The only HTTP response with HTML is the exact editor GET after a session and current Team grant check.
+
+```js
+const host = createInternalProjects(api, options, {
+  tenantId, workspaceId, projectId, recordDecision, rows
+})
+app.on(["GET", "POST"], host.path, c => host.fetch(c.req.raw))
+app.route("/", projectRoutes(options, host.projectWork))
+```
+
+- Use the existing Cloud identity, profiles and authority pool. Bind one approved internal project in one workspace. Use HTTPS and secure cookies. Only IPv4 loopback is permitted to use HTTP for isolated tests.
+- Supply a durable `recordDecision(event, {scope, requestedBy})` for both paths. A missing recorder blocks startup. The optional `rows` loader is for approved reports and deliverables. Without it those lists are empty.
+- Activate the Team tables through the reviewed Cloud migration process. Provision project members, approved audience and initial grants separately. Both Cloud membership and the stored audience must classify a member as internal. The internal host excludes other members from access, Team changes and reassignment. It enables no project creators or shares.
+- The example shows the two server handlers. Register each exactly once inside the authenticated Cloud app. The Edge and persistent browser must both allow the same exact editor path and methods, with the existing origin, body and session checks. Keep the existing scoped project API. Leave other transports disabled for this project until they enforce the same policy. Do not overlay a second project router or change another workspace's routes.
+- Keep the host disabled until the approved binding, migration, durable audit, and ingress are ready. Remove the binding and pilot ingress together for rollback. Preserve project data and history. This package does not change client viewers or the standalone editor.
+
+### Packaged acceptance check
+
+Build Cloud's API and app contract first. Use a disposable PostgreSQL 17 instance and test sessions, with the same environment as the local checks below.
+
+```sh
+RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD" --internal "$PWD/dist/internal-projects"
+```
+
+The [internal suite](test/internal_permissions.py) loads the packaged editor and Cloud's compiled handlers. It checks an owner's permission changes, an editor's saved Notes, a viewer's read, partner exclusion, direct request denial, revocation and history. For hosted acceptance repeat with distinct approved human sessions on an internal project containing synthetic work. Check both paths after reload, and verify denial and the audit trail after revocation. Local proof sessions must never be used on the hosted app.
+
+To exercise the compiled Cloud browser gateway as well, use a matching build that contains `apps/api/postgres/project-work/internal-browser.mjs`. Run the following in the same isolated test environment.
+
+```sh
+RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD" --gateway "$PWD/dist/internal-projects"
+```
+
+The gateway suite requires the exact packaged source files, their pinned digest and Cloud migration `0047_project_team_storage.sql`. While the migration has a separate PR, supply that reviewed Cloud checkout as the final argument after the package directory. The suite applies it only in the disposable test database. It adds checks for workspace navigation, sign-in recovery, denial of unrelated writes and independent session decisions linked to Team history. It uses a test identity provider and a disposable PostgreSQL database. Hosted account acceptance is separate.
 
 ## Team permissions
 
@@ -10,7 +52,7 @@ Choose **No access**, **Read**, or **Read & post** for internal comments when av
 
 **Revoke access** requires confirmation. It removes the member's project grant and preserves the work. **Restore access** starts with hidden tabs and requires an explicit choice. This panel does not invite people, change workspace membership, grant agent authority, edit a published viewer or change a provider login.
 
-### PostgreSQL binding
+### Local PostgreSQL binding
 
 The [Team schema](scripts/team-permissions.sql) is a candidate for review alongside Cloud's project-work schema. It is exercised in a disposable database. There is no automatic migration or default enrollment. The host must select one source of policy for a given binding.
 
