@@ -1,0 +1,240 @@
+// UTC, inclusive bounds. Range changes never mutate the project's schedule.
+const minDay=Date.UTC(2000,0,1),maxDay=Date.UTC(2099,11,31);
+const within=time=>Math.max(minDay,Math.min(maxDay,time));
+function monthOffset(time,offset){
+  const d=new Date(time);
+  return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+offset,1);
+}
+function visibleSchedule(items){
+  const dates=items.flatMap(t=>[t.start,t.end]).filter(Boolean).map(Date.parse).filter(Number.isFinite);
+  const start=within(dates.length?Math.min(...dates):Date.now());
+  const end=within(dates.length?Math.max(...dates):start);
+  return [monthOffset(start,0),monthOffset(end,1)-DAY];
+}
+function presetWindow(time,count){
+  const start=Math.min(monthOffset(within(time),0),monthOffset(maxDay,1-count));
+  return [start,monthOffset(start,count)-DAY];
+}
+function scheduleWindow(view,items){
+  const fit=visibleSchedule(items);
+  if(view.mode==="fit")return fit;
+  if(view.mode==="custom")return view.custom;
+  return presetWindow(view.anchor??fit[0],Number(view.mode));
+}
+function dateShift(task,mode,diff){
+  const start=Date.parse(task.start),end=Date.parse(task.end);
+  if(mode==="start")return {start:iso(Math.min(end,within(start+diff*DAY)))};
+  if(mode==="end")return {due:iso(Math.max(start,within(end+diff*DAY)))};
+  const step=Math.min(maxDay-end,Math.max(minDay-start,diff*DAY));
+  return {start:iso(start+step),due:iso(end+step)};
+}
+
+const timeView={mode:null,anchor:null,scale:"auto",custom:null};
+const dateText=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+function cloudDate(date){
+  return dateText.format(Date.parse(date));
+}
+function cloudRange(t){
+  if(!t.start||!t.end)return t.start?"From "+cloudDate(t.start):t.end?"Due "+cloudDate(t.end):"Unscheduled";
+  if(t.start===t.end)return cloudDate(t.start);
+  const from=t.start.slice(0,4)===t.end.slice(0,4)?monthShort.format(Date.parse(t.start))+" "+Number(t.start.slice(-2)):cloudDate(t.start);
+  const to=t.start.slice(0,7)===t.end.slice(0,7)?Number(t.end.slice(-2))+", "+t.end.slice(0,4):cloudDate(t.end);
+  return from+" – "+to;
+}
+
+function timeSelect(parent,label,choices){
+  const input=add(parent,"select");
+  input.setAttribute("aria-label",label);
+  for(const [key,text] of choices)add(input,"option","",text).value=key;
+  return input;
+}
+function timeControls(){
+  const tools=document.createElement("div");
+  tools.className="timeTools";
+  tools.setAttribute("role","group");
+  tools.setAttribute("aria-label","Timeline controls");
+  const chart=get("chart");
+  chart.before(tools);
+  const periods=add(tools,"div","periodNav");
+  const move=delta=>{
+    timeView.anchor=monthOffset(first,delta*Number(timeView.mode));
+    redrawTime();
+  };
+  const prev=action(periods,"‹",()=>move(-1),"step");
+  prev.setAttribute("aria-label","Previous period");
+  const label=add(periods,"strong");
+  label.setAttribute("aria-live","polite");
+  const next=action(periods,"›",()=>move(1),"step");
+  next.setAttribute("aria-label","Next period");
+  const actions=add(tools,"div","timeOptions");
+  const range=timeSelect(actions,"Timeline range",[[1,"Month"],[3,"Quarter"],[6,"6 months"],[12,"Year"],
+    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],["fit","Fit project"],["custom","Custom"]]);
+  const scale=timeSelect(actions,"Timeline scale",[["auto","Auto scale"],["day","Days"],["week","Weeks"],
+    ["month","Months"],["quarter","Quarters"],["year","Years"]]);
+  const fit=action(actions,"Fit project",()=>chooseRange("fit"),"fitTime");
+  fit.title="Show all scheduled work";
+  const custom=add(tools,"div","timeCustom");
+  function input(text){
+    const control=add(custom,"input");
+    control.type="date";
+    control.setAttribute("aria-label",text);
+    control.min=iso(minDay);
+    control.max=iso(maxDay);
+    control.required=true;
+    return control;
+  }
+  const from=input("Range start");
+  add(custom,"span","","–");
+  const to=input("Range finish");
+  action(custom,"Apply range",()=>{
+    to.setCustomValidity(to.value<from.value?"Finish must be on or after the start.":"");
+    if(!from.reportValidity()||!to.reportValidity())return;
+    timeView.custom=[from.valueAsNumber,to.valueAsNumber];
+    redrawTime();
+  },"applyTime");
+  function chooseRange(mode){
+    timeView.mode=mode;
+    timeView.anchor=first;
+    if(mode==="custom")timeView.custom=[first,first+(days-1)*DAY];
+    if(mode==="fit")timeView.scale="auto";
+    redrawTime();
+  }
+  range.onchange=()=>chooseRange(range.value);
+  scale.onchange=()=>{
+    const old=get("scale").getBoundingClientRect();
+    const center=chart.scrollLeft?(chart.scrollLeft+(old.width-chart.scrollWidth+chart.clientWidth)/2)/old.width:undefined;
+    timeView.scale=scale.value;
+    redrawTime(center);
+  };
+  return (start,end)=>{
+    range.value=timeView.mode;
+    scale.value=timeView.scale;
+    const fixed=["fit","custom"].includes(range.value);
+    prev.disabled=fixed||start===minDay;
+    next.disabled=fixed||end===maxDay;
+    prev.hidden=next.hidden=fixed;
+    fit.hidden=range.value==="fit"&&scale.value==="auto";
+    custom.hidden=range.value!=="custom";
+    from.value=iso(start);
+    to.value=iso(end);
+    const month=d=>monthShort.format(d)+" "+new Date(d).getUTCFullYear();
+    const a=month(start),b=month(end);
+    label.textContent=custom.hidden?(a===b?a:a+" – "+b):cloudRange({start:iso(start),end:iso(end)});
+    get("period").textContent=a===b?a:a+" – "+b;
+  };
+}
+const setTimeControls=timeControls();
+function redrawTime(center){
+  if(!current||get("chart").inert)return;
+  cancelSchedule();
+  const chart=get("chart");
+  grid=cloudGrid();
+  for(const t of tasks){
+    const parts=rows.get(t.id);
+    if(parts)placeSchedule(parts,t);
+  }
+  const width=get("scale").getBoundingClientRect().width;
+  const viewport=width-chart.scrollWidth+chart.clientWidth;
+  chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
+}
+
+function cloudGrid(){
+  const chart=get("chart");
+  if(!timeView.mode){
+    const [a,b]=visibleSchedule(tasks);
+    timeView.mode=b>presetWindow(a,3)[1]?"fit":"3";
+  }
+  const [start,end]=scheduleWindow(timeView,tasks);
+  if(timeView.mode!=="fit")timeView.anchor=start;
+  first=start;
+  days=(end-start)/DAY+1;
+  chart.dataset.rangeStart=iso(start);
+  chart.dataset.rangeEnd=iso(end);
+  setTimeControls(start,end);
+  const auto=days<=31?"day":days<=188?"week":days<=400?"month":days<=2200?"quarter":"year";
+  const scale=timeView.scale==="auto"?auto:timeView.scale;
+  const minWidth={day:25,week:3.8,month:1.6,quarter:.39,year:.18}[scale];
+  const fit=timeView.scale==="auto"&&timeView.mode==="fit";
+  chart.style.setProperty("--calendar-width",fit?"0px":Math.ceil(days*minWidth)+"px");
+  drawScale(start,end,scale);
+  return document.createDocumentFragment();
+}
+
+// Only draw visible header cells plus a buffer. All rows share a single
+// set of background rules instead of cloning a calendar for every task.
+const timeChart=get("chart");
+let refreshScale=()=>{};
+function drawScale(start,end,scale){
+  const months=get("months"),ticks=get("weeks");
+  const detail=scale==="day"||scale==="week";
+  const unit={day:"Days",week:"Weeks",month:"Months",quarter:"Quarters",year:"Years"}[scale];
+  ticks.setAttribute("aria-label",unit);
+  function cell(parent,a,b,text){
+    const el=add(parent,"span");
+    const clipped=Math.max(a,start);
+    el.style.left=percent((clipped-start)/DAY);
+    el.style.width=percent((Math.min(b,end+DAY)-clipped)/DAY);
+    add(el,"b","",text);
+  }
+  let last="";
+  refreshScale=()=>{
+    const width=get("scale").clientWidth;
+    if(!width)return;
+    const px=width/days,chunk=640;
+    if(timeView.mode==="fit"&&timeView.scale==="auto"){
+      const best=px>=23?"day":px>=3.5?"week":px>=1.45?"month":px>=.34?"quarter":"year";
+      if(best!==scale)return drawScale(start,end,best);
+    }
+    const at=Math.floor(timeChart.scrollLeft/chunk);
+    const key=at+"/"+width+"/"+timeChart.clientWidth;
+    if(key===last)return;
+    last=key;
+    const from=start+Math.max(0,Math.floor((at-1)*chunk/px))*DAY;
+    const until=Math.min(end,start+Math.ceil(((at+2)*chunk+timeChart.clientWidth)/px)*DAY);
+    months.replaceChildren();
+    ticks.replaceChildren();
+    const year=new Date(from).getUTCFullYear();
+    for(let a=detail?monthOffset(from,0):Date.UTC(year,0,1);a<=until;){
+      const y=new Date(a).getUTCFullYear();
+      const b=detail?monthOffset(a,1):scale==="year"?end+DAY:Date.UTC(y+1,0,1);
+      const group=scale==="year"?"Calendar years":String(y);
+      cell(months,scale==="year"?start:a,b,detail?monthShort.format(a)+" "+y:group);
+      a=b;
+    }
+    const step=scale==="day"?1:7;
+    const firstTick=scale==="day"?from:from-(new Date(from).getUTCDay()+6)%7*DAY;
+    const interval=scale==="month"?1:scale==="quarter"?3:12;
+    const origin=detail?firstTick:monthOffset(from,-(new Date(from).getUTCMonth()%interval));
+    for(let a=origin;a<=until;){
+      const d=new Date(a),m=d.getUTCMonth();
+      const b=detail?a+step*DAY:monthOffset(a,interval);
+      const label=detail?new Date(Math.max(start,a)).getUTCDate():
+        scale==="month"?monthShort.format(a):scale==="quarter"?"Q"+(1+Math.floor(m/3)):d.getUTCFullYear();
+      cell(ticks,a,b,label);
+      a=b;
+    }
+  };
+  refreshScale();
+  const lines=[];
+  if(!detail){
+    const interval=scale==="month"?1:scale==="quarter"?3:12;
+    for(let a=monthOffset(start,interval-new Date(start).getUTCMonth()%interval);a<=end;a=monthOffset(a,interval)){
+      const pos=percent((a-start)/DAY);
+      lines.push("transparent "+pos+",var(--line) "+pos+" calc("+pos+" + 1px),transparent calc("+pos+" + 1px)");
+    }
+  }
+  const shift=scale==="week"?(new Date(start).getUTCDay()+6)%7:0;
+  const background=detail?"repeating-linear-gradient(to right,var(--line) "+percent(-shift)+" "+
+    "calc("+percent(-shift)+" + 1px),transparent calc("+percent(-shift)+" + 1px) "+percent((scale==="day"?1:7)-shift)+")":
+    lines.length?"linear-gradient(to right,"+lines.join(",")+")":"none";
+  timeChart.style.setProperty("--date-grid",background);
+}
+function refreshViewport(){
+  if(!timeChart.clientWidth)return;
+  timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
+  timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
+  refreshScale();
+}
+timeChart.addEventListener("scroll",refreshViewport,{passive:true});
+new ResizeObserver(refreshViewport).observe(get("scale"));
+new ResizeObserver(refreshViewport).observe(timeChart);

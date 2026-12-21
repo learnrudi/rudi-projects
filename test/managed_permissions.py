@@ -6,6 +6,8 @@ import json
 from playwright.sync_api import sync_playwright
 
 mode = sys.argv[2:]
+timeline = mode[-1:]==["--timeline"]
+if timeline:mode.pop()
 internal = (len(mode)==2 and mode[0]=="--internal") or (len(mode) in (2,3) and mode[0]=="--gateway")
 assert internal or mode in ([], ["--team"])
 cloud = Path(sys.argv[1]).resolve()
@@ -85,6 +87,9 @@ def run(browser, info):
     def proof(step):
         assert not errors, errors
         print("PASS "+step,flush=True)
+    if timeline:
+        from timeline_permissions import run_timeline
+        return run_timeline(info, owner, session, api, control, button, field, details, proof)
     if internal:
         from internal_permissions import run_internal
         return run_internal(info, owner, session, api, control, button, field, details, proof)

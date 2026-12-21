@@ -1,0 +1,74 @@
+/* The navigation and task names stay in place when zooming the date axis. */
+.timeTools,.periodNav,.timeOptions,.timeCustom {display:flex;align-items:center;gap:8px}
+.timeTools {flex-wrap:wrap;justify-content:space-between;padding:8px 0 12px;font-size:13px;color:var(--ink)}
+.timeTools :is(button,select,input) {font:inherit;min-height:33px;min-width:0;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:inherit}
+.timeTools :is(button,select):enabled:hover {border-color:var(--deep-teal);color:var(--deep-teal);cursor:pointer}
+.timeTools :disabled {opacity:.4;cursor:default}
+.periodNav .step {font:21px/1 sans-serif;width:33px;padding:0}
+.periodNav strong {font-weight:600;text-align:center;min-width:148px;font-variant-numeric:tabular-nums}
+.timeOptions .fitTime,.timeCustom .applyTime {font-weight:600;color:var(--deep-teal)}
+.timeCustom {width:100%;justify-content:flex-end}
+#schedule:has(#chart.listing) .timeTools,.timeCustom[hidden] {display:none}
+#chart:not(.listing) :is(#months,#weeks) {display:block;position:relative;overflow:hidden;white-space:nowrap}
+#chart:not(.listing) :is(#months,#weeks) span {position:absolute;top:0;height:100%;transform:none;overflow:hidden;display:grid;place-items:center;border-left:1px solid #ffffff29}
+#chart:not(.listing) #weeks span {font-size:11px}
+#chart:not(.listing) :is(#months,#weeks) span {container-type:inline-size}
+#chart:not(.listing) :is(#months,#weeks) b {font-weight:inherit}
+@container (max-width: 23px) {#weeks b {display:none}}
+@container (max-width: 51px) {#months b {display:none}}
+#chart:not(.listing) #months span {display:flex;align-items:center}
+#chart:not(.listing) #months span b {padding:0 4px;margin:0 auto}
+#chart .job .track .when {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#chart:not(.listing) .track {background-image:var(--date-grid);overflow:hidden}
+#chart .mark[hidden],#chart .cutStart [data-edge=start],#chart .cutEnd [data-edge=end] {display:none}
+#chart .mark.work {min-width:12px;border-radius:4px;height:16px}
+#chart .subtask .mark.work {height:12px}
+#chart .movable {cursor:grab;touch-action:none}
+#chart .dragging .movable {cursor:grabbing}
+#chart .grip {width:10px;min-width:0}
+#chart .grip[data-edge=start] {left:-7px}
+#chart .grip[data-edge=end] {right:-7px}
+#chart .atStart .grip[data-edge=start] {left:0}
+#chart .atEnd .grip[data-edge=end] {right:0}
+#chart .mark.atEnd {transform:translate(-100%,-50%)}
+#chart .mark.atStart,#chart .mark.atEnd {min-width:18px}
+#chart .grip::after {opacity:.66;background:var(--paper);box-shadow:0 0 0 1px var(--edge);width:4px;height:12px}
+#chart .job .when {background:var(--page);padding-inline:3px;font-variant-numeric:tabular-nums;pointer-events:none}
+#chart .job:hover .when {background:var(--tint)}
+#chart .job .when.inside {background:var(--paper);color:var(--ink)}
+#chart .job.dragging {background:var(--tint)}
+@media screen {
+  #schedule:has(#chart:not(.listing)) {grid-template-rows:auto minmax(0,1fr) auto}
+  #chart:not(.listing) {--labels:472px;--task-col:300px;scrollbar-width:thin}
+  #chart:not(.listing)::-webkit-scrollbar {display:block;height:8px;width:8px}
+  #chart:not(.listing)::-webkit-scrollbar-thumb {background:#c7c4bc;border-radius:6px}
+  #chart:not(.listing) :is(.sticky,#rows) {min-width:calc(var(--labels) + var(--calendar-width))}
+  #chart:not(.listing) .axis {overflow:visible}
+  #chart:not(.listing) :is(.axisname,.axislead,.job .name,.job .lead) {position:sticky;left:0;z-index:1}
+  #chart:not(.listing) :is(.axislead,.job .lead) {left:var(--task-col)}
+  #chart:not(.listing) :is(.axisname,.axislead) {background:var(--shell)}
+  #chart:not(.listing) .job :is(.name,.lead) {background:var(--page)}
+  #chart:not(.listing) .job:is(:hover,.dragging,:focus-visible) :is(.name,.lead) {background:var(--tint)}
+  #chart:not(.listing) .taskFold {z-index:3;translate:var(--scroll-x,0) 0}
+  #chart:not(.listing) .phaseHeading .fold {position:sticky;left:0;flex:none;width:var(--chart-width,100%)}
+}
+@media screen and (max-width:1150px) {
+  #chart:not(.listing) {--labels:408px;--task-col:258px}
+}
+@media screen and (max-width:890px) {
+  #chart:not(.listing) {--labels:242px;--task-col:0px}
+}
+@media screen and (max-width:680px) {
+  #chart:not(.listing) {--labels:0px}
+  #chart:not(.listing) .job :is(.name,.lead),#chart:not(.listing) .axisname {width:var(--chart-width,100%);align-self:flex-start}
+  .timeTools {font-size:12px;gap:5px;padding:6px 0 8px}
+  .periodNav,.timeOptions,.timeCustom {width:100%;gap:5px;justify-content:space-between}
+  .timeOptions select {flex:1}
+  .timeTools :is(button,select,input) {min-height:34px;padding:3px 5px}
+  .timeCustom {flex-wrap:wrap}
+  .timeCustom input {width:calc(50% - 12px)}
+  .timeCustom .applyTime {width:100%}
+  #chart .grip::after {opacity:.85}
+  #chart:not(.listing) #months span b {margin-inline:0;left:8px}
+}
+@media print {.timeTools {display:none}}

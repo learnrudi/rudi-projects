@@ -44,6 +44,20 @@ RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test
 
 The gateway suite requires the exact packaged source files, their pinned digest and Cloud migration `0047_project_team_storage.sql`. While the migration has a separate PR, supply that reviewed Cloud checkout as the final argument after the package directory. The suite applies it only in the disposable test database. It adds checks for workspace navigation, sign-in recovery, denial of unrelated writes and independent session decisions linked to Team history. It uses a test identity provider and a disposable PostgreSQL database. Hosted account acceptance is separate.
 
+## Cloud Gantt
+
+Select **Gantt** and choose a month, quarter, six months, year, two through five years, **Fit project** or **Custom**. The arrows step through preset periods. Fit includes the first and last visible scheduled months and uses the available width. A custom range includes both chosen dates. The date picker accepts 2000 through 2099. Zoom with the scale selector and scroll horizontally for more detail. These choices apply only to this page and make no project writes.
+
+Drag a bar to move its dates together or pull a handle to change a single date. Escape cancels a drag. A row click still opens task details. For a task missing dates, fill in Start and Finish there. A parent move leaves its subtasks in place. The server checks the current Gantt tab, task and field permissions, project revision and policy revision. A stale or denied save clears the view and requires a reload. A viewer can adjust the display without changing dates.
+
+The standalone editor retains its three-month calendar. The reviewed viewer has no scheduling controls or write path. No date or permission changes are applied on opening a project.
+
+To test the packaged timeline on the isolated Cloud gateway, use the same package and temporary PostgreSQL configuration as above.
+
+```sh
+RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD" --gateway "$PWD/dist/internal-projects" --timeline
+```
+
 ## Team permissions
 
 Open **Team → Permissions** as the internal project owner. Only people already approved for this workspace and project are eligible. The owner can hide or show seven tabs within the workspace limits. Tasks and Gantt can also allow editing for an eligible editor. **Edit task fields** controls actual task patches independently of posting and reassignment. Gantt access also limits dates in Tasks. The other five tabs are read-only surfaces in this adapter.

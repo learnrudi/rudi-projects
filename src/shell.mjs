@@ -14,9 +14,9 @@ function moduleText(name){
 export function page({reviewed,theme="",connected=false}={}){
   if(connected&&reviewed!==undefined)throw Error("A reviewed export cannot use the task service.");
   const editing=reviewed===undefined&&!connected;
-  const files=common.concat(editing?editor:connected?["team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
+  const files=common.concat(editing?editor:connected?["cloud-calendar.mjs","cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
   const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
-  const css=[read("layout.css"),read("branding.css"),connected?read("task-interface.css")+theme:theme].join("\n");
+  const css=[read("layout.css"),read("branding.css"),connected?read("task-interface.css")+read("cloud-calendar.css")+theme:theme].join("\n");
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
   let html=read("template.html").replace(/<!-- EDIT -->([\s\S]*?)<!-- \/EDIT -->/g,(_,part)=>editing?part:"");
   if(!editing){

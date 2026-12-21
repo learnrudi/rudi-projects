@@ -1426,10 +1426,12 @@ let first, days, grid, tasks;
 const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
 const monthShort=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
 function shortDate(date) {
+  if(date&&typeof cloudDate==="function")return cloudDate(date);
   if(!date)return "—";
   return monthShort.format(Date.parse(date))+" "+Number(date.slice(-2));
 }
 function rangeLabel(t) {
+  if(typeof cloudRange==="function")return cloudRange(t);
   if(!t.start||!t.end)return t.start?"From "+shortDate(t.start):t.end?"Due "+shortDate(t.end):"Unscheduled";
   if(t.start===t.end) return shortDate(t.start);
   if(t.start.slice(0,7)===t.end.slice(0,7)) return shortDate(t.start)+"–"+Number(t.end.slice(-2));
@@ -1439,6 +1441,7 @@ function span(start,end) {
   return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
 }
 function calendarGrid() {
+  if(typeof cloudGrid==="function")return cloudGrid();
   const [begin,end]=bounds(plan);
   first=Date.parse(begin);
   days=(Date.parse(end)-first)/DAY+1;
@@ -1481,10 +1484,15 @@ function setView(isList) {
   get("chart").setAttribute("aria-label",isList?"Task list":"Gantt chart");
   get("ganttTab").setAttribute("aria-pressed",String(!isList));
   get("listTab").setAttribute("aria-pressed",String(isList));
+  if(!isList&&typeof cloudBar==="function"&&tasks.some(t=>t.schedule?.length)){
+    get("hint").textContent="Drag a bar to move it or pull an edge to change dates.";
+    return;
+  }
   get("hint").textContent=!tasks.length?"":!editing?"Select a work item for dates and dependencies.":isList?"Select a row to rename or edit a work item.":
     "Drag to move a bar or pull its edges to resize it.";
 }
 function positionBar(parts,t) {
+  if(typeof cloudBar==="function")return cloudBar(parts,t);
   if(!t.start||!t.end){
     parts.bar.hidden=true;
     parts.when.textContent=rangeLabel(t);
