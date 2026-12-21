@@ -7,7 +7,7 @@ const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
 const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,skills:str,context:str,
   permissions:str,supervisor:str,connectors:str},["name"]);
-const task=object({id:str,name:str,group:str,assignee:str,lead:str,notes:str,status:{type:"string",enum:statuses},
+const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
 const brief={name:str,month:str,objective:str,strategy:str,target:str};
 const page={id:str,query:str,recordId:str,offset:{type:"integer",minimum:0},limit:{type:"integer",minimum:1,maximum:50}};
@@ -37,7 +37,8 @@ export const tools=[
   tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
   tool("brief","Update the brief or starting month using a current revision.",{...change,...brief},["id","revision"]),
   tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
-  tool("task","Create a task with name and YYYY-MM-DD start, or patch by task.id. Assign a team member by name. No agent execution.",{...change,task},["id","revision","task"]),
+  tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
+  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. No agent execution.",{...change,task},["id","revision","task"]),
   tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
 ];
 export function execute(run,action,args){

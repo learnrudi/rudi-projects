@@ -13,6 +13,14 @@ def fixture(kind, count):
         import {createPlan, encodePlan, updateTask} from "./src/plan.mjs";
         import {build} from "./scripts/package.mjs";
         let p = createPlan("Design and engineering · quarterly plan", "2028-12", process.argv[1]);
+        if (Number(process.argv[2])) {
+          p.objective="Coordinate the quarterly release. ".repeat(4);
+          p.strategy="Prepare, review and publish the work. ".repeat(6);
+          p.target="A complete handoff with a recorded decision.";
+          p.team=Array.from({length:8},(_,i)=>({name:"Member "+i,type:i?"agent":"human",role:"Design and engineering"}));
+          if(p.type==="project")p.deliverables=Array.from({length:18},(_,i)=>({
+            id:"d"+i,name:"Output "+i,status:"Planned",link:"https://example.org/review/"+i}));
+        }
         for(let n = 0; n < Number(process.argv[2]); ++n) {
           p = updateTask(p, {id:"t"+n, name:"Review milestone "+n, group:n%8===0?"0 · Research":"Phase "+(n%8),
             kind:"work", assignee:"", lead:"Design", start:n%8===5?"2029-01-12":"2028-12-01",
@@ -67,6 +75,61 @@ def check_phase_colors(page):
     assert page.locator(".when.inside").first.evaluate("""
         el => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"
     """), "Dates inside long bars need a readable backing"
+
+
+def check_sections(page):
+    page.locator("#ganttTab").click()
+    form = page.locator("form.editor")
+    submit = form.locator(".saveEdit")
+    page.get_by_role("button", name="Add section", exact=True).click()
+    form.get_by_label("Section name").fill("Launch")
+    submit.click()
+    page.reload()
+    page.locator("#listTab").click()
+    group = page.locator(".group").filter(has_text="Launch")
+    assert group.is_visible() and group.locator(".job").count() == 0
+    group.locator(".phaseAdd").click()
+    form.get_by_label("Work item name").fill("Publish")
+    submit.click()
+    group.get_by_role("button", name="Add subtask to Publish").click()
+    form.get_by_label("Work item name").fill("Proofread")
+    form.get_by_label("Assigned to").fill("Pat")
+    form.get_by_role("combobox", name="Status").select_option(label="In progress")
+    submit.click()
+    page.reload()
+    for tab in ("ganttTab", "listTab"):
+        page.locator("#"+tab).click()
+        assert group.locator(".subtask").count() == 1
+        assert group.locator(".taskTitle").all_text_contents() == ["Publish", "Proofread"]
+        assert group.locator(".addSubtask").count() == 1
+        group.locator(".fold").click()
+        assert not group.get_by_text("Proofread", exact=True).is_visible()
+        group.locator(".fold").click()
+    group.get_by_text("Proofread", exact=True).click()
+    assert form.get_by_label("Assigned to").input_value() == "Pat"
+    form.locator(".cancel").click()
+    group.locator(".phaseRename").click()
+    form.get_by_label("Section name").fill("Release review")
+    submit.click()
+    assert page.locator(".group").filter(has_text="Release review").locator(".subtask").count() == 1
+    page.locator("#analyticsTab").click()
+    assert page.locator(".activeWork").get_by_text("Proofread", exact=True).is_visible()
+    assert page.locator(".activeWork").get_by_text("Pat", exact=True).is_visible()
+    print("PASS section first, task, subtask, reload, fold, rename and activity")
+
+
+def check_scroll(page):
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+    footer = page.locator("footer")
+    before = footer.bounding_box()
+    assert before["y"] + before["height"] <= page.viewport_size["height"] + 1
+    active = page.locator("#overview:visible, #team:visible, #records:visible, #chart:visible")
+    if active.evaluate("el => el.scrollHeight > el.clientHeight + 1"):
+        active.evaluate("el => el.scrollTop = el.scrollHeight")
+        assert active.evaluate("el => el.scrollTop > 0")
+        assert footer.bounding_box() == before and page.evaluate("scrollY") == 0
+        assert page.locator("header").bounding_box()["y"] == 0
+        active.evaluate("el => el.scrollTop = 0")
 
 
 def check_phase_edits(page, count):
@@ -182,6 +245,8 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
             assert page.locator("#overview").get_by_role("button", name="Edit brief").is_visible()
             if width == 390 and kind == "project":
                 assert page.locator("#workspaceTabs").evaluate("el => el.scrollWidth <= el.clientWidth"), "Last project tab clipped"
+            if width >= 1024:
+                assert page.locator("#overview").evaluate("el => el.scrollHeight <= el.clientHeight")
             initial = measure(page)
             assert not page.locator("#exportPlan").is_visible(), "Secondary commands take up the header"
             assert initial["logo"][1] < initial["actions"][1]+initial["actions"][3]
@@ -205,6 +270,12 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                     check_schedule_surface(page)
                     if count:
                         check_phase_colors(page)
+                if tab.get_attribute("id") == "teamTab" and count:
+                    page.locator(".member summary").first.click()
+                    assert page.locator("#team").evaluate("el => el.scrollHeight > el.clientHeight")
+                    check_scroll(page)
+                    page.locator(".member summary").first.click()
+                check_scroll(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)
                 assert actual["tabs"][3] == (36 if width > 680 else 44)
@@ -214,4 +285,6 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                 assert actual["tabs"][1] >= actual["actions"][1] + actual["actions"][3]
             print("PASS", kind, count, width, "px", initial["bar"])
         check_phase_edits(page, count)
+        page.goto(path.as_uri()+"?fresh")
+        check_sections(page)
     browser.close()

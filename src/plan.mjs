@@ -36,9 +36,41 @@ function validateTask(task,from,to) {
   if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
   if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
-  return {id,kind,start,end,status,needs:[...needs],notes,
+  const parentId=task.parentId;
+  if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
+  return {id,kind,start,end,status,needs:[...needs],notes,...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
+}
+// Older plans use the first appearance of a task group to order their sections.
+export function sectionNames(plan) {
+  return [...new Set([...(plan.sections??[]),...plan.tasks.map(t=>t.group)])];
+}
+export function editSection(plan,name,previous) {
+  const label=clean(name,"section",60);
+  const sections=sectionNames(plan);
+  const index=previous===undefined ? sections.length : sections.indexOf(previous);
+  if (index<0) throw Error("Unknown section.");
+  if (sections.some((n,i)=>i!==index && n.toLowerCase()===label.toLowerCase()))
+    throw Error("That section already exists.");
+  sections[index]=label;
+  const tasks=plan.tasks.map(t=>t.group===previous ? {...t,group:label} : t);
+  return validatePlan({...plan,tasks,sections});
+}
+function checkHierarchy(result,plan,index) {
+  if (plan.sections!==undefined) {
+    if(!Array.isArray(plan.sections)) throw Error("Expected a list of sections.");
+    result.sections=plan.sections.map(n=>clean(n,"section",60));
+    if(new Set(result.sections).size!==result.sections.length) throw Error("Duplicate section.");
+    result.sections=sectionNames(result);
+  }
+  for(const item of result.tasks){
+    if(!item.parentId)continue;
+    const parent=index.get(item.parentId);
+    if(!parent || parent===item || parent.parentId || parent.kind!=="work")
+      throw Error("Choose a top-level task as the parent.");
+    if(parent.group!==item.group)throw Error("A subtask must be in the same section as its parent.");
+  }
 }
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
@@ -64,6 +96,7 @@ export function validatePlan(plan) {
   result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
+  checkHierarchy(result,plan,index);
   const visiting = new Set(), visited = new Set();
   function visit(id) {
     if (visited.has(id)) return;
@@ -82,8 +115,12 @@ export function validatePlan(plan) {
 export function updateTask(plan, item) {
   const tasks = plan.tasks.slice();
   const index = tasks.findIndex(t=>t.id===item.id);
+  const moved=index>=0 && tasks[index].group!==item.group;
+  if(moved) for(const [i,t] of tasks.entries())
+    if(t.parentId===item.id) tasks[i]={...t,group:item.group};
   tasks[index<0 ? tasks.length : index] = item;
-  return validatePlan({...plan,tasks});
+  const sections=moved || item.parentId ? sectionNames(plan) : plan.sections;
+  return validatePlan({...plan,tasks,sections});
 }
 export function shiftDates(plan,task,mode,delta) {
   const [first,last]=bounds(plan).map(Date.parse);

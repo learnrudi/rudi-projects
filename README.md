@@ -10,11 +10,13 @@ See [Shared editing](SHARING.md) for private workspace selection, scoped CLI com
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
 2. Open the duplicate. Choose **New project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
-3. Choose **+ Add task** beside a phase in Gantt or Tasks. You can also choose **Add work item** and select a phase or **+ New phase**. An empty plan asks for a phase name directly. Check the suggested dates, assign people and select prerequisites under **Depends on**.
+3. Choose **Add section**, name the phase and save it. You can lay out all the sections first. In Gantt or Tasks, choose **+ Add task** on a heading, or use **Add work item** to pick a phase. Assign people, set dates and choose prerequisites under **Depends on**.
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
 5. Switch to **Tasks** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
 
-A phase appears when you save its first item and disappears when its last item moves elsewhere. Selecting a phase for a new item suggests dates within its range until you set your own.
+Choose **+** to the left of a task to add a subtask. It starts with the parent's dates and assignee. Changing those values, marking work done and setting dependencies are independent for each item. Moving a parent to another section moves its subtasks with it. Use **Parent task** on a subtask to change its parent in that section or promote it to the top level. Empty sections remain available. Rename one from its heading.
+
+Overview keeps the brief together. The active view scrolls between navigation and the status footer when needed. Team shows assignment counts. Analytics lists saved work in progress, blockers and open milestones with their owners. It does not monitor agent processes. Use 0.6.0 or later on all editors and tools for plans with sections or subtasks.
 
 The Gantt and Tasks views give each phase a tinted heading and a matching color marker. Gantt bars use the same phase color. The seven colors repeat in the order phases first appear. A heading such as `0 · Research` keeps its own number. Status symbols and milestone diamonds remain distinct from the phase colors.
 

@@ -580,6 +580,83 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .tabOption {gap:4px}
   .tabName {font-size:16px}
 }
+/* The active view owns scrolling. The title, navigation and status stay in place. */
+.taskLine {position:relative}
+.subtask .name::before {content:"↳";flex:none;margin-right:7px;color:var(--sub)}
+@media screen {
+  html {scrollbar-gutter:auto}
+  .page {display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100dvh;padding-bottom:0}
+  .page > .screen,.page > #schedule {grid-row:2;min-height:0;min-width:0}
+  .screen {width:100%;padding-bottom:16px}
+  #schedule {display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+  .screen,#chart {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px}
+  .screen:focus-visible,#chart:focus-visible {outline:2px solid var(--deep-teal);outline-offset:-2px}
+  #chart {scroll-padding-top:54px}
+  .guidance {grid-row:3;align-items:center;border-top:1px solid var(--line);font-size:12px;padding:7px 2px;line-height:1.4}
+  .guidance .edition {text-align:right}
+  .chartfoot {padding:7px 2px;min-width:0}
+  .chartfoot:has(.hint:empty) {display:none}
+  .phaseRename,.addSubtask {color:var(--sub);font-size:12px;font-weight:500}
+  .phaseRename {padding:0 7px}
+  .phaseRename:hover,.addSubtask:hover {color:var(--ink);background:var(--tint)}
+  .emptySection {font-size:13px;padding:9px 16px;color:var(--sub)}
+  .taskLine {--indent:28px}
+  .taskLine .job .name {padding-left:var(--indent)}
+  .taskLine.subtask .job .name {padding-left:calc(var(--indent) + 10px);font-weight:400}
+  .addSubtask {position:absolute;left:1px;top:0;height:100%;width:calc(var(--indent) - 2px);font-size:16px}
+  .taskLine:has(.addSubtask:hover) .job {background:var(--tint)}
+  .actions #addSection {white-space:nowrap;color:var(--deep-teal)}
+  #moreActions .commands {max-height:calc(100dvh - 62px);overflow:auto}
+  #title {white-space:nowrap}
+  .memberStatus {max-width:32%;text-align:right}
+  .activeWork {margin-top:22px}
+  .activeWork .helper {margin:4px 0 10px}
+  .activityRow {display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr 1fr;gap:10px;width:100%;text-align:left;align-items:center;padding:8px 0;font-size:14px;overflow-wrap:anywhere}
+  .activityRow:hover {background:var(--wash)}
+  .activityRow small {display:block;color:var(--sub)}
+  .activityRow span:last-child {text-align:right}
+}
+@media screen and (min-width:741px) {
+  #overview {padding-block:clamp(6px,1.4vh,20px)}
+  #overview .hero {padding-bottom:2px}
+  #overview .metrics {margin-bottom:0;padding:clamp(8px,1.6vh,18px) 0}
+  #overview h3 {margin:8px 0}
+  #overview .brief p {margin:6px 0 14px}
+  #overview .workLink {padding:4px 0}
+}
+@media screen and (min-width:741px) and (max-height:820px) {
+  #overview .hero p,#overview .completion {font-size:16px}
+  #overview .brief p {font-size:15px;line-height:1.4;max-width:72ch}
+  #overview h3 {font-size:18px}
+  #overview .metrics b {font-size:25px}
+  #overview .hero .textAction {margin-top:0}
+}
+@media screen and (pointer:coarse), screen and (max-width:680px) {
+  .taskLine {--indent:40px}
+  .addSubtask {height:42px;top:0}
+  .phaseAdd,.phaseRename {min-height:44px;padding-inline:7px}
+  .actions #addSection {min-width:40px;min-height:44px;padding:0}
+}
+@media screen and (max-width:680px) {
+  .guidance {display:grid;gap:2px;padding:5px 1px}
+  .guidance .edition {text-align:left}
+  .chartfoot {padding:4px 0}
+  .chartfoot .key {gap:4px 10px}
+  .actions #addSection span {display:none}
+  .activityRow {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+  .activityRow span:nth-child(2) {text-align:right}
+  .job .lead {padding-left:var(--indent)}
+  .phaseHeading .fold {gap:5px;padding-inline:5px}
+}
+@media screen and (max-width:400px) {header .period {display:none}}
+@media screen and (max-height:480px) {
+  .chartfoot {display:none}
+  .guidance {font-size:11px;padding:3px 0}
+}
+@media print {
+  .phaseRename,.addSubtask,.emptySection {display:none}
+  .taskLine.subtask .name {padding-left:20px}
+}
 </style>
 </head>
 <body>
@@ -593,6 +670,9 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
       </div>
     </div>
     <div class="actions">
+        <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Add section</span>
+        </button>
         <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
         </button>
@@ -619,11 +699,11 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
       <button type="button" hidden id="analyticsTab">Analytics</button>
     </div>
   </header>
-  <section class="screen" id="overview" hidden></section>
-  <section class="screen" id="team" hidden></section>
-  <section class="screen" id="records" hidden></section>
+  <section class="screen" tabindex="0" aria-label="Overview" id="overview" hidden></section>
+  <section class="screen" tabindex="0" aria-label="Team" id="team" hidden></section>
+  <section class="screen" tabindex="0" aria-label="Records" id="records" hidden></section>
   <main id="schedule">
-    <section id="chart" aria-label="Gantt chart">
+    <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">
           <div class="axisname">Work item</div><div class="axislead">Assignee / role</div>
@@ -662,13 +742,13 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
         <span><i class="decision"></i>Milestone</span>
         <span><i class="call"></i>Meeting</span>
       </div>
-      <span class="edition" id="progress"></span>
+      <span class="hint" id="hint"></span>
     </div>
   </main>
-    <div class="guidance">
+    <footer class="guidance">
       <p id="storageNote" aria-live="polite"></p>
-      <span class="hint" id="hint">Drag a bar to move it. Select a work item to rename or edit it.</span>
-    </div>
+      <span class="edition" id="progress"></span>
+    </footer>
 </div>
 <div id="notice" hidden>
   <span id="noticeText" role="status"></span><button type="button" id="undo" hidden>Undo</button>
@@ -722,9 +802,41 @@ function validateTask(task,from,to) {
   if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
   if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
-  return {id,kind,start,end,status,needs:[...needs],notes,
+  const parentId=task.parentId;
+  if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
+  return {id,kind,start,end,status,needs:[...needs],notes,...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
+}
+// Older plans use the first appearance of a task group to order their sections.
+export function sectionNames(plan) {
+  return [...new Set([...(plan.sections??[]),...plan.tasks.map(t=>t.group)])];
+}
+export function editSection(plan,name,previous) {
+  const label=clean(name,"section",60);
+  const sections=sectionNames(plan);
+  const index=previous===undefined ? sections.length : sections.indexOf(previous);
+  if (index<0) throw Error("Unknown section.");
+  if (sections.some((n,i)=>i!==index && n.toLowerCase()===label.toLowerCase()))
+    throw Error("That section already exists.");
+  sections[index]=label;
+  const tasks=plan.tasks.map(t=>t.group===previous ? {...t,group:label} : t);
+  return validatePlan({...plan,tasks,sections});
+}
+function checkHierarchy(result,plan,index) {
+  if (plan.sections!==undefined) {
+    if(!Array.isArray(plan.sections)) throw Error("Expected a list of sections.");
+    result.sections=plan.sections.map(n=>clean(n,"section",60));
+    if(new Set(result.sections).size!==result.sections.length) throw Error("Duplicate section.");
+    result.sections=sectionNames(result);
+  }
+  for(const item of result.tasks){
+    if(!item.parentId)continue;
+    const parent=index.get(item.parentId);
+    if(!parent || parent===item || parent.parentId || parent.kind!=="work")
+      throw Error("Choose a top-level task as the parent.");
+    if(parent.group!==item.group)throw Error("A subtask must be in the same section as its parent.");
+  }
 }
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
@@ -750,6 +862,7 @@ export function validatePlan(plan) {
   result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
+  checkHierarchy(result,plan,index);
   const visiting = new Set(), visited = new Set();
   function visit(id) {
     if (visited.has(id)) return;
@@ -768,8 +881,12 @@ export function validatePlan(plan) {
 export function updateTask(plan, item) {
   const tasks = plan.tasks.slice();
   const index = tasks.findIndex(t=>t.id===item.id);
+  const moved=index>=0 && tasks[index].group!==item.group;
+  if(moved) for(const [i,t] of tasks.entries())
+    if(t.parentId===item.id) tasks[i]={...t,group:item.group};
   tasks[index<0 ? tasks.length : index] = item;
-  return validatePlan({...plan,tasks});
+  const sections=moved || item.parentId ? sectionNames(plan) : plan.sections;
+  return validatePlan({...plan,tasks,sections});
 }
 export function shiftDates(plan,task,mode,delta) {
   const [first,last]=bounds(plan).map(Date.parse);
@@ -1328,11 +1445,25 @@ function showProject(type=plan.type) {
   title.focus();
   title.select();
 }
-function phaseNames() {
-  return [...new Set(tasks.map(task=>task.group))];
+function showSection(previous) {
+  showPanel(plan.name,previous?"Rename section":"Add section","",palette[0][0]);
+  const {field,finish}=editor();
+  const label=field("Section name","text",previous||"",{max:60,required:true,wide:true});
+  label.placeholder="e.g. Research";
+  finish(previous?"Rename section":"Add section",()=>{
+    const next=editSection(plan,label.value,previous);
+    if(previous)folded.delete(previous);
+    const name=label.value.trim();
+    folded.delete(name);
+    if(!["gantt","list"].includes(section))section="gantt";
+    commit(next);
+    const index=sectionNames(next).indexOf(name);
+    get("phase-"+index)?.parentElement.scrollIntoView({block:"nearest"});
+  },previous?"Tasks and subtasks stay together.":"You can add tasks to this section later.");
+  label.focus();
 }
 function phaseField(field,group,onChange) {
-  const names=phaseNames();
+  const names=sectionNames(plan);
   const selected=names.indexOf(group);
   const picker=names.length ? field("Phase","select",selected<0?"":String(selected),{
     required:true,choices:[["","Choose a phase"],...names.map((name,i)=>[String(i),name]),["new","+ New phase"]]
@@ -1366,16 +1497,21 @@ function suggestedDates(group) {
   const day=todayISO<firstDay || todayISO>lastDay ? firstDay : todayISO;
   return {start:day,end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(lastDay)))};
 }
-function showTask(item,owner="",group="") {
+function showTask(item,owner="",group="",parent=null) {
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
-    kind:"work",lead:"",notes:"",status:statuses[0],...suggestedDates(group),needs:[]};
-  showPanel(plan.name,item?"Edit work item":"Add work item",get("period").textContent,palette[0][0]);
+    kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
+  const actionName=t.parentId?"Add subtask":"Add work item";
+  showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0]);
   const {form,field,finish}=editor();
   const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
   title.placeholder="What needs to happen?";
   const kind=field("Type","select",t.kind,{choices:kinds});
   let datesEdited=false;
-  const readPhase=phaseField(field,t.group,phase=>{
+  const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
+    ["","Top level in "+t.group],
+    ...tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
+  ]}) : null;
+  const readPhase=parentChoice ? ()=>t.group : phaseField(field,t.group,phase=>{
     if (item || datesEdited) return;
     const dates=suggestedDates(phase);
     start.value=dates.start;
@@ -1421,12 +1557,14 @@ function showTask(item,owner="",group="") {
     count();
   }
   const conflicts=scheduleIssues(t);
-  finish(item?"Save changes":"Add work item",()=>{
+  finish(item?"Save changes":actionName,()=>{
     const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+    if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
     commit(next);
+    rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
   if (!item) title.focus();
 }
@@ -1469,7 +1607,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  row.setAttribute("aria-label",[t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,"edit task"].filter(Boolean).join(", "));
+  row.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,"edit task"].filter(Boolean).join(", "));
   positionBar(parts,t);
 }
 function enableDragging(t,parts) {
@@ -1522,7 +1660,15 @@ function enableDragging(t,parts) {
 function renderTask(list,t) {
   const milestone=singleDay(t);
   const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
-  const row=add(list,"button","columns job "+css);
+  const line=add(list,"div",t.parentId?"taskLine subtask":"taskLine");
+  const row=add(line,"button","columns job "+css);
+  if(t.kind==="work"&&!t.parentId){
+    const label="Add subtask to "+t.name;
+    const create=button(line,"addSubtask",label,()=>showTask(null,t.assignee,t.group,t));
+    create.title=label;
+    create.setAttribute("aria-haspopup","dialog");
+    create.textContent="+";
+  }
   row.type="button";
   row.dataset.task=t.id;
   const name=add(row,"span","name");
@@ -1554,7 +1700,7 @@ function renderTask(list,t) {
   updateRow(t);
   enableDragging(t,parts);
 }
-function renderGroup(g,index) {
+function renderGroup(g,index,children) {
   const section = add(get("rows"),"section","group");
   section.style.setProperty("--tone",g.ink);
   section.style.setProperty("--tint",g.tint);
@@ -1580,10 +1726,18 @@ function renderGroup(g,index) {
   path.setAttribute("d","m6 9 6 6 6-6");
   arrow.append(path);
   fold.append(arrow);
+  const rename=button(heading,"phaseRename","Rename section "+g.name,()=>showSection(g.name));
+  rename.title="Rename section";
+  rename.textContent="Rename";
   const create=button(heading,"phaseAdd","Add task to "+g.name,()=>showTask(null,"",g.name));
   create.textContent="+ Add task";
   create.setAttribute("aria-haspopup","dialog");
-  for (const t of tasks) if (t.group === g.name) renderTask(body,t);
+  const roots=tasks.filter(t=>!t.parentId && t.group===g.name);
+  for(const root of roots){
+    renderTask(body,root);
+    for(const child of children.get(root.id)??[])renderTask(body,child);
+  }
+  if(!roots.length)add(body,"p","emptySection","No tasks yet. Choose + Add task to get started.");
 }
 function render() {
   tasks=plan.tasks;
@@ -1594,17 +1748,22 @@ function render() {
   get("title").textContent=pristine?"Projects":plan.name;
   get("projectSettings").title=plan.name+" · Edit project name and timeline";
   document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
-  const phases=phaseNames();
+  const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
   get("chart").style.setProperty("--count",Math.max(tasks.length,1));
+  const children=new Map();
+  for(const t of tasks)if(t.parentId){
+    if(!children.has(t.parentId))children.set(t.parentId,[]);
+    children.get(t.parentId).push(t);
+  }
   phases.forEach((name,i)=>{
     const [ink,tint]=palette[i%palette.length];
-    renderGroup({name,ink,tint},i);
+    renderGroup({name,ink,tint},i,children);
   });
-  get("empty").hidden=Boolean(tasks.length);
+  get("empty").hidden=Boolean(phases.length);
   get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
-    "Name the first phase and add a task to start your timeline.";
+    "Start with a section in the toolbar, or add your first task and name its phase.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   const assigned=tasks.filter(t=>t.assignee).length;
@@ -1620,6 +1779,7 @@ get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draf
 get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
 for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
+get("addSection").onclick=()=>showSection();
 get("addTask").addEventListener("click",()=>showTask());
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
@@ -1650,10 +1810,11 @@ panel.addEventListener("click",event=>{
 });
 
 let section="overview";
-const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.team.length&&!plan.objective;
+const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
   if(!allowed.includes(name))name="overview";
+  const switching=section!==name;
   section=name;
   const start=pristinePlan();
   get("workspaceTabs").hidden=start;
@@ -1668,10 +1829,19 @@ function selectSection(name){
   }
   const records=get("records");
   records.hidden=start||["overview","team","gantt","list"].includes(name);
-  if(!records.hidden)recordView(name);
-  if(!start&&["list","gantt"].includes(name))setView(name==="list");
+  if(!records.hidden){
+    records.setAttribute("aria-label",get(name+"Tab").textContent);
+    recordView(name);
+    if(switching)records.scrollTop=0;
+  }
+  if(!start&&["list","gantt"].includes(name)){
+    setView(name==="list");
+    if(switching)get("chart").scrollTop=0;
+  }
   get("startCampaign").hidden=!start;
   get("addTask").hidden=start;
+  get("addSection").hidden=start;
+  get("progress").hidden=start;
   get("newPlan").hidden=start||!!shared;
   get("exportPlan").hidden=start;
   get("saveCopy").hidden=start;
@@ -1726,7 +1896,10 @@ function drawTeam(){
     const title=add(head,"span");
     add(title,"b","",m.name||"Unassigned");
     if(m.role)add(title,"small","",m.role);
-    add(head,"small","",list.length+(list.length===1?" task":" tasks"));
+    const active=list.filter(t=>t.status==="In progress").length;
+    const blocked=list.filter(t=>t.status==="Blocked").length;
+    add(head,"small","memberStatus",[list.length+(list.length===1?" task":" tasks"),
+      active?active+" in progress":"",blocked?blocked+" blocked":""].filter(Boolean).join(" · "));
     const info=add(row,"div","memberInfo");
     if(m.type==="agent"){
       for(const key of ["skills","connectors","context","permissions","supervisor"]){
@@ -1849,6 +2022,29 @@ function drawMetrics(root){
     [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
 }
+function drawActivity(root){
+  const area=add(root,"div","activeWork");
+  const ordered=tasks.slice().sort((a,b)=>a.end.localeCompare(b.end));
+  add(area,"h3","","Work in progress and blockers");
+  add(area,"p","helper","Based on saved task status. Refresh to see updates from other editors.");
+  function entries(list,empty){
+    if(!list.length)add(area,"p","helper",empty);
+    for(const t of list){
+      const owner=t.assignee||"Unassigned";
+      const row=button(area,"activityRow",[t.name,owner,t.status,rangeLabel(t)].join(", "),()=>showTask(t));
+      const title=add(row,"span");
+      add(title,"b","",t.name);
+      const parent=t.parentId ? tasks.find(task=>task.id===t.parentId) : null;
+      add(title,"small","",parent?t.group+" · "+parent.name:t.group);
+      add(row,"span","",owner);
+      add(row,"span","",t.status);
+      add(row,"span","",rangeLabel(t));
+    }
+  }
+  entries(ordered.filter(t=>t.status==="In progress"||t.status==="Blocked"),"No work marked in progress or blocked.");
+  add(area,"h3","","Open milestones");
+  entries(ordered.filter(t=>t.kind==="decision"&&t.status!=="Done"),"No open milestones.");
+}
 function drawAnalytics(root){
   drawMetrics(root);
   const data=analytics(plan);
@@ -1868,6 +2064,7 @@ function drawAnalytics(root){
       add(row,"b","",String(v));
     }
   }
+  drawActivity(root);
 }
 function recordView(key){
   const root=get("records");
