@@ -6,6 +6,12 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 See [Shared editing](SHARING.md) for private workspace selection, scoped CLI commands, registered project folders and MCP configuration.
 
+## Connected task editor for Projects 1.0
+
+In a Cloud host, open a task or subtask from **Tasks** or **Gantt**. The right sidebar shows the fields you can read. Save task changes separately from posting an internal comment. Use **Reassign**, choose the replacement and confirm the handoff before saving. The project owner can inspect access and open a read-only preview from **Team**. On a host with Team permissions enabled, choose **Permissions** next to a member to set tab visibility, editing, internal comments or a temporary reassignment grant. Save the changes or confirm a revocation. Restoring access requires a fresh selection of tabs. If access or the saved version changes, reload and check the latest state before trying again.
+
+The [managed integration guide](MANAGED-TASKS.md) describes the local server adapter and the isolated browser and database tests. The standalone editor, local file server and reviewed exports remain separate.
+
 ## Workspace branding and Library
 
 Use **0.8.0 or later** on every writer and reopen older editors before saving branding or documents. Each project or campaign keeps its own settings. An older writer can discard these fields.

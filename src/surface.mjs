@@ -288,6 +288,7 @@ function recordView(key){
   add(root,"div","caption",plan.name);
   const top=add(root,"div","recordTop");
   add(top,"h2","",get(key+"Tab").textContent);
+  if(!editing&&typeof managedRecords==="function")return managedRecords(root,key);
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
