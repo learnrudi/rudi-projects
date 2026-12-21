@@ -67,6 +67,7 @@ function render() {
   tasks=plan.tasks;
   rows.clear();
   branches.clear();
+  phaseRows.clear();
   get("rows").replaceChildren();
   grid=calendarGrid();
   const pristine=pristinePlan();
@@ -248,9 +249,6 @@ function drawScheduleSummary(root){
       selectSection(tab);
       get("filter").value=String(i);
       get("filter").onchange();
-      folded.delete(name);
-      get("phase-"+i).hidden=false;
-      get("phase-"+i).parentNode.querySelector(".fold").setAttribute("aria-expanded","true");
       get(tab+"Tab").focus();
     },"workLink"));
   }

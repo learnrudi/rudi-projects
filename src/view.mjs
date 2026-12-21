@@ -153,6 +153,7 @@ function showSection(previous) {
     const next=editSection(plan,label.value,previous);
     if(previous)folded.delete(previous);
     const name=label.value.trim();
+    if(activePhase&&(!previous||previous===activePhase))activePhase=name;
     folded.delete(name);
     if(!["gantt","list"].includes(section))section="gantt";
     commit(next);
@@ -202,6 +203,7 @@ function showTask(item,owner="",group="",parent=null) {
   const actionName=t.parentId?"Add subtask":"Add work item";
   showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0]);
   const {form,field,finish}=editor();
+  form.classList.add("taskEditor");
   const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
   title.placeholder="What needs to happen?";
   const kind=field("Type","select",t.kind,{choices:kinds});
@@ -268,7 +270,8 @@ function showTask(item,owner="",group="",parent=null) {
     if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
-    if(task.parentId)collapsedTasks.delete(task.parentId);
+    if(task.parentId)expandedTasks.add(task.parentId);
+    if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
     if(submitter?.classList.contains("addSubtask")){
@@ -362,7 +365,7 @@ get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
 get("workspaceSettings").onclick=workspaceSettings;
 get("addSection").onclick=()=>showSection();
-get("addTask").addEventListener("click",()=>showTask());
+get("addTask").addEventListener("click",()=>showTask(null,"",["gantt","list"].includes(section)?activePhase:""));
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{

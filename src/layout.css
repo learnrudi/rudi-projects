@@ -625,9 +625,14 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .phaseRename:hover,.addSubtask:hover {color:var(--ink);background:var(--tint)}
   .emptySection {font-size:13px;padding:9px 16px;color:var(--sub)}
   #chart {--indent:30px}
-  #toggleSubtasks {margin-left:auto;padding:5px 6px;white-space:nowrap;font-size:11.5px;min-height:30px;color:var(--paper)}
-  #toggleSubtasks:hover {text-decoration:underline;text-underline-offset:3px}
-  #toggleSubtasks:focus-visible {outline-color:var(--teal)}
+  .axisname:has(#foldActions:not([hidden])) {gap:4px;padding:0 8px}
+  #filter {min-width:0;flex:1;border:0;border-radius:0;cursor:pointer;color:inherit;background:transparent;font:inherit;text-overflow:ellipsis}
+  #filter option {color:var(--ink);background:var(--paper)}
+  #foldActions:not([hidden]) {display:flex;flex:none;margin-left:auto}
+  #foldActions button {padding:0 5px;font-size:11.5px;white-space:nowrap}
+  #filter,#foldActions button {min-height:32px}
+  .axisname :is(button,select):hover {text-decoration:underline;text-underline-offset:3px}
+  .axisname :is(button,select):focus-visible {outline:2px solid currentColor;outline-offset:-2px}
   .taskLine .job .name {padding-left:var(--indent)}
   .taskFold {position:absolute;z-index:1;inset:0 auto 0 0;width:var(--indent);color:var(--edge);display:grid;place-items:center}
   .taskFold[aria-expanded=false] svg {transform:rotate(-90deg)}
@@ -668,7 +673,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 @media screen and (pointer:coarse), screen and (max-width:680px) {
   #chart {--indent:44px}
-  .subtasks>.addSubtask,#toggleSubtasks {min-height:44px}
+  .subtasks>.addSubtask,#filter,#foldActions button {min-height:44px}
   .subtasks::before {bottom:22px}
   .editActions {flex-wrap:wrap}
   .phaseAdd,.phaseRename {min-height:44px;padding-inline:7px}
@@ -688,11 +693,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .listing .job {padding-left:0}
   .listing .job .personCell {padding-left:var(--indent)}
   .listing .subtask .job .personCell {padding-left:calc(var(--indent) + 10px)}
-  #chart:has(#toggleSubtasks:not([hidden])) .sticky {display:block}
-  #chart:has(#toggleSubtasks:not([hidden])) .axis {display:block}
-  #chart:has(#toggleSubtasks:not([hidden])) .axisname {display:flex}
+  #chart:has(#foldActions:not([hidden])) :is(.sticky,.axis) {display:block}
+  #chart:has(#foldActions:not([hidden])) .axisname {display:flex}
   .listing .axis .listOnly {display:none}
-  #chart:not(.listing):has(#toggleSubtasks:not([hidden])) {scroll-padding-top:98px}
+  #chart:not(.listing):has(#foldActions:not([hidden])) {scroll-padding-top:98px}
   .phaseHeading .fold {gap:5px;padding-inline:5px}
 }
 @media screen and (max-width:400px) {header .period {display:none}}
@@ -701,7 +705,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .guidance {font-size:11px;padding:3px 0}
 }
 @media print {
-  .phaseRename,.addSubtask,.emptySection,#toggleSubtasks,.taskFold,.childCount {display:none!important}
+  .phaseRename,.addSubtask,.emptySection,#foldActions,#filter,.taskFold,.childCount {display:none!important}
+  #workLabel {display:inline!important}
   .subtasks[hidden] {display:block!important}
   .taskLine.subtask .name {padding-left:20px}
 }
@@ -724,8 +729,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 
 /* Every access mode uses the same scroll areas, typography and tab geometry. */
-#filter {border:0;color:var(--sub);font:inherit;background:transparent;max-width:40%;text-overflow:ellipsis}
-#filter:focus-visible {outline:2px solid var(--deep-teal)}
 .readOnly .mark {cursor:pointer;touch-action:pan-y}
 .readOnly #projectSettings {cursor:default}
 .readOnly .memberHeading small {overflow-wrap:anywhere}
@@ -736,14 +739,50 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .reviewDates time {display:flex;flex-wrap:wrap;gap:4px 16px}
 .reviewDates time span {color:var(--ink);overflow-wrap:anywhere}
 .readOnly .workLink,.readOnly .docRow a {overflow-wrap:anywhere}
-@media screen and (max-width:840px){
-  #schedule .chartfoot:has(#filter:not([hidden])) {display:flex;padding:3px 0}
-  #schedule .chartfoot:has(#filter:not([hidden])) .hint {display:none}
-  #schedule .chartfoot #filter {height:34px;font-size:13px}
-}
 @media screen and (max-width:680px){
-  .chartfoot:has(#filter:not([hidden])) {flex-wrap:wrap;gap:4px}
-  .chartfoot #filter {max-width:100%}
   .readOnly .memberHeading{gap:10px}
   .readOnly .guidance .edition{text-align:left}
+}
+
+/* Keep the task and its context together in a narrow side pane. */
+@media screen and (max-width:890px) {
+  .taskLine .job {row-gap:0}
+  .listing .taskLine .job {padding-block:4px}
+  .listing .badge {padding-block:0}
+  .childCount {padding:0 3px;line-height:1.35}
+  dialog:has(.taskEditor) {max-height:96dvh}
+  dialog:has(.taskEditor) .panelhead {padding:2px 12px}
+  dialog:has(.taskEditor) .panelbody {padding:0 12px 4px}
+  dialog:has(.taskEditor) h2 {font-size:18px;line-height:1.2}
+  dialog:has(.taskEditor) .subhead {margin:2px 0;font-size:12px}
+  .taskEditor {margin:0;padding:6px 0 0;gap:6px 8px}
+  .taskEditor .editField {gap:2px}
+  .taskEditor .editActions {padding-block:4px;gap:3px}
+  .taskEditor .editActions button {padding-inline:5px}
+  .taskEditor textarea {height:48px}
+}
+@media screen and (max-width:890px) and (pointer:fine) {
+  #chart {--indent:28px}
+  .taskFold {height:auto}
+  .phaseHeading :is(.fold,.phaseAdd,.phaseRename),.subtasks>.addSubtask,
+  #filter,#foldActions button {min-height:30px}
+  .subtasks::before {bottom:15px}
+  .taskEditor .editField :is(input,select) {height:30px;font-size:13px;padding-block:2px}
+  .taskEditor .editActions button {min-height:32px}
+  dialog:has(.taskEditor) .panelhead button {min-height:32px;height:32px}
+}
+@media screen and (min-width:681px) and (max-width:890px) {
+  #chart:not(.listing) .job .name {padding-block:3px 0}
+  #chart:not(.listing) .job .lead {padding-block:0 3px;padding-left:var(--indent)}
+  #chart:not(.listing) .subtask .lead {padding-left:calc(var(--indent) + 10px)}
+}
+@media screen and (max-width:680px) {
+  #chart:not(.listing) .taskLine .job {padding-top:3px}
+  .taskLine .job .track {height:21px}
+  .taskLine .name {line-height:1.2}
+  .taskLine .lead {line-height:1.2}
+  .taskLine .name {padding-right:6px}
+  .listing .taskLine .job {padding-inline:0 6px}
+  .listing .taskLine .personCell {font-size:11.5px}
+  .taskLine .job .name .clash {margin-right:3px}
 }

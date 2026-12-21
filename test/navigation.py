@@ -30,26 +30,39 @@ def fixture(kind):
 def check_tree(page):
     page.locator("#ganttTab").click()
     folds = page.locator(".taskFold")
-    bulk = page.locator("#toggleSubtasks")
-    assert folds.count() == 2
-    assert page.locator(".subtask:visible").count() == 3
+    expand = page.get_by_role("button", name="Expand all", exact=True)
+    collapse = page.get_by_role("button", name="Collapse all", exact=True)
+    picker = page.get_by_role("combobox", name="Section", exact=True)
+    visible = page.locator(".subtask:visible")
+    assert folds.count() == 2 and visible.count() == 0
     assert page.locator(".childCount").all_text_contents() == ["1 / 2", "0 / 1"]
+    assert picker.locator("option:checked").inner_text() == "All sections"
     folds.first.press("Space")
-    assert page.locator(".subtask:visible .taskTitle").all_text_contents() == ["Test empty state"]
+    assert visible.count() == 2
+    picker.select_option(label="Phase 2")
+    assert page.locator(".group:visible").count() == 1 and visible.count() == 0
+    expand.press("Enter")
+    assert visible.locator(".taskTitle").all_text_contents() == ["Test empty state"]
     page.locator("#listTab").click()
-    assert folds.first.get_attribute("aria-expanded") == "false"
-    page.locator(".fold").last.click()
-    bulk.click()
-    assert bulk.inner_text().strip() == "Expand subtasks"
-    page.locator(".fold").last.click()
-    assert not page.locator(".subtask:visible").count()
-    bulk.press("Enter")
-    assert page.locator(".subtask:visible").count() == 3
+    assert picker.locator("option:checked").inner_text() == "Phase 2"
+    collapse.click()
+    assert not page.locator(".job:visible").count()
+    picker.select_option(label="All sections")
+    assert visible.count() == 2, "The hidden section lost its expansion state"
+    collapse.press("Space")
+    assert not page.locator(".job:visible").count()
+    assert not page.locator('.fold[aria-expanded="true"],.taskFold[aria-expanded="true"]').count()
+    picker.select_option(label="Phase 2")
+    assert page.locator(".job:visible").count() == 1 and visible.count() == 0
+    picker.select_option(label="All sections")
+    expand.press("Enter")
+    assert visible.count() == 3
     assert page.evaluate("localStorage.length") == 0
     page.get_by_text("Check titles",exact=True).click()
     assert page.get_by_label("Parent task").locator("option:checked").inner_text()=="Design links"
     page.locator("#panel .cancel").click()
-    bulk.click()
+    collapse.click()
+    page.locator(".fold").first.click()
     page.locator("#rows").get_by_text("Send for review",exact=True).click()
     page.locator("#panel .addSubtask").click()
     page.get_by_label("Work item name").fill("Collect proof")
@@ -59,7 +72,9 @@ def check_tree(page):
     page.reload()
     page.locator("#ganttTab").click()
     assert page.locator(".taskFold").count()==3
-    assert page.locator(".subtask:visible").count()==4
+    assert visible.count() == 0
+    expand.click()
+    assert visible.count() == 4
     page.locator("#rows").get_by_text("Verify keyboard",exact=True).click()
     page.get_by_role("combobox",name="Status").select_option(label="Done")
     page.locator("#panel .saveEdit").click()
@@ -76,16 +91,35 @@ def check_tree(page):
         page.set_viewport_size({"width":width,"height":720})
         for key in ("gantt","list"):
             page.locator("#"+key+"Tab").click()
-            assert bulk.is_visible()
+            assert expand.is_visible() and collapse.is_visible() and picker.is_visible()
+            assert picker.bounding_box()["width"] >= 72
+            assert picker.bounding_box()["y"] < page.locator("#rows").bounding_box()["y"]
             assert page.locator("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth")
             assert page.locator("#chart button:visible").first.is_enabled()
-            bulk.click()
-            assert not page.locator(".subtask:visible").count()
-            bulk.click()
+            collapse.click()
+            assert not visible.count()
+            expand.click()
             assert page.locator(".subtask:visible").count()==4
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.locator("#chart").evaluate("el => getComputedStyle(el).scrollbarWidth==='none'")
             assert page.locator("footer").bounding_box()["y"] < 720
+
+    picker.select_option(label="Phase 2")
+    page.locator("#addTask").click()
+    assert page.get_by_role("combobox", name="Phase", exact=True).locator("option:checked").inner_text() == "Phase 2"
+    page.locator("#panel .cancel").click()
+    page.locator(".group:visible .phaseRename").click()
+    page.get_by_label("Section name").fill("Release")
+    page.locator("#panel .saveEdit").click()
+    assert picker.locator("option:checked").inner_text() == "Release"
+    assert page.locator(".group:visible").count() == 1
+    page.locator(".group:visible .subtask .job").click()
+    assert page.locator("#panel").evaluate("e=>e.scrollWidth<=e.clientWidth")
+    assert page.locator("#panel").bounding_box()["height"] <= 575
+    assert page.locator("#panel .saveEdit").bounding_box()["y"] < 680
+    page.locator("#panel .saveEdit").click()
+    assert picker.locator("option:checked").inner_text() == "Release"
+    picker.select_option(label="All sections")
 
 
 def check_links(page, requests):

@@ -60,7 +60,15 @@
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">
-          <div class="axisname">Work item<button type="button" id="toggleSubtasks" aria-controls="rows" hidden>Collapse subtasks</button></div><div class="axislead">Assignee / role</div>
+          <div class="axisname">
+            <span id="workLabel">Work item</span>
+            <select id="filter" aria-label="Section" aria-controls="rows" hidden></select>
+            <span id="foldActions" hidden>
+              <button type="button" id="expandAll" aria-controls="rows">Expand all</button>
+              <button type="button" id="collapseAll" aria-controls="rows">Collapse all</button>
+            </span>
+          </div>
+          <div class="axislead">Assignee / role</div>
           <div class="listOnly">Role</div>
           <div class="listOnly">Assignee</div>
           <div class="listOnly">Start</div>
@@ -98,7 +106,6 @@
         <span><i class="decision"></i>Milestone</span>
         <span><i class="call"></i>Meeting</span>
       </div>
-      <select id="filter" aria-label="Workstream" hidden></select>
       <span class="hint" id="hint"></span>
     </div>
   </main>
