@@ -112,30 +112,43 @@ function updateRow(t) {
   row.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
   positionBar(parts,t);
 }
-const collapsedTasks=new Set();
+// View choices are shared by Gantt and Tasks for this page only.
+const expandedTasks=new Set();
+const phaseRows=new Map();
+let activePhase="";
 const branches=new Map();
-const bulkFold=get("toggleSubtasks");
 
 function syncFolds() {
-  let anyOpen=false;
   for(const [id,{list,control,task}] of branches){
-    const closed=collapsedTasks.has(id);
+    const closed=!expandedTasks.has(id);
     list.hidden=closed;
     control.setAttribute("aria-expanded",String(!closed));
     const label=(closed?"Expand":"Collapse")+" subtasks for "+task.name;
     control.setAttribute("aria-label",label);
     control.title=label;
-    if(!closed)anyOpen=true;
   }
-  bulkFold.hidden=!branches.size;
-  bulkFold.textContent=anyOpen?"Collapse subtasks":"Expand subtasks";
 }
-bulkFold.onclick=()=>{
-  const collapse=[...branches.keys()].some(id=>!collapsedTasks.has(id));
-  collapsedTasks.clear();
-  if(collapse)for(const id of branches.keys())collapsedTasks.add(id);
+
+function foldSection(name,closed){
+  const {body,fold}=phaseRows.get(name);
+  if(closed)folded.add(name);else folded.delete(name);
+  body.hidden=closed;
+  fold.setAttribute("aria-expanded",String(!closed));
+}
+
+function setExpansion(open){
+  for(const [name,{section}] of phaseRows){
+    if(!section.hidden)foldSection(name,!open);
+  }
+  for(const [id,{task}] of branches){
+    if(activePhase&&task.group!==activePhase)continue;
+    if(open)expandedTasks.add(id);else expandedTasks.delete(id);
+  }
   syncFolds();
-};
+  get("chart").scrollTop=0;
+}
+get("expandAll").onclick=()=>setExpansion(true);
+get("collapseAll").onclick=()=>setExpansion(false);
 
 function addChevron(fold) {
   const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -149,7 +162,7 @@ function addChevron(fold) {
 function renderBranch(body,task,children) {
   const line=add(body,"div","taskLine parentTask");
   const control=button(line,"taskFold","Subtasks for "+task.name,()=>{
-    if(collapsedTasks.has(task.id))collapsedTasks.delete(task.id);else collapsedTasks.add(task.id);
+    if(expandedTasks.has(task.id))expandedTasks.delete(task.id);else expandedTasks.add(task.id);
     syncFolds();
   });
   addChevron(control);
@@ -216,15 +229,11 @@ function renderGroup(g,index,children) {
   section.style.setProperty("--tone","var(--phase-"+index+", "+g.ink+")");
   section.style.setProperty("--tint","var(--phase-tint-"+index+", "+g.tint+")");
   const heading = add(section,"h3","phaseHeading");
-  const fold = button(heading,"fold",g.name,()=>{
-    body.hidden = !body.hidden;
-    if (body.hidden) folded.add(g.name); else folded.delete(g.name);
-    fold.setAttribute("aria-expanded",String(!body.hidden));
-  });
-  const body = add(section,"div");
-  body.id = "phase-"+index;
-  body.hidden=folded.has(g.name);
-  fold.setAttribute("aria-expanded",String(!body.hidden));
+  const fold=button(heading,"fold",g.name,()=>foldSection(g.name,!body.hidden));
+  const body=add(section,"div");
+  body.id="phase-"+index;
+  phaseRows.set(g.name,{section,body,fold});
+  foldSection(g.name,folded.has(g.name));
   fold.setAttribute("aria-controls",body.id);
   // Keep an explicit phase number, including zero, instead of adding a second one.
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
@@ -249,15 +258,25 @@ function renderGroup(g,index,children) {
 
 function bindFilter(phases){
   const filter=get("filter");
-  const selected=filter.value;
   filter.replaceChildren();
-  add(filter,"option","","All workstreams").value="all";
+  add(filter,"option","","All sections").value="all";
   phases.forEach((name,i)=>add(filter,"option","",name).value=String(i));
   filter.hidden=phases.length<2;
+  get("workLabel").hidden=!filter.hidden;
+  get("foldActions").hidden=filter.hidden&&!branches.size;
+  if(!editing)filter.setAttribute("aria-label","Workstream");
+  if(filter.hidden||!phaseRows.has(activePhase))activePhase="";
+  filter.value=activePhase?String(phases.indexOf(activePhase)):"all";
   function apply(){
-    for(const group of get("rows").children)group.hidden=filter.value!=="all"&&group.dataset.group!==filter.value;
-    get("chart").scrollTop=0;
+    filter.title=activePhase||"All sections";
+    for(const [name,{section}] of phaseRows)section.hidden=!!activePhase&&name!==activePhase;
   }
-  filter.onchange=apply;
-  if(!editing&&selected&&selected!=="all"){filter.value=selected;apply()}
+  filter.onchange=()=>{
+    const name=phases[filter.value];
+    if(name)foldSection(name,false);
+    activePhase=filter.hidden?"":name||"";
+    apply();
+    get("chart").scrollTop=0;
+  };
+  apply();
 }

@@ -633,9 +633,14 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .phaseRename:hover,.addSubtask:hover {color:var(--ink);background:var(--tint)}
   .emptySection {font-size:13px;padding:9px 16px;color:var(--sub)}
   #chart {--indent:30px}
-  #toggleSubtasks {margin-left:auto;padding:5px 6px;white-space:nowrap;font-size:11.5px;min-height:30px;color:var(--paper)}
-  #toggleSubtasks:hover {text-decoration:underline;text-underline-offset:3px}
-  #toggleSubtasks:focus-visible {outline-color:var(--teal)}
+  .axisname:has(#foldActions:not([hidden])) {gap:4px;padding:0 8px}
+  #filter {min-width:0;flex:1;border:0;border-radius:0;cursor:pointer;color:inherit;background:transparent;font:inherit;text-overflow:ellipsis}
+  #filter option {color:var(--ink);background:var(--paper)}
+  #foldActions:not([hidden]) {display:flex;flex:none;margin-left:auto}
+  #foldActions button {padding:0 5px;font-size:11.5px;white-space:nowrap}
+  #filter,#foldActions button {min-height:32px}
+  .axisname :is(button,select):hover {text-decoration:underline;text-underline-offset:3px}
+  .axisname :is(button,select):focus-visible {outline:2px solid currentColor;outline-offset:-2px}
   .taskLine .job .name {padding-left:var(--indent)}
   .taskFold {position:absolute;z-index:1;inset:0 auto 0 0;width:var(--indent);color:var(--edge);display:grid;place-items:center}
   .taskFold[aria-expanded=false] svg {transform:rotate(-90deg)}
@@ -676,7 +681,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 @media screen and (pointer:coarse), screen and (max-width:680px) {
   #chart {--indent:44px}
-  .subtasks>.addSubtask,#toggleSubtasks {min-height:44px}
+  .subtasks>.addSubtask,#filter,#foldActions button {min-height:44px}
   .subtasks::before {bottom:22px}
   .editActions {flex-wrap:wrap}
   .phaseAdd,.phaseRename {min-height:44px;padding-inline:7px}
@@ -696,11 +701,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .listing .job {padding-left:0}
   .listing .job .personCell {padding-left:var(--indent)}
   .listing .subtask .job .personCell {padding-left:calc(var(--indent) + 10px)}
-  #chart:has(#toggleSubtasks:not([hidden])) .sticky {display:block}
-  #chart:has(#toggleSubtasks:not([hidden])) .axis {display:block}
-  #chart:has(#toggleSubtasks:not([hidden])) .axisname {display:flex}
+  #chart:has(#foldActions:not([hidden])) :is(.sticky,.axis) {display:block}
+  #chart:has(#foldActions:not([hidden])) .axisname {display:flex}
   .listing .axis .listOnly {display:none}
-  #chart:not(.listing):has(#toggleSubtasks:not([hidden])) {scroll-padding-top:98px}
+  #chart:not(.listing):has(#foldActions:not([hidden])) {scroll-padding-top:98px}
   .phaseHeading .fold {gap:5px;padding-inline:5px}
 }
 @media screen and (max-width:400px) {header .period {display:none}}
@@ -709,7 +713,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .guidance {font-size:11px;padding:3px 0}
 }
 @media print {
-  .phaseRename,.addSubtask,.emptySection,#toggleSubtasks,.taskFold,.childCount {display:none!important}
+  .phaseRename,.addSubtask,.emptySection,#foldActions,#filter,.taskFold,.childCount {display:none!important}
+  #workLabel {display:inline!important}
   .subtasks[hidden] {display:block!important}
   .taskLine.subtask .name {padding-left:20px}
 }
@@ -732,8 +737,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 
 /* Every access mode uses the same scroll areas, typography and tab geometry. */
-#filter {border:0;color:var(--sub);font:inherit;background:transparent;max-width:40%;text-overflow:ellipsis}
-#filter:focus-visible {outline:2px solid var(--deep-teal)}
 .readOnly .mark {cursor:pointer;touch-action:pan-y}
 .readOnly #projectSettings {cursor:default}
 .readOnly .memberHeading small {overflow-wrap:anywhere}
@@ -744,16 +747,52 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .reviewDates time {display:flex;flex-wrap:wrap;gap:4px 16px}
 .reviewDates time span {color:var(--ink);overflow-wrap:anywhere}
 .readOnly .workLink,.readOnly .docRow a {overflow-wrap:anywhere}
-@media screen and (max-width:840px){
-  #schedule .chartfoot:has(#filter:not([hidden])) {display:flex;padding:3px 0}
-  #schedule .chartfoot:has(#filter:not([hidden])) .hint {display:none}
-  #schedule .chartfoot #filter {height:34px;font-size:13px}
-}
 @media screen and (max-width:680px){
-  .chartfoot:has(#filter:not([hidden])) {flex-wrap:wrap;gap:4px}
-  .chartfoot #filter {max-width:100%}
   .readOnly .memberHeading{gap:10px}
   .readOnly .guidance .edition{text-align:left}
+}
+
+/* Keep the task and its context together in a narrow side pane. */
+@media screen and (max-width:890px) {
+  .taskLine .job {row-gap:0}
+  .listing .taskLine .job {padding-block:4px}
+  .listing .badge {padding-block:0}
+  .childCount {padding:0 3px;line-height:1.35}
+  dialog:has(.taskEditor) {max-height:96dvh}
+  dialog:has(.taskEditor) .panelhead {padding:2px 12px}
+  dialog:has(.taskEditor) .panelbody {padding:0 12px 4px}
+  dialog:has(.taskEditor) h2 {font-size:18px;line-height:1.2}
+  dialog:has(.taskEditor) .subhead {margin:2px 0;font-size:12px}
+  .taskEditor {margin:0;padding:6px 0 0;gap:6px 8px}
+  .taskEditor .editField {gap:2px}
+  .taskEditor .editActions {padding-block:4px;gap:3px}
+  .taskEditor .editActions button {padding-inline:5px}
+  .taskEditor textarea {height:48px}
+}
+@media screen and (max-width:890px) and (pointer:fine) {
+  #chart {--indent:28px}
+  .taskFold {height:auto}
+  .phaseHeading :is(.fold,.phaseAdd,.phaseRename),.subtasks>.addSubtask,
+  #filter,#foldActions button {min-height:30px}
+  .subtasks::before {bottom:15px}
+  .taskEditor .editField :is(input,select) {height:30px;font-size:13px;padding-block:2px}
+  .taskEditor .editActions button {min-height:32px}
+  dialog:has(.taskEditor) .panelhead button {min-height:32px;height:32px}
+}
+@media screen and (min-width:681px) and (max-width:890px) {
+  #chart:not(.listing) .job .name {padding-block:3px 0}
+  #chart:not(.listing) .job .lead {padding-block:0 3px;padding-left:var(--indent)}
+  #chart:not(.listing) .subtask .lead {padding-left:calc(var(--indent) + 10px)}
+}
+@media screen and (max-width:680px) {
+  #chart:not(.listing) .taskLine .job {padding-top:3px}
+  .taskLine .job .track {height:21px}
+  .taskLine .name {line-height:1.2}
+  .taskLine .lead {line-height:1.2}
+  .taskLine .name {padding-right:6px}
+  .listing .taskLine .job {padding-inline:0 6px}
+  .listing .taskLine .personCell {font-size:11.5px}
+  .taskLine .job .name .clash {margin-right:3px}
 }
 
 .brandSample {grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
@@ -848,7 +887,15 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">
-          <div class="axisname">Work item<button type="button" id="toggleSubtasks" aria-controls="rows" hidden>Collapse subtasks</button></div><div class="axislead">Assignee / role</div>
+          <div class="axisname">
+            <span id="workLabel">Work item</span>
+            <select id="filter" aria-label="Section" aria-controls="rows" hidden></select>
+            <span id="foldActions" hidden>
+              <button type="button" id="expandAll" aria-controls="rows">Expand all</button>
+              <button type="button" id="collapseAll" aria-controls="rows">Collapse all</button>
+            </span>
+          </div>
+          <div class="axislead">Assignee / role</div>
           <div class="listOnly">Role</div>
           <div class="listOnly">Assignee</div>
           <div class="listOnly">Start</div>
@@ -886,7 +933,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
         <span><i class="decision"></i>Milestone</span>
         <span><i class="call"></i>Meeting</span>
       </div>
-      <select id="filter" aria-label="Workstream" hidden></select>
       <span class="hint" id="hint"></span>
     </div>
   </main>
@@ -1052,6 +1098,7 @@ function render() {
   tasks=plan.tasks;
   rows.clear();
   branches.clear();
+  phaseRows.clear();
   get("rows").replaceChildren();
   grid=calendarGrid();
   const pristine=pristinePlan();
@@ -1233,9 +1280,6 @@ function drawScheduleSummary(root){
       selectSection(tab);
       get("filter").value=String(i);
       get("filter").onchange();
-      folded.delete(name);
-      get("phase-"+i).hidden=false;
-      get("phase-"+i).parentNode.querySelector(".fold").setAttribute("aria-expanded","true");
       get(tab+"Tab").focus();
     },"workLink"));
   }
@@ -1439,30 +1483,43 @@ function updateRow(t) {
   row.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
   positionBar(parts,t);
 }
-const collapsedTasks=new Set();
+// View choices are shared by Gantt and Tasks for this page only.
+const expandedTasks=new Set();
+const phaseRows=new Map();
+let activePhase="";
 const branches=new Map();
-const bulkFold=get("toggleSubtasks");
 
 function syncFolds() {
-  let anyOpen=false;
   for(const [id,{list,control,task}] of branches){
-    const closed=collapsedTasks.has(id);
+    const closed=!expandedTasks.has(id);
     list.hidden=closed;
     control.setAttribute("aria-expanded",String(!closed));
     const label=(closed?"Expand":"Collapse")+" subtasks for "+task.name;
     control.setAttribute("aria-label",label);
     control.title=label;
-    if(!closed)anyOpen=true;
   }
-  bulkFold.hidden=!branches.size;
-  bulkFold.textContent=anyOpen?"Collapse subtasks":"Expand subtasks";
 }
-bulkFold.onclick=()=>{
-  const collapse=[...branches.keys()].some(id=>!collapsedTasks.has(id));
-  collapsedTasks.clear();
-  if(collapse)for(const id of branches.keys())collapsedTasks.add(id);
+
+function foldSection(name,closed){
+  const {body,fold}=phaseRows.get(name);
+  if(closed)folded.add(name);else folded.delete(name);
+  body.hidden=closed;
+  fold.setAttribute("aria-expanded",String(!closed));
+}
+
+function setExpansion(open){
+  for(const [name,{section}] of phaseRows){
+    if(!section.hidden)foldSection(name,!open);
+  }
+  for(const [id,{task}] of branches){
+    if(activePhase&&task.group!==activePhase)continue;
+    if(open)expandedTasks.add(id);else expandedTasks.delete(id);
+  }
   syncFolds();
-};
+  get("chart").scrollTop=0;
+}
+get("expandAll").onclick=()=>setExpansion(true);
+get("collapseAll").onclick=()=>setExpansion(false);
 
 function addChevron(fold) {
   const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -1476,7 +1533,7 @@ function addChevron(fold) {
 function renderBranch(body,task,children) {
   const line=add(body,"div","taskLine parentTask");
   const control=button(line,"taskFold","Subtasks for "+task.name,()=>{
-    if(collapsedTasks.has(task.id))collapsedTasks.delete(task.id);else collapsedTasks.add(task.id);
+    if(expandedTasks.has(task.id))expandedTasks.delete(task.id);else expandedTasks.add(task.id);
     syncFolds();
   });
   addChevron(control);
@@ -1543,15 +1600,11 @@ function renderGroup(g,index,children) {
   section.style.setProperty("--tone","var(--phase-"+index+", "+g.ink+")");
   section.style.setProperty("--tint","var(--phase-tint-"+index+", "+g.tint+")");
   const heading = add(section,"h3","phaseHeading");
-  const fold = button(heading,"fold",g.name,()=>{
-    body.hidden = !body.hidden;
-    if (body.hidden) folded.add(g.name); else folded.delete(g.name);
-    fold.setAttribute("aria-expanded",String(!body.hidden));
-  });
-  const body = add(section,"div");
-  body.id = "phase-"+index;
-  body.hidden=folded.has(g.name);
-  fold.setAttribute("aria-expanded",String(!body.hidden));
+  const fold=button(heading,"fold",g.name,()=>foldSection(g.name,!body.hidden));
+  const body=add(section,"div");
+  body.id="phase-"+index;
+  phaseRows.set(g.name,{section,body,fold});
+  foldSection(g.name,folded.has(g.name));
   fold.setAttribute("aria-controls",body.id);
   // Keep an explicit phase number, including zero, instead of adding a second one.
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
@@ -1576,17 +1629,27 @@ function renderGroup(g,index,children) {
 
 function bindFilter(phases){
   const filter=get("filter");
-  const selected=filter.value;
   filter.replaceChildren();
-  add(filter,"option","","All workstreams").value="all";
+  add(filter,"option","","All sections").value="all";
   phases.forEach((name,i)=>add(filter,"option","",name).value=String(i));
   filter.hidden=phases.length<2;
+  get("workLabel").hidden=!filter.hidden;
+  get("foldActions").hidden=filter.hidden&&!branches.size;
+  if(!editing)filter.setAttribute("aria-label","Workstream");
+  if(filter.hidden||!phaseRows.has(activePhase))activePhase="";
+  filter.value=activePhase?String(phases.indexOf(activePhase)):"all";
   function apply(){
-    for(const group of get("rows").children)group.hidden=filter.value!=="all"&&group.dataset.group!==filter.value;
-    get("chart").scrollTop=0;
+    filter.title=activePhase||"All sections";
+    for(const [name,{section}] of phaseRows)section.hidden=!!activePhase&&name!==activePhase;
   }
-  filter.onchange=apply;
-  if(!editing&&selected&&selected!=="all"){filter.value=selected;apply()}
+  filter.onchange=()=>{
+    const name=phases[filter.value];
+    if(name)foldSection(name,false);
+    activePhase=filter.hidden?"":name||"";
+    apply();
+    get("chart").scrollTop=0;
+  };
+  apply();
 }
 
 
@@ -2572,6 +2635,7 @@ function showSection(previous) {
     const next=editSection(plan,label.value,previous);
     if(previous)folded.delete(previous);
     const name=label.value.trim();
+    if(activePhase&&(!previous||previous===activePhase))activePhase=name;
     folded.delete(name);
     if(!["gantt","list"].includes(section))section="gantt";
     commit(next);
@@ -2621,6 +2685,7 @@ function showTask(item,owner="",group="",parent=null) {
   const actionName=t.parentId?"Add subtask":"Add work item";
   showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0]);
   const {form,field,finish}=editor();
+  form.classList.add("taskEditor");
   const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
   title.placeholder="What needs to happen?";
   const kind=field("Type","select",t.kind,{choices:kinds});
@@ -2687,7 +2752,8 @@ function showTask(item,owner="",group="",parent=null) {
     if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
-    if(task.parentId)collapsedTasks.delete(task.parentId);
+    if(task.parentId)expandedTasks.add(task.parentId);
+    if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
     if(submitter?.classList.contains("addSubtask")){
@@ -2781,7 +2847,7 @@ get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
 get("workspaceSettings").onclick=workspaceSettings;
 get("addSection").onclick=()=>showSection();
-get("addTask").addEventListener("click",()=>showTask());
+get("addTask").addEventListener("click",()=>showTask(null,"",["gantt","list"].includes(section)?activePhase:""));
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{

@@ -94,7 +94,7 @@ def check_sections(page):
     group.locator(".phaseAdd").click()
     form.get_by_label("Work item name").fill("Publish")
     submit.click()
-    assert page.locator("#toggleSubtasks").is_hidden()
+    assert page.locator("#expandAll").is_visible() == (page.locator(".group").count() > 1)
     assert group.locator(".taskFold").count() == 0
     group.get_by_text("Publish", exact=True).click()
     form.get_by_role("button", name="Add subtask", exact=True).click()
@@ -112,6 +112,8 @@ def check_sections(page):
         group.locator(".fold").click()
         assert not group.get_by_text("Proofread", exact=True).is_visible()
         group.locator(".fold").click()
+    assert group.locator(".subtask").is_hidden()
+    group.locator(".taskFold").click()
     group.get_by_text("Proofread", exact=True).click()
     assert form.get_by_label("Assigned to").input_value() == "Pat"
     form.locator(".cancel").click()
