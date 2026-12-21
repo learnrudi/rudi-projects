@@ -2,6 +2,23 @@
 
 Choose **New project** or **New campaign** on the start screen. Overview tracks the brief, next available task and progress. In Team, add a human first, then add an agent with a supervisor. Expand any member and choose Add task. Profile fields are instructions for a host, not credentials or access grants. The host decides what to run. This application never invokes a model or sends outreach.
 
+### Sections and subtasks
+
+Use RUDI Projects 0.6.0 or later for every writer before using hierarchy.
+Reopen existing editors. Older writers can discard empty sections and parent links.
+Existing plans keep their phase names and order. The editor still uses the
+version 1 file envelope with optional `sections` and `task.parentId` fields.
+
+Use `projects_section` (CLI `section`) with `id`, current `revision` and
+`name` to add a section. Supply `previous` to rename a section and all
+of its work. Use `projects_task` (CLI `task`) with `task.group` for the
+section. To add a subtask, supply the top-level task ID as `task.parentId`
+and omit the group to inherit it. Set `parentId` to an empty string to
+detach. Each item has its own dates, assignee, status and dependencies.
+Moving a parent moves the section of its subtasks. Counts include each
+item once. Use saved statuses to report progress. Agent execution and
+permissions remain with the connected host.
+
 ### Plan tabs
 
 Choose **More → Customize tabs** to show, hide or reorder optional views,

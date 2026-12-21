@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from "node:util";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
-import {createPlan,validatePlan,putMember,memberTasks,updateTask,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
+import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 const suffix=".rudi.json";
 const valid=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
@@ -26,6 +26,7 @@ function apply(action,plan,args){
     for(const k of ["name","objective","strategy","target","month"])if(k in args)patch[k]=args[k];
     return validatePlan({...plan,...patch});
   }
+  if(action==="section")return editSection(plan,args.name,args.previous);
   if(action==="member"){
     if(!args.member?.name)throw Error("Supply a member.");
     const old=plan.team.find(m=>m.name===args.previous);
@@ -36,6 +37,10 @@ function apply(action,plan,args){
   const old=plan.tasks.find(t=>t.id===input.id);
   if(input.id!==undefined&&!old)throw Error("Unknown task ID.");
   const task={id:randomUUID(),group:"Planning",status:"Planned",kind:"work",assignee:"",lead:"",notes:"",needs:[],end:input.start,...old,...input};
+  if(input.parentId && input.group===undefined){
+    const parent=plan.tasks.find(t=>t.id===input.parentId);
+    if(parent)task.group=parent.group;
+  }
   if(input.assignee&&input.assignee.split(",").some(n=>!plan.team.some(m=>m.name===n.trim())))
     throw Error("Add the team member before assigning work.");
   return updateTask(plan,task);

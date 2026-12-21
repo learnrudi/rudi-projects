@@ -247,11 +247,25 @@ function showProject(type=plan.type) {
   title.focus();
   title.select();
 }
-function phaseNames() {
-  return [...new Set(tasks.map(task=>task.group))];
+function showSection(previous) {
+  showPanel(plan.name,previous?"Rename section":"Add section","",palette[0][0]);
+  const {field,finish}=editor();
+  const label=field("Section name","text",previous||"",{max:60,required:true,wide:true});
+  label.placeholder="e.g. Research";
+  finish(previous?"Rename section":"Add section",()=>{
+    const next=editSection(plan,label.value,previous);
+    if(previous)folded.delete(previous);
+    const name=label.value.trim();
+    folded.delete(name);
+    if(!["gantt","list"].includes(section))section="gantt";
+    commit(next);
+    const index=sectionNames(next).indexOf(name);
+    get("phase-"+index)?.parentElement.scrollIntoView({block:"nearest"});
+  },previous?"Tasks and subtasks stay together.":"You can add tasks to this section later.");
+  label.focus();
 }
 function phaseField(field,group,onChange) {
-  const names=phaseNames();
+  const names=sectionNames(plan);
   const selected=names.indexOf(group);
   const picker=names.length ? field("Phase","select",selected<0?"":String(selected),{
     required:true,choices:[["","Choose a phase"],...names.map((name,i)=>[String(i),name]),["new","+ New phase"]]
@@ -285,16 +299,21 @@ function suggestedDates(group) {
   const day=todayISO<firstDay || todayISO>lastDay ? firstDay : todayISO;
   return {start:day,end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(lastDay)))};
 }
-function showTask(item,owner="",group="") {
+function showTask(item,owner="",group="",parent=null) {
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
-    kind:"work",lead:"",notes:"",status:statuses[0],...suggestedDates(group),needs:[]};
-  showPanel(plan.name,item?"Edit work item":"Add work item",get("period").textContent,palette[0][0]);
+    kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
+  const actionName=t.parentId?"Add subtask":"Add work item";
+  showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0]);
   const {form,field,finish}=editor();
   const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
   title.placeholder="What needs to happen?";
   const kind=field("Type","select",t.kind,{choices:kinds});
   let datesEdited=false;
-  const readPhase=phaseField(field,t.group,phase=>{
+  const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
+    ["","Top level in "+t.group],
+    ...tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
+  ]}) : null;
+  const readPhase=parentChoice ? ()=>t.group : phaseField(field,t.group,phase=>{
     if (item || datesEdited) return;
     const dates=suggestedDates(phase);
     start.value=dates.start;
@@ -340,12 +359,14 @@ function showTask(item,owner="",group="") {
     count();
   }
   const conflicts=scheduleIssues(t);
-  finish(item?"Save changes":"Add work item",()=>{
+  finish(item?"Save changes":actionName,()=>{
     const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+    if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
     commit(next);
+    rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
   if (!item) title.focus();
 }
@@ -388,7 +409,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  row.setAttribute("aria-label",[t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,"edit task"].filter(Boolean).join(", "));
+  row.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,"edit task"].filter(Boolean).join(", "));
   positionBar(parts,t);
 }
 function enableDragging(t,parts) {
@@ -441,7 +462,15 @@ function enableDragging(t,parts) {
 function renderTask(list,t) {
   const milestone=singleDay(t);
   const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
-  const row=add(list,"button","columns job "+css);
+  const line=add(list,"div",t.parentId?"taskLine subtask":"taskLine");
+  const row=add(line,"button","columns job "+css);
+  if(t.kind==="work"&&!t.parentId){
+    const label="Add subtask to "+t.name;
+    const create=button(line,"addSubtask",label,()=>showTask(null,t.assignee,t.group,t));
+    create.title=label;
+    create.setAttribute("aria-haspopup","dialog");
+    create.textContent="+";
+  }
   row.type="button";
   row.dataset.task=t.id;
   const name=add(row,"span","name");
@@ -473,7 +502,7 @@ function renderTask(list,t) {
   updateRow(t);
   enableDragging(t,parts);
 }
-function renderGroup(g,index) {
+function renderGroup(g,index,children) {
   const section = add(get("rows"),"section","group");
   section.style.setProperty("--tone",g.ink);
   section.style.setProperty("--tint",g.tint);
@@ -499,10 +528,18 @@ function renderGroup(g,index) {
   path.setAttribute("d","m6 9 6 6 6-6");
   arrow.append(path);
   fold.append(arrow);
+  const rename=button(heading,"phaseRename","Rename section "+g.name,()=>showSection(g.name));
+  rename.title="Rename section";
+  rename.textContent="Rename";
   const create=button(heading,"phaseAdd","Add task to "+g.name,()=>showTask(null,"",g.name));
   create.textContent="+ Add task";
   create.setAttribute("aria-haspopup","dialog");
-  for (const t of tasks) if (t.group === g.name) renderTask(body,t);
+  const roots=tasks.filter(t=>!t.parentId && t.group===g.name);
+  for(const root of roots){
+    renderTask(body,root);
+    for(const child of children.get(root.id)??[])renderTask(body,child);
+  }
+  if(!roots.length)add(body,"p","emptySection","No tasks yet. Choose + Add task to get started.");
 }
 function render() {
   tasks=plan.tasks;
@@ -513,17 +550,22 @@ function render() {
   get("title").textContent=pristine?"Projects":plan.name;
   get("projectSettings").title=plan.name+" · Edit project name and timeline";
   document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
-  const phases=phaseNames();
+  const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
   get("chart").style.setProperty("--count",Math.max(tasks.length,1));
+  const children=new Map();
+  for(const t of tasks)if(t.parentId){
+    if(!children.has(t.parentId))children.set(t.parentId,[]);
+    children.get(t.parentId).push(t);
+  }
   phases.forEach((name,i)=>{
     const [ink,tint]=palette[i%palette.length];
-    renderGroup({name,ink,tint},i);
+    renderGroup({name,ink,tint},i,children);
   });
-  get("empty").hidden=Boolean(tasks.length);
+  get("empty").hidden=Boolean(phases.length);
   get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
-    "Name the first phase and add a task to start your timeline.";
+    "Start with a section in the toolbar, or add your first task and name its phase.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   const assigned=tasks.filter(t=>t.assignee).length;
@@ -539,6 +581,7 @@ get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draf
 get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
 for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
+get("addSection").onclick=()=>showSection();
 get("addTask").addEventListener("click",()=>showTask());
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
@@ -569,10 +612,11 @@ panel.addEventListener("click",event=>{
 });
 
 let section="overview";
-const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.team.length&&!plan.objective;
+const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
   if(!allowed.includes(name))name="overview";
+  const switching=section!==name;
   section=name;
   const start=pristinePlan();
   get("workspaceTabs").hidden=start;
@@ -587,10 +631,19 @@ function selectSection(name){
   }
   const records=get("records");
   records.hidden=start||["overview","team","gantt","list"].includes(name);
-  if(!records.hidden)recordView(name);
-  if(!start&&["list","gantt"].includes(name))setView(name==="list");
+  if(!records.hidden){
+    records.setAttribute("aria-label",get(name+"Tab").textContent);
+    recordView(name);
+    if(switching)records.scrollTop=0;
+  }
+  if(!start&&["list","gantt"].includes(name)){
+    setView(name==="list");
+    if(switching)get("chart").scrollTop=0;
+  }
   get("startCampaign").hidden=!start;
   get("addTask").hidden=start;
+  get("addSection").hidden=start;
+  get("progress").hidden=start;
   get("newPlan").hidden=start||!!shared;
   get("exportPlan").hidden=start;
   get("saveCopy").hidden=start;
@@ -645,7 +698,10 @@ function drawTeam(){
     const title=add(head,"span");
     add(title,"b","",m.name||"Unassigned");
     if(m.role)add(title,"small","",m.role);
-    add(head,"small","",list.length+(list.length===1?" task":" tasks"));
+    const active=list.filter(t=>t.status==="In progress").length;
+    const blocked=list.filter(t=>t.status==="Blocked").length;
+    add(head,"small","memberStatus",[list.length+(list.length===1?" task":" tasks"),
+      active?active+" in progress":"",blocked?blocked+" blocked":""].filter(Boolean).join(" · "));
     const info=add(row,"div","memberInfo");
     if(m.type==="agent"){
       for(const key of ["skills","connectors","context","permissions","supervisor"]){
@@ -768,6 +824,29 @@ function drawMetrics(root){
     [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
 }
+function drawActivity(root){
+  const area=add(root,"div","activeWork");
+  const ordered=tasks.slice().sort((a,b)=>a.end.localeCompare(b.end));
+  add(area,"h3","","Work in progress and blockers");
+  add(area,"p","helper","Based on saved task status. Refresh to see updates from other editors.");
+  function entries(list,empty){
+    if(!list.length)add(area,"p","helper",empty);
+    for(const t of list){
+      const owner=t.assignee||"Unassigned";
+      const row=button(area,"activityRow",[t.name,owner,t.status,rangeLabel(t)].join(", "),()=>showTask(t));
+      const title=add(row,"span");
+      add(title,"b","",t.name);
+      const parent=t.parentId ? tasks.find(task=>task.id===t.parentId) : null;
+      add(title,"small","",parent?t.group+" · "+parent.name:t.group);
+      add(row,"span","",owner);
+      add(row,"span","",t.status);
+      add(row,"span","",rangeLabel(t));
+    }
+  }
+  entries(ordered.filter(t=>t.status==="In progress"||t.status==="Blocked"),"No work marked in progress or blocked.");
+  add(area,"h3","","Open milestones");
+  entries(ordered.filter(t=>t.kind==="decision"&&t.status!=="Done"),"No open milestones.");
+}
 function drawAnalytics(root){
   drawMetrics(root);
   const data=analytics(plan);
@@ -787,6 +866,7 @@ function drawAnalytics(root){
       add(row,"b","",String(v));
     }
   }
+  drawActivity(root);
 }
 function recordView(key){
   const root=get("records");

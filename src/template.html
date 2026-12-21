@@ -17,6 +17,9 @@
       </div>
     </div>
     <div class="actions">
+        <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Add section</span>
+        </button>
         <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
         </button>
@@ -43,11 +46,11 @@
       <button type="button" hidden id="analyticsTab">Analytics</button>
     </div>
   </header>
-  <section class="screen" id="overview" hidden></section>
-  <section class="screen" id="team" hidden></section>
-  <section class="screen" id="records" hidden></section>
+  <section class="screen" tabindex="0" aria-label="Overview" id="overview" hidden></section>
+  <section class="screen" tabindex="0" aria-label="Team" id="team" hidden></section>
+  <section class="screen" tabindex="0" aria-label="Records" id="records" hidden></section>
   <main id="schedule">
-    <section id="chart" aria-label="Gantt chart">
+    <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">
           <div class="axisname">Work item</div><div class="axislead">Assignee / role</div>
@@ -86,13 +89,13 @@
         <span><i class="decision"></i>Milestone</span>
         <span><i class="call"></i>Meeting</span>
       </div>
-      <span class="edition" id="progress"></span>
+      <span class="hint" id="hint"></span>
     </div>
   </main>
-    <div class="guidance">
+    <footer class="guidance">
       <p id="storageNote" aria-live="polite"></p>
-      <span class="hint" id="hint">Drag a bar to move it. Select a work item to rename or edit it.</span>
-    </div>
+      <span class="edition" id="progress"></span>
+    </footer>
 </div>
 <div id="notice" hidden>
   <span id="noticeText" role="status"></span><button type="button" id="undo" hidden>Undo</button>

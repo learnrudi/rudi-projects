@@ -9,6 +9,23 @@ Use the installed RUDI router's projects_list for its configured scope. Default 
 
 Use projects_prospects, projects_sequences, projects_pipeline or projects_deliverables for paged reads and projects_analytics for counts. Use projects_prospect, projects_sequence, projects_move and projects_deliverable for revision-checked changes. Link drafts by prospectId. Never infer that an outreach step happened from draft text. Respect Do not contact. See SHARING.md in the installed stack for examples.
 
+## Sections and subtasks
+
+Use RUDI Projects 0.6.0 or later for every writer before using hierarchy.
+Reopen existing editors. Older writers can discard empty sections and parent links.
+Existing plans keep their phase names and order. The editor still uses the
+version 1 file envelope with optional `sections` and `task.parentId` fields.
+
+Use `projects_section` (CLI `section`) with `id`, current `revision` and
+`name` to add a section. Supply `previous` to rename a section and all
+of its work. Use `projects_task` (CLI `task`) with `task.group` for the
+section. To add a subtask, supply the top-level task ID as `task.parentId`
+and omit the group to inherit it. Set `parentId` to an empty string to
+detach. Each item has its own dates, assignee, status and dependencies.
+Moving a parent moves the section of its subtasks. Counts include each
+item once. Use saved statuses to report progress. Agent execution and
+permissions remain with the connected host.
+
 ## Plan tabs
 
 Use **More → Customize tabs** in the editor for per-plan visibility, order

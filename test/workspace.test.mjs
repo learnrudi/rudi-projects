@@ -1,10 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {mkdirSync,writeFileSync,mkdtempSync,rmSync,symlinkSync,renameSync} from "node:fs";
+import {mkdirSync,readFileSync,writeFileSync,mkdtempSync,rmSync,symlinkSync,renameSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {workspace} from "../src/workspace.mjs";
+
+import {execute as runTool} from "../src/mcp.mjs";
+test("sections persist without tasks and subtask links survive edits, moves and a fresh read",t=>{
+  const root=mkdtempSync(join(tmpdir(),"project-sections-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const run=workspace(root),id="hierarchy";
+  let current=run("create",{id,name:"Release",month:"2028-01",type:"project"});
+  const save=(action,fields)=>current=runTool(run,action,{id,revision:current.revision,...fields});
+  const task=fields=>save("task",{task:fields});
+  task({name:"Build",group:"Delivery",start:"2028-01-10"});
+  const parentId=current.plan.tasks[0].id;
+  const original=current.plan;
+  const old=current.revision;
+  save("section",{name:"Review"});
+  assert.deepEqual(run("read",{id}).plan.sections,["Delivery","Review"]);
+  assert.throws(()=>run("section",{id,revision:old,name:"Stale"}),/changed/);
+  assert.throws(()=>save("section",{name:"  review "}),/already exists/);
+  assert.throws(()=>save("section",{name:"  "}),/section/);
+  task({name:"Test",start:"2028-01-11",parentId,status:"In progress"});
+  const child=current.plan.tasks[1];
+  assert.equal(child.group,"Delivery");
+  assert.equal(child.parentId,parentId);
+  assert.deepEqual(child.needs,[]);
+  assert.throws(()=>task({id:child.id,parentId:child.id}),/parent/);
+  assert.throws(()=>task({id:child.id,parentId:"unknown"}),/parent/);
+  assert.throws(()=>task({name:"Nested",start:"2028-01-12",parentId:child.id}),/parent/);
+  assert.throws(()=>task({id:child.id,group:"Review"}),/same section/);
+  assert.throws(()=>task({id:parentId,kind:"decision"}),/parent/);
+  task({id:parentId,group:"Review"});
+  assert.deepEqual(current.plan.tasks.map(t=>t.group),["Review","Review"]);
+  assert.deepEqual(current.plan.sections,["Delivery","Review"]);
+  save("section",{previous:"Review",name:"QA"});
+  task({id:child.id,status:"Done"});
+  assert.equal(current.plan.tasks[1].parentId,parentId);
+  assert.equal(current.plan.tasks[1].group,"QA");
+  assert.equal(current.plan.tasks[0].status,"Planned");
+  const file=join(root,id+".rudi.json");
+  assert.equal(JSON.parse(readFileSync(file)).version,1);
+  assert.deepEqual(run("read",{id}).plan,current.plan);
+  task({id:child.id,parentId:"",group:"Delivery"});
+  assert.equal(current.plan.tasks[1].parentId,undefined);
+  assert.equal(current.plan.tasks[1].group,"Delivery");
+  const restored=run("replace",{id,revision:current.revision,plan:original});
+  assert.deepEqual(restored.plan,original);
+  assert.throws(()=>run("replace",{id,revision:current.revision,plan:current.plan}),/changed/);
+});
+
 test("shared plans reject stale edits and assignment errors",t=>{
  const root=mkdtempSync(join(tmpdir(),"rudi-test-"));
  t.after(()=>rmSync(root,{recursive:true,force:true}));
