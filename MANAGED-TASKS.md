@@ -36,6 +36,14 @@ RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test
 
 The [internal suite](test/internal_permissions.py) loads the packaged editor and Cloud's compiled handlers. It checks an owner's permission changes, an editor's saved Notes, a viewer's read, partner exclusion, direct request denial, revocation and history. For hosted acceptance repeat with distinct approved human sessions on an internal project containing synthetic work. Check both paths after reload, and verify denial and the audit trail after revocation. Local proof sessions must never be used on the hosted app.
 
+To exercise the compiled Cloud browser gateway as well, use a matching build that contains `apps/api/postgres/project-work/internal-browser.mjs`. Run the following in the same isolated test environment.
+
+```sh
+RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD" --gateway "$PWD/dist/internal-projects"
+```
+
+The gateway suite requires the exact packaged source files and their pinned digest. It adds checks for workspace navigation, sign-in recovery, denial of unrelated writes and independent session decisions linked to Team history. It uses a test identity provider and a disposable PostgreSQL database. Hosted account acceptance is separate.
+
 ## Team permissions
 
 Open **Team → Permissions** as the internal project owner. Only people already approved for this workspace and project are eligible. The owner can hide or show seven tabs within the workspace limits. Tasks and Gantt can also allow editing for an eligible editor. **Edit task fields** controls actual task patches independently of posting and reassignment. Gantt access also limits dates in Tasks. The other five tabs are read-only surfaces in this adapter.

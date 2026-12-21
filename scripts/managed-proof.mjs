@@ -8,7 +8,8 @@ import {cloudApi,managedTasks} from "../src/managed-host.mjs";
 
 const root=process.argv[2];
 const internal=process.argv[3]==="--internal";
-const teamPermissions=internal||process.argv[3]==="--team";
+const gateway=process.argv[3]==="--gateway";
+const teamPermissions=gateway||internal||process.argv[3]==="--team";
 const packaged=internal?await import(pathToFileURL(join(process.argv[4],"index.mjs")).href):null;
 const compiled=internal?await cloudApi(root,true):null;
 const api=join(root,"apps/api");
@@ -130,8 +131,14 @@ async function control(pool,q){
 }
 
 await runReadDatabase(async runtime=>{
+  const pilot=gateway?await (await load("postgres/project-work/internal-browser.mjs")).gatewayProof(runtime,scope,process.argv[4]):null;
   let host;
   const c=await uiContext(runtime,options=>{
+    if(pilot){
+      const app=pilot.build(options);
+      host=Promise.resolve(app);
+      return app;
+    }
     const recordDecision=async (event,context)=>{
       if(!Object.values(ids).includes(context.requestedBy)||context.scope.projectId!==project.id||
         !event.correlationId||!event.actor.id)throw Error("Missing decision evidence");
@@ -153,11 +160,15 @@ await runReadDatabase(async runtime=>{
   });
   try{
     await seed(c.authority);
+    if(pilot)await pilot.seed();
     const {path}=await host;
     if(process.stdout.isTTY)throw Error("Use the browser test driver.");
     const sessions=Object.fromEntries(Object.entries(ids).map(([key,value])=>[key,
       c.cookies[Object.keys(actors).find(k=>actors[k]===value)].slice("rudi_session=".length)]));
-    output({url:c.origin+path,sessions,ids,project:project.id,task:task.id,child:child.id,empty:id(883),hidden:id(884)});
-    for await(const line of createInterface({input:process.stdin}))output(await control(c.authority,JSON.parse(line)));
+    output({url:c.origin+path,sessions,ids,project:project.id,task:task.id,child:child.id,empty:id(883),hidden:id(884),gateway});
+    for await(const line of createInterface({input:process.stdin})){
+      const q=JSON.parse(line);
+      output(pilot&&q.op==="decisions"?await pilot.evidence():await control(c.authority,q));
+    }
   }finally{await c.close()}
 });

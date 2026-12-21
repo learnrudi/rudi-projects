@@ -28,6 +28,13 @@ def run_internal(info, owner, session, api, control, button, field, details, pro
         assert response.value.status==200,response.value.status
         owner.locator("#panel").wait_for(state="hidden")
         owner.locator(".teamNotice:not(:empty)").wait_for()
+    if info.get("gateway"):
+        landing=owner.request.get(url.split("/projects/")[0],max_redirects=0)
+        assert landing.status==303 and landing.headers["location"]==info["url"].split(origin["Origin"])[1]
+        assert partner.request.get(url.split("/projects/")[0],max_redirects=0).status==403
+        for path in (url+"/views",url+"/shares",url.rsplit("/",1)[0],url.replace(info["project"],info["hidden"])):
+            assert owner.request.post(path,headers=origin,data=workspace).status==405
+        proof("workspace landing checks access before redirect, sign-in recovery and unrelated writes stay gated")
     state=api(owner,workspace)
     assert len(state["accessList"])==3 and ids["partner"] not in str(state)
     assert "External reviewer" not in str(state)
@@ -78,7 +85,14 @@ def run_internal(info, owner, session, api, control, button, field, details, pro
     assert len(control("teamAudit"))==2 and control()["document"]["revision"]==2
     assert api(viewer,workspace)["policyRevision"]==5
     assert control("revoke")
-    assert editor.request.get(info["url"]).status==401
+    if info.get("gateway"):
+        assert editor.request.get(info["url"],max_redirects=0).status==303
+        audit=control("decisions")
+        assert audit["total"]==audit["unique_ids"] and audit["allowed"] and audit["denied"],audit
+        assert not audit["outside"] and not audit["missing"],audit
+        proof("durable decisions cover both paths, including denials and both Team history references")
+    else:
+        assert editor.request.get(info["url"]).status==401
     proof("revoked users lose the page and both data paths, viewer retains read access and audit history remains")
     for page in [editor,viewer,partner,owner]:
         page.close()

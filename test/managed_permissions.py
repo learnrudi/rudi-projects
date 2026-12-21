@@ -6,7 +6,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 mode = sys.argv[2:]
-internal = len(mode)==2 and mode[0]=="--internal"
+internal = len(mode)==2 and mode[0] in ("--internal","--gateway")
 assert internal or mode in ([], ["--team"])
 cloud = Path(sys.argv[1]).resolve()
 fixture = Popen([cloud / "apps/api/node_modules/.bin/tsx", "scripts/managed-proof.mjs", cloud, *mode],
@@ -28,6 +28,10 @@ def run(browser, info):
         if user:
             page.context.add_cookies([dict(name="rudi_session", value=info["sessions"][user],
                                            url=url.split("/workspaces/")[0]+"/", httpOnly=True, sameSite="Strict")])
+        if not user and info.get("gateway"):
+            response = page.request.get(url,max_redirects=0)
+            assert response.status==303 and response.headers["location"].startswith("/signin?returnTo=")
+            return page
         response = page.goto(url)
         refused=internal and user=="partner"
         assert response.status == (403 if refused else 200 if user else 401), response.status
