@@ -17,6 +17,7 @@ function allowed(result,mode="enforce"){
 }
 function blockView(){
   ++serial;
+  cancelSchedule();
   current=null;
   plan=null;
   tasks=[];
@@ -33,12 +34,16 @@ function blockView(){
 function displayWorkspace(data){
   if(!Number.isSafeInteger(data?.policyRevision)||data.policyRevision<1||!navigation(data.tabs).length)
     throw Error("Unavailable");
+  cancelSchedule();
   current=data;
   plan=data.plan;
   get("team").replaceChildren();
   get("overview").replaceChildren();
   get("records").replaceChildren();
+  const chart=get("chart");
+  const offset=[chart.scrollLeft,chart.scrollTop];
   render();
+  chart.scrollTo(...offset);
   get("storageNote").textContent=data.label;
   const manage=get("projectAccess");
   manage.hidden=!data.accessList?.length||!tasks.length;

@@ -110,8 +110,12 @@ export async function taskAccess(api,db,context,project,binding,teamPolicy){
       }
       inspect&&=mayInspect(result)&&policy.internal===true;
       const field=key=>access.readableFields.includes(key)?task[key]??"":"";
+      // Include only the current actor's date capabilities and revision. The
+      // write path resolves the actor, tab and fields again under lock.
+      const schedule=access.tabs.gantt==="edit"&&access.actions.includes("task.update")&&
+        field("start")&&field("due")?["start","due"].filter(key=>access.writableFields.includes(key)):[];
       const group=project.sections?.find(s=>s.id===task.sectionId)?.name??"Tasks";
-      tasks.push({id:task.id,name:field("title")||"Work item",status:displayState(field("state"))??"",
+      tasks.push({...(schedule.length?{schedule,taskRevision:project.revision}:{}),id:task.id,name:field("title")||"Work item",status:displayState(field("state"))??"",
         group:access.tabs.tasks==="hidden"?"Tasks":group,parentId:task.parentId,kind:"work",start:field("start"),end:field("due"),lead:"",needs:[],
         assignee:task.ownerId&&access.tabs.team!=="hidden"?name(task.ownerId):""});
     }
