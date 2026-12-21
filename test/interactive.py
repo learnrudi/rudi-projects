@@ -314,13 +314,13 @@ def check_launch(page, launch):
     for width in [320,390,768,1280]:
         page.set_viewport_size({"width":width,"height":760})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-    assert page.locator("#db").inner_text()=="Create projects-rudi-db"
+    assert page.locator("#db").inner_text()=="Create rudi-projects-db"
     page.get_by_role("combobox",name="Workspace",exact=True).select_option("reuse")
     page.get_by_label("Client",exact=True).fill("Sample Studio")
     page.get_by_label("Project",exact=True).fill("Pilot one")
-    assert page.locator("#address").inner_text()=="https://sample-studio.example.com/projects/pilot-one"
+    assert page.locator("#address").inner_text()=="https://sample-studio-projects.learnrudi.com/projects/pilot-one"
     bucket=page.locator("#bucket").inner_text()
-    assert bucket=="Reuse projects-sample-studio-files"
+    assert bucket=="Reuse sample-studio-projects-files"
     page.locator("#project").fill("Pilot two")
     assert page.locator("#bucket").inner_text()==bucket
     assert "pilot-two/" in page.locator("#prefix").inner_text()
@@ -334,7 +334,7 @@ def check_launch(page, launch):
     data=json.loads(event.value.path().read_text())
     assert data["previewOnly"] and not data["agentAccess"]
     assert data["invitedRole"]=="viewer" and data["action"]=="reuse"
-    assert data["database"]=="projects-sample-studio-db"
+    assert data["database"]=="sample-studio-projects-db"
     assert not errors,errors
     print("PASS local Cloudflare preview, reuse, access plan, invalid names and offline download")
 

@@ -17,8 +17,8 @@ function preview(){
   const verb=action==="reuse"?"Reuse":"Create";
   const accent=field("accent").value;
   const role=field("role").value;
-  const address="https://"+host+".example.com/projects/"+path;
-  const worker="projects-"+host;
+  const worker=host+"-projects";
+  const address="https://"+worker+".learnrudi.com/projects/"+path;
   const database=worker+"-db";
   const bucket=worker+"-files";
   const prefix="projects/"+path+"/";

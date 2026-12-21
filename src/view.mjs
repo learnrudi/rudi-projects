@@ -22,7 +22,7 @@ function storageMessage(message,warning=false) {
 function openPlan() {
   const raw=get("baseline").textContent;
   let edition="base";
-  if (raw!=="null"&&!location.search.startsWith("?draft=")) {
+  if (raw!=="null"&&(cloudflareProject||!location.search.startsWith("?draft="))) {
     try {
       ({plan,edition}=decodePlan(raw));
     } catch {
@@ -33,7 +33,7 @@ function openPlan() {
   }
   if(shared){
     revision=edition==="base"?null:edition;
-    storageMessage("Shared plan · Refresh to see agent edits.");
+    storageMessage(cloudflareProject?"Private project · Cloudflare Access · Owner only":"Shared plan · Refresh to see agent edits.");
     return true;
   }
   try {
@@ -50,6 +50,7 @@ function openPlan() {
 function saveCopy() {
   try {
     const snapshot=encodePlan(plan,crypto.randomUUID());
+    delete template.querySelector("body").dataset.projectHost;
     template.querySelector("#baseline").textContent=snapshot;
     const file=new Blob(["<!doctype html>\n",template.outerHTML],{type:"text/html;charset=utf-8"});
     const url=URL.createObjectURL(file);

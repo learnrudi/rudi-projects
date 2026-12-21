@@ -2,7 +2,7 @@ const projectRoles={owner:"Project owner",contributor:"Contributor",viewer:"View
 const accessLabel=member=>projectRoles[member.access?.role]??"No profile";
 const accessHint="These profiles are saved with this editable copy. Only a signed-in host enforces permissions.";
 function projectAccessSettings(){
-  showPanel(plan.name,"Project settings",accessHint,palette[0][0]);
+  showPanel(plan.name,"Project settings",cloudflareProject?"Owner-only pilot. Profiles below are previews. Only Cloudflare Access and server membership can grant sign-in.":accessHint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
   action(links,"Customize tabs",customizeTabs);

@@ -1,0 +1,80 @@
+import {createRemoteJWKSet,jwtVerify} from "jose";
+import {encodePlan} from "../src/plan.mjs";
+import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
+
+const security={
+  "Cache-Control":"private, no-store",
+  "X-Content-Type-Options":"nosniff",
+  "X-Frame-Options":"DENY",
+  "Referrer-Policy":"no-referrer",
+  "Content-Security-Policy":"default-src 'none'; connect-src 'self'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-"+PROJECTS_SCRIPT_HASH+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+};
+const reply=(status,body=null,type="text/plain")=>new Response(body,{status,headers:{...security,"Content-Type":type+"; charset=utf-8"}});
+let cache;
+
+async function identify(request,env){
+  const token=request.headers.get("Cf-Access-Jwt-Assertion");
+  if(!token||!env.ACCESS_AUD||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_ISSUER))return;
+  if(cache?.issuer!==env.ACCESS_ISSUER){
+    const issuer=env.ACCESS_ISSUER;
+    cache={issuer,keys:createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs"))};
+  }
+  const {payload}=await jwtVerify(token,cache.keys,{algorithms:["RS256"],issuer:cache.issuer,
+    audience:env.ACCESS_AUD,requiredClaims:["sub","email","exp","iat"]});
+  if(payload.type!=="app"||typeof payload.sub!=="string"||!payload.sub||
+    typeof payload.email!=="string"||!payload.email)return;
+  return {email:payload.email.toLowerCase(),sub:payload.sub};
+}
+
+async function changeBody(request){
+  const size=Number(request.headers.get("content-length"));
+  if(!Number.isSafeInteger(size)||size<=0||size>maxBody)return;
+  const body=await request.arrayBuffer();
+  if(body.byteLength!==size)return;
+  return JSON.parse(new TextDecoder().decode(body));
+}
+
+async function save(request,env,actor,project){
+  let next;
+  try{
+    const input=await changeBody(request);
+    if(!input)return reply(413);
+    if(input.revision!==project.revision)return reply(409);
+    next=await decompose(input.plan,project.slug);
+  }catch{return reply(400)}
+  await storeFiles(env.FILES,next.files);
+  // The membership and revision must still match after the R2 writes.
+  const revision=crypto.randomUUID();
+  const result=await env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
+    WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
+    (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role='owner' AND enabled=1) RETURNING revision`)
+    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email).first();
+  return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
+}
+
+async function serve(request,env){
+  const url=new URL(request.url);
+  const match=/^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(url.pathname);
+  if(!match||url.origin!=="https://"+env.HOST||url.search)return reply(404);
+  if(!["GET","POST"].includes(request.method))return reply(405);
+  if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
+    request.headers.get("Content-Type")!=="application/json"))return reply(403);
+  const actor=await identify(request,env).catch(()=>null);
+  if(!actor)return reply(401);
+  // A portable Team profile is never a live grant. Other roles remain denied in the pilot.
+  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision FROM projects p JOIN members m
+    ON m.project=p.slug WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
+    AND m.email=? AND m.role='owner'`).bind(env.CLIENT,match[1],actor.email).first();
+  if(!project)return reply(403);
+  if(request.method==="POST")return save(request,env,actor,project);
+  const plan=await hydrate(env.FILES,project.slug,project.document);
+  const html=PROJECTS_EDITOR.replace('id="baseline">null</script>',()=>
+    'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
+  return reply(200,html,"text/html");
+}
+
+export default {
+  async fetch(request,env){
+    try{return await serve(request,env)}catch{return reply(503,"Project temporarily unavailable.")}
+  }
+};
