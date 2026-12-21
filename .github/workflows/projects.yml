@@ -1,8 +1,8 @@
 name: Projects CI
 
 on:
+  # Cover stacked integration PRs as well as releases to main.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read

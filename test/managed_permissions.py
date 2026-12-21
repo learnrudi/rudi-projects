@@ -6,7 +6,8 @@ import json
 from playwright.sync_api import sync_playwright
 
 mode = sys.argv[2:]
-assert mode in ([], ["--team"])
+internal = len(mode)==2 and mode[0]=="--internal"
+assert internal or mode in ([], ["--team"])
 cloud = Path(sys.argv[1]).resolve()
 fixture = Popen([cloud / "apps/api/node_modules/.bin/tsx", "scripts/managed-proof.mjs", cloud, *mode],
                 text=True, stdin=PIPE, stdout=PIPE)
@@ -28,9 +29,10 @@ def run(browser, info):
             page.context.add_cookies([dict(name="rudi_session", value=info["sessions"][user],
                                            url=url.split("/workspaces/")[0]+"/", httpOnly=True, sameSite="Strict")])
         response = page.goto(url)
-        assert response.status == (200 if user else 401), response.status
+        refused=internal and user=="partner"
+        assert response.status == (403 if refused else 200 if user else 401), response.status
         assert "no-store" in response.headers["cache-control"]
-        if user:
+        if user and not refused:
             page.locator("[data-task]").first.wait_for(state="attached")
         return page
     session(None).close()
@@ -79,6 +81,9 @@ def run(browser, info):
     def proof(step):
         assert not errors, errors
         print("PASS "+step,flush=True)
+    if internal:
+        from internal_permissions import run_internal
+        return run_internal(info, owner, session, api, control, button, field, details, proof)
     if mode:
         from team_permissions import run_team
         return run_team(info, owner, session, api, control, button, field, details, proof, out)

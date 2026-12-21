@@ -4,16 +4,19 @@ import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
-import {managedTasks} from "../src/managed-host.mjs";
+import {cloudApi,managedTasks} from "../src/managed-host.mjs";
 
 const root=process.argv[2];
-const teamPermissions=process.argv[3]==="--team";
+const internal=process.argv[3]==="--internal";
+const teamPermissions=internal||process.argv[3]==="--team";
+const packaged=internal?await import(pathToFileURL(join(process.argv[4],"index.mjs")).href):null;
+const compiled=internal?await cloudApi(root,true):null;
 const api=join(root,"apps/api");
 const load=file=>import(pathToFileURL(join(api,file)).href);
 const {runReadDatabase}=await load("scripts/revops-read-proof-database.mjs");
 const {uiContext}=await load("postgres/approval-ui/context.mjs");
 const {actors,workspace,tenant,id}=await load("postgres/permission-pilot/fixtures.mjs");
-const {projectRoutes}=await load("src/project-work/routes.ts");
+const {projectRoutes}=await load(internal?"dist/project-work/routes.js":"src/project-work/routes.ts");
 const {clientProject}=await load("src/project-work/model.ts");
 const scope={tenantId:tenant,workspaceId:workspace,projectId:id(880)};
 const names={owner:"Robin Bell",editor:"Alex Hill",viewer:"Maya Park",partner:"External reviewer"};
@@ -129,11 +132,13 @@ async function control(pool,q){
 await runReadDatabase(async runtime=>{
   let host;
   const c=await uiContext(runtime,options=>{
-    host=managedTasks(root,options,{...scope,...(teamPermissions?{teamPermissions,rows}:{loadCollaboration}),recordDecision:async (event,context)=>{
+    const recordDecision=async (event,context)=>{
       if(!Object.values(ids).includes(context.requestedBy)||context.scope.projectId!==project.id||
         !event.correlationId||!event.actor.id)throw Error("Missing decision evidence");
-    }});
-    const routes=teamPermissions&&host.then(editor=>projectRoutes(options,{
+    };
+    host=internal?Promise.resolve(packaged.createInternalProjects(compiled,options,{...scope,recordDecision,rows})):
+      managedTasks(root,options,{...scope,...(teamPermissions?{teamPermissions,rows}:{loadCollaboration}),recordDecision});
+    const routes=teamPermissions&&host.then(editor=>projectRoutes(options,internal?editor.projectWork:{
       workspaces:[{workspaceId:workspace,creators:[]}],
       loadCollaboration:editor.collaboration(async event=>{
         if(!event.correlationId||!event.actor.id)throw Error("Missing Cloud decision evidence");

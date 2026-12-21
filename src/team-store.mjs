@@ -18,6 +18,9 @@ export async function teamStore(api,db,context,project,binding,write){
   if(!state||project.taskPolicyVersion!==undefined)deny();
   const people=await api.activePeople(db,context,project);
   const members=projectMembers(project,state,people);
+  // Apply the internal pilot boundary before resolving the actor, returning
+  // a Team roster, suggesting assignees or offering permission changes.
+  if(binding.internalOnly)for(const [id,member] of members)if(!member.internal)members.delete(id);
   const owner=members.get(state.owner_id);
   const actor=members.get(actorId);
   if(!actor?.grant||owner?.role!=="owner"||!owner.internal||!owner.grant)deny();
