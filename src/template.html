@@ -18,6 +18,7 @@
         <span id="period" class="period"></span>
       </div>
     </div>
+<!-- EDIT -->
     <div class="actions">
         <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Add section</span>
@@ -37,6 +38,8 @@
           </div>
         </details>
     </div>
+<!-- /EDIT -->
+    <!-- VIEW ACTIONS -->
     <div id="workspaceTabs" hidden class="viewSwitch" role="group" aria-label="Plan view">
       <button type="button" id="overviewTab">Overview</button>
       <button type="button" id="teamTab">Team</button>
@@ -70,6 +73,7 @@
         </div>
       </div>
       <div id="rows"></div>
+<!-- EDIT -->
       <section id="empty" hidden>
         <svg class="preview" viewBox="0 0 400 190" aria-hidden="true">
           <path stroke="var(--line)" d="M10 8v174M86 8v174M162 8v174M238 8v174M314 8v174M390 8v174"/>
@@ -84,6 +88,7 @@
         <button type="button" class="saveEdit" id="startProject">New project</button>
         <button type="button" class="secondary" id="startCampaign">New campaign</button>
       </section>
+<!-- /EDIT -->
       <noscript>Open this file in a browser with JavaScript enabled to view the schedule.</noscript>
     </section>
     <div class="chartfoot">
@@ -93,6 +98,7 @@
         <span><i class="decision"></i>Milestone</span>
         <span><i class="call"></i>Meeting</span>
       </div>
+      <select id="filter" aria-label="Workstream" hidden></select>
       <span class="hint" id="hint"></span>
     </div>
   </main>
@@ -102,17 +108,21 @@
       <span class="platform" id="powered" hidden>RUDI Projects</span>
     </footer>
 </div>
+<!-- EDIT -->
 <div id="notice" hidden>
   <span id="noticeText" role="status"></span><button type="button" id="undo" hidden>Undo</button>
 </div>
+<!-- /EDIT -->
 <script type="application/json" id="workspaceBrand">null</script>
+<!-- EDIT -->
 <script type="application/json" id="baseline">null</script>
+<!-- /EDIT -->
 <dialog id="panel" aria-labelledby="detail-title">
   <div class="panelhead">
     <span id="eyebrow"></span>
-    <form method="dialog"><button aria-label="Close details" autofocus>
+    <button type="button" id="closeDetails" aria-label="Close details" autofocus>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
-    </button></form>
+    </button>
   </div>
   <div class="panelbody"><h2 id="detail-title"></h2><div id="content"></div></div>
 </dialog>
