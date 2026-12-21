@@ -23,7 +23,7 @@ function apply(action,plan,args){
   }
   if(action==="brief"){
     const patch={};
-    for(const k of ["name","objective","strategy","target","month"])if(k in args)patch[k]=args[k];
+    for(const k of ["name","objective","strategy","target","month","endDate"])if(k in args)patch[k]=args[k];
     return validatePlan({...plan,...patch});
   }
   if(action==="link")return editLink(plan,args.link,args.operation,args.position);

@@ -87,6 +87,19 @@ export async function taskAccess(api,db,context,project,binding,teamPolicy){
     }
     return accepted;
   }
+  // Only project a section when Cloud released the file both in Library
+  // and on the visible task. Never expose a stored URL or task identifier here.
+  async function fileSections(items,visible,policyRevision){
+    const ids=new Set(items.map(item=>item.id));
+    const linked=new Set((project.files??[]).filter(file=>ids.has(file.id)&&visible.has(file.taskId)).map(file=>file.taskId));
+    const labels=new Map();
+    for(const taskId of linked){
+      const detail=await api.scopedView(db,context,project,{via:"tasks",policyRevision},taskId);
+      if(detail.policyRevision!==policyRevision||!detail.items.some(t=>t.id===taskId))continue;
+      for(const file of detail.files??[])if(ids.has(file.id))labels.set(file.id,visible.get(taskId).group);
+    }
+    return items.map(item=>labels.has(item.id)?{...item,section:labels.get(item.id)}:item);
+  }
   const mayInspect=read=>actorId===owner?.id&&internal.has(actorId)&&read?.access.tabs.team==="edit";
   async function workspace(){
     const tasks=[];
@@ -135,6 +148,8 @@ export async function taskAccess(api,db,context,project,binding,teamPolicy){
         const view=await api.scopedView(db,context,project,{via,policyRevision});
         records[via]=view.items;
       }
+      if(records.library?.length&&tabs.tasks!=="hidden")
+        records.library=await fileSections(records.library,visible,policyRevision);
       const team=(records.team??[]).map(m=>({id:m.id,name:m.name,role:m.description,type:"human"}));
       const plan={type:"project",name:records.overview?.[0]?.name??"Project",
         objective:records.overview?.[0]?.summary??"",month,tasks,team};

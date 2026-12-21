@@ -9,7 +9,7 @@ const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:s
   permissions:str,supervisor:str,connectors:str},["name"]);
 const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
-const brief={name:str,month:str,objective:str,strategy:str,target:str};
+const brief={name:str,month:str,endDate:str,objective:str,strategy:str,target:str};
 const page={id:str,query:str,recordId:str,offset:{type:"integer",minimum:0},limit:{type:"integer",minimum:1,maximum:50}};
 function schemaFor(type){
   const props=Object.fromEntries(["id",...recordFields[type]].map(k=>[k,str]));
@@ -34,8 +34,8 @@ export const tools=[
   tool("deliverable","Create a named project deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
-  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
-  tool("brief","Update the brief or starting month using a current revision.",{...change,...brief},["id","revision"]),
+  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month with optional YYYY-MM-DD endDate.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
+  tool("brief","Update the brief, starting month or finish date using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
       position:{type:"integer",minimum:0}},["id","revision","link"]),

@@ -2,6 +2,12 @@
 
 This integration mounts the original Projects editor on Cloud's authenticated task services. It requires a Cloud build that includes the project authorization contract and collaboration writer. The standalone HTML and reviewed viewer have no managed session or access to this route.
 
+The standalone editor and Cloud package use the same schedule rows, filters, calendar controls, and document table. Cloud reads only what the signed-in session may see. Fit uses the first and last scheduled months visible to that session. The standalone brief can include an explicit finish date. Both support a custom window and presets through ten years.
+
+Both editors use separate fields for role, assignee and status. The connected editor opens the assignment picker only from **Assigned to**. Role descriptions come from the scoped team view when available. Account permission levels stay out of the role filter. For status changes, open the task and use the permitted fields in the drawer. Connected mode requests current task details for the active view. Only approved transfers appear. Confirmation submits the original assignment, replacement and revisions to the existing writer. Other assignees stay in place. Local profile edits stay in the standalone plan. Cloud owns the role and eligible roster. The internal host currently supplies human members. A host that supplies supervised agent targets can use the same picker.
+
+Cloud releases filenames under its Library policy. A section appears only when the file is also visible on the task through an authorized task read. The connected table offers location and type filters. External URLs, local folder edits and new files still require host support. Cloud supplies scoped reports and deliverables for reading. Document and deliverable creation, custom tabs, task creation and deletion, and project dates remain in the standalone editor. The host accepts authorized task updates, comments, reassignment and Team grants. A local access profile has no authority in Cloud. The connected settings view uses the server grant limits for each member, with Contributor displayed for the editor role.
+
 ## Internal Cloud host
 
 The production image runs compiled JavaScript. Generate an isolated server module folder from a reviewed Projects revision. Record the commit and printed SHA-256 value with the consuming Cloud change. Use a fresh directory for each build. The digest covers the eight module names, byte lengths and contents in sorted order. Do not serve the directory as static content.

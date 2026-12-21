@@ -102,7 +102,8 @@ function editRecords(root,top,key){
   if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=plan[type+"s"];
-  action(top,"Add "+type,()=>recordForm(type),"primary");
+  const writable=tabLevel(key)==="edit";
+  if(writable)action(top,"Add "+type,()=>recordForm(type),"primary");
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
   filters.set(key,state);
@@ -153,6 +154,7 @@ function editRecords(root,top,key){
       const person=people.get(row.prospectId);
       const line=add(list,"div","recordLine");
       const edit=action(line,"",()=>recordForm(type,row),"recordMain");
+      edit.disabled=!writable;
       const title=add(edit,"span");
       add(title,"b","",row.name);
       const sub=type==="prospect"?row.company+" · "+(row.role||row.opening):
@@ -163,6 +165,7 @@ function editRecords(root,top,key){
         add(edit,"small","",key==="pipeline"?row.owner||"Unassigned":row.priority||"—");
         if(key==="pipeline"){
           const stage=add(line,"select");
+          stage.disabled=!writable;
           stage.setAttribute("aria-label","Stage for "+row.name);
           for(const s of stages)add(stage,"option","",s).value=s;
           stage.value=row.stage;

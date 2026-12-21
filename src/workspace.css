@@ -1,0 +1,322 @@
+@media screen {
+  #schedule:has(#empty:not([hidden])) .timeTools {display:none}
+  #schedule:has(#empty:not([hidden])) {grid-template-rows:minmax(0,1fr)}
+  .timeTools {gap:6px;font-size:12px;padding:6px 0 8px}
+  .taskFilters {display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+  .timeTools :is(button,select) {padding-inline:7px;min-height:30px}
+  .filterCaption {font-weight:550;color:var(--sub);margin-right:3px}
+  .taskFilters select {min-width:0;max-width:145px;text-overflow:ellipsis}
+  .taskFilters select:has(option:checked:not([value=""])) {background:var(--wash);color:var(--deep-teal);font-weight:550}
+  .taskFilters button {margin:0;border:none;color:var(--deep-teal)}
+  .matchCount {display:none;font-size:12px;color:var(--sub)}
+  #schedule:has(.listing) .matchCount {display:block}
+  #schedule:has(.listing) :is(.periodNav,.timeOptions,.timeCustom) {display:none}
+  #chart .contextOnly .taskTitle {color:var(--sub)}
+  #chart .contextOnly :is(.fromCell,.endCell) {visibility:hidden}
+  #chart .job button.badge {min-height:24px}
+  #chart .job :is(.roleLabel,.assigneeLabel,.badge):enabled:hover {text-decoration:underline;text-underline-offset:3px}
+  #chart.filtered .subtasks>.addSubtask {display:none}
+  #chart:not(.listing) .subtasks::before {z-index:2;translate:var(--scroll-x,0) 0}
+  #chart:not(.listing) .subtasks>.addSubtask {position:sticky;left:0}
+  #chart .job .name::before {z-index:2}
+  #chart .taskLine[hidden],#chart .taskFold[hidden],.timeTools [hidden] {display:none}
+  .actions #addTask {background:transparent;color:inherit}
+  .actions #accessSettings {padding-inline:8px}
+  .actions #accessSettings svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+  .editActions .deleteTask {color:#a62a36;margin-right:auto;order:-1}
+  .discussion p {white-space:pre-wrap;margin:3px 0 10px;overflow-wrap:anywhere}
+  .discussion[open] summary {margin-bottom:8px}
+  .taskEditor .editActions {flex-wrap:wrap}
+  .taskEditor .dependencies {grid-column:span 1}
+  .taskEditor .dependencies[open] {grid-column:1/-1}
+}
+/* Use the same role and assignment columns in either view. */
+.job {cursor:pointer;user-select:none;-webkit-user-select:none}
+.job .name,.job .lead {text-align:left}
+.job .name {font-size:inherit}
+.job .lead :disabled,.job .badge:disabled {cursor:default;opacity:1;pointer-events:none}
+.job .lead>* {text-align:left;min-width:0;line-height:1.4}
+.job :is(.lead button,button.badge):enabled:is(:hover,:focus-visible) {background:var(--wash);color:var(--deep-teal);border-radius:4px}
+.job button:focus-visible,.pickerChoice:focus-visible {outline:2px solid var(--deep-teal);outline-offset:-2px}
+.job .parentContext {margin-right:6px;font-weight:400;color:var(--sub)}
+#chart .contextOnly :is(.lead,.statusCell,.statusMark,.mark,.when) {visibility:hidden}
+#chart .contextOnly .name {font-weight:400}
+#chart .contextOnly .childCount {display:none}
+.lead .muted {color:var(--sub);opacity:.75}
+.roleLabel,.assigneeLabel {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agentName::before {content:"◇";margin-right:4px;font-weight:650;color:var(--deep-teal)}
+@media screen and (min-width:681px) {
+  #chart {--task-col:284px;--people:270px;--axis:var(--task-col) var(--people) minmax(0,1fr)}
+  #chart .job {min-height:36px}
+  #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(2,minmax(102px,1fr)) minmax(95px,.95fr)}
+  #chart :is(.axislead,.job .lead) {display:grid;grid-template-columns:54% 46%;align-items:stretch;padding:3px 0;min-width:0}
+  #chart :is(.axislead,.job .lead)>* {min-width:0;padding-inline:8px 5px}
+  #chart :is(.axislead,.job .lead)>span {align-self:center}
+  #chart.listing .axis {min-height:47px}
+}
+@media screen and (min-width:891px) and (max-width:1150px) {
+  #chart {--task-col:256px;--people:222px}
+}
+@media screen and (max-width:680px) {
+  #chart .job .lead {display:flex;min-width:0;align-items:center;gap:4px;font-size:11px;line-height:1.25;grid-column:1;grid-row:2;padding:0 5px 3px var(--indent)}
+  #chart .job .roleLabel {max-width:54%}
+  #chart .job .lead button {min-height:26px;padding-inline:3px}
+  #chart .job .assigneeLabel::before {content:"· ";color:var(--sub)}
+  #chart .job .assigneeLabel.agentName::before {content:"◇ ";color:var(--deep-teal)}
+  #chart .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
+  #chart.listing .taskLine .job {padding-block:0}
+}
+@media screen and (min-width:681px) and (max-width:890px) {
+  #chart {--task-col:232px;--people:198px}
+  #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(3,minmax(0,1fr))}
+  #chart .job {min-height:44px;grid-template-rows:auto}
+  #chart .job .track {grid-column:3;grid-row:1}
+  #chart .job .name {align-items:center;padding-block:3px}
+  #chart :is(.axislead,.job .lead) {grid-column:2;grid-row:1;font-size:12px}
+  #chart :is(.axislead,.job .lead)>* {padding-inline:4px}
+  #chart #foldActions button {font-size:10.5px;padding-inline:3px}
+  #chart .axisname {font-size:11.5px}
+  #chart.listing .axis {min-height:54px}
+  #chart.listing .job .listOnly {padding-inline:4px;font-size:12px}
+}
+@media screen and (max-width:1000px) {
+  .taskFilters {flex-basis:100%}
+  #schedule:has(.listing) .matchCount {display:flex;align-items:center;min-height:30px}
+}
+@media screen and (max-width:680px) {
+  .filterCaption {display:none}
+  .taskFilters select {flex:1;max-width:none}
+  .timeTools :is(button,select) {padding-inline:4px}
+}
+@media screen {
+  .page:has(#details) .timeTools {display:none}
+  .page:has(#details) #schedule {grid-template-rows:minmax(0,1fr) auto}
+}
+.workstream {display:grid;grid-template-columns:minmax(0,1fr) 25% 48px;align-items:center;gap:12px}
+.workstream progress {width:100%;height:7px;accent-color:var(--deep-teal)}
+.workstream small {text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.accessGrid {grid-column:1/-1}
+.accessRow {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);gap:10px;font-size:14px;padding:7px 0}
+.accessRow small {display:block;color:var(--sub)}
+.accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}
+#content .accessRow button {margin:0}
+.documentTable {table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
+.documentTable :is(td,th) {border-bottom:1px solid var(--line);padding:8px;text-align:left;overflow-wrap:anywhere}
+.documentTable thead {background:var(--wash);color:var(--sub);font-size:12px}
+.documentTable th {font-weight:550}
+.documentTable th:nth-child(2),.documentTable th:nth-child(3) {width:15%}
+.documentTable th:nth-child(5) {width:124px}
+.documentTable tbody tr:hover {background:var(--wash)}
+.documentTable :is(a,button.textAction) {margin:0;font-size:13px;padding:0;color:var(--deep-teal)}
+.documentTable td:nth-child(4) :is(a,button) {display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.documentTable button+button.textAction {margin-left:12px}
+@media screen and (max-width:680px) {
+  .documentTable thead {position:absolute;clip-path:inset(50%);width:1px}
+  .documentTable tbody,.documentTable {display:block}
+  .documentTable tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto auto;border-top:1px solid var(--line);padding-block:6px}
+  .documentTable tbody :is(td,th) {border:none;padding:4px;min-width:0}
+  .documentTable td:nth-child(4) {grid-column:1/3}
+  .documentTable td:nth-child(5) {text-align:right}
+}
+#chart.viewOnly :is(.phaseRename,.phaseAdd,.addSubtask,.grip) {display:none}
+#chart.viewOnly .mark {cursor:pointer;touch-action:pan-y}
+.actions .exitPreview {width:auto;white-space:nowrap;color:var(--deep-teal)}
+.accessRow span:first-child {flex:1;overflow-wrap:anywhere}
+@media screen {
+  #chart {overflow-anchor:none}
+  #chart .job .name,#chart .job .lead {overflow-wrap:anywhere}
+  .timeTools:has(.timeCustom:not([hidden])) {align-content:start}
+}
+@media screen and (max-width:680px) {
+  #chart:not(.listing) .subtasks::before {display:none}
+  #chart:not(.listing) .subtask .name::before {height:9px;width:8px;top:2px;left:calc(var(--indent) - 2px);background:transparent;border-left:1px solid var(--tone);border-bottom:1px solid var(--tone)}
+  #chart.listing .taskLine .job {align-content:center;grid-template-columns:minmax(0,1fr) auto auto;column-gap:5px}
+  #chart.listing .job .lead {grid-column:1/4;grid-row:2;padding-bottom:1px}
+  #chart.listing .job .fromCell {grid-column:1/3;grid-row:3;justify-content:end}
+  #chart.listing .job .endCell {grid-column:3;grid-row:3}
+  #chart.listing .job :is(.fromCell,.endCell) {font-size:11px;color:var(--sub)}
+  #chart:not(.listing) .job .lead {align-self:flex-start;max-width:var(--chart-width,100%);padding-bottom:0}
+  #chart.listing .axisname {min-height:30px}
+  #chart.listing .axis {display:block}
+  #chart.listing .axis::after {display:flex;align-items:center;height:53px;content:"Role   ·   Assigned to   ·   Dates   ·   Status";font-size:12px;color:var(--sub);padding-left:12px;white-space:pre;border-top:1px solid var(--line)}
+  #schedule .chartfoot {display:none}
+  .actions .exitPreview {font-size:11px}
+}
+
+@media screen and (pointer:coarse) and (min-width:891px) {
+  #chart.listing .axis {min-height:54px}
+}
+#chart .mark,#chart .grip {touch-action:pan-y}
+.assignmentPicker {position:fixed;inset:auto;margin:0;width:min(264px,calc(100vw - 16px));max-height:calc(100dvh - 16px);border-radius:10px;box-shadow:0 6px 30px #14292c21,0 1px 4px #14292c12;padding:10px 12px;font-size:13px}
+.assignmentPicker::backdrop {background:transparent}
+.pickerHeading,.pickerActions,.pickerChoice,.pickerField,.rosterBar,.teamFilter {display:flex;align-items:center;gap:8px}
+.pickerHeading,.pickerChoice,.pickerField,.rosterBar {justify-content:space-between}
+.pickerHeading {font-size:14px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.pickerClose {font-size:19px;width:26px;height:26px;flex:none}
+.pickerMessage:empty {display:none}
+.pickerMessage,.pickerMeta {display:block;color:var(--sub);margin:1px 0 7px;overflow-wrap:anywhere}
+.customRole {font:inherit;color:inherit;background:transparent;padding:8px;border:0;border-bottom:1px solid var(--line);width:100%}
+.pickerChoice:disabled {opacity:.55;cursor:default}
+.pickerField {font-size:12px;color:var(--sub);font-weight:550;margin:10px 0 5px}
+.pickerField select {width:75%;min-width:0;padding:6px 7px;background:var(--page);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:inherit;font-weight:400}
+.pickerChoices {max-height:min(38dvh,282px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.pickerChoice {width:100%;padding:8px;border-radius:5px;text-align:left;overflow-wrap:anywhere}
+.pickerChoice span {flex:1}
+.pickerChoice small {font-size:11px;color:var(--sub);text-align:right;max-width:48%}
+.pickerChoice::after {content:"";width:12px}
+.pickerChoice:enabled:hover,.pickerClose:hover {background:var(--wash)}
+.pickerChoice[aria-pressed=true] {background:color-mix(in srgb,var(--teal) 10%,var(--paper));color:var(--deep-teal)}
+.pickerChoice[aria-pressed=true]::after {content:"✓"}
+.pickerActions {padding-top:6px;margin-top:4px;justify-content:end}
+.pickerActions button {padding:7px 12px;border-radius:6px;font-weight:550}
+.pickerActions button:disabled {background:var(--wash);color:var(--sub);cursor:default}
+@media (pointer:coarse) {.pickerChoice,.pickerActions button {min-height:42px}}
+#team .rosterBar {flex-wrap:wrap;margin:14px 0}
+.rosterBar .controls {margin:0;display:flex;gap:8px}
+.rosterBar .controls button {font-size:13px;padding:7px 12px}
+.teamFilter {gap:2px;background:var(--wash);border-radius:7px;padding:3px}
+.teamChoice {font-size:12px;padding:6px 10px;color:var(--sub);border-radius:5px}
+.teamChoice::after {content:attr(data-count);font-variant-numeric:tabular-nums;opacity:.65;margin-left:6px}
+.teamChoice[aria-pressed=true] {background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #1c314111;font-weight:600}
+#team .member .caption {width:65px;font-size:11px;color:var(--sub)}
+#team .member[data-type=agent] .caption {color:var(--deep-teal)}
+#team .memberHeading {border-top:1px solid var(--line);padding-block:11px;gap:14px}
+#team .memberHeading>span {font-size:15px}
+#team .memberHeading small {font-size:12px}
+#team .memberLoad {text-align:right;width:128px;line-height:1.25}
+.memberLoad progress {display:block;accent-color:var(--deep-teal);height:6px;width:100%;margin-top:4px}
+#team .memberInfo {padding:0 0 12px 79px}
+#team .memberInfo p {font-size:13px;line-height:1.6}
+#team .memberInfo button {margin-right:10px}
+#team .member[hidden] {display:none}
+@media screen and (max-width:680px) {
+  #team .memberHeading:not(.teamLine) {display:grid;grid-template-columns:minmax(0,1fr) 95px 14px;gap:4px 8px}
+  #team .memberHeading:not(.teamLine)>span {grid-column:1;grid-row:2;overflow-wrap:anywhere}
+  #team .memberAccess {grid-column:2;grid-row:1;text-align:right}
+  #team .memberHeading:not(.teamLine) .memberLoad {grid-column:2;grid-row:2;width:auto}
+  #team .member summary::after {grid-column:3;grid-row:1/3}
+  #team .memberInfo {padding-left:0}
+  #team .teamLine {gap:5px}
+  #team .teamLine .memberLoad {width:auto;text-align:left}
+}
+.documentTable th:nth-child(3) {width:20%}
+.documentTable .filing select {width:100%;min-width:0;font:inherit;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;padding:3px 0;cursor:pointer;text-overflow:ellipsis}
+.documentTable .filing select:is(:hover,:focus-visible) {background:var(--paper);border-color:var(--line)}
+.libraryFilters select {max-width:24%;min-width:0;text-overflow:ellipsis}
+.libraryFilters input {min-width:80px}
+.documentTable td button+button.textAction {margin-left:10px}
+@media screen and (max-width:680px) {
+  .documentTable tbody tr {grid-template-columns:minmax(0,1fr) 22% 37%}
+  .documentTable .filing {align-self:center}
+  .libraryFilters {display:grid;grid-template-columns:1fr 1fr}
+  .libraryFilters input {grid-column:1/-1}
+  .libraryFilters select {max-width:100%;width:100%}
+}
+@media screen and (max-width:680px){
+  #chart .job .name {min-height:22px}
+  #chart .job .lead,#chart.listing .job :is(.fromCell,.endCell),#chart .job .when {font-size:12px}
+  #chart .job .lead {min-height:21px}
+  #chart .taskLine .job {min-height:72px}
+  #chart.listing .job :is(.fromCell,.endCell) {min-height:20px}
+  #chart.listing .job .lead,#chart:not(.listing) .job .lead {padding-bottom:0}
+  .recordTop .libraryActions {gap:10px;flex-wrap:wrap}
+  .recordTop .libraryActions button {min-height:35px;padding:5px;font-size:13px}
+}
+
+/* Project dates and the brief share the same space as the progress summary. */
+.briefHeading {display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-bottom:6px}
+#overview .briefHeading h2 {font-size:19px;line-height:1.3;font-weight:600;margin:0}
+.briefDates {font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero,.brief {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.hero progress,.workstream progress,.memberLoad progress {appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--line);height:4px}
+progress::-webkit-progress-bar {background:var(--line)}
+progress::-webkit-progress-value {background:var(--deep-teal)}
+progress::-moz-progress-bar {background:var(--deep-teal)}
+#panel:has(.briefEditor) {width:min(590px,96vw);max-height:94dvh;scroll-padding-block:58px 72px}
+#panel:has(.briefEditor) .subhead {display:none}
+#panel:has(.briefEditor) .panelbody {padding-top:4px}
+.briefEditor {margin:6px 0 0;padding-bottom:0;gap:12px}
+.briefEditor .editField {font-size:13px;line-height:1.4}
+.briefEditor .editField :is(input,textarea) {font-size:14px;padding-inline:2px;line-height:1.45}
+.briefEditor .editField textarea {field-sizing:content;height:auto;min-height:3.6em;max-height:14em;resize:vertical}
+.briefDateHelp {grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub)}
+.briefDateHelp .textAction {margin:0}
+.briefEditor .editActions {margin-top:2px;bottom:0;padding:8px 0}
+@media screen {
+  #workspaceTabs:not([hidden]) {scroll-padding-inline:6px}
+  header .identity .project {padding-left:0}
+  header .period {font-family:inherit;font-size:12px;line-height:1.3;letter-spacing:.01em}
+  header .identity .project h1 {max-width:100%}
+  .project h1 {flex:0 1 auto}
+  #panel:has(.briefEditor) .panelhead {padding-block:6px}
+}
+@media screen and (max-width:700px) {
+  .hero,.brief {grid-template-columns:minmax(0,1fr);gap:12px}
+  .screen .brief p,.screen .hero p {font-size:15px;line-height:1.5}
+  #overview .hero .textAction {margin-block:0}
+  #overview .hero .completion {font-size:16px}
+  #overview .metrics {padding:10px 0;gap:10px 18px}
+  #overview .metrics b {font-size:21px}
+  #overview .metrics small {font-size:13px}
+  .briefEditor {padding:8px 0 0}
+  .briefEditor .editField :is(input,textarea) {font-size:16px}
+  #panel:has(.briefEditor) .panelbody {padding-bottom:15px}
+  .briefHeading {gap:3px 12px}
+  .briefDateHelp {font-size:13px}
+}
+@media screen and (max-width:510px) {
+  header .identity {gap:6px}
+  header .identity h1 {font-size:14px}
+  header .identity .period {font-size:12px}
+  header .identity .project {gap:2px}
+  header .actions #accessSettings {width:34px}
+  header #moreActions summary {font-size:13px;padding-inline:5px}
+  header:has(#workspaceTabs:not([hidden])) {column-gap:4px;margin-bottom:2px;grid-template-rows:50px auto}
+  #workspaceTabs:not([hidden]) {min-height:44px}
+  #workspaceTabs:not([hidden]):has(> button:nth-child(5 of :not([hidden]))):not(:has(> button:nth-child(9 of :not([hidden])))) {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:36px;gap:0
+  }
+  header #workspaceTabs:not([hidden]) button {font-size:12.5px;padding-inline:2px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  header #workspaceTabs:not([hidden]) button:focus-visible {outline-offset:-2px}
+  .timeTools:has(>#addTask:not([hidden])) {column-gap:3px}
+  .timeTools .periodNav {width:auto;flex:1;min-width:0;gap:2px}
+  .timeTools .periodNav strong {min-width:0}
+  .timeTools .step {width:28px}
+  .timeTools :is(#addSection,#addTask) {padding:0;display:grid;place-items:center;width:38px;height:44px}
+  .timeTools #addSection {color:var(--deep-teal)}
+  .timeTools :is(#addSection,#addTask) span {display:none}
+  #schedule:has(.listing) .matchCount {flex:1}
+  .timeTools .timeOptions {flex-basis:100%}
+  #schedule:has(.listing) .timeTools .matchCount {min-height:80px;padding-left:5px}
+  .briefEditor .editField:has(input:is([type=date],[type=month])) {grid-column:1/-1}
+  .briefEditor .editField input:is([type=date],[type=month]) {min-width:0;text-align:left;font-size:16px}
+  #panel:has(.briefEditor) .editActions button {min-height:40px}
+}
+@media screen and (max-width:360px) {
+  header .identity h1 {font-size:13px}
+  header #workspaceTabs:not([hidden]) button {font-size:12px;padding-inline:0;letter-spacing:-.02em}
+  header #moreActions summary {padding-inline:3px}
+}
+@media screen and (min-width:511px) and (max-width:680px) {
+  .timeTools .periodNav,.timeTools .timeOptions {width:auto}
+  .timeTools .periodNav {min-width:0;flex:1;max-width:240px}
+  .timeTools .periodNav strong {min-width:0}
+}
+@media screen and (max-height:500px) {
+  header:has(#workspaceTabs:not([hidden])) {margin-bottom:0}
+  .page .guidance:not(:has(.warning)) {display:none}
+  .timeTools {padding-block:2px;row-gap:1px}
+  .chartfoot {display:none}
+  #schedule {min-height:0;overflow:auto;scrollbar-width:none}
+  #chart {min-height:150px;overscroll-behavior-y:auto}
+  #chart .sticky {position:relative}
+  #chart .months {height:22px}
+  #chart #weeks {height:18px;line-height:18px}
+  #chart .axisname :is(button,select) {min-height:28px}
+  #chart.listing .axis {min-height:40px}
+  #chart.listing .axis::after {height:39px}
+  #chart .phaseHeading :is(.fold,.phaseRename,.phaseAdd) {min-height:30px}
+  .timeTools :is(button,select) {min-height:30px}
+  #workspaceTabs:not([hidden]) {min-height:34px}
+  header:has(#workspaceTabs:not([hidden])) {grid-template-rows:44px auto}
+}

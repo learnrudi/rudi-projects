@@ -1,11 +1,14 @@
 // UTC, inclusive bounds. Range changes never mutate the project's schedule.
-const minDay=Date.UTC(2000,0,1),maxDay=Date.UTC(2099,11,31);
+const hosted=typeof cloudBar==="function";
+const minDay=hosted?Date.UTC(2000,0,1):Date.UTC(1900,0,1);
+const maxDay=hosted?Date.UTC(2099,11,31):Date.UTC(2100,1,28);
 const within=time=>Math.max(minDay,Math.min(maxDay,time));
 function monthOffset(time,offset){
   const d=new Date(time);
   return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+offset,1);
 }
 function visibleSchedule(items){
+  if(!hosted)return bounds(plan).map(Date.parse);
   const dates=items.flatMap(t=>[t.start,t.end]).filter(Boolean).map(Date.parse).filter(Number.isFinite);
   const start=within(dates.length?Math.min(...dates):Date.now());
   const end=within(dates.length?Math.max(...dates):start);
@@ -55,6 +58,7 @@ function timeControls(){
   tools.setAttribute("aria-label","Timeline controls");
   const chart=get("chart");
   chart.before(tools);
+  taskFilters(tools);
   const periods=add(tools,"div","periodNav");
   const move=delta=>{
     timeView.anchor=monthOffset(first,delta*Number(timeView.mode));
@@ -68,7 +72,7 @@ function timeControls(){
   next.setAttribute("aria-label","Next period");
   const actions=add(tools,"div","timeOptions");
   const range=timeSelect(actions,"Timeline range",[[1,"Month"],[3,"Quarter"],[6,"6 months"],[12,"Year"],
-    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],["fit","Fit project"],["custom","Custom"]]);
+    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],[120,"10 years"],["fit","Fit project"],["custom","Custom"]]);
   const scale=timeSelect(actions,"Timeline scale",[["auto","Auto scale"],["day","Days"],["week","Weeks"],
     ["month","Months"],["quarter","Quarters"],["year","Years"]]);
   const fit=action(actions,"Fit project",()=>chooseRange("fit"),"fitTime");
@@ -120,13 +124,18 @@ function timeControls(){
     const month=d=>monthShort.format(d)+" "+new Date(d).getUTCFullYear();
     const a=month(start),b=month(end);
     label.textContent=custom.hidden?(a===b?a:a+" – "+b):cloudRange({start:iso(start),end:iso(end)});
-    get("period").textContent=a===b?a:a+" – "+b;
+    if(hosted)get("period").textContent=a===b?a:a+" – "+b;
+    else{
+      const [from,to]=bounds(plan).map(Date.parse).map(month);
+      get("period").textContent=from===to?from:from+" – "+to;
+    }
   };
 }
-const setTimeControls=timeControls();
+// Initialize after the standalone editor has captured its clean download template.
+let setTimeControls,calendarProject;
 function redrawTime(center){
-  if(!current||get("chart").inert)return;
-  cancelSchedule();
+  if(!plan||get("chart").inert)return;
+  if(hosted)cancelSchedule();
   const chart=get("chart");
   grid=cloudGrid();
   for(const t of tasks){
@@ -140,9 +149,15 @@ function redrawTime(center){
 
 function cloudGrid(){
   const chart=get("chart");
+  setTimeControls??=timeControls();
+  if(!hosted&&calendarProject!==bounds(plan).join("/")){
+    calendarProject=bounds(plan).join("/");
+    Object.assign(timeView,{mode:null,anchor:null,scale:"auto",custom:null});
+  }
   if(!timeView.mode){
     const [a,b]=visibleSchedule(tasks);
-    timeView.mode=b>presetWindow(a,3)[1]?"fit":"3";
+    const quarterEnd=presetWindow(a,3)[1];
+    timeView.mode=b>quarterEnd||(!hosted&&b<quarterEnd)?"fit":"3";
   }
   const [start,end]=scheduleWindow(timeView,tasks);
   if(timeView.mode!=="fit")timeView.anchor=start;
@@ -154,7 +169,7 @@ function cloudGrid(){
   const auto=days<=31?"day":days<=188?"week":days<=400?"month":days<=2200?"quarter":"year";
   const scale=timeView.scale==="auto"?auto:timeView.scale;
   const minWidth={day:25,week:3.8,month:1.6,quarter:.39,year:.18}[scale];
-  const fit=timeView.scale==="auto"&&timeView.mode==="fit";
+  const fit=timeView.scale==="auto"&&(!hosted||timeView.mode==="fit");
   chart.style.setProperty("--calendar-width",fit?"0px":Math.ceil(days*minWidth)+"px");
   drawScale(start,end,scale);
   return document.createDocumentFragment();
@@ -238,3 +253,24 @@ function refreshViewport(){
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
+function placeSchedule(parts,t){
+  const {bar,when}=parts;
+  const [raw,length]=t.start&&t.end?span(t.start,t.end):[0,0];
+  const left=Math.max(0,raw),right=Math.min(days,raw+length);
+  const visible=right>left;
+  bar.hidden=!visible;
+  const point=singleDay(t);
+  bar.style.left=percent(point?left+.5:right===days?days:left);
+  bar.classList.toggle("atStart",!point&&left===0);
+  bar.classList.toggle("atEnd",!point&&right===days);
+  bar.style.width=point?"":percent(Math.max(0,right-left));
+  bar.classList.toggle("cutStart",raw<0);
+  bar.classList.toggle("cutEnd",raw+length>days);
+  when.textContent=cloudRange(t);
+  const before=visible&&left>days-right;
+  const inside=visible&&right-left>days*.55;
+  when.classList.toggle("inside",inside);
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + 10px)":"8px";
+  when.style.right=before&&!inside?"calc("+percent(days-left)+" + 10px)":"";
+  if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
+}

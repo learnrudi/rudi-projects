@@ -24,11 +24,16 @@ function validateTask(task,from,to) {
   if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
   if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
+  const comments=task.comments===undefined?[]:task.comments;
+  if(!Array.isArray(comments)||comments.some(c=>typeof c?.text!=="string"||!c.text.trim()||
+    c.text.length>2000||typeof c.at!=="string"||!Number.isFinite(Date.parse(c.at))))
+    throw Error("Invalid task comment.");
   const parentId=task.parentId;
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
-  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(parentId?{parentId}:{}),
+  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,
+    ...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -41,7 +46,9 @@ export function editSection(plan,name,previous) {
     throw Error("That section already exists.");
   sections[index]=label;
   const tasks=plan.tasks.map(t=>t.group===previous ? {...t,group:label} : t);
-  return validatePlan({...plan,tasks,sections});
+  const library=plan.library&&previous!==undefined?{...plan.library,
+    items:plan.library.items.map(doc=>doc.section===previous?{...doc,section:label}:doc)}:plan.library;
+  return validatePlan({...plan,tasks,sections,library});
 }
 function checkHierarchy(result,plan,index) {
   if (plan.sections!==undefined) {
@@ -164,7 +171,7 @@ export function documentLink(input) {
   return url;
 }
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library) {
+function validateLibrary(library,sections) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -175,10 +182,13 @@ function validateLibrary(library) {
     if(typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)||ids.has(id))throw Error("Invalid document ID.");
     ids.add(id);
     if(folder!==""&&!folders.includes(folder))throw Error("Choose an existing folder.");
+    if(item.section!==undefined&&(folder||!sections.includes(item.section)))throw Error("Choose one existing section or folder.");
+    const placement=item.section?{section:item.section,folder:""}:{folder};
     const title=clean(item.title,"document title",120);
+    const type=item.type===undefined||item.type===""?{}:{type:clean(item.type,"document type",36)};
     if(item.url!==undefined){
       if(item.filename!==undefined||item.data!==undefined)throw Error("Choose a file or link.");
-      return {id,title,folder,url:documentLink(item.url)};
+      return {id,title,...placement,...type,url:documentLink(item.url)};
     }
     const filename=clean(item.filename,"filename",180);
     if(/[\\/:*?"<>|\u202a-\u202e\u2066-\u2069]/u.test(filename)||filename.startsWith(".")||
@@ -186,14 +196,29 @@ function validateLibrary(library) {
       throw Error("Use a PDF, text, Markdown, CSV, PNG, JPEG or modern Office document.");
     bytes+=binaryData(item.data,1048576,"document").length;
     if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
-    return {id,title,folder,filename,data:item.data};
+    return {id,title,...placement,...type,filename,data:item.data};
   });
   return {folders,items};
 }
 
+// Portable access profiles are planning data. A connected host uses only
+// signed-in membership and its own policy, never a downloaded profile.
+function accessProfile(input){
+  const {role,tabs}=input??{};
+  if(!["owner","contributor","viewer"].includes(role)||!tabs||typeof tabs!=="object"||Array.isArray(tabs))
+    throw Error("Invalid project access.");
+  const entries=Object.entries(tabs);
+  for(const [key,level] of entries){
+    if(!/^(overview|team|gantt|tasks|library|deliverables|analytics|prospects|sequences|pipeline|custom-[\w-]{1,80})$/.test(key)||
+       !["hidden","view","edit"].includes(level)||role==="viewer"&&level==="edit"||role==="owner"&&level!=="edit")
+      throw Error("Invalid tab permission.");
+  }
+  return {role,tabs:Object.fromEntries(entries)};
+}
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
   for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  if(plan.endDate!==undefined)result.endDate=plan.endDate;
   if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
   const names=new Set();
   for(const input of plan.team??[]){
@@ -202,6 +227,10 @@ export function validatePlan(plan) {
     names.add(name.toLowerCase());
     if(!["human","agent"].includes(input.type)) throw Error("Invalid member type.");
     const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
+    if(input.access!==undefined){
+      if(input.type!=="human")throw Error("Only people can have project access.");
+      member.access=accessProfile(input.access);
+    }
     if(input.type==="agent"){
       for(const key of ["skills","connectors","context","permissions","supervisor"])
         member[key]=clean(input[key]??"",key,600,false);
@@ -229,7 +258,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library);
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result));
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -253,6 +282,16 @@ export function updateTask(plan, item) {
   tasks[index<0 ? tasks.length : index] = item;
   const sections=moved || item.parentId ? sectionNames(plan) : plan.sections;
   return validatePlan({...plan,tasks,sections});
+}
+export function removeTask(plan,id){
+  if(!plan.tasks.some(t=>t.id===id))throw Error("Unknown task.");
+  // Keep children as independent tasks and remove only the deleted dependency.
+  const tasks=plan.tasks.filter(t=>t.id!==id).map(t=>{
+    const next={...t,needs:t.needs.filter(key=>key!==id)};
+    if(next.parentId===id)delete next.parentId;
+    return next;
+  });
+  return validatePlan({...plan,sections:sectionNames(plan),tasks});
 }
 export function shiftDates(plan,task,mode,delta) {
   const [first,last]=bounds(plan).map(Date.parse);

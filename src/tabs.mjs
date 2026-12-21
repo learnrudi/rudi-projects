@@ -6,7 +6,7 @@ function optionalTabs(){
   return [...tabs,{id:"library",visible:true}];
 }
 function viewKeys(){
-  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)];
+  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
 }
 function arrangeTabs(){
   const nav=get("workspaceTabs");
@@ -113,12 +113,14 @@ function editTabItem(tab,index){
   name.focus();
 }
 function drawTabItems(root,top,tab){
-  action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
+  const writable=tabLevel(tab.id)==="edit";
+  if(writable)action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
   if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
   tab.items.forEach((item,index)=>{
     const row=add(root,"div","tabItem");
     const check=add(row,"input");
     check.type="checkbox";
+    check.disabled=!writable;
     check.checked=item.done;
     check.setAttribute("aria-label","Complete "+item.name);
     check.onchange=()=>{
@@ -127,6 +129,7 @@ function drawTabItems(root,top,tab){
       saveTabItems(tab,items);
     };
     const open=button(row,"workLink","Edit "+item.name,()=>editTabItem(tab,index));
+    open.disabled=!writable;
     add(open,"b","",item.name);
     if(item.notes)add(open,"small","",item.notes);
   });

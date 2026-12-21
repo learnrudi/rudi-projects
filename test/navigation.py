@@ -76,14 +76,14 @@ def check_tree(page):
     expand.click()
     assert visible.count() == 4
     page.locator("#rows").get_by_text("Verify keyboard",exact=True).click()
-    page.get_by_role("combobox",name="Status").select_option(label="Done")
+    page.locator("#panel").get_by_role("combobox",name="Status").select_option(label="Done")
     page.locator("#panel .saveEdit").click()
     assert page.locator(".parentTask .childCount").first.inner_text()=="2 / 2"
     assert page.locator(".parentTask .statusCell").first.inner_text()=="Done"
     page.locator("#ganttTab").click()
     assert page.locator(".parentTask .statusMark").first.inner_text()=="✓"
     page.locator("#rows").get_by_text("Verify keyboard",exact=True).click()
-    page.get_by_role("combobox",name="Status").select_option(label="Planned")
+    page.locator("#panel").get_by_role("combobox",name="Status").select_option(label="Planned")
     page.locator("#panel .saveEdit").click()
     assert page.locator(".parentTask .statusMark").first.inner_text()==""
     assert page.locator(".parentTask .childCount").first.inner_text()=="1 / 2"
@@ -113,7 +113,7 @@ def check_tree(page):
     page.locator("#panel .saveEdit").click()
     assert picker.locator("option:checked").inner_text() == "Release"
     assert page.locator(".group:visible").count() == 1
-    page.locator(".group:visible .subtask .job").click()
+    page.locator(".group:visible .subtask .job .name").click()
     assert page.locator("#panel").evaluate("e=>e.scrollWidth<=e.clientWidth")
     assert page.locator("#panel .taskEditor").bounding_box()["height"] <= 575
     assert page.locator("#panel .saveEdit").bounding_box()["y"] < 680

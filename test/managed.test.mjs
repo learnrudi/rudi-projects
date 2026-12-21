@@ -18,7 +18,7 @@ test("only the connected document posts to its own origin",()=>{
   assert.match(html,/Timeline range/);
   assert.match(html,/function saveSchedule/);
   for(const other of [page(),page({reviewed:{}})])
-    assert.doesNotMatch(other,/Timeline range|function saveSchedule|INTERNAL_PROJECT_EDITOR_PATH/);
+    assert.doesNotMatch(other,/function saveSchedule|INTERNAL_PROJECT_EDITOR_PATH/);
 });
 test("accept only exact, revisioned task patches and never client authority",()=>{
   for(const extra of [{actorId:id},{policyRevision:null},{ownerId:toId},{scope:{}},{via:"team"},

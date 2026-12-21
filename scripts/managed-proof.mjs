@@ -71,6 +71,8 @@ async function seed(pool){
       actor_id uuid,task_id uuid,policy jsonb,primary key(tenant_id,workspace_id,project_id,actor_id,task_id));`}
     commit`);
   if(teamPermissions){
+    project.sections=[{id:id(899),name:"Launch preparation"}];
+    project.tasks[0].sectionId=project.tasks[1].sectionId=project.sections[0].id;
     project.tasks.push({...child,id:id(894),title:"Child of restricted item",parentId:id(884)});
     const file={at:"2027-02-01T00:00:00.000Z",addedBy:ids.owner,clientVisible:false,
       url:"https://example.org/private",taskId:child.id};

@@ -8,9 +8,9 @@
 <style>
 :root {
   color-scheme:light;
-  --ink:#0F1115; --sub:#3B4049; --line:#E6DFD0; --paper:#FFFDF8; --page:#FBF8F1;
+  --ink:#0F1115; --sub:#50575C; --line:#E6E4DE; --paper:#FFFDF8; --page:#FBF8F1;
   --teal:#1FB8A8; --deep-teal:#177F74; --coral:#D95F49;
-  --shell:var(--ink); --grid:var(--line); --wash:#F2EDE3;
+  --shell:var(--ink); --grid:var(--line); --wash:#F2F0EA;
   --mono:"IBM Plex Mono",Menlo,monospace;
   --axis: 300px 172px minmax(0,1fr);
   font:15px/1.45 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
@@ -27,7 +27,7 @@ header,.identity,.project,.actions,.chartfoot,.key,.key>span,.guidance,.panelhea
 header,.chartfoot,.guidance,.panelhead {justify-content:space-between;gap:14px}
 header {min-height:68px;padding:8px 1px}
 .identity,.project {gap:13px;white-space:nowrap}
-.wordmark {display:block;width:64px;height:auto;flex:none}
+.wordmark {display:block;width:46px;height:auto;flex:none}
 .project {padding-left:0}
 h1 {font-size:17px;line-height:1.3;font-weight:640;letter-spacing:-.025em}
 .period,.edition {font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
@@ -51,13 +51,13 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .key .call {background:var(--shell)}
 .columns {display:grid;grid-template-columns:var(--axis);align-items:stretch;width:100%;text-align:left}
 .sticky {position:sticky;top:0;z-index:4;background:var(--paper);border-radius:0}
-.axis {background:var(--shell);color:var(--paper);overflow:hidden;border-radius:0}
+.axis {background:var(--wash);color:var(--ink);overflow:hidden;border-radius:0}
 .axisname,.axislead,.name,.lead {display:flex;align-items:center;min-width:0;padding:0 10px}
 .axisname,.name {padding-left:19px}
-.axisname,.axislead {font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--paper)}
+.axisname,.axislead {font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--sub)}
 .months {display:grid;height:31px;align-items:stretch;font-size:13px;letter-spacing:.01em;font-weight:600}
 .months span {display:grid;place-items:center;border-left:1px solid #ffffff35}
-#weeks {height:23px;background:#ffffff10;position:relative;color:var(--paper);font-size:11px;line-height:23px;font-variant-numeric:tabular-nums}
+#weeks {height:23px;background:transparent;position:relative;color:var(--sub);font-size:11px;line-height:23px;font-variant-numeric:tabular-nums}
 #weeks span {position:absolute;transform:translateX(-50%)}
 #weeks .monthline {background:#ffffff35}
 .track {display:block;position:relative;isolation:isolate;align-self:stretch;min-width:0}
@@ -66,11 +66,11 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .monday {width:1px;background:var(--grid)}
 .monthline {width:1px;background:var(--line)}
 .group {--tone:var(--ink);--edge:color-mix(in srgb,var(--tone) 68%,var(--ink))}
-.phaseHeading {display:flex;background:var(--tint)}
+.phaseHeading {display:flex;background:color-mix(in srgb,var(--tone) 5%,var(--page));border-top:1px solid var(--line)}
 .phaseAdd {flex:none;font-size:12px;font-weight:550;padding:0 12px;white-space:nowrap}
 .phaseAdd:hover {background:color-mix(in srgb, var(--tone) 12%, transparent)}
-.fold {background:var(--tint);color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
-.fold::before {content:"";flex:none;width:6px;height:1.2em;background:var(--tone);border-radius:2px}
+.fold {background:inherit;color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.fold::before {content:"";flex:none;width:3px;height:1em;background:var(--tone);border-radius:2px}
 .fold svg {margin-left:auto;transition:transform .16s ease}
 .fold[aria-expanded=false] svg {transform:rotate(-90deg)}
 .fold:hover {filter:brightness(.97)}
@@ -83,7 +83,7 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .job.gate .name {color:var(--ink);font-weight:600}
 .mark {position:absolute;top:50%;transform:translateY(-50%);height:14px;border-radius:2px}
 .mark.work {background:var(--tone)}
-.mark.work,.mark.estimate {outline:1px solid var(--edge);outline-offset:-1px}
+.mark.estimate {outline:1px solid var(--edge);outline-offset:-1px}
 .mark.decision,.mark.meeting {width:13px;height:13px;color:var(--edge);transform:translate(-50%,-50%) rotate(45deg);border-radius:2px}
 .when {position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.5px;letter-spacing:.005em;font-weight:500;color:var(--sub)}
 .ship .when {color:var(--ink)}
@@ -139,7 +139,7 @@ body:has(dialog[open]) {overflow:hidden}
   .page {padding-inline:8px}
   header {gap:3px;padding-block:2px}
   .identity {gap:8px}
-  .wordmark {width:43px}
+  .wordmark {width:36px}
   .project {gap:0;padding-left:9px;flex-direction:column;align-items:flex-start}
   h1 {font-size:14px}
   .period {font-size:11px}
@@ -165,7 +165,7 @@ body:has(dialog[open]) {overflow:hidden}
   .actions button,.panelhead button {min-height:42px}
 }
 @media screen and (max-width:355px) {
-  .wordmark {width:37px}
+  .wordmark {width:32px}
   .project {padding-left:6px}
   .identity {gap:5px}
   h1 {font-size:12.5px}
@@ -217,7 +217,6 @@ body:has(dialog[open]) {overflow:hidden}
 #notice:not([hidden]) {display:flex;align-items:center;gap:18px}
 #undo {color:var(--teal);font-weight:650;padding:3px}
 #storageNote {max-width:640px}
-button.job {user-select:none;-webkit-user-select:none}
 .assigneeLabel {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statusMark {margin-right:6px;font-size:13px;font-weight:650}
 .statusMark:empty,.clash[hidden] {display:none}
@@ -245,20 +244,18 @@ button.job {user-select:none;-webkit-user-select:none}
 .listing .axis {min-height:42px;font-weight:550;font-size:12px}
 .listing :is(.track,.lead,.axislead,#scale,.statusMark),.listing + .chartfoot .key {display:none}
 .listing .name {align-items:center}
-.listing .teamCell,.listing .personCell,.listing .fromCell,.listing .endCell {font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding-block:3px}
-.listing .teamCell {color:var(--sub)}
-.personCell.muted {color:var(--sub)}
+.listing .fromCell,.listing .endCell {font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding-block:3px}
 .badge {font-size:11.5px;font-weight:550;color:var(--sub);padding:3px 0;white-space:nowrap}
-[data-state="1"] :is(.statusMark,.badge) {color:var(--ink)}
-[data-state="2"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="1"] .statusMark {color:#3565AC}
+[data-state="2"] .statusMark {color:#A44524}
 [data-state="2"] .badge {color:#a44524}
-[data-state="3"] :is(.statusMark,.badge) {color:var(--ink)}
+[data-state="3"] .statusMark {color:var(--deep-teal)}
 [data-state="3"] .badge {color:var(--deep-teal)}
 .editor {padding:14px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;margin:14px 0 18px;font-size:13px}
 .editField {display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600}
 .taskTitle,.editInfo {min-width:0;overflow-wrap:anywhere}
 .name .symbol,.name .clash {flex-shrink:0}
-.editField input,.editField select,.editField textarea {box-sizing:border-box;font:inherit;font-weight:400;font-family:inherit;font-size:13px;color:var(--ink);min-width:0;width:100%;height:36px;border:1px solid #6E6C64;background:var(--paper);border-radius:6px;padding:4px 7px}
+.editField input,.editField select,.editField textarea {box-sizing:border-box;font:inherit;font-weight:400;font-family:inherit;font-size:13px;color:var(--ink);min-width:0;width:100%;height:36px;border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:4px 7px}
 .editActions {display:flex;align-self:end;align-items:center;justify-content:end;gap:7px}
 .editActions button {padding:0 10px;font-weight:600;font-size:12px;min-height:36px;border-radius:6px}
 .cancel {color:var(--sub)}
@@ -281,8 +278,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .identity,.project {gap:9px}
   .project {padding-left:10px}
   .listing .name {padding:5px 8px 5px 12px}
-  .listing .teamCell {display:none}
-  .listing .axis .listOnly:nth-child(3) {display:none}
   .listing .columns {grid-template-columns:2.2fr 1.5fr .72fr .72fr .95fr}
 }
 @media screen and (max-width:785px) {
@@ -302,7 +297,6 @@ button.job {user-select:none;-webkit-user-select:none}
   .listing .job :is(.name,.listOnly) {padding:0}
   .listing .name {grid-column:1 / 3;grid-row:1}
   .listing .statusCell {grid-column:3;grid-row:1;justify-content:end}
-  .listing .personCell {grid-column:1;grid-row:2}
   .listing .fromCell {grid-column:2;grid-row:2}
   .listing .endCell {grid-column:3;grid-row:2;justify-content:start}
   .endCell::before {content:"–";padding-right:5px}
@@ -427,8 +421,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 #startCampaign{margin-left:8px}
 .primary:hover,.secondary:hover{background:var(--ink);color:var(--paper)}
 .screen {padding:clamp(20px,4vw,60px) 0;overflow-wrap:anywhere}
-.screen h2 {font-size:clamp(32px,4vw,54px);letter-spacing:-.04em;margin:10px 0 18px;font-weight:550}
-.screen h3 {font-size:21px;font-weight:550;margin:14px 0}
+.screen h2 {font-size:clamp(24px,2.2vw,32px);letter-spacing:-.025em;margin:6px 0 14px;font-weight:550}
+.screen h3 {font-size:17px;font-weight:550;margin:14px 0}
 .screen p {max-width:60ch;margin:10px 0;color:var(--sub);font-size:17px}
 .screen .caption {font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
 .hero,.brief {display:grid;grid-template-columns:1.6fr 1fr;gap:7%}
@@ -530,7 +524,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .metrics,.metricRow,.recordTop,.recordLine,.filters,.stageBar{display:flex;align-items:center;gap:16px}
 .metrics,.recordTop{justify-content:space-between;flex-wrap:wrap}
 .metrics{padding:16px 0 24px;margin-bottom:8px}
-.metrics b{display:block;font-size:30px;line-height:1.2;font-weight:500}
+.metrics b{display:block;font-size:23px;line-height:1.2;font-weight:500}
 .metrics small,.recordMain small,.filters small{display:block;color:var(--sub);font-size:14px}
 .metricRow{padding:10px 0}
 .metricRow progress{accent-color:var(--deep-teal);margin-left:auto;width:35%;height:9px}
@@ -538,7 +532,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .stageBar,.filters{flex-wrap:wrap;gap:10px;margin:10px 0 18px}
 .stageChoice{padding:5px 4px;border-bottom:2px solid transparent;font-size:14px}
 .stageChoice[aria-pressed=true],.stageChoice:hover{border-color:var(--deep-teal);font-weight:600}
-.filters input,.filters select,.recordLine select{font:inherit;color:var(--ink);border:1px solid #6E6C64;border-radius:5px;padding:7px;background:var(--paper);max-width:100%}
+.filters input,.filters select,.recordLine select{font:inherit;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px;background:transparent;max-width:100%}
 .filters input{flex:1;min-width:160px}
 .filters input::placeholder{color:var(--sub)}
 .recordLine{padding:6px 0}
@@ -608,7 +602,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .taskLine.subtask .name {font-weight:400}
 .subtask .mark.work {height:10px;background:color-mix(in srgb,var(--tone) 78%,var(--paper));outline:0}
 .subtask .name {position:relative}
-.childCount {flex:none;margin-left:auto;padding:1px 5px;font:11px/1.45 var(--mono);color:var(--edge);background:var(--tint);border-radius:4px;white-space:nowrap}
+.childCount {flex:none;margin-left:auto;padding:1px 5px;font:11px/1.45 var(--mono);color:var(--edge);white-space:nowrap}
 .parentTask .taskTitle {font-weight:600;margin-right:7px}
 @media screen {
   html {scrollbar-gutter:auto}
@@ -667,10 +661,11 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 @media screen and (min-width:741px) {
   #overview {padding-block:clamp(6px,1.4vh,20px)}
   #overview .hero {padding-bottom:2px}
-  #overview .metrics {margin-bottom:0;padding:clamp(8px,1.6vh,18px) 0}
+  #overview .metrics {margin-bottom:0;padding:clamp(5px,.9vh,14px) 0}
   #overview h3 {margin:8px 0}
   #overview .brief p {margin:6px 0 14px}
   #overview .workLink {padding:4px 0}
+  #overview .workstream .workLink {padding-block:3px}
 }
 @media screen and (min-width:741px) and (max-height:820px) {
   #overview .hero p,#overview .completion {font-size:16px}
@@ -699,15 +694,13 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
   .taskFold {height:44px}
   .listing .job {padding-left:0}
-  .listing .job .personCell {padding-left:var(--indent)}
-  .listing .subtask .job .personCell {padding-left:calc(var(--indent) + 10px)}
   #chart:has(#foldActions:not([hidden])) :is(.sticky,.axis) {display:block}
   #chart:has(#foldActions:not([hidden])) .axisname {display:flex}
   .listing .axis .listOnly {display:none}
   #chart:not(.listing):has(#foldActions:not([hidden])) {scroll-padding-top:98px}
   .phaseHeading .fold {gap:5px;padding-inline:5px}
 }
-@media screen and (max-width:400px) {header .period {display:none}}
+
 @media screen and (max-height:480px) {
   .chartfoot {display:none}
   .guidance {font-size:11px;padding:3px 0}
@@ -733,7 +726,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #workspaceTabs button{font-size:12px;min-width:0;padding-inline:2px}
 }
 @media screen and (max-width:360px){
-  #workspaceTabs button{font-size:11px;padding-inline:1px}
+  #workspaceTabs button{font-size:12px;padding-inline:5px}
 }
 
 /* Every access mode uses the same scroll areas, typography and tab geometry. */
@@ -779,11 +772,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .taskEditor .editActions button {min-height:32px}
   dialog:has(.taskEditor) .panelhead button {min-height:32px;height:32px}
 }
-@media screen and (min-width:681px) and (max-width:890px) {
-  #chart:not(.listing) .job .name {padding-block:3px 0}
-  #chart:not(.listing) .job .lead {padding-block:0 3px;padding-left:var(--indent)}
-  #chart:not(.listing) .subtask .lead {padding-left:calc(var(--indent) + 10px)}
-}
 @media screen and (max-width:680px) {
   #chart:not(.listing) .taskLine .job {padding-top:3px}
   .taskLine .job .track {height:21px}
@@ -791,7 +779,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .taskLine .lead {line-height:1.2}
   .taskLine .name {padding-right:6px}
   .listing .taskLine .job {padding-inline:0 6px}
-  .listing .taskLine .personCell {font-size:11.5px}
   .taskLine .job .name .clash {margin-right:3px}
 }
 
@@ -808,6 +795,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .taskDrawer .subhead {margin:4px 0 0;font-size:12px;color:var(--sub)}
   .taskDrawer .taskEditor {margin:12px 0 0;padding:0;gap:10px 8px}
   .taskDrawer .editField :is(input,textarea,select) {max-width:100%}
+  .editField :is(input,textarea,select):enabled:hover {border-color:var(--sub)}
+  .editField :is(input,textarea,select):focus-visible,.customRole:focus-visible {
+    outline:2px solid var(--deep-teal);outline-offset:0;border-radius:3px
+  }
   .taskDrawer .editField input[type=date] {font-size:12px;padding-inline:3px}
   .taskDrawer .editInfo:empty {display:none}
   .taskDrawer .editActions {flex-wrap:wrap;gap:4px;border-top:1px solid var(--line)}
@@ -829,7 +820,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 
 .brandSample {grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
-.brandSample img,.branded header .wordmark {width:88px;height:32px;object-fit:contain;object-position:left center;flex:none}
+.brandSample img,.branded header .wordmark {width:68px;height:27px;object-fit:contain;object-position:left center;flex:none}
 .brandSample i {width:26px;height:6px;margin-left:auto;flex:none}
 .brandSample strong,.brandName {max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brandName {font-weight:650}
@@ -837,7 +828,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .branded header {position:relative;isolation:isolate;z-index:6}
 .branded header::before {content:"";background:var(--brand-header);position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:var(--brand-h);z-index:-1;pointer-events:none}
 .branded header .identity {align-items:center;flex-direction:row;min-height:var(--brand-h);gap:15px;color:var(--brand-foreground)}
-.branded header :is(#projectSettings,.period,#addSection,#moreActions summary,.brief summary,h1 small) {color:var(--brand-foreground)}
+.branded header :is(#projectSettings,.period,#addSection,#accessSettings,#moreActions summary,.brief summary,h1 small) {color:var(--brand-foreground)}
 .branded header :is(#projectSettings,#addSection,#moreActions summary):hover {background:transparent;text-decoration:underline}
 .branded header :is(#projectSettings,#addSection,summary):focus-visible {outline-color:var(--brand-foreground)}
 .branded .actions #addTask,.branded .primary,.branded .saveEdit {color:var(--brand-button);background:var(--brand-accent)}
@@ -850,19 +841,417 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .branded .guidance .edition {max-width:none}
 }
 @media screen and (max-width:680px),screen and (pointer:coarse) {
-  .branded header:has(#workspaceTabs:not([hidden])) {grid-template-rows:var(--brand-h) 44px}
+  .branded header:has(#workspaceTabs:not([hidden])) {grid-template-rows:var(--brand-h) auto}
+  .branded #workspaceTabs:not([hidden]) {min-height:44px}
   .branded .guidance {grid-template-columns:1fr auto}
   .branded #storageNote {grid-column:1/-1}
   .branded header .identity {gap:7px}
-  .branded header .wordmark {width:64px;height:26px}
+  .branded header .wordmark {width:50px;height:23px}
 }
 @media screen and (max-width:360px) {
-  .branded header .wordmark {width:54px}
+  .branded header .wordmark {width:42px}
   .branded header #title {white-space:normal;line-height:1.1}
 }
 @media print {
   .branded header::before {width:100%}
   .branded header {print-color-adjust:exact}
+}
+
+/* The navigation and task names stay in place when zooming the date axis. */
+.timeTools,.periodNav,.timeOptions,.timeCustom {display:flex;align-items:center;gap:8px}
+.timeTools {flex-wrap:wrap;justify-content:space-between;padding:8px 0 12px;font-size:13px;color:var(--ink)}
+.timeTools :is(button,select,input) {font:inherit;min-height:33px;min-width:0;padding:4px 10px;border-radius:6px;border:0;background:transparent;color:inherit}
+.timeTools :is(button,select):enabled:hover {background:var(--wash);color:var(--deep-teal);cursor:pointer}
+.timeTools :disabled {opacity:.4;cursor:default}
+.periodNav .step {font:21px/1 sans-serif;width:33px;padding:0}
+.periodNav strong {font-weight:600;text-align:center;min-width:148px;font-variant-numeric:tabular-nums}
+.timeOptions .fitTime,.timeCustom .applyTime {font-weight:600;color:var(--deep-teal)}
+.timeCustom {width:100%;justify-content:flex-end}
+.timeCustom[hidden] {display:none}
+#chart:not(.listing) :is(#months,#weeks) {display:block;position:relative;overflow:hidden;white-space:nowrap}
+#chart:not(.listing) :is(#months,#weeks) span {position:absolute;top:0;height:100%;transform:none;overflow:hidden;display:grid;place-items:center;border-left:1px solid var(--line)}
+#chart:not(.listing) #weeks span {font-size:11px}
+#chart:not(.listing) :is(#months,#weeks) span {container-type:inline-size}
+#chart:not(.listing) :is(#months,#weeks) b {font-weight:inherit}
+@container (max-width: 17px) {#weeks b {display:none}}
+@container (max-width: 51px) {#months b {display:none}}
+#chart:not(.listing) #months span {display:flex;align-items:center}
+#chart:not(.listing) #months span b {padding:0 4px;margin:0 auto}
+#chart .job .track .when {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#chart:not(.listing) .track {background-image:var(--date-grid);overflow:hidden}
+#chart .mark[hidden],#chart .cutStart [data-edge=start],#chart .cutEnd [data-edge=end] {display:none}
+#chart .mark.work {min-width:12px;border-radius:4px;height:16px}
+#chart .subtask .mark.work {height:12px}
+#chart .movable {cursor:grab;touch-action:none}
+#chart .dragging .movable {cursor:grabbing}
+#chart .grip {width:10px;min-width:0}
+#chart .grip[data-edge=start] {left:-7px}
+#chart .grip[data-edge=end] {right:-7px}
+#chart .atStart .grip[data-edge=start] {left:0}
+#chart .atEnd .grip[data-edge=end] {right:0}
+#chart .mark.atEnd {transform:translate(-100%,-50%)}
+#chart .mark.atStart,#chart .mark.atEnd {min-width:18px}
+#chart .grip::after {opacity:0;background:var(--paper);box-shadow:0 0 0 1px var(--edge);width:4px;height:12px}
+#chart .job .when {background:var(--page);padding-inline:3px;font-variant-numeric:tabular-nums;pointer-events:none}
+#chart .job:hover .when {background:var(--tint)}
+#chart .job .when.inside {background:var(--paper);color:var(--ink)}
+#chart .job.dragging {background:var(--tint)}
+@media screen {
+  #schedule {grid-template-rows:auto minmax(0,1fr) auto}
+  #chart:not(.listing) {--labels:calc(var(--task-col) + var(--people))}
+  #chart:not(.listing) :is(.sticky,#rows) {min-width:calc(var(--labels) + var(--calendar-width))}
+  #chart:not(.listing) .axis {overflow:visible}
+  #chart:not(.listing) :is(.axisname,.axislead,.job .name,.job .lead) {position:sticky;left:0;z-index:1}
+  #chart:not(.listing) :is(.axislead,.job .lead) {left:var(--task-col)}
+  #chart:not(.listing) :is(.axisname,.axislead) {background:inherit}
+  #chart:not(.listing) .job :is(.name,.lead) {background:var(--page)}
+  #chart:not(.listing) .job:is(:hover,.dragging,:focus-visible) :is(.name,.lead) {background:var(--tint)}
+  #chart:not(.listing) .taskFold {z-index:3;translate:var(--scroll-x,0) 0}
+  #chart:not(.listing) .phaseHeading {position:sticky;left:0;width:var(--chart-width,100%)}
+}
+@media screen and (pointer:fine) {
+  #chart .job:is(:hover,.dragging,:focus-within) .grip::after {opacity:.9}
+}
+@media screen and (pointer:coarse) {
+  #chart .grip::after {opacity:.85}
+}
+@media screen and (max-width:680px) {
+  #chart:not(.listing) {--labels:0px;--task-col:0px}
+  #chart:not(.listing) .job :is(.name,.lead),#chart:not(.listing) .axisname {width:var(--chart-width,100%);align-self:flex-start}
+  .timeTools {font-size:12px;gap:5px;padding:6px 0 8px}
+  .periodNav,.timeOptions,.timeCustom {width:100%;gap:5px;justify-content:space-between}
+  .timeOptions select {flex:1}
+  .timeTools :is(button,select,input) {min-height:34px;padding:3px 5px}
+  .timeCustom {flex-wrap:wrap}
+  .timeCustom input {width:calc(50% - 12px)}
+  .timeCustom .applyTime {width:100%}
+  #chart .grip::after {opacity:.85}
+  #chart:not(.listing) #months span b {margin-inline:0;left:8px}
+}
+@media print {.timeTools {display:none}}
+
+
+@media screen {
+  #schedule:has(#empty:not([hidden])) .timeTools {display:none}
+  #schedule:has(#empty:not([hidden])) {grid-template-rows:minmax(0,1fr)}
+  .timeTools {gap:6px;font-size:12px;padding:6px 0 8px}
+  .taskFilters {display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+  .timeTools :is(button,select) {padding-inline:7px;min-height:30px}
+  .filterCaption {font-weight:550;color:var(--sub);margin-right:3px}
+  .taskFilters select {min-width:0;max-width:145px;text-overflow:ellipsis}
+  .taskFilters select:has(option:checked:not([value=""])) {background:var(--wash);color:var(--deep-teal);font-weight:550}
+  .taskFilters button {margin:0;border:none;color:var(--deep-teal)}
+  .matchCount {display:none;font-size:12px;color:var(--sub)}
+  #schedule:has(.listing) .matchCount {display:block}
+  #schedule:has(.listing) :is(.periodNav,.timeOptions,.timeCustom) {display:none}
+  #chart .contextOnly .taskTitle {color:var(--sub)}
+  #chart .contextOnly :is(.fromCell,.endCell) {visibility:hidden}
+  #chart .job button.badge {min-height:24px}
+  #chart .job :is(.roleLabel,.assigneeLabel,.badge):enabled:hover {text-decoration:underline;text-underline-offset:3px}
+  #chart.filtered .subtasks>.addSubtask {display:none}
+  #chart:not(.listing) .subtasks::before {z-index:2;translate:var(--scroll-x,0) 0}
+  #chart:not(.listing) .subtasks>.addSubtask {position:sticky;left:0}
+  #chart .job .name::before {z-index:2}
+  #chart .taskLine[hidden],#chart .taskFold[hidden],.timeTools [hidden] {display:none}
+  .actions #addTask {background:transparent;color:inherit}
+  .actions #accessSettings {padding-inline:8px}
+  .actions #accessSettings svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+  .editActions .deleteTask {color:#a62a36;margin-right:auto;order:-1}
+  .discussion p {white-space:pre-wrap;margin:3px 0 10px;overflow-wrap:anywhere}
+  .discussion[open] summary {margin-bottom:8px}
+  .taskEditor .editActions {flex-wrap:wrap}
+  .taskEditor .dependencies {grid-column:span 1}
+  .taskEditor .dependencies[open] {grid-column:1/-1}
+}
+/* Use the same role and assignment columns in either view. */
+.job {cursor:pointer;user-select:none;-webkit-user-select:none}
+.job .name,.job .lead {text-align:left}
+.job .name {font-size:inherit}
+.job .lead :disabled,.job .badge:disabled {cursor:default;opacity:1;pointer-events:none}
+.job .lead>* {text-align:left;min-width:0;line-height:1.4}
+.job :is(.lead button,button.badge):enabled:is(:hover,:focus-visible) {background:var(--wash);color:var(--deep-teal);border-radius:4px}
+.job button:focus-visible,.pickerChoice:focus-visible {outline:2px solid var(--deep-teal);outline-offset:-2px}
+.job .parentContext {margin-right:6px;font-weight:400;color:var(--sub)}
+#chart .contextOnly :is(.lead,.statusCell,.statusMark,.mark,.when) {visibility:hidden}
+#chart .contextOnly .name {font-weight:400}
+#chart .contextOnly .childCount {display:none}
+.lead .muted {color:var(--sub);opacity:.75}
+.roleLabel,.assigneeLabel {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agentName::before {content:"◇";margin-right:4px;font-weight:650;color:var(--deep-teal)}
+@media screen and (min-width:681px) {
+  #chart {--task-col:284px;--people:270px;--axis:var(--task-col) var(--people) minmax(0,1fr)}
+  #chart .job {min-height:36px}
+  #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(2,minmax(102px,1fr)) minmax(95px,.95fr)}
+  #chart :is(.axislead,.job .lead) {display:grid;grid-template-columns:54% 46%;align-items:stretch;padding:3px 0;min-width:0}
+  #chart :is(.axislead,.job .lead)>* {min-width:0;padding-inline:8px 5px}
+  #chart :is(.axislead,.job .lead)>span {align-self:center}
+  #chart.listing .axis {min-height:47px}
+}
+@media screen and (min-width:891px) and (max-width:1150px) {
+  #chart {--task-col:256px;--people:222px}
+}
+@media screen and (max-width:680px) {
+  #chart .job .lead {display:flex;min-width:0;align-items:center;gap:4px;font-size:11px;line-height:1.25;grid-column:1;grid-row:2;padding:0 5px 3px var(--indent)}
+  #chart .job .roleLabel {max-width:54%}
+  #chart .job .lead button {min-height:26px;padding-inline:3px}
+  #chart .job .assigneeLabel::before {content:"· ";color:var(--sub)}
+  #chart .job .assigneeLabel.agentName::before {content:"◇ ";color:var(--deep-teal)}
+  #chart .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
+  #chart.listing .taskLine .job {padding-block:0}
+}
+@media screen and (min-width:681px) and (max-width:890px) {
+  #chart {--task-col:232px;--people:198px}
+  #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(3,minmax(0,1fr))}
+  #chart .job {min-height:44px;grid-template-rows:auto}
+  #chart .job .track {grid-column:3;grid-row:1}
+  #chart .job .name {align-items:center;padding-block:3px}
+  #chart :is(.axislead,.job .lead) {grid-column:2;grid-row:1;font-size:12px}
+  #chart :is(.axislead,.job .lead)>* {padding-inline:4px}
+  #chart #foldActions button {font-size:10.5px;padding-inline:3px}
+  #chart .axisname {font-size:11.5px}
+  #chart.listing .axis {min-height:54px}
+  #chart.listing .job .listOnly {padding-inline:4px;font-size:12px}
+}
+@media screen and (max-width:1000px) {
+  .taskFilters {flex-basis:100%}
+  #schedule:has(.listing) .matchCount {display:flex;align-items:center;min-height:30px}
+}
+@media screen and (max-width:680px) {
+  .filterCaption {display:none}
+  .taskFilters select {flex:1;max-width:none}
+  .timeTools :is(button,select) {padding-inline:4px}
+}
+@media screen {
+  .page:has(#details) .timeTools {display:none}
+  .page:has(#details) #schedule {grid-template-rows:minmax(0,1fr) auto}
+}
+.workstream {display:grid;grid-template-columns:minmax(0,1fr) 25% 48px;align-items:center;gap:12px}
+.workstream progress {width:100%;height:7px;accent-color:var(--deep-teal)}
+.workstream small {text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.accessGrid {grid-column:1/-1}
+.accessRow {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);gap:10px;font-size:14px;padding:7px 0}
+.accessRow small {display:block;color:var(--sub)}
+.accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}
+#content .accessRow button {margin:0}
+.documentTable {table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
+.documentTable :is(td,th) {border-bottom:1px solid var(--line);padding:8px;text-align:left;overflow-wrap:anywhere}
+.documentTable thead {background:var(--wash);color:var(--sub);font-size:12px}
+.documentTable th {font-weight:550}
+.documentTable th:nth-child(2),.documentTable th:nth-child(3) {width:15%}
+.documentTable th:nth-child(5) {width:124px}
+.documentTable tbody tr:hover {background:var(--wash)}
+.documentTable :is(a,button.textAction) {margin:0;font-size:13px;padding:0;color:var(--deep-teal)}
+.documentTable td:nth-child(4) :is(a,button) {display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.documentTable button+button.textAction {margin-left:12px}
+@media screen and (max-width:680px) {
+  .documentTable thead {position:absolute;clip-path:inset(50%);width:1px}
+  .documentTable tbody,.documentTable {display:block}
+  .documentTable tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto auto;border-top:1px solid var(--line);padding-block:6px}
+  .documentTable tbody :is(td,th) {border:none;padding:4px;min-width:0}
+  .documentTable td:nth-child(4) {grid-column:1/3}
+  .documentTable td:nth-child(5) {text-align:right}
+}
+#chart.viewOnly :is(.phaseRename,.phaseAdd,.addSubtask,.grip) {display:none}
+#chart.viewOnly .mark {cursor:pointer;touch-action:pan-y}
+.actions .exitPreview {width:auto;white-space:nowrap;color:var(--deep-teal)}
+.accessRow span:first-child {flex:1;overflow-wrap:anywhere}
+@media screen {
+  #chart {overflow-anchor:none}
+  #chart .job .name,#chart .job .lead {overflow-wrap:anywhere}
+  .timeTools:has(.timeCustom:not([hidden])) {align-content:start}
+}
+@media screen and (max-width:680px) {
+  #chart:not(.listing) .subtasks::before {display:none}
+  #chart:not(.listing) .subtask .name::before {height:9px;width:8px;top:2px;left:calc(var(--indent) - 2px);background:transparent;border-left:1px solid var(--tone);border-bottom:1px solid var(--tone)}
+  #chart.listing .taskLine .job {align-content:center;grid-template-columns:minmax(0,1fr) auto auto;column-gap:5px}
+  #chart.listing .job .lead {grid-column:1/4;grid-row:2;padding-bottom:1px}
+  #chart.listing .job .fromCell {grid-column:1/3;grid-row:3;justify-content:end}
+  #chart.listing .job .endCell {grid-column:3;grid-row:3}
+  #chart.listing .job :is(.fromCell,.endCell) {font-size:11px;color:var(--sub)}
+  #chart:not(.listing) .job .lead {align-self:flex-start;max-width:var(--chart-width,100%);padding-bottom:0}
+  #chart.listing .axisname {min-height:30px}
+  #chart.listing .axis {display:block}
+  #chart.listing .axis::after {display:flex;align-items:center;height:53px;content:"Role   ·   Assigned to   ·   Dates   ·   Status";font-size:12px;color:var(--sub);padding-left:12px;white-space:pre;border-top:1px solid var(--line)}
+  #schedule .chartfoot {display:none}
+  .actions .exitPreview {font-size:11px}
+}
+
+@media screen and (pointer:coarse) and (min-width:891px) {
+  #chart.listing .axis {min-height:54px}
+}
+#chart .mark,#chart .grip {touch-action:pan-y}
+.assignmentPicker {position:fixed;inset:auto;margin:0;width:min(264px,calc(100vw - 16px));max-height:calc(100dvh - 16px);border-radius:10px;box-shadow:0 6px 30px #14292c21,0 1px 4px #14292c12;padding:10px 12px;font-size:13px}
+.assignmentPicker::backdrop {background:transparent}
+.pickerHeading,.pickerActions,.pickerChoice,.pickerField,.rosterBar,.teamFilter {display:flex;align-items:center;gap:8px}
+.pickerHeading,.pickerChoice,.pickerField,.rosterBar {justify-content:space-between}
+.pickerHeading {font-size:14px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.pickerClose {font-size:19px;width:26px;height:26px;flex:none}
+.pickerMessage:empty {display:none}
+.pickerMessage,.pickerMeta {display:block;color:var(--sub);margin:1px 0 7px;overflow-wrap:anywhere}
+.customRole {font:inherit;color:inherit;background:transparent;padding:8px;border:0;border-bottom:1px solid var(--line);width:100%}
+.pickerChoice:disabled {opacity:.55;cursor:default}
+.pickerField {font-size:12px;color:var(--sub);font-weight:550;margin:10px 0 5px}
+.pickerField select {width:75%;min-width:0;padding:6px 7px;background:var(--page);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:inherit;font-weight:400}
+.pickerChoices {max-height:min(38dvh,282px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.pickerChoice {width:100%;padding:8px;border-radius:5px;text-align:left;overflow-wrap:anywhere}
+.pickerChoice span {flex:1}
+.pickerChoice small {font-size:11px;color:var(--sub);text-align:right;max-width:48%}
+.pickerChoice::after {content:"";width:12px}
+.pickerChoice:enabled:hover,.pickerClose:hover {background:var(--wash)}
+.pickerChoice[aria-pressed=true] {background:color-mix(in srgb,var(--teal) 10%,var(--paper));color:var(--deep-teal)}
+.pickerChoice[aria-pressed=true]::after {content:"✓"}
+.pickerActions {padding-top:6px;margin-top:4px;justify-content:end}
+.pickerActions button {padding:7px 12px;border-radius:6px;font-weight:550}
+.pickerActions button:disabled {background:var(--wash);color:var(--sub);cursor:default}
+@media (pointer:coarse) {.pickerChoice,.pickerActions button {min-height:42px}}
+#team .rosterBar {flex-wrap:wrap;margin:14px 0}
+.rosterBar .controls {margin:0;display:flex;gap:8px}
+.rosterBar .controls button {font-size:13px;padding:7px 12px}
+.teamFilter {gap:2px;background:var(--wash);border-radius:7px;padding:3px}
+.teamChoice {font-size:12px;padding:6px 10px;color:var(--sub);border-radius:5px}
+.teamChoice::after {content:attr(data-count);font-variant-numeric:tabular-nums;opacity:.65;margin-left:6px}
+.teamChoice[aria-pressed=true] {background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #1c314111;font-weight:600}
+#team .member .caption {width:65px;font-size:11px;color:var(--sub)}
+#team .member[data-type=agent] .caption {color:var(--deep-teal)}
+#team .memberHeading {border-top:1px solid var(--line);padding-block:11px;gap:14px}
+#team .memberHeading>span {font-size:15px}
+#team .memberHeading small {font-size:12px}
+#team .memberLoad {text-align:right;width:128px;line-height:1.25}
+.memberLoad progress {display:block;accent-color:var(--deep-teal);height:6px;width:100%;margin-top:4px}
+#team .memberInfo {padding:0 0 12px 79px}
+#team .memberInfo p {font-size:13px;line-height:1.6}
+#team .memberInfo button {margin-right:10px}
+#team .member[hidden] {display:none}
+@media screen and (max-width:680px) {
+  #team .memberHeading:not(.teamLine) {display:grid;grid-template-columns:minmax(0,1fr) 95px 14px;gap:4px 8px}
+  #team .memberHeading:not(.teamLine)>span {grid-column:1;grid-row:2;overflow-wrap:anywhere}
+  #team .memberAccess {grid-column:2;grid-row:1;text-align:right}
+  #team .memberHeading:not(.teamLine) .memberLoad {grid-column:2;grid-row:2;width:auto}
+  #team .member summary::after {grid-column:3;grid-row:1/3}
+  #team .memberInfo {padding-left:0}
+  #team .teamLine {gap:5px}
+  #team .teamLine .memberLoad {width:auto;text-align:left}
+}
+.documentTable th:nth-child(3) {width:20%}
+.documentTable .filing select {width:100%;min-width:0;font:inherit;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;padding:3px 0;cursor:pointer;text-overflow:ellipsis}
+.documentTable .filing select:is(:hover,:focus-visible) {background:var(--paper);border-color:var(--line)}
+.libraryFilters select {max-width:24%;min-width:0;text-overflow:ellipsis}
+.libraryFilters input {min-width:80px}
+.documentTable td button+button.textAction {margin-left:10px}
+@media screen and (max-width:680px) {
+  .documentTable tbody tr {grid-template-columns:minmax(0,1fr) 22% 37%}
+  .documentTable .filing {align-self:center}
+  .libraryFilters {display:grid;grid-template-columns:1fr 1fr}
+  .libraryFilters input {grid-column:1/-1}
+  .libraryFilters select {max-width:100%;width:100%}
+}
+@media screen and (max-width:680px){
+  #chart .job .name {min-height:22px}
+  #chart .job .lead,#chart.listing .job :is(.fromCell,.endCell),#chart .job .when {font-size:12px}
+  #chart .job .lead {min-height:21px}
+  #chart .taskLine .job {min-height:72px}
+  #chart.listing .job :is(.fromCell,.endCell) {min-height:20px}
+  #chart.listing .job .lead,#chart:not(.listing) .job .lead {padding-bottom:0}
+  .recordTop .libraryActions {gap:10px;flex-wrap:wrap}
+  .recordTop .libraryActions button {min-height:35px;padding:5px;font-size:13px}
+}
+
+/* Project dates and the brief share the same space as the progress summary. */
+.briefHeading {display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-bottom:6px}
+#overview .briefHeading h2 {font-size:19px;line-height:1.3;font-weight:600;margin:0}
+.briefDates {font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero,.brief {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.hero progress,.workstream progress,.memberLoad progress {appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--line);height:4px}
+progress::-webkit-progress-bar {background:var(--line)}
+progress::-webkit-progress-value {background:var(--deep-teal)}
+progress::-moz-progress-bar {background:var(--deep-teal)}
+#panel:has(.briefEditor) {width:min(590px,96vw);max-height:94dvh;scroll-padding-block:58px 72px}
+#panel:has(.briefEditor) .subhead {display:none}
+#panel:has(.briefEditor) .panelbody {padding-top:4px}
+.briefEditor {margin:6px 0 0;padding-bottom:0;gap:12px}
+.briefEditor .editField {font-size:13px;line-height:1.4}
+.briefEditor .editField :is(input,textarea) {font-size:14px;padding-inline:2px;line-height:1.45}
+.briefEditor .editField textarea {field-sizing:content;height:auto;min-height:3.6em;max-height:14em;resize:vertical}
+.briefDateHelp {grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub)}
+.briefDateHelp .textAction {margin:0}
+.briefEditor .editActions {margin-top:2px;bottom:0;padding:8px 0}
+@media screen {
+  #workspaceTabs:not([hidden]) {scroll-padding-inline:6px}
+  header .identity .project {padding-left:0}
+  header .period {font-family:inherit;font-size:12px;line-height:1.3;letter-spacing:.01em}
+  header .identity .project h1 {max-width:100%}
+  .project h1 {flex:0 1 auto}
+  #panel:has(.briefEditor) .panelhead {padding-block:6px}
+}
+@media screen and (max-width:700px) {
+  .hero,.brief {grid-template-columns:minmax(0,1fr);gap:12px}
+  .screen .brief p,.screen .hero p {font-size:15px;line-height:1.5}
+  #overview .hero .textAction {margin-block:0}
+  #overview .hero .completion {font-size:16px}
+  #overview .metrics {padding:10px 0;gap:10px 18px}
+  #overview .metrics b {font-size:21px}
+  #overview .metrics small {font-size:13px}
+  .briefEditor {padding:8px 0 0}
+  .briefEditor .editField :is(input,textarea) {font-size:16px}
+  #panel:has(.briefEditor) .panelbody {padding-bottom:15px}
+  .briefHeading {gap:3px 12px}
+  .briefDateHelp {font-size:13px}
+}
+@media screen and (max-width:510px) {
+  header .identity {gap:6px}
+  header .identity h1 {font-size:14px}
+  header .identity .period {font-size:12px}
+  header .identity .project {gap:2px}
+  header .actions #accessSettings {width:34px}
+  header #moreActions summary {font-size:13px;padding-inline:5px}
+  header:has(#workspaceTabs:not([hidden])) {column-gap:4px;margin-bottom:2px;grid-template-rows:50px auto}
+  #workspaceTabs:not([hidden]) {min-height:44px}
+  #workspaceTabs:not([hidden]):has(> button:nth-child(5 of :not([hidden]))):not(:has(> button:nth-child(9 of :not([hidden])))) {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:36px;gap:0
+  }
+  header #workspaceTabs:not([hidden]) button {font-size:12.5px;padding-inline:2px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  header #workspaceTabs:not([hidden]) button:focus-visible {outline-offset:-2px}
+  .timeTools:has(>#addTask:not([hidden])) {column-gap:3px}
+  .timeTools .periodNav {width:auto;flex:1;min-width:0;gap:2px}
+  .timeTools .periodNav strong {min-width:0}
+  .timeTools .step {width:28px}
+  .timeTools :is(#addSection,#addTask) {padding:0;display:grid;place-items:center;width:38px;height:44px}
+  .timeTools #addSection {color:var(--deep-teal)}
+  .timeTools :is(#addSection,#addTask) span {display:none}
+  #schedule:has(.listing) .matchCount {flex:1}
+  .timeTools .timeOptions {flex-basis:100%}
+  #schedule:has(.listing) .timeTools .matchCount {min-height:80px;padding-left:5px}
+  .briefEditor .editField:has(input:is([type=date],[type=month])) {grid-column:1/-1}
+  .briefEditor .editField input:is([type=date],[type=month]) {min-width:0;text-align:left;font-size:16px}
+  #panel:has(.briefEditor) .editActions button {min-height:40px}
+}
+@media screen and (max-width:360px) {
+  header .identity h1 {font-size:13px}
+  header #workspaceTabs:not([hidden]) button {font-size:12px;padding-inline:0;letter-spacing:-.02em}
+  header #moreActions summary {padding-inline:3px}
+}
+@media screen and (min-width:511px) and (max-width:680px) {
+  .timeTools .periodNav,.timeTools .timeOptions {width:auto}
+  .timeTools .periodNav {min-width:0;flex:1;max-width:240px}
+  .timeTools .periodNav strong {min-width:0}
+}
+@media screen and (max-height:500px) {
+  header:has(#workspaceTabs:not([hidden])) {margin-bottom:0}
+  .page .guidance:not(:has(.warning)) {display:none}
+  .timeTools {padding-block:2px;row-gap:1px}
+  .chartfoot {display:none}
+  #schedule {min-height:0;overflow:auto;scrollbar-width:none}
+  #chart {min-height:150px;overscroll-behavior-y:auto}
+  #chart .sticky {position:relative}
+  #chart .months {height:22px}
+  #chart #weeks {height:18px;line-height:18px}
+  #chart .axisname :is(button,select) {min-height:28px}
+  #chart.listing .axis {min-height:40px}
+  #chart.listing .axis::after {height:39px}
+  #chart .phaseHeading :is(.fold,.phaseRename,.phaseAdd) {min-height:30px}
+  .timeTools :is(button,select) {min-height:30px}
+  #workspaceTabs:not([hidden]) {min-height:34px}
+  header:has(#workspaceTabs:not([hidden])) {grid-template-rows:44px auto}
 }
 
 </style>
@@ -872,9 +1261,9 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   <header>
     <div class="identity">
       <strong class="brandName" id="brandName" hidden></strong>
-      <img id="companyLogo" class="wordmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MDQiIGhlaWdodD0iNDE0IiB2aWV3Qm94PSI2OTYgMTg5IDgxMCAzNzEiIHJvbGU9ImltZyIgYXJpYS1sYWJlbGxlZGJ5PSJ0IGQiPgogIDx0aXRsZSBpZD0idCI+cnVkaSB3b3JkbWFyazwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkxvd2VyY2FzZSBydWRpIHdvcmRtYXJrIHRyYWNlZCBmcm9tIHRoZSBhcHByb3ZlZCBSVURJIGJyYW5kIGFzc2V0czsgdGhlIGRvdCBvZiB0aGUgaSBpbiB0ZWFsLjwvZGVzYz4KICA8cGF0aCBmaWxsPSIjMTUxODFGIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9IgogICAgTTEyNDQuMCA1MzAuNSBMMTIyOC41IDUyOS42IEwxMjE1LjUgNTI2LjkgTDEyMDEuMCA1MjIuMiBMMTE4OC4yIDUxNi4wIEwxMTY5LjUgNTAyLjkgTDExNjEuMCA0OTQuMyBMMTE1My40IDQ4NC41IEwxMTQ3LjEgNDc0LjUgTDExNDAuMSA0NTkuMCBMMTEzMy45IDQzMi41IEwxMTMyLjkgNDE4LjUgTDExMzMuOSA0MDQuNSBMMTEzNi40IDM5MS41IEwxMTQxLjUgMzc1LjkgTDExNTMuMyAzNTQuMCBMMTE2MS4wIDM0NC4wIEwxMTcxLjUgMzMzLjcgTDExODUuNSAzMjMuNiBMMTE5Ny4wIDMxNy42IEwxMjIwLjAgMzEwLjIgTDEyNDUuNSAzMDcuOCBMMTI3Mi4wIDMxMi4xIEwxMjgxLjUgMzE1LjIgTDEyOTMuMCAzMjEuMCBMMTMwNS4wIDMyOS43IEwxMzExLjUgMzM1LjkgTDEzMTMuNSAzMzYuNSBMMTMxNC43IDMzMi4wIEwxMzE0LjggMjM1LjUgTDEzMTYuMCAyMjkuMCBMMTMxOS4wIDIyNS40IEwxMzIzLjUgMjIzLjggTDEzNjQuMCAyMjMuOCBMMTM2OS4wIDIyNC41IEwxMzczLjUgMjI4LjIgTDEzNzQuOCAyMzMuNSBMMTM3NC4xIDUyMC4wIEwxMzcwLjUgNTI0LjAgTDEzNjUuNSA1MjUuNiBMMTMyMS41IDUyNS4xIEwxMzE4LjAgNTIzLjEgTDEzMTYuMiA1MjAuMCBMMTMxNS42IDUwMy4wIEwxMzE0LjAgNTAwLjYgTDEyOTguNSA1MTMuOSBMMTI4My41IDUyMi4yIEwxMjY3LjUgNTI3LjUgTDEyNDQuMCA1MzAuNSBaCiAgICBNNzc3LjAgNTI1LjYgTDczNC4wIDUyNS42IEw3MjguNSA1MjMuNiBMNzI2LjEgNTIwLjAgTDcyNi40IDMxOC4wIEw3MjkuMCAzMTQuOSBMNzMzLjAgMzEzLjggTDc4MC44IDMxNC41IEw3ODMuNSAzMTYuNSBMNzg1LjQgMzIwLjUgTDc4NS45IDM0MC41IEw3ODcuNSAzNDMuMiBMODAzLjUgMzI2LjcgTDgxOS41IDMxNi43IEw4MzIuNSAzMTIuMSBMODQyLjUgMzEwLjEgTDg1Ny41IDMxMC40IEw4NjAuMyAzMTIuNSBMODYxLjUgMzE1LjUgTDg2Ni43IDM1NS4wIEw4NjUuNSAzNjMuNiBMODYxLjUgMzY2LjEgTDg1MS4wIDM2NS44IEw4MzQuMCAzNjguMiBMODE2LjAgMzc0LjcgTDgwMi4wIDM4NS4yIEw3OTUuMCAzOTQuNSBMNzkwLjEgNDA0LjUgTDc4Ny4wIDQxNS4wIEw3ODQuOCA0MzEuMCBMNzg0LjcgNTE4LjAgTDc4Mi41IDUyMy4xIEw3NzcuMCA1MjUuNiBaCiAgICBNOTgzLjAgNTMwLjYgTDk2OC4wIDUyOS42IEw5NTYuNSA1MjcuNCBMOTQ0LjAgNTIzLjIgTDkzMy41IDUxNy45IEw5MjMuMiA1MTAuNSBMOTE0LjcgNTAyLjAgTDkwOS4wIDQ5NC4wIEw5MDIuMSA0ODAuMCBMODk4LjggNDY5LjUgTDg5NS44IDQ1MS4wIEw4OTUuOCAzMjIuNSBMODk2LjkgMzE3LjAgTDkwMC4wIDMxNC40IEw5MDQuNSAzMTMuOCBMOTQ4LjAgMzEzLjggTDk1MS41IDMxNC42IEw5NTQuMCAzMTcuMCBMOTU1LjggMzI0LjUgTDk1NS44IDQ0MC4wIEw5NTcuOCA0NTAuMCBMOTY0LjAgNDYyLjAgTDk3My41IDQ3MS4yIEw5ODQuNSA0NzYuNCBMOTk5LjAgNDc4LjYgTDEwMTMuNSA0NzYuMCBMMTAyNy41IDQ2OS4yIEwxMDMzLjMgNDY0LjUgTDEwMzguNSA0NTguMCBMMTA0NS4wIDQ0NC41IEwxMDQ3LjcgNDMwLjAgTDEwNDcuOCAzMjMuNSBMMTA0OS4xIDMxNy41IEwxMDUyLjAgMzE0LjYgTDEwNTUuNSAzMTMuOCBMMTA5OC41IDMxMy44IEwxMTAzLjUgMzE0LjggTDExMDYuNSAzMTguMCBMMTEwNy44IDMyNC41IEwxMTA3LjggNTE0LjAgTDExMDYuMiA1MjEuMCBMMTEwMy4wIDUyNC4yIEwxMDk3LjUgNTI1LjcgTDEwNTUuMCA1MjUuMSBMMTA1MS45IDUyMy4wIEwxMDUwLjIgNTIwLjAgTDEwNDkuNiA1MDQuMCBMMTA0OC4wIDUwMS42IEwxMDM1LjAgNTEzLjUgTDEwMTkuMCA1MjMuMCBMMTAwMS41IDUyOC41IEw5ODMuMCA1MzAuNiBaCiAgICBNMTQ2Ni4wIDUyNS42IEwxNDIxLjUgNTI1LjUgTDE0MTYuNyA1MjMuMCBMMTQxNC4xIDUxOC41IEwxNDEzLjggMzIyLjUgTDE0MTUuNCAzMTcuMCBMMTQxOS41IDMxNC4xIEwxNDY3LjAgMzEzLjkgTDE0NzEuMCAzMTUuNyBMMTQ3My42IDMyMC4wIEwxNDczLjcgNTE3LjAgTDE0NzEuNiA1MjMuMCBMMTQ2Ni4wIDUyNS42IFoKICAgIE0xMjYxLjMgNDc5LjUgTDEyNzMuMCA0NzYuOCBMMTI4Mi4yIDQ3My4wIEwxMjkxLjUgNDY3LjQgTDEyOTkuOSA0NjAuMCBMMTMwNi41IDQ1MS4wIEwxMzExLjQgNDQxLjAgTDEzMTQuNCA0MzAuMCBMMTMxNS41IDQxOC41IEwxMzEzLjQgNDA0LjUgTDEzMDkuNiAzOTQuMCBMMTMwMi4wIDM4MS44IEwxMjk0LjAgMzczLjYgTDEyODIuNSAzNjUuNyBMMTI3Mi4wIDM2MS43IEwxMjU4LjAgMzU4LjkgTDEyNDkuMCAzNTguOSBMMTIzNC41IDM2MS44IEwxMjI2LjUgMzY0LjkgTDEyMTYuMCAzNzEuMyBMMTIwNy43IDM3OS41IEwxMjAxLjUgMzg4LjQgTDExOTYuMSA0MDAuNSBMMTE5My44IDQxMi4wIEwxMTkzLjkgNDI3LjUgTDExOTYuNyA0NDAuMCBMMTIwMS41IDQ1MC4xIEwxMjA4LjAgNDU5LjMgTDEyMTYuMCA0NjcuMiBMMTIyNy4wIDQ3My45IEwxMjM4LjUgNDc4LjEgTDEyNDguMCA0NzkuNyBMMTI2MS4zIDQ3OS41IFoiLz4KICA8Y2lyY2xlIGN4PSIxNDQzLjUiIGN5PSIyNTEuNSIgcj0iMzIuNSIgZmlsbD0iIzFGQjhBOCIvPgo8L3N2Zz4K" alt="RUDI" width="64" height="29">
+      <img id="companyLogo" class="wordmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5MDQiIGhlaWdodD0iNDE0IiB2aWV3Qm94PSI2OTYgMTg5IDgxMCAzNzEiIHJvbGU9ImltZyIgYXJpYS1sYWJlbGxlZGJ5PSJ0IGQiPgogIDx0aXRsZSBpZD0idCI+cnVkaSB3b3JkbWFyazwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPkxvd2VyY2FzZSBydWRpIHdvcmRtYXJrIHRyYWNlZCBmcm9tIHRoZSBhcHByb3ZlZCBSVURJIGJyYW5kIGFzc2V0czsgdGhlIGRvdCBvZiB0aGUgaSBpbiB0ZWFsLjwvZGVzYz4KICA8cGF0aCBmaWxsPSIjMTUxODFGIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9IgogICAgTTEyNDQuMCA1MzAuNSBMMTIyOC41IDUyOS42IEwxMjE1LjUgNTI2LjkgTDEyMDEuMCA1MjIuMiBMMTE4OC4yIDUxNi4wIEwxMTY5LjUgNTAyLjkgTDExNjEuMCA0OTQuMyBMMTE1My40IDQ4NC41IEwxMTQ3LjEgNDc0LjUgTDExNDAuMSA0NTkuMCBMMTEzMy45IDQzMi41IEwxMTMyLjkgNDE4LjUgTDExMzMuOSA0MDQuNSBMMTEzNi40IDM5MS41IEwxMTQxLjUgMzc1LjkgTDExNTMuMyAzNTQuMCBMMTE2MS4wIDM0NC4wIEwxMTcxLjUgMzMzLjcgTDExODUuNSAzMjMuNiBMMTE5Ny4wIDMxNy42IEwxMjIwLjAgMzEwLjIgTDEyNDUuNSAzMDcuOCBMMTI3Mi4wIDMxMi4xIEwxMjgxLjUgMzE1LjIgTDEyOTMuMCAzMjEuMCBMMTMwNS4wIDMyOS43IEwxMzExLjUgMzM1LjkgTDEzMTMuNSAzMzYuNSBMMTMxNC43IDMzMi4wIEwxMzE0LjggMjM1LjUgTDEzMTYuMCAyMjkuMCBMMTMxOS4wIDIyNS40IEwxMzIzLjUgMjIzLjggTDEzNjQuMCAyMjMuOCBMMTM2OS4wIDIyNC41IEwxMzczLjUgMjI4LjIgTDEzNzQuOCAyMzMuNSBMMTM3NC4xIDUyMC4wIEwxMzcwLjUgNTI0LjAgTDEzNjUuNSA1MjUuNiBMMTMyMS41IDUyNS4xIEwxMzE4LjAgNTIzLjEgTDEzMTYuMiA1MjAuMCBMMTMxNS42IDUwMy4wIEwxMzE0LjAgNTAwLjYgTDEyOTguNSA1MTMuOSBMMTI4My41IDUyMi4yIEwxMjY3LjUgNTI3LjUgTDEyNDQuMCA1MzAuNSBaCiAgICBNNzc3LjAgNTI1LjYgTDczNC4wIDUyNS42IEw3MjguNSA1MjMuNiBMNzI2LjEgNTIwLjAgTDcyNi40IDMxOC4wIEw3MjkuMCAzMTQuOSBMNzMzLjAgMzEzLjggTDc4MC44IDMxNC41IEw3ODMuNSAzMTYuNSBMNzg1LjQgMzIwLjUgTDc4NS45IDM0MC41IEw3ODcuNSAzNDMuMiBMODAzLjUgMzI2LjcgTDgxOS41IDMxNi43IEw4MzIuNSAzMTIuMSBMODQyLjUgMzEwLjEgTDg1Ny41IDMxMC40IEw4NjAuMyAzMTIuNSBMODYxLjUgMzE1LjUgTDg2Ni43IDM1NS4wIEw4NjUuNSAzNjMuNiBMODYxLjUgMzY2LjEgTDg1MS4wIDM2NS44IEw4MzQuMCAzNjguMiBMODE2LjAgMzc0LjcgTDgwMi4wIDM4NS4yIEw3OTUuMCAzOTQuNSBMNzkwLjEgNDA0LjUgTDc4Ny4wIDQxNS4wIEw3ODQuOCA0MzEuMCBMNzg0LjcgNTE4LjAgTDc4Mi41IDUyMy4xIEw3NzcuMCA1MjUuNiBaCiAgICBNOTgzLjAgNTMwLjYgTDk2OC4wIDUyOS42IEw5NTYuNSA1MjcuNCBMOTQ0LjAgNTIzLjIgTDkzMy41IDUxNy45IEw5MjMuMiA1MTAuNSBMOTE0LjcgNTAyLjAgTDkwOS4wIDQ5NC4wIEw5MDIuMSA0ODAuMCBMODk4LjggNDY5LjUgTDg5NS44IDQ1MS4wIEw4OTUuOCAzMjIuNSBMODk2LjkgMzE3LjAgTDkwMC4wIDMxNC40IEw5MDQuNSAzMTMuOCBMOTQ4LjAgMzEzLjggTDk1MS41IDMxNC42IEw5NTQuMCAzMTcuMCBMOTU1LjggMzI0LjUgTDk1NS44IDQ0MC4wIEw5NTcuOCA0NTAuMCBMOTY0LjAgNDYyLjAgTDk3My41IDQ3MS4yIEw5ODQuNSA0NzYuNCBMOTk5LjAgNDc4LjYgTDEwMTMuNSA0NzYuMCBMMTAyNy41IDQ2OS4yIEwxMDMzLjMgNDY0LjUgTDEwMzguNSA0NTguMCBMMTA0NS4wIDQ0NC41IEwxMDQ3LjcgNDMwLjAgTDEwNDcuOCAzMjMuNSBMMTA0OS4xIDMxNy41IEwxMDUyLjAgMzE0LjYgTDEwNTUuNSAzMTMuOCBMMTA5OC41IDMxMy44IEwxMTAzLjUgMzE0LjggTDExMDYuNSAzMTguMCBMMTEwNy44IDMyNC41IEwxMTA3LjggNTE0LjAgTDExMDYuMiA1MjEuMCBMMTEwMy4wIDUyNC4yIEwxMDk3LjUgNTI1LjcgTDEwNTUuMCA1MjUuMSBMMTA1MS45IDUyMy4wIEwxMDUwLjIgNTIwLjAgTDEwNDkuNiA1MDQuMCBMMTA0OC4wIDUwMS42IEwxMDM1LjAgNTEzLjUgTDEwMTkuMCA1MjMuMCBMMTAwMS41IDUyOC41IEw5ODMuMCA1MzAuNiBaCiAgICBNMTQ2Ni4wIDUyNS42IEwxNDIxLjUgNTI1LjUgTDE0MTYuNyA1MjMuMCBMMTQxNC4xIDUxOC41IEwxNDEzLjggMzIyLjUgTDE0MTUuNCAzMTcuMCBMMTQxOS41IDMxNC4xIEwxNDY3LjAgMzEzLjkgTDE0NzEuMCAzMTUuNyBMMTQ3My42IDMyMC4wIEwxNDczLjcgNTE3LjAgTDE0NzEuNiA1MjMuMCBMMTQ2Ni4wIDUyNS42IFoKICAgIE0xMjYxLjMgNDc5LjUgTDEyNzMuMCA0NzYuOCBMMTI4Mi4yIDQ3My4wIEwxMjkxLjUgNDY3LjQgTDEyOTkuOSA0NjAuMCBMMTMwNi41IDQ1MS4wIEwxMzExLjQgNDQxLjAgTDEzMTQuNCA0MzAuMCBMMTMxNS41IDQxOC41IEwxMzEzLjQgNDA0LjUgTDEzMDkuNiAzOTQuMCBMMTMwMi4wIDM4MS44IEwxMjk0LjAgMzczLjYgTDEyODIuNSAzNjUuNyBMMTI3Mi4wIDM2MS43IEwxMjU4LjAgMzU4LjkgTDEyNDkuMCAzNTguOSBMMTIzNC41IDM2MS44IEwxMjI2LjUgMzY0LjkgTDEyMTYuMCAzNzEuMyBMMTIwNy43IDM3OS41IEwxMjAxLjUgMzg4LjQgTDExOTYuMSA0MDAuNSBMMTE5My44IDQxMi4wIEwxMTkzLjkgNDI3LjUgTDExOTYuNyA0NDAuMCBMMTIwMS41IDQ1MC4xIEwxMjA4LjAgNDU5LjMgTDEyMTYuMCA0NjcuMiBMMTIyNy4wIDQ3My45IEwxMjM4LjUgNDc4LjEgTDEyNDguMCA0NzkuNyBMMTI2MS4zIDQ3OS41IFoiLz4KICA8Y2lyY2xlIGN4PSIxNDQzLjUiIGN5PSIyNTEuNSIgcj0iMzIuNSIgZmlsbD0iIzFGQjhBOCIvPgo8L3N2Zz4K" alt="RUDI" width="46" height="21">
       <div class="project">
-        <h1><button type="button" id="projectSettings" title="Edit project name and timeline" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
+        <h1><button type="button" id="projectSettings" title="Edit project brief and dates" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
         <span id="period" class="period"></span>
       </div>
     </div>
@@ -885,6 +1274,9 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
         </button>
         <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
+        </button>
+        <button id="accessSettings" type="button" aria-label="Project settings" title="Project settings" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
         </button>
         <details id="moreActions" hidden>
           <summary>More</summary>
@@ -928,9 +1320,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
               <button type="button" id="collapseAll" aria-controls="rows">Collapse all</button>
             </span>
           </div>
-          <div class="axislead">Assignee / role</div>
-          <div class="listOnly">Role</div>
-          <div class="listOnly">Assignee</div>
+          <div class="axislead"><span>Role</span><span>Assigned to</span></div>
           <div class="listOnly">Start</div>
           <div class="listOnly">Finish</div>
           <div class="listOnly">Status</div>
@@ -941,6 +1331,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
         </div>
       </div>
       <div id="rows"></div>
+      <p id="noMatches" class="emptySection" role="status" hidden>No work matches these filters.</p>
 
       <section id="empty" hidden>
         <svg class="preview" viewBox="0 0 400 190" aria-hidden="true">
@@ -998,11 +1389,16 @@ export const DAY = 86400000;
 export function iso(time) {
   return new Date(time).toISOString().slice(0,10);
 }
-export function bounds({month}) {
+export function bounds({month,endDate}) {
   if (typeof month!=="string" || !/^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(month))
     throw Error("Choose a starting month from 1900 through 2099.");
   const [year, n] = month.split("-").map(Number);
-  return [month + "-01", iso(Date.UTC(year,n+2,0))];
+  const start=month+"-01";
+  if(endDate===undefined)return [start,iso(Date.UTC(year,n+2,0))];
+  if(typeof endDate!=="string"||!/^\d{4}-\d\d-\d\d$/.test(endDate)||endDate<start||
+      endDate>"2100-02-28"||!Number.isFinite(Date.parse(endDate))||iso(Date.parse(endDate))!==endDate)
+    throw Error("Choose a valid finish on or after the starting month.");
+  return [start,endDate];
 }
 export const statuses = ["Planned","In progress","Blocked","Done"];
 export const kinds = new Map([["work","Task"],["decision","Milestone"],["estimate","Estimate"],["meeting","Meeting"]]);
@@ -1060,6 +1456,71 @@ export function reviewTabs(workspace){
   }));
   if(!navigation(tabs).length)throw Error("Select at least one reviewed tab.");
   return tabs;
+}
+
+function documentKind(doc){
+  if(doc.type)return doc.type;
+  const path=doc.url?new URL(doc.url).pathname:doc.filename||doc.title;
+  const suffix=path.match(/\.([a-z0-9]{1,6})$/i);
+  if(suffix)return suffix[1].toUpperCase();
+  if(!doc.url||path.startsWith("/document/"))return "Document";
+  if(path.startsWith("/presentation/"))return "Presentation";
+  if(path.startsWith("/spreadsheets/"))return "Spreadsheet";
+  return "Website";
+}
+// Keep folder and section identities distinct even if their names coincide.
+function filingValue(doc){
+  return doc.section?"s:"+doc.section:doc.folder?"f:"+doc.folder:"project";
+}
+function filingOptions(menu,library,selected,filter=false){
+  if(filter)add(menu,"option","","All locations").value="";
+  add(menu,"option","","Project-wide").value="project";
+  const sections=editing?sectionNames(plan):[...new Set(library.items.map(doc=>doc.section).filter(Boolean))];
+  for(const [label,prefix,names] of [["Sections","s:",sections],["Folders","f:",library.folders]]){
+    if(!names.length)continue;
+    const group=add(menu,"optgroup");
+    group.label=label;
+    for(const name of names)add(group,"option","",name).value=prefix+name;
+  }
+  menu.value=selected;
+  if(menu.selectedIndex===-1)menu.selectedIndex=0;
+}
+function documentTable(root,items,lib){
+  const table=add(root,"table","documentTable");
+  table.setAttribute("aria-label","Documents");
+  const head=add(add(table,"thead"),"tr");
+  for(const name of ["Name","Type","Section / folder","Link",...(lib?["Actions"]:[])])add(head,"th","",name).scope="col";
+  const body=add(table,"tbody");
+  for(const doc of items){
+    const row=add(body,"tr");
+    add(row,"th","",doc.title).scope="row";
+    add(row,"td","",documentKind(doc));
+    const location=add(row,"td","filing");
+    if(lib){
+      const select=add(location,"select");
+      select.setAttribute("aria-label","File "+doc.title+" under");
+      filingOptions(select,lib,filingValue(doc));
+      select.title=(doc.section?"Section · ":doc.folder?"Folder · ":"")+select.selectedOptions[0].textContent;
+      select.onchange=()=>refileDocument(lib,doc,select.value);
+    }else location.textContent=doc.section||doc.folder||(hosted?"—":"Project-wide");
+    const cell=add(row,"td");
+    if(doc.url){
+      const link=add(cell,"a","",doc.url);
+      link.href=doc.url;
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      link.title=doc.url;
+    }else if(doc.filename){
+      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
+    }else cell.textContent="—";
+    if(!lib)continue;
+    const actions=add(row,"td");
+    action(actions,"Edit",()=>documentForm(!doc.url,doc));
+    action(actions,"Remove",()=>{
+      if(confirm("Remove “"+doc.title+"” from this workspace?"))
+        saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
+    });
+  }
 }
 
 "use strict";
@@ -1143,10 +1604,10 @@ function render() {
   branches.clear();
   phaseRows.clear();
   get("rows").replaceChildren();
-  grid=calendarGrid();
+  grid=cloudGrid();
   const pristine=pristinePlan();
   get("title").textContent=pristine?"Projects":plan.name;
-  if(editing)get("projectSettings").title=plan.name+" · Edit project name and timeline";
+  get("projectSettings").title=editing&&!previewSession?plan.name+" · Edit "+plan.type+" brief and dates":plan.name;
   document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
   const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
@@ -1160,7 +1621,6 @@ function render() {
     const [ink,tint]=palette[i%palette.length];
     renderGroup({name,ink,tint},i,children);
   });
-  syncFolds();
   bindFilter(phases);
   if(editing)renderEditorControls(pristine,phases);
   else get("progress").textContent=plan.caveat;
@@ -1178,7 +1638,7 @@ panel.addEventListener("click",event=>{
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
 });
 
-let section="overview";
+let section="overview",ganttScroll=0;
 const pristinePlan=()=>editing&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
@@ -1189,10 +1649,26 @@ function selectSection(name){
   }
   if(!allowed.includes(name))name=allowed[0];
   const switching=section!==name;
+  const chart=get("chart");
+  const y=chart.scrollTop;
+  // Keep a visible task anchored even when wrapped text changes its row height.
+  let anchor,top;
+  if(switching&&y&&["gantt","list"].includes(name)&&!get("schedule").hidden){
+    const edge=chart.querySelector(".sticky").getBoundingClientRect().bottom;
+    for(const {row} of rows.values()){
+      const box=row.getBoundingClientRect();
+      if(box.bottom>edge){
+        anchor=row;
+        top=box.top;
+        break;
+      }
+    }
+  }
+  if(section==="gantt"&&switching)ganttScroll=chart.scrollLeft;
   section=name;
   const start=pristinePlan();
   get("workspaceTabs").hidden=start;
-  if(editing)more.hidden=start;
+
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
   get("schedule").hidden=!start&&!["gantt","list"].includes(name);
@@ -1210,10 +1686,52 @@ function selectSection(name){
   }
   if(!start&&["list","gantt"].includes(name)){
     setView(name==="list");
-    if(switching)get("chart").scrollTop=0;
+    if(switching){
+      chart.scrollTop=anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
+      if(name==="gantt")chart.scrollLeft=ganttScroll;
+    }
+    refreshViewport();
   }
   if(editing)editorControls(start);
   get("period").hidden=start;
+}
+let rosterFilter="all";
+function rosterTools(root){
+  const bar=add(root,"div","rosterBar");
+  const options=add(bar,"div","teamFilter");
+  options.setAttribute("role","group");
+  options.setAttribute("aria-label","Team type");
+  const buttons=[];
+  for(const [value,label] of [["all","All"],["human","Humans"],["agent","Agents"]]){
+    const control=action(options,label,()=>{rosterFilter=value;refresh()},"teamChoice");
+    control.value=value;
+    buttons.push(control);
+  }
+  const empty=add(root,"p","helper");
+  function refresh(){
+    const members=[...root.querySelectorAll(".member[data-type]")];
+    for(const button of buttons){
+      button.setAttribute("aria-pressed",String(button.value===rosterFilter));
+      const count=members.filter(row=>button.value==="all"||button.value===row.dataset.type).length;
+      button.dataset.count=count;
+    }
+    for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
+    empty.hidden=members.some(row=>!row.hidden);
+    empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
+  }
+  return {bar,refresh};
+}
+function memberProgress(parent,items){
+  if(!viewKeys().some(key=>key==="gantt"||key==="list"))return;
+  const done=items.filter(t=>t.status==="Done").length;
+  const blocked=items.filter(t=>t.status==="Blocked").length;
+  const box=add(parent,"div","memberLoad");
+  add(box,"small","",items.length?done+" / "+items.length+" done"+(blocked?" · "+blocked+" blocked":""):"No tasks");
+  if(!items.length)return;
+  const meter=add(box,"progress");
+  meter.max=items.length;
+  meter.value=done;
+  meter.setAttribute("aria-label","Completed assignments");
 }
 function drawTeam(){
   const root=get("team");
@@ -1221,51 +1739,65 @@ function drawTeam(){
   root.replaceChildren();
   add(root,"div","caption",plan.name);
   add(root,"h2","","Team");
-  if(editing){
-    const controls=add(root,"div","controls");
+  const roster=editing||hosted?rosterTools(root):null;
+  if(editing&&tabLevel("team")==="edit"){
+    const controls=add(roster.bar,"div","controls");
     action(controls,"Add human",()=>showMember(null,"human"),"primary");
     action(controls,"Add agent",()=>showMember(null,"agent"),"secondary");
     add(root,"p","helper","Assignments describe responsibility. Agents need a connected host to run.");
   }
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
-    if(!members.has(name))members.set(name,{name,type:"unlinked"});
+    if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
   for(const m of members.values()){
     const list=memberTasks(plan,m.name);
     const row=add(root,editing?"details":"div","member");
     row.dataset.name=m.name;
+    row.dataset.type=m.type;
     row.open=expanded.has(m.name);
     const head=add(row,editing?"summary":"div","memberHeading");
-    add(head,"small","caption",m.type==="unlinked"?"Task":m.type);
+    add(head,"small","caption",m.type==="unlinked"?"Guest":m.type);
     const title=add(head,"span");
     add(title,"b","",m.name||"Unassigned");
     if(m.role)add(title,"small","",m.role);
+    if(m.type==="agent")add(title,"small","","Supervisor · "+(m.supervisor||"Unassigned"));
+    if(editing&&m.type==="human")add(head,"small","memberAccess",accessLabel(m));
+    if(roster)memberProgress(head,list);
     if(!editing)continue;
-    const active=list.filter(t=>t.status==="In progress").length;
-    const blocked=list.filter(t=>t.status==="Blocked").length;
-    add(head,"small","memberStatus",[list.length+(list.length===1?" task":" tasks"),
-      active?active+" in progress":"",blocked?blocked+" blocked":""].filter(Boolean).join(" · "));
     const info=add(row,"div","memberInfo");
     if(m.type==="agent"){
-      for(const key of ["skills","connectors","context","permissions","supervisor"]){
+      for(const key of ["skills","connectors","context","permissions"]){
         const line=add(info,"p");
         add(line,"b","",key[0].toUpperCase()+key.slice(1)+" · ");
         line.append(m[key]||"Not specified");
       }
     }
-    if(m.type!=="unlinked")action(info,"Edit profile",()=>showMember(m,m.type));
-    action(info,"Add task",()=>showTask(null,m.name));
+    if(m.type!=="unlinked"&&tabLevel("team")==="edit")action(info,"Edit profile",()=>showMember(m,m.type));
+    if(m.type==="human"&&!previewSession)action(info,"Permissions",()=>memberSettings(m));
+    if(!viewKeys().some(key=>key==="gantt"||key==="list"))continue;
+    if(list.length)action(info,"View assigned work",()=>filterByPerson(m.name));
     for(const t of list)action(info,t.name+" · "+t.status,()=>showTask(t),"workLink");
   }
+  roster?.refresh();
 }
 function drawOverview(){
   const root=get("overview");
   root.replaceChildren();
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
+  const heading=add(intro,"div","briefHeading");
+  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":"Project brief");
+  if(!hosted){
+    const [start,end]=bounds(plan);
+    const dates=add(heading,"span","briefDates");
+    for(const value of [start,end]){
+      if(dates.children.length)dates.append(" – ");
+      add(dates,"time","",shortDate(value)).dateTime=value;
+    }
+  }
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
-  if(editing)action(intro,"Edit brief",()=>showProject(),"textAction");
-  if(editing)action(intro,"Customize tabs",customizeTabs);
+  if(editing&&tabLevel("overview")==="edit")action(intro,"Edit brief",()=>showProject(),"textAction");
+  if(editing&&!previewSession)action(intro,"Customize tabs",customizeTabs);
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
@@ -1296,7 +1828,7 @@ function drawOverview(){
   if(plan.strategy||editing)add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   if(plan.strategy||editing)add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
-  if(editing)drawLinks(details);
+  if(editing&&tabLevel("overview")==="edit")drawLinks(details);
   if(viewKeys().includes("library")&&plan.library?.items?.length)
     action(details,"View project documents →",()=>selectSection("library"),"workLink");
   drawScheduleSummary(details);
@@ -1316,15 +1848,27 @@ function drawScheduleSummary(root){
     add(root,"p","reviewText",item.body);
   }
   const groups=sectionNames(plan);
-  if(groups.length){
+  if(groups.length&&viewKeys().some(key=>key==="gantt"||key==="list")){
     add(root,"h3","","Workstreams");
-    groups.forEach((name,i)=>action(root,name+" →",()=>{
-      const tab=viewKeys().includes("gantt")?"gantt":"list";
-      selectSection(tab);
-      get("filter").value=String(i);
-      get("filter").onchange();
-      get(tab+"Tab").focus();
-    },"workLink"));
+    groups.forEach((name,i)=>{
+      const row=add(root,"div","workstream");
+      action(row,name+" →",()=>{
+        const tab=viewKeys().includes("gantt")?"gantt":"list";
+        selectSection(tab);
+        get("filter").value=String(i);
+        get("filter").onchange();
+        get(tab+"Tab").focus();
+      },"workLink");
+      if(editing||hosted){
+        const items=tasks.filter(t=>t.group===name);
+        const done=items.filter(t=>t.status==="Done").length;
+        const meter=add(row,"progress");
+        meter.max=items.length||1;
+        meter.value=done;
+        meter.setAttribute("aria-label",name+" completion");
+        add(row,"small","",done+" / "+items.length);
+      }
+    });
   }
   const meetings=plan.reviews??tasks.filter(t=>t.kind==="meeting").map(t=>({date:t.start,name:t.name}));
   if(meetings.length){
@@ -1332,7 +1876,7 @@ function drawScheduleSummary(root){
     const dates=add(root,"div","reviewDates");
     dates.id="dates";
     for(const {date,name} of meetings){
-      const time=add(dates,"time","",shortDate(date)+", "+date.slice(0,4));
+      const time=add(dates,"time","",shortDate(date));
       time.dateTime=date;
       if(name)add(time,"span","",name);
     }
@@ -1356,7 +1900,7 @@ function recordView(key){
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
-const libraryState={folder:"",query:""};
+const libraryState={folder:"",query:"",type:""};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function downloadFile(item){
   const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
@@ -1366,112 +1910,158 @@ function downloadFile(item){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-function drawLibrary(root,top){
-  const lib=currentLibrary();
-  if(!lib.folders.includes(libraryState.folder))libraryState.folder="";
-  if(editing)libraryActions(top);
-  const filters=add(root,"div","libraryActions");
+function drawLibrary(root,top,lib=currentLibrary()){
+  const writable=editing&&tabLevel("library")==="edit";
+  if(writable)libraryActions(top);
+  const filters=add(root,"div","libraryActions libraryFilters");
   const search=add(filters,"input");
   search.type="search";
   search.placeholder="Search library";
   search.setAttribute("aria-label",search.placeholder);
   search.value=libraryState.query;
   const folder=add(filters,"select");
-  folder.setAttribute("aria-label","Filter by folder");
-  add(folder,"option","","All folders").value="";
-  for(const f of lib.folders)add(folder,"option","",f).value=f;
-  folder.value=libraryState.folder;
-  folder.hidden=!lib.folders.length;
+  folder.setAttribute("aria-label","Filter by folder or section");
+  filingOptions(folder,lib,libraryState.folder,true);
+  folder.hidden=hosted&&!lib.items.some(doc=>doc.folder||doc.section);
+  const types=[...new Set(lib.items.map(documentKind))].sort();
+  const kind=timeSelect(filters,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
+  if(types.includes(libraryState.type))kind.value=libraryState.type;
   const list=add(root,"div","libraryList");
   function display(){
     libraryState.folder=folder.value;
+    libraryState.type=kind.value;
     libraryState.query=search.value;
     const query=search.value.trim().toLowerCase();
     list.replaceChildren();
-    for(const doc of lib.items){
-      if(folder.value&&folder.value!==doc.folder)continue;
-      if(![doc.title,doc.filename,doc.folder,doc.url].join(" ").toLowerCase().includes(query))continue;
-      const row=add(list,"div","docRow");
-      const line=add(row,"div");
-      if(doc.url){
-        const link=add(line,"a","",doc.title);
-        link.href=doc.url;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
-      }else action(line,doc.title,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
-      add(line,"small","",(doc.folder||"Unfiled")+" · "+(doc.url?new URL(doc.url).hostname:doc.filename));
-      if(!editing)continue;
-      action(row,"Edit",()=>documentForm(!doc.url,doc));
-      action(row,"Remove",()=>{
-        if(confirm("Remove “"+doc.title+"” from this workspace?"))
-          saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
-      });
-    }
+    const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
+      (!kind.value||kind.value===documentKind(doc))&&
+      [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
+    if(matches.length)documentTable(list,matches,writable?lib:null);
     if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }
-  search.oninput=folder.onchange=display;
+  search.oninput=folder.onchange=kind.onchange=display;
   display();
 }
 
-const percent = n => (n * 100 / days) + "%";
-function guide(container, cls, left, width) {
-  const el = add(container,"i",cls);
-  el.setAttribute("aria-hidden","true");
-  el.style.left = percent(left);
-  if (width) el.style.width = percent(width);
+// A matching child keeps a dimmed parent for context. Filtered folds are
+// independent so clearing a filter restores the user's original tree.
+const workFilters={};
+const filteredBranches=new Set();
+const filteredSections=new Set();
+const closedSections=()=>isFiltered()?filteredSections:folded;
+const peopleFor=t=>(t.assignee||"").split(",").map(name=>name.trim()).filter(Boolean);
+function taskFilters(tools){
+  const group=add(tools,"div","taskFilters");
+  group.setAttribute("role","group");
+  group.setAttribute("aria-label","Filter work items");
+  add(group,"span","filterCaption","Filter");
+  for(const key of ["Role","Assignee","Status"]){
+    workFilters[key]=timeSelect(group,"Filter by "+key.toLowerCase(),[]);
+    workFilters[key].setAttribute("aria-controls","rows");
+    workFilters[key].onchange=()=>applyFilters(true);
+  }
+  workFilters.clear=action(group,"Clear",()=>{
+    workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+    get("filter").value="all";
+    get("filter").onchange();
+  });
+  workFilters.count=add(tools,"small","matchCount");
+  workFilters.count.setAttribute("aria-live","polite");
 }
-
-const folded=new Set();
-let first, days, grid, tasks;
-const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
-const monthShort=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
-function shortDate(date) {
-  if(date&&typeof cloudDate==="function")return cloudDate(date);
-  if(!date)return "—";
-  return monthShort.format(Date.parse(date))+" "+Number(date.slice(-2));
+function filterByPerson(name){
+  workFilters.Assignee.value=name;
+  workFilters.Role.value=workFilters.Status.value="";
+  activePhase="";
+  get("filter").value="all";
+  selectSection(viewKeys().includes("list")?"list":"gantt");
+  applyFilters(true);
 }
-function rangeLabel(t) {
-  if(typeof cloudRange==="function")return cloudRange(t);
-  if(!t.start||!t.end)return t.start?"From "+shortDate(t.start):t.end?"Due "+shortDate(t.end):"Unscheduled";
-  if(t.start===t.end) return shortDate(t.start);
-  if(t.start.slice(0,7)===t.end.slice(0,7)) return shortDate(t.start)+"–"+Number(t.end.slice(-2));
-  return shortDate(t.start)+" – "+shortDate(t.end);
+// A schedule role describes the work. Account permissions belong in Settings.
+function taskRoles(t){
+  if(t.lead)return [t.lead];
+  // The older Cloud roster uses an account level for role. Only the scoped
+  // team view supplies a job description.
+  if(!hosted||!current.teamPermissions)return [];
+  const roles=peopleFor(t).map(name=>plan.team.find(m=>m.name===name)?.role);
+  return [...new Set(roles.filter(Boolean))];
 }
-function span(start,end) {
-  return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
+function populateFilters(){
+  function options(menu,all,choices){
+    const selected=menu.value;
+    menu.replaceChildren();
+    add(menu,"option","",all).value="";
+    for(const choice of choices)add(menu,"option","",choice).value=choice;
+    if(choices.includes(selected))menu.value=selected;
+  }
+  const distinct=values=>[...new Set(values)].sort((a,b)=>a.localeCompare(b));
+  const people=distinct(tasks.flatMap(peopleFor));
+  const unassigned=workFilters.Assignee.value===" ";
+  options(workFilters.Assignee,"All assignees",people);
+  if(tasks.some(t=>!peopleFor(t).length)){
+    const empty=add(workFilters.Assignee,"option","","Unassigned");
+    empty.value=" ";
+    empty.selected=unassigned;
+  }
+  const roles=distinct(tasks.flatMap(taskRoles));
+  options(workFilters.Role,"All roles",roles);
+  workFilters.Role.hidden=!roles.length;
+  options(workFilters.Status,"All statuses",statuses);
 }
-function calendarGrid() {
-  if(typeof cloudGrid==="function")return cloudGrid();
-  const [begin,end]=bounds(plan);
-  first=Date.parse(begin);
-  days=(Date.parse(end)-first)/DAY+1;
-  const months=get("months"),weeks=get("weeks");
-  months.replaceChildren();
-  weeks.replaceChildren();
-  const fragment=document.createDocumentFragment();
-  const widths=[];
-  for (let d=0;d<days;d++) {
-    const date=new Date(first+d*DAY);
-    const n=date.getUTCDate();
-    const weekday=date.getUTCDay();
-    if (n===1) {
-      add(months,"span","",monthLabel.format(date));
-      widths.push(new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()+"fr");
-      guide(fragment,"monthline",d);
-      guide(weeks,"monthline",d);
-    }
-    if (weekday===0 || weekday===6) guide(fragment,"weekend",d,1);
-    if (weekday===1) {
-      const tick=add(weeks,"span","",n);
-      tick.style.left=percent(Math.min(days-2,Math.max(2,d+.5)));
-      if (n!==1) guide(fragment,"monday",d);
+function isFiltered(){
+  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value);
+}
+function openBranches(){
+  return isFiltered()?filteredBranches:expandedTasks;
+}
+function applyFilters(reset){
+  const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
+  const matching=new Set(),parents=new Set(),groups=new Set();
+  for(const t of tasks){
+    if(activePhase&&t.group!==activePhase)continue;
+    const people=peopleFor(t);
+    if(person===" "&&people.length)continue;
+    if(person.trim()&&!people.includes(person))continue;
+    if(role&&!taskRoles(t).includes(role))continue;
+    if(state&&state!==t.status)continue;
+    matching.add(t.id);
+    groups.add(t.group);
+    if(t.parentId)parents.add(t.parentId);
+  }
+  if(reset){
+    filteredBranches.clear();
+    filteredSections.clear();
+  }
+  for(const [id,{row,contextLabel}] of rows){
+    const context=parents.has(id)&&!matching.has(id);
+    row.parentElement.hidden=!matching.has(id)&&!context;
+    row.parentElement.classList.toggle("contextOnly",context);
+    contextLabel.hidden=!context;
+    const branch=branches.get(id);
+    if(branch){
+      branch.control.hidden=isFiltered()&&!parents.has(id);
+      if(parents.has(id)&&(reset||context))filteredBranches.add(id);
     }
   }
-  months.style.gridTemplateColumns=widths.join(" ");
-  const crosses=begin.slice(0,4)!==end.slice(0,4);
-  get("period").textContent=monthShort.format(first)+(crosses?" "+begin.slice(0,4):"")+" – "+
-    monthShort.format(Date.parse(end))+" "+end.slice(0,4);
-  return fragment;
+  for(const [name,{section}] of phaseRows){
+    section.hidden=isFiltered()?!groups.has(name):!!activePhase&&name!==activePhase;
+    foldSection(name,closedSections().has(name));
+  }
+  workFilters.clear.hidden=!isFiltered()&&!activePhase;
+  workFilters.count.textContent=matching.size+" of "+tasks.length+" work items";
+  get("chart").classList.toggle("filtered",isFiltered());
+  get("noMatches").hidden=!isFiltered()||matching.size>0;
+  syncFolds();
+  if(reset)get("chart").scrollTop=0;
+}
+
+const percent = n => (n * 100 / days) + "%";
+const folded=new Set();
+let first, days, grid, tasks;
+const monthShort=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
+const shortDate=date=>date?cloudDate(date):"—";
+const rangeLabel=t=>cloudRange(t);
+function span(start,end) {
+  return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
 }
 const rows=new Map();
 function scheduleIssues(task) {
@@ -1484,6 +2074,15 @@ function setView(isList) {
   get("chart").setAttribute("aria-label",isList?"Task list":"Gantt chart");
   get("ganttTab").setAttribute("aria-pressed",String(!isList));
   get("listTab").setAttribute("aria-pressed",String(isList));
+  if(editing||hosted)for(const {owner,lead,badge} of rows.values()){
+    const key=isList?"list":"gantt";
+    const disabled=editing?tabLevel(key)!=="edit":current.tabs[isList?"tasks":"gantt"]!=="edit"||current.tabs.team==="hidden";
+    for(const button of editing?[owner,lead,badge]:[owner]){
+      button.disabled=disabled;
+      if(button.disabled)button.removeAttribute("aria-haspopup");
+      else button.setAttribute("aria-haspopup","dialog");
+    }
+  }
   if(!isList&&typeof cloudBar==="function"&&tasks.some(t=>t.schedule?.length)){
     get("hint").textContent="Drag a bar to move it or pull an edge to change dates.";
     return;
@@ -1493,32 +2092,7 @@ function setView(isList) {
 }
 function positionBar(parts,t) {
   if(typeof cloudBar==="function")return cloudBar(parts,t);
-  if(!t.start||!t.end){
-    parts.bar.hidden=true;
-    parts.when.textContent=rangeLabel(t);
-    parts.when.style.left="6px";
-    return;
-  }
-  const [raw,length]=span(t.start,t.end);
-  // A reviewed estimate can start before the visible quarter.
-  const start=Math.max(0,raw);
-  const width=Math.max(0,raw+length-start);
-  const milestone=singleDay(t);
-  const {bar,when}=parts;
-  bar.style.left=percent(start+(milestone ? .5 : 0));
-  if (!milestone) bar.style.width=percent(width);
-  const right=start+width;
-  const before=start>days-right;
-  const space=before?days-start:right;
-  when.textContent=rangeLabel(t);
-  when.style.left="";
-  when.style.right="";
-  when.classList.toggle("inside",width>=days*.5);
-  if (width>=days*.5) {
-    when.style.left=percent(start+width/2);
-  } else {
-    when.style[before?"right":"left"]="calc("+percent(space)+" + "+(milestone?12:8)+"px)";
-  }
+  placeSchedule(parts,t);
 }
 function updateRow(t) {
   const parts=rows.get(t.id);
@@ -1526,13 +2100,18 @@ function updateRow(t) {
   parts.title.textContent=t.name;
   const issues=scheduleIssues(t);
   const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
-  const label=t.assignee||t.lead||"Unassigned";
-  lead.textContent=label;
-  lead.title=t.assignee?[label,t.lead].filter(Boolean).join(" · "):label;
+  const role=taskRoles(t).join(", ");
+  lead.textContent=role||(editing?"No role":"—");
+  lead.classList.toggle("muted",!role);
+  lead.title=lead.textContent;
+  if(editing)lead.setAttribute("aria-label","Role for "+t.name+" · "+lead.textContent);
+  if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+(t.assignee||"Unassigned"));
+  if(editing)badge.setAttribute("aria-label","Status for "+t.name+" · "+t.status);
   flag.hidden=!issueLabel;
   flag.title=issueLabel;
   owner.textContent=t.assignee||"Unassigned";
   owner.classList.toggle("muted",!t.assignee);
+  owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
   owner.title=owner.textContent;
   from.textContent=shortDate(t.start);
   to.textContent=shortDate(t.end);
@@ -1540,7 +2119,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  row.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
   positionBar(parts,t);
 }
 // View choices are shared by Gantt and Tasks for this page only.
@@ -1551,7 +2130,7 @@ const branches=new Map();
 
 function syncFolds() {
   for(const [id,{list,control,task}] of branches){
-    const closed=!expandedTasks.has(id);
+    const closed=!openBranches().has(id);
     list.hidden=closed;
     control.setAttribute("aria-expanded",String(!closed));
     const label=(closed?"Expand":"Collapse")+" subtasks for "+task.name;
@@ -1562,7 +2141,7 @@ function syncFolds() {
 
 function foldSection(name,closed){
   const {body,fold}=phaseRows.get(name);
-  if(closed)folded.add(name);else folded.delete(name);
+  if(closed)closedSections().add(name);else closedSections().delete(name);
   body.hidden=closed;
   fold.setAttribute("aria-expanded",String(!closed));
 }
@@ -1573,7 +2152,7 @@ function setExpansion(open){
   }
   for(const [id,{task}] of branches){
     if(activePhase&&task.group!==activePhase)continue;
-    if(open)expandedTasks.add(id);else expandedTasks.delete(id);
+    if(open)openBranches().add(id);else openBranches().delete(id);
   }
   syncFolds();
   get("chart").scrollTop=0;
@@ -1593,7 +2172,7 @@ function addChevron(fold) {
 function renderBranch(body,task,children) {
   const line=add(body,"div","taskLine parentTask");
   const control=button(line,"taskFold","Subtasks for "+task.name,()=>{
-    if(expandedTasks.has(task.id))expandedTasks.delete(task.id);else expandedTasks.add(task.id);
+    if(openBranches().has(task.id))openBranches().delete(task.id);else openBranches().add(task.id);
     syncFolds();
   });
   addChevron(control);
@@ -1618,16 +2197,35 @@ function renderBranch(body,task,children) {
 function renderTask(line,t) {
   const milestone=singleDay(t);
   const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
-  const row=add(line,"button","columns job "+css);
-  row.type="button";
+  const row=add(line,"div","columns job "+css);
+  row.tabIndex=-1;
+  row.onkeydown=event=>{
+    if(event.target===row&&["Enter"," "].includes(event.key)){
+      event.preventDefault();
+      row.click();
+    }
+  };
   row.dataset.task=t.id;
-  const name=add(row,"span","name");
+  const name=add(row,"button","name");
+  name.type="button";
+  name.setAttribute("aria-haspopup","dialog");
   const flag=add(name,"span","clash","!");
+  const contextLabel=add(name,"small","parentContext","Parent");
+  contextLabel.hidden=true;
   const statusMark=add(name,"span","statusMark");
   if (milestone) add(name,"i","symbol");
   const title=add(name,"span","taskTitle");
-  const slot=add(row,"span","lead");
-  const lead=add(slot,"span","assigneeLabel");
+  function cell(parent,cls,field,enabled){
+    if(!enabled)return add(parent,"span",cls);
+    const trigger=button(parent,cls,"",event=>{
+      event.stopPropagation();
+      openAssignment(t,trigger,field);
+    });
+    return trigger;
+  }
+  const responsibility=add(row,"span","lead");
+  const lead=cell(responsibility,"roleLabel","lead",editing);
+  const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
   const bar=add(lane,"i","mark "+t.kind+(milestone?" symbol":""));
@@ -1640,17 +2238,14 @@ function renderTask(line,t) {
     }
   }
   const when=add(lane,"span","when");
-  add(row,"span","listOnly teamCell",t.lead);
-  const owner=add(row,"span","listOnly personCell");
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
-  const badge=add(add(row,"span","listOnly statusCell"),"span","badge");
-  const parts={row,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
+  const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
+  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
   rows.set(t.id,parts);
   updateRow(t);
   if(editing)enableDragging(t,parts);
   else{
-    row.setAttribute("aria-haspopup","dialog");
     row.onclick=()=>showTask(t);
   }
 }
@@ -1664,7 +2259,7 @@ function renderGroup(g,index,children) {
   const body=add(section,"div");
   body.id="phase-"+index;
   phaseRows.set(g.name,{section,body,fold});
-  foldSection(g.name,folded.has(g.name));
+  foldSection(g.name,closedSections().has(g.name));
   fold.setAttribute("aria-controls",body.id);
   // Keep an explicit phase number, including zero, instead of adding a second one.
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
@@ -1698,18 +2293,417 @@ function bindFilter(phases){
   if(!editing)filter.setAttribute("aria-label","Workstream");
   if(filter.hidden||!phaseRows.has(activePhase))activePhase="";
   filter.value=activePhase?String(phases.indexOf(activePhase)):"all";
-  function apply(){
+  populateFilters();
+  function apply(reset=false){
     filter.title=activePhase||"All sections";
-    for(const [name,{section}] of phaseRows)section.hidden=!!activePhase&&name!==activePhase;
+    applyFilters(reset);
   }
   filter.onchange=()=>{
     const name=phases[filter.value];
     if(name)foldSection(name,false);
     activePhase=filter.hidden?"":name||"";
-    apply();
-    get("chart").scrollTop=0;
+    apply(true);
   };
   apply();
+}
+
+// UTC, inclusive bounds. Range changes never mutate the project's schedule.
+const hosted=typeof cloudBar==="function";
+const minDay=hosted?Date.UTC(2000,0,1):Date.UTC(1900,0,1);
+const maxDay=hosted?Date.UTC(2099,11,31):Date.UTC(2100,1,28);
+const within=time=>Math.max(minDay,Math.min(maxDay,time));
+function monthOffset(time,offset){
+  const d=new Date(time);
+  return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+offset,1);
+}
+function visibleSchedule(items){
+  if(!hosted)return bounds(plan).map(Date.parse);
+  const dates=items.flatMap(t=>[t.start,t.end]).filter(Boolean).map(Date.parse).filter(Number.isFinite);
+  const start=within(dates.length?Math.min(...dates):Date.now());
+  const end=within(dates.length?Math.max(...dates):start);
+  return [monthOffset(start,0),monthOffset(end,1)-DAY];
+}
+function presetWindow(time,count){
+  const start=Math.min(monthOffset(within(time),0),monthOffset(maxDay,1-count));
+  return [start,monthOffset(start,count)-DAY];
+}
+function scheduleWindow(view,items){
+  const fit=visibleSchedule(items);
+  if(view.mode==="fit")return fit;
+  if(view.mode==="custom")return view.custom;
+  return presetWindow(view.anchor??fit[0],Number(view.mode));
+}
+function dateShift(task,mode,diff){
+  const start=Date.parse(task.start),end=Date.parse(task.end);
+  if(mode==="start")return {start:iso(Math.min(end,within(start+diff*DAY)))};
+  if(mode==="end")return {due:iso(Math.max(start,within(end+diff*DAY)))};
+  const step=Math.min(maxDay-end,Math.max(minDay-start,diff*DAY));
+  return {start:iso(start+step),due:iso(end+step)};
+}
+
+const timeView={mode:null,anchor:null,scale:"auto",custom:null};
+const dateText=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+function cloudDate(date){
+  return dateText.format(Date.parse(date));
+}
+function cloudRange(t){
+  if(!t.start||!t.end)return t.start?"From "+cloudDate(t.start):t.end?"Due "+cloudDate(t.end):"Unscheduled";
+  if(t.start===t.end)return cloudDate(t.start);
+  const from=t.start.slice(0,4)===t.end.slice(0,4)?monthShort.format(Date.parse(t.start))+" "+Number(t.start.slice(-2)):cloudDate(t.start);
+  const to=t.start.slice(0,7)===t.end.slice(0,7)?Number(t.end.slice(-2))+", "+t.end.slice(0,4):cloudDate(t.end);
+  return from+" – "+to;
+}
+
+function timeSelect(parent,label,choices){
+  const input=add(parent,"select");
+  input.setAttribute("aria-label",label);
+  for(const [key,text] of choices)add(input,"option","",text).value=key;
+  return input;
+}
+function timeControls(){
+  const tools=document.createElement("div");
+  tools.className="timeTools";
+  tools.setAttribute("role","group");
+  tools.setAttribute("aria-label","Timeline controls");
+  const chart=get("chart");
+  chart.before(tools);
+  taskFilters(tools);
+  const periods=add(tools,"div","periodNav");
+  const move=delta=>{
+    timeView.anchor=monthOffset(first,delta*Number(timeView.mode));
+    redrawTime();
+  };
+  const prev=action(periods,"‹",()=>move(-1),"step");
+  prev.setAttribute("aria-label","Previous period");
+  const label=add(periods,"strong");
+  label.setAttribute("aria-live","polite");
+  const next=action(periods,"›",()=>move(1),"step");
+  next.setAttribute("aria-label","Next period");
+  const actions=add(tools,"div","timeOptions");
+  const range=timeSelect(actions,"Timeline range",[[1,"Month"],[3,"Quarter"],[6,"6 months"],[12,"Year"],
+    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],[120,"10 years"],["fit","Fit project"],["custom","Custom"]]);
+  const scale=timeSelect(actions,"Timeline scale",[["auto","Auto scale"],["day","Days"],["week","Weeks"],
+    ["month","Months"],["quarter","Quarters"],["year","Years"]]);
+  const fit=action(actions,"Fit project",()=>chooseRange("fit"),"fitTime");
+  fit.title="Show all scheduled work";
+  const custom=add(tools,"div","timeCustom");
+  function input(text){
+    const control=add(custom,"input");
+    control.type="date";
+    control.setAttribute("aria-label",text);
+    control.min=iso(minDay);
+    control.max=iso(maxDay);
+    control.required=true;
+    return control;
+  }
+  const from=input("Range start");
+  add(custom,"span","","–");
+  const to=input("Range finish");
+  action(custom,"Apply range",()=>{
+    to.setCustomValidity(to.value<from.value?"Finish must be on or after the start.":"");
+    if(!from.reportValidity()||!to.reportValidity())return;
+    timeView.custom=[from.valueAsNumber,to.valueAsNumber];
+    redrawTime();
+  },"applyTime");
+  function chooseRange(mode){
+    timeView.mode=mode;
+    timeView.anchor=first;
+    if(mode==="custom")timeView.custom=[first,first+(days-1)*DAY];
+    if(mode==="fit")timeView.scale="auto";
+    redrawTime();
+  }
+  range.onchange=()=>chooseRange(range.value);
+  scale.onchange=()=>{
+    const old=get("scale").getBoundingClientRect();
+    const center=chart.scrollLeft?(chart.scrollLeft+(old.width-chart.scrollWidth+chart.clientWidth)/2)/old.width:undefined;
+    timeView.scale=scale.value;
+    redrawTime(center);
+  };
+  return (start,end)=>{
+    range.value=timeView.mode;
+    scale.value=timeView.scale;
+    const fixed=["fit","custom"].includes(range.value);
+    prev.disabled=fixed||start===minDay;
+    next.disabled=fixed||end===maxDay;
+    prev.hidden=next.hidden=fixed;
+    fit.hidden=range.value==="fit"&&scale.value==="auto";
+    custom.hidden=range.value!=="custom";
+    from.value=iso(start);
+    to.value=iso(end);
+    const month=d=>monthShort.format(d)+" "+new Date(d).getUTCFullYear();
+    const a=month(start),b=month(end);
+    label.textContent=custom.hidden?(a===b?a:a+" – "+b):cloudRange({start:iso(start),end:iso(end)});
+    if(hosted)get("period").textContent=a===b?a:a+" – "+b;
+    else{
+      const [from,to]=bounds(plan).map(Date.parse).map(month);
+      get("period").textContent=from===to?from:from+" – "+to;
+    }
+  };
+}
+// Initialize after the standalone editor has captured its clean download template.
+let setTimeControls,calendarProject;
+function redrawTime(center){
+  if(!plan||get("chart").inert)return;
+  if(hosted)cancelSchedule();
+  const chart=get("chart");
+  grid=cloudGrid();
+  for(const t of tasks){
+    const parts=rows.get(t.id);
+    if(parts)placeSchedule(parts,t);
+  }
+  const width=get("scale").getBoundingClientRect().width;
+  const viewport=width-chart.scrollWidth+chart.clientWidth;
+  chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
+}
+
+function cloudGrid(){
+  const chart=get("chart");
+  setTimeControls??=timeControls();
+  if(!hosted&&calendarProject!==bounds(plan).join("/")){
+    calendarProject=bounds(plan).join("/");
+    Object.assign(timeView,{mode:null,anchor:null,scale:"auto",custom:null});
+  }
+  if(!timeView.mode){
+    const [a,b]=visibleSchedule(tasks);
+    const quarterEnd=presetWindow(a,3)[1];
+    timeView.mode=b>quarterEnd||(!hosted&&b<quarterEnd)?"fit":"3";
+  }
+  const [start,end]=scheduleWindow(timeView,tasks);
+  if(timeView.mode!=="fit")timeView.anchor=start;
+  first=start;
+  days=(end-start)/DAY+1;
+  chart.dataset.rangeStart=iso(start);
+  chart.dataset.rangeEnd=iso(end);
+  setTimeControls(start,end);
+  const auto=days<=31?"day":days<=188?"week":days<=400?"month":days<=2200?"quarter":"year";
+  const scale=timeView.scale==="auto"?auto:timeView.scale;
+  const minWidth={day:25,week:3.8,month:1.6,quarter:.39,year:.18}[scale];
+  const fit=timeView.scale==="auto"&&(!hosted||timeView.mode==="fit");
+  chart.style.setProperty("--calendar-width",fit?"0px":Math.ceil(days*minWidth)+"px");
+  drawScale(start,end,scale);
+  return document.createDocumentFragment();
+}
+
+// Only draw visible header cells plus a buffer. All rows share a single
+// set of background rules instead of cloning a calendar for every task.
+const timeChart=get("chart");
+let refreshScale=()=>{};
+function drawScale(start,end,scale){
+  const months=get("months"),ticks=get("weeks");
+  const detail=scale==="day"||scale==="week";
+  const unit={day:"Days",week:"Weeks",month:"Months",quarter:"Quarters",year:"Years"}[scale];
+  ticks.setAttribute("aria-label",unit);
+  function cell(parent,a,b,text){
+    const el=add(parent,"span");
+    const clipped=Math.max(a,start);
+    el.style.left=percent((clipped-start)/DAY);
+    el.style.width=percent((Math.min(b,end+DAY)-clipped)/DAY);
+    add(el,"b","",text);
+  }
+  let last="";
+  refreshScale=()=>{
+    const width=get("scale").clientWidth;
+    if(!width)return;
+    const px=width/days,chunk=640;
+    if(timeView.mode==="fit"&&timeView.scale==="auto"){
+      const best=px>=23?"day":px>=3.5?"week":px>=1.45?"month":px>=.34?"quarter":"year";
+      if(best!==scale)return drawScale(start,end,best);
+    }
+    const at=Math.floor(timeChart.scrollLeft/chunk);
+    const key=at+"/"+width+"/"+timeChart.clientWidth;
+    if(key===last)return;
+    last=key;
+    const from=start+Math.max(0,Math.floor((at-1)*chunk/px))*DAY;
+    const until=Math.min(end,start+Math.ceil(((at+2)*chunk+timeChart.clientWidth)/px)*DAY);
+    months.replaceChildren();
+    ticks.replaceChildren();
+    const year=new Date(from).getUTCFullYear();
+    for(let a=detail?monthOffset(from,0):Date.UTC(year,0,1);a<=until;){
+      const y=new Date(a).getUTCFullYear();
+      const b=detail?monthOffset(a,1):scale==="year"?end+DAY:Date.UTC(y+1,0,1);
+      const group=scale==="year"?"Calendar years":String(y);
+      cell(months,scale==="year"?start:a,b,detail?monthShort.format(a)+" "+y:group);
+      a=b;
+    }
+    const step=scale==="day"?1:7;
+    const firstTick=scale==="day"?from:from-(new Date(from).getUTCDay()+6)%7*DAY;
+    const interval=scale==="month"?1:scale==="quarter"?3:12;
+    const origin=detail?firstTick:monthOffset(from,-(new Date(from).getUTCMonth()%interval));
+    for(let a=origin;a<=until;){
+      const d=new Date(a),m=d.getUTCMonth();
+      const b=detail?a+step*DAY:monthOffset(a,interval);
+      const label=detail?new Date(Math.max(start,a)).getUTCDate():
+        scale==="month"?monthShort.format(a):scale==="quarter"?"Q"+(1+Math.floor(m/3)):d.getUTCFullYear();
+      cell(ticks,a,b,label);
+      a=b;
+    }
+  };
+  refreshScale();
+  const lines=[];
+  if(!detail){
+    const interval=scale==="month"?1:scale==="quarter"?3:12;
+    for(let a=monthOffset(start,interval-new Date(start).getUTCMonth()%interval);a<=end;a=monthOffset(a,interval)){
+      const pos=percent((a-start)/DAY);
+      lines.push("transparent "+pos+",var(--line) "+pos+" calc("+pos+" + 1px),transparent calc("+pos+" + 1px)");
+    }
+  }
+  const shift=scale==="week"?(new Date(start).getUTCDay()+6)%7:0;
+  const background=detail?"repeating-linear-gradient(to right,var(--line) "+percent(-shift)+" "+
+    "calc("+percent(-shift)+" + 1px),transparent calc("+percent(-shift)+" + 1px) "+percent((scale==="day"?1:7)-shift)+")":
+    lines.length?"linear-gradient(to right,"+lines.join(",")+")":"none";
+  timeChart.style.setProperty("--date-grid",background);
+}
+function refreshViewport(){
+  if(!timeChart.clientWidth)return;
+  timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
+  timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
+  refreshScale();
+}
+timeChart.addEventListener("scroll",refreshViewport,{passive:true});
+new ResizeObserver(refreshViewport).observe(get("scale"));
+new ResizeObserver(refreshViewport).observe(timeChart);
+function placeSchedule(parts,t){
+  const {bar,when}=parts;
+  const [raw,length]=t.start&&t.end?span(t.start,t.end):[0,0];
+  const left=Math.max(0,raw),right=Math.min(days,raw+length);
+  const visible=right>left;
+  bar.hidden=!visible;
+  const point=singleDay(t);
+  bar.style.left=percent(point?left+.5:right===days?days:left);
+  bar.classList.toggle("atStart",!point&&left===0);
+  bar.classList.toggle("atEnd",!point&&right===days);
+  bar.style.width=point?"":percent(Math.max(0,right-left));
+  bar.classList.toggle("cutStart",raw<0);
+  bar.classList.toggle("cutEnd",raw+length>days);
+  when.textContent=cloudRange(t);
+  const before=visible&&left>days-right;
+  const inside=visible&&right-left>days*.55;
+  when.classList.toggle("inside",inside);
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + 10px)":"8px";
+  when.style.right=before&&!inside?"calc("+percent(days-left)+" + 10px)":"";
+  if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
+}
+
+// One short-lived, keyboard-accessible picker shared by both schedule views.
+// Only the adapter knows whether a role is editable or a transfer is allowed.
+async function openAssignment(task,trigger,field){
+  const popup=add(document.body,"dialog","assignmentPicker");
+  const assigning=field==="assignee";
+  const label=assigning?"Assigned to":field==="lead"?"Role":"Status";
+  popup.setAttribute("aria-label",assigning?"Assign work":"Change "+label.toLowerCase());
+  const heading=add(popup,"div","pickerHeading");
+  add(heading,"strong","",label);
+  add(popup,"small","pickerMeta",task.name);
+  const close=action(heading,"×",()=>popup.close(),"pickerClose");
+  close.setAttribute("aria-label","Close "+label.toLowerCase());
+  let saving=false;
+  popup.oncancel=e=>{if(saving)e.preventDefault()};
+  popup.onclose=()=>{
+    popup.remove();
+    const target=assigning?"owner":field==="lead"?"lead":"badge";
+    const part=rows.get(task.id)?.[target];
+    (part?.getClientRects().length?part:workFilters.clear).focus({preventScroll:true});
+  };
+  popup.onclick=e=>{
+    if(e.target!==popup||saving)return;
+    const r=popup.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close();
+  };
+  function place(){
+    const r=trigger.getBoundingClientRect();
+    const {width,height}=popup.getBoundingClientRect();
+    popup.style.left=Math.max(8,Math.min(r.left,innerWidth-width-8))+"px";
+    const top=r.bottom+3+height<=innerHeight-8?r.bottom+3:r.top-3-height;
+    popup.style.top=Math.max(8,Math.min(top,innerHeight-height-8))+"px";
+  }
+  const status=add(popup,"small","pickerMessage",hosted?"Checking assignments…":"");
+  status.setAttribute("role","status");
+  popup.showModal();
+  place();
+  try{
+    const model=editing?localOptions(task,field):await hostedOptions(task,()=>popup.open);
+    if(!popup.open||!model)return;
+    status.textContent="";
+    let from=model.assigned[0]?.id??(editing?"":null);
+    let selected=from;
+    let input;
+    if(model.assigned.length>1){
+      const label=add(popup,"label","pickerField","Replace");
+      const select=add(label,"select");
+      for(const member of model.assigned)add(select,"option","",member.name).value=member.id;
+      select.onchange=()=>{
+        from=selected=select.value;
+        populate();
+      };
+    }
+    const choices=add(popup,"div","pickerChoices");
+    if(field==="lead"){
+      input=add(popup,"input","customRole");
+      input.setAttribute("aria-label","Custom role");
+      input.placeholder="Enter a custom role";
+      input.maxLength=80;
+      input.oninput=()=>{
+        selected=input.value.trim()||from;
+        refresh();
+      };
+      input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)save.click()};
+    }
+    const footer=add(popup,"div","pickerActions");
+    action(footer,"Cancel",()=>popup.close(),"cancel");
+    const save=action(footer,editing?"Apply":"Confirm handoff",async()=>{
+      if(saving||save.disabled)return;
+      saving=true;
+      popup.inert=true;
+      try{
+        await model.save(from,selected);
+        popup.close();
+      }catch(error){
+        if(hosted)return blockView();
+        status.textContent=error.message;
+      }finally{
+        saving=false;
+        popup.inert=false;
+      }
+    },"saveEdit");
+    function refresh(){
+      save.disabled=selected===from;
+      for(const choice of choices.children)
+        choice.setAttribute("aria-pressed",String(choice.value===(selected??"")));
+    }
+    function populate(){
+      const currentMember=model.assigned.find(m=>m.id===from);
+      const options=model.options(from);
+      choices.replaceChildren();
+      if(currentMember){
+        const member=assigning?plan.team.find(m=>m.name===currentMember.name):null;
+        options.unshift({...member,...currentMember});
+      }
+      for(const m of options){
+        const option=button(choices,"pickerChoice",m.name,()=>{
+          if(input)input.value="";
+          selected=m.id;
+          refresh();
+        });
+        option.value=m.id;
+        option.disabled=!!m.disabled;
+        const agent=assigning&&m.type==="agent";
+        add(option,"span",agent?"agentName":"",m.name);
+        if(agent)add(option,"small","","Agent");
+      }
+      if(hosted&&options.length<=(currentMember?1:0))status.textContent="No handoffs available for this assignment.";
+      else status.textContent=model.hint||"";
+      refresh();
+    }
+    populate();
+    place();
+    const initial=choices.querySelector('[aria-pressed=true]')||choices.firstElementChild;
+    initial?.focus({preventScroll:true});
+    if(initial)choices.scrollTop=initial.offsetTop-choices.offsetTop;
+  }catch(error){
+    if(!popup.open)return;
+    if(hosted)return blockView();
+    status.textContent=error.message;
+  }
 }
 
 
@@ -1736,11 +2730,16 @@ function validateTask(task,from,to) {
   if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
   if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
+  const comments=task.comments===undefined?[]:task.comments;
+  if(!Array.isArray(comments)||comments.some(c=>typeof c?.text!=="string"||!c.text.trim()||
+    c.text.length>2000||typeof c.at!=="string"||!Number.isFinite(Date.parse(c.at))))
+    throw Error("Invalid task comment.");
   const parentId=task.parentId;
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
-  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(parentId?{parentId}:{}),
+  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,
+    ...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -1753,7 +2752,9 @@ export function editSection(plan,name,previous) {
     throw Error("That section already exists.");
   sections[index]=label;
   const tasks=plan.tasks.map(t=>t.group===previous ? {...t,group:label} : t);
-  return validatePlan({...plan,tasks,sections});
+  const library=plan.library&&previous!==undefined?{...plan.library,
+    items:plan.library.items.map(doc=>doc.section===previous?{...doc,section:label}:doc)}:plan.library;
+  return validatePlan({...plan,tasks,sections,library});
 }
 function checkHierarchy(result,plan,index) {
   if (plan.sections!==undefined) {
@@ -1876,7 +2877,7 @@ export function documentLink(input) {
   return url;
 }
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library) {
+function validateLibrary(library,sections) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -1887,10 +2888,13 @@ function validateLibrary(library) {
     if(typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)||ids.has(id))throw Error("Invalid document ID.");
     ids.add(id);
     if(folder!==""&&!folders.includes(folder))throw Error("Choose an existing folder.");
+    if(item.section!==undefined&&(folder||!sections.includes(item.section)))throw Error("Choose one existing section or folder.");
+    const placement=item.section?{section:item.section,folder:""}:{folder};
     const title=clean(item.title,"document title",120);
+    const type=item.type===undefined||item.type===""?{}:{type:clean(item.type,"document type",36)};
     if(item.url!==undefined){
       if(item.filename!==undefined||item.data!==undefined)throw Error("Choose a file or link.");
-      return {id,title,folder,url:documentLink(item.url)};
+      return {id,title,...placement,...type,url:documentLink(item.url)};
     }
     const filename=clean(item.filename,"filename",180);
     if(/[\\/:*?"<>|\u202a-\u202e\u2066-\u2069]/u.test(filename)||filename.startsWith(".")||
@@ -1898,14 +2902,29 @@ function validateLibrary(library) {
       throw Error("Use a PDF, text, Markdown, CSV, PNG, JPEG or modern Office document.");
     bytes+=binaryData(item.data,1048576,"document").length;
     if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
-    return {id,title,folder,filename,data:item.data};
+    return {id,title,...placement,...type,filename,data:item.data};
   });
   return {folders,items};
 }
 
+// Portable access profiles are planning data. A connected host uses only
+// signed-in membership and its own policy, never a downloaded profile.
+function accessProfile(input){
+  const {role,tabs}=input??{};
+  if(!["owner","contributor","viewer"].includes(role)||!tabs||typeof tabs!=="object"||Array.isArray(tabs))
+    throw Error("Invalid project access.");
+  const entries=Object.entries(tabs);
+  for(const [key,level] of entries){
+    if(!/^(overview|team|gantt|tasks|library|deliverables|analytics|prospects|sequences|pipeline|custom-[\w-]{1,80})$/.test(key)||
+       !["hidden","view","edit"].includes(level)||role==="viewer"&&level==="edit"||role==="owner"&&level!=="edit")
+      throw Error("Invalid tab permission.");
+  }
+  return {role,tabs:Object.fromEntries(entries)};
+}
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
   for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  if(plan.endDate!==undefined)result.endDate=plan.endDate;
   if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
   const names=new Set();
   for(const input of plan.team??[]){
@@ -1914,6 +2933,10 @@ export function validatePlan(plan) {
     names.add(name.toLowerCase());
     if(!["human","agent"].includes(input.type)) throw Error("Invalid member type.");
     const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
+    if(input.access!==undefined){
+      if(input.type!=="human")throw Error("Only people can have project access.");
+      member.access=accessProfile(input.access);
+    }
     if(input.type==="agent"){
       for(const key of ["skills","connectors","context","permissions","supervisor"])
         member[key]=clean(input[key]??"",key,600,false);
@@ -1941,7 +2964,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library);
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result));
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -1965,6 +2988,16 @@ export function updateTask(plan, item) {
   tasks[index<0 ? tasks.length : index] = item;
   const sections=moved || item.parentId ? sectionNames(plan) : plan.sections;
   return validatePlan({...plan,tasks,sections});
+}
+export function removeTask(plan,id){
+  if(!plan.tasks.some(t=>t.id===id))throw Error("Unknown task.");
+  // Keep children as independent tasks and remove only the deleted dependency.
+  const tasks=plan.tasks.filter(t=>t.id!==id).map(t=>{
+    const next={...t,needs:t.needs.filter(key=>key!==id)};
+    if(next.parentId===id)delete next.parentId;
+    return next;
+  });
+  return validatePlan({...plan,sections:sectionNames(plan),tasks});
 }
 export function shiftDates(plan,task,mode,delta) {
   const [first,last]=bounds(plan).map(Date.parse);
@@ -2149,7 +3182,7 @@ function optionalTabs(){
   return [...tabs,{id:"library",visible:true}];
 }
 function viewKeys(){
-  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)];
+  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
 }
 function arrangeTabs(){
   const nav=get("workspaceTabs");
@@ -2256,12 +3289,14 @@ function editTabItem(tab,index){
   name.focus();
 }
 function drawTabItems(root,top,tab){
-  action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
+  const writable=tabLevel(tab.id)==="edit";
+  if(writable)action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
   if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
   tab.items.forEach((item,index)=>{
     const row=add(root,"div","tabItem");
     const check=add(row,"input");
     check.type="checkbox";
+    check.disabled=!writable;
     check.checked=item.done;
     check.setAttribute("aria-label","Complete "+item.name);
     check.onchange=()=>{
@@ -2270,6 +3305,7 @@ function drawTabItems(root,top,tab){
       saveTabItems(tab,items);
     };
     const open=button(row,"workLink","Edit "+item.name,()=>editTabItem(tab,index));
+    open.disabled=!writable;
     add(open,"b","",item.name);
     if(item.notes)add(open,"small","",item.notes);
   });
@@ -2474,6 +3510,17 @@ function workspaceSettings(){
 function saveLibrary(library){
   commit(validatePlan({...plan,library}));
 }
+function placeDocument(doc,value){
+  const next={...doc,folder:""};
+  delete next.section;
+  if(value.startsWith("s:"))next.section=value.slice(2);
+  if(value.startsWith("f:"))next.folder=value.slice(2);
+  return next;
+}
+function refileDocument(lib,doc,value){
+  const items=lib.items.map(item=>item===doc?placeDocument(doc,value):item);
+  saveLibrary({...lib,items});
+}
 function createFolder(){
   showPanel("Library","New folder","Organize documents in this workspace.",palette[0][0]);
   const {field,finish}=editor();
@@ -2482,7 +3529,7 @@ function createFolder(){
     const lib=currentLibrary();
     const folder=name.value.trim();
     const next=validatePlan({...plan,library:{...lib,folders:[...lib.folders,folder]}});
-    Object.assign(libraryState,{folder,query:""});
+    Object.assign(libraryState,{folder:"f:"+folder,query:"",type:""});
     commit(next);
   });
 }
@@ -2493,18 +3540,20 @@ function documentForm(upload,item){
   const {form,field,finish}=editor();
   const file=upload&&!item?field("Choose file","file","",{wide:true,required:true}):null;
   const title=field("Document title","text",item?.title??"",{required:true,max:120,wide:true});
+  const type=field("Document type","text",item?.type??"",{wide:true,max:36,
+    suggestions:["Document","Website","Decision","Presentation","Spreadsheet","Design","Report"]});
+  type.placeholder="Detect from link or filename";
   const url=upload?null:field("Document URL","url",item?.url??"",{required:true,wide:true});
-  const folder=field("Folder","select",item?.folder??libraryState.folder,{
-    wide:true,choices:[["","Unfiled"],...lib.folders.map(f=>[f,f])]
-  });
+  const folder=field("Section or folder","select","",{wide:true});
+  filingOptions(folder,lib,item?filingValue(item):libraryState.folder||"project");
   let attachment=item;
   finish(upload?"Save file":"Save document",()=>{
     if(upload&&!attachment)throw Error("Choose a valid file first.");
-    const record={...(upload?attachment:{url:url.value}),id:item?.id??crypto.randomUUID(),
-      title:title.value,folder:folder.value};
+    const record=placeDocument({...(upload?attachment:{url:url.value}),id:item?.id??crypto.randomUUID(),
+      title:title.value,type:type.value.trim()},folder.value);
     const items=item?lib.items.map(i=>i===item?record:i):[...lib.items,record];
     const next=validatePlan({...plan,library:{...lib,items}});
-    Object.assign(libraryState,{folder:folder.value,query:""});
+    Object.assign(libraryState,{folder:libraryState.folder?folder.value:"",query:"",type:""});
     commit(next);
   },upload?"Up to 1 MiB per file and 2 MiB total. Link larger files.":"Use an HTTPS link. The provider controls access.");
   if(!file)return;
@@ -2540,6 +3589,112 @@ function libraryActions(top){
   action(tools,"Upload file",()=>documentForm(true),"primary");
 }
 
+const projectRoles={owner:"Project owner",contributor:"Contributor",viewer:"View only"};
+const accessLabel=member=>projectRoles[member.access?.role]??"No profile";
+const accessHint="These profiles are saved with this editable copy. Only a signed-in host enforces permissions.";
+function projectAccessSettings(){
+  showPanel(plan.name,"Project settings",accessHint,palette[0][0]);
+  const links=add(content,"div","controls");
+  action(links,"Dates & brief",()=>showProject());
+  action(links,"Customize tabs",customizeTabs);
+  action(links,"Branding",workspaceSettings);
+  add(content,"h3","","Team access");
+  const people=plan.team.filter(m=>m.type==="human");
+  if(!people.length)add(content,"p","helper","Add a human to configure project access.");
+  for(const person of people){
+    const row=add(content,"div","accessRow");
+    const label=add(row,"span");
+    add(label,"b","",person.name);
+    add(label,"small","",accessLabel(person));
+    if(person.access){
+      const preview=action(row,"Preview",()=>startPreview(person));
+      preview.setAttribute("aria-label","Preview as "+person.name);
+    }
+    const control=action(row,"Permissions",()=>memberSettings(person));
+    control.setAttribute("aria-label","Permissions for "+person.name);
+  }
+  action(content,"Add human",()=>showMember(null,"human"));
+}
+function memberSettings(person){
+  showPanel("Project settings",person.name,accessHint,palette[0][0]);
+  const {form,field,finish}=editor();
+  const role=field("Project role","select",person.access?.role??"viewer",{choices:Object.entries(projectRoles),wide:true});
+  const grid=add(form,"div","accessGrid");
+  const choices=new Map();
+  function populate(saved){
+    grid.replaceChildren();
+    choices.clear();
+    for(const id of [...coreViews,...optionalTabs().map(tab=>tab.id)]){
+      const key=id==="list"?"tasks":id;
+      const title=get(id+"Tab").textContent;
+      const line=add(grid,"label","accessRow");
+      add(line,"span","",title);
+      const menu=add(line,"select");
+      menu.setAttribute("aria-label",title);
+      const owner=role.value==="owner";
+      if(!owner){
+        add(menu,"option","","Hidden").value="hidden";
+        add(menu,"option","","View only").value="view";
+      }
+      if(role.value!=="viewer")add(menu,"option","","Edit").value="edit";
+      menu.disabled=owner;
+      const write=owner||role.value==="contributor"&&!["team","overview","analytics"].includes(key);
+      menu.value=saved?.[key]??(write?"edit":"view");
+      choices.set(key,menu);
+    }
+  }
+  populate(person.access?.tabs);
+  role.onchange=()=>populate();
+  finish("Save profile",()=>{
+    const tabs=Object.fromEntries([...choices].map(([key,menu])=>[key,menu.value]));
+    const access={role:role.value,tabs};
+    commit(putMember(plan,{...person,access},person.name));
+  },"Changing a role resets that member’s tab permissions. Hidden workspace tabs stay hidden.");
+}
+get("accessSettings").onclick=projectAccessSettings;
+
+// Simulated access never changes the source plan or calls its write transport.
+let previewSession=null;
+function tabLevel(key){
+  if(!previewSession||previewSession.access.role==="owner")return "edit";
+  return previewSession.access.tabs[key==="list"?"tasks":key]??"hidden";
+}
+function startPreview(person){
+  const original=plan;
+  const before=section;
+  const {textContent, className}=get("storageNote");
+  previewSession={access:person.access};
+  plan=structuredClone(original);
+  if(!viewKeys().length){
+    previewSession=null;
+    plan=original;
+    add(content,"p","helper","No visible tabs for "+person.name+".");
+    return;
+  }
+  panel.close();
+  get("notice").hidden=true;
+  const exit=action(get("accessSettings").parentNode,"Exit preview",()=>{
+    exit.remove();
+    previewSession=null;
+    plan=original;
+    section=before;
+    get("storageNote").className=className;
+    get("storageNote").textContent=textContent;
+    render();
+  },"exitPreview");
+  storageMessage("Preview as "+person.name+" · Changes are discarded when you exit.");
+  render();
+}
+function previewTask(t){
+  showPanel(t.group,t.name,rangeLabel(t),palette[0][0],t.id);
+  add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
+  if(t.notes)add(content,"p","reviewText",t.notes);
+  for(const entry of t.comments??[]){
+    add(content,"small","",new Date(entry.at).toLocaleString());
+    add(content,"p","reviewText",entry.text);
+  }
+}
+
 plan=createPlan("Untitled project",todayISO.slice(0,7));
 // Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
 const template=document.documentElement.cloneNode(true);
@@ -2547,7 +3702,7 @@ let storeForPage;
 let lastUndo;
 let hideNotice;
 let unsaved=false;
-const localNote="Edits stay in this browser. More → Save copy downloads the edited HTML file.";
+const localNote="Edits stay in this browser. Use More → Save copy.";
 function notice(message,canUndo=false) {
   clearTimeout(hideNotice);
   get("noticeText").textContent=message;
@@ -2609,6 +3764,12 @@ function saveCopy() {
 
 function commit(next,undo=false) {
   if (JSON.stringify(plan)===JSON.stringify(next)) return;
+  if(previewSession){
+    if(tabLevel(section)!=="edit")throw Error("This tab is view only.");
+    plan=next;
+    render();
+    return;
+  }
   const before=plan;
   lastUndo=undo ? null : ()=>commit(before,true);
   plan=next;
@@ -2665,26 +3826,58 @@ function editor() {
   }
   return {form,field,finish};
 }
+function briefDates(form,month,end,automatic){
+  month.min="1900-01";
+  month.max="2099-12";
+  end.max="2100-02-28";
+  const info=add(form,"div","briefDateHelp");
+  const note=add(info,"span");
+  note.id="finishHint";
+  end.setAttribute("aria-describedby",note.id);
+  const reset=action(info,"Use three months",()=>{automatic=true;refresh()});
+  function refresh(){
+    end.min=month.value?month.value+"-01":"";
+    if(automatic)end.value=month.value&&month.validity.valid?bounds({month:month.value})[1]:"";
+    reset.hidden=automatic;
+    note.textContent=automatic?"The default schedule covers three calendar months.":"Custom finish date";
+  }
+  month.oninput=refresh;
+  end.oninput=()=>{
+    if(!end.value)return;
+    automatic=false;
+    refresh();
+  };
+  end.onchange=()=>{
+    if(!end.value&&!end.validity.badInput){automatic=true;refresh()}
+  };
+  refresh();
+  return ()=>automatic?undefined:end.value||undefined;
+}
 function showProject(type=plan.type) {
   const creating=pristinePlan();
   const label=type==="campaign"?"Campaign":"Project";
-  showPanel("RUDI Projects",label+" brief","Set a starting month for the three-month schedule.",palette[0][0]);
-  const {field,finish}=editor();
+  showPanel("RUDI Projects",label+" brief","",palette[0][0]);
+  const {form,field,finish}=editor();
+  form.classList.add("briefEditor");
   const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});
-  const month=field("Starting month","month",plan.month,{required:true,wide:true});
-  month.min="1900-01";
-  month.max="2099-12";
-  const objective=field("Objective","text",plan.objective,{wide:true,max:600});
-  const strategy=field(type==="campaign"?"Audience and approach":"Scope and approach","text",plan.strategy,{wide:true,max:600});
-  const target=field("Success measure","text",plan.target,{wide:true,max:600});
+  const month=field("Starting month","month",plan.month,{required:true});
+  const end=field("Project finish","date",plan.endDate??"");
+  const finishDate=briefDates(form,month,end,!plan.endDate);
+  const paragraph=(name,value)=>field(name,"textarea",value,{wide:true,max:600});
+  const objective=paragraph("Objective",plan.objective);
+  const strategy=paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
+  const target=paragraph("Success measure",plan.target);
+  // Project briefs store each paragraph as a single text field.
+  const text=input=>input.value.replace(/[\r\n\t]+/g," ");
   finish(creating?"Create "+type:"Save brief",()=>{
     if(title.value.trim()==="Untitled project")throw Error("Choose another name.");
     if(creating)section="overview";
     const source=creating?createPlan(title.value,month.value,type):plan;
-    commit(validatePlan({...source,type,name:title.value,month:month.value,objective:objective.value,strategy:strategy.value,target:target.value}));
+    commit(validatePlan({...source,type,name:title.value,month:month.value,
+      endDate:finishDate(),
+      objective:text(objective),strategy:text(strategy),target:text(target)}));
   });
-  title.focus();
-  title.select();
+  if(creating)title.focus();
 }
 function showSection(previous) {
   showPanel(plan.name,previous?"Rename section":"Add section","",palette[0][0]);
@@ -2694,6 +3887,7 @@ function showSection(previous) {
   finish(previous?"Rename section":"Add section",()=>{
     const next=editSection(plan,label.value,previous);
     if(previous)folded.delete(previous);
+    if(previous&&libraryState.folder==="s:"+previous)libraryState.folder="s:"+label.value.trim();
     const name=label.value.trim();
     if(activePhase&&(!previous||previous===activePhase))activePhase=name;
     folded.delete(name);
@@ -2740,8 +3934,15 @@ function suggestedDates(group) {
   return {start:day,end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(lastDay)))};
 }
 function showTask(item,owner="",group="",parent=null) {
+  if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
+    return previewTask(item);
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
     kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
+  if(!item&&!parent&&isFiltered()){
+    t.assignee=owner||workFilters.Assignee.value.trim();
+    const role=workFilters.Role.value;
+    if(role.length<=80)t.lead=role;
+  }
   const actionName=t.parentId?"Add subtask":"Add work item";
   showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0],t.id);
   const {form,field,finish}=editor();
@@ -2764,7 +3965,7 @@ function showTask(item,owner="",group="",parent=null) {
   const person=field("Assigned to","text",t.assignee,{max:120,
     suggestions:[...plan.team.map(m=>m.name),...tasks.flatMap(v=>v.assignee.split(",").map(s=>s.trim()).filter(Boolean))]});
   person.placeholder="Names, comma-separated";
-  const lead=field("Role","text",t.lead,{max:80,suggestions:tasks.map(v=>v.lead).filter(Boolean)});
+  const lead=field("Role","text",t.lead,{max:80,suggestions:availableRoles()});
   lead.placeholder="Optional";
   const start=field("Start date","date",t.start,{required:true});
   const end=field("Finish date","date",t.end,{required:true});
@@ -2805,14 +4006,23 @@ function showTask(item,owner="",group="",parent=null) {
     }
     count();
   }
+  const thread=add(form,"details","dependencies discussion");
+  add(thread,"summary","","Comments ("+(t.comments?.length??0)+")");
+  for(const comment of t.comments??[]){
+    add(thread,"small","",new Date(comment.at).toLocaleString());
+    add(thread,"p","",comment.text);
+  }
+  const comment=field("Add a comment","textarea","",{max:2000,wide:true});
+  thread.append(comment.parentElement);
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
     const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+    if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
     if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
-    folded.delete(task.group.trim());
-    if(task.parentId)expandedTasks.add(task.parentId);
+    closedSections().delete(task.group.trim());
+    if(task.parentId)openBranches().add(task.parentId);
     if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
@@ -2821,7 +4031,15 @@ function showTask(item,owner="",group="",parent=null) {
       queueMicrotask(()=>showTask(null,saved.assignee,saved.group,saved));
     }
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
-  if(item && !t.parentId && t.kind==="work"){
+  if(item){
+    const remove=action(form.querySelector(".editActions"),"Delete",()=>{
+      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
+      commit(removeTask(plan,t.id));
+      panel.close();
+    },"deleteTask");
+    remove.setAttribute("aria-label","Delete task");
+  }
+  if(item && !t.parentId && t.kind==="work" && ["gantt","list"].includes(section)){
     const create=add(form.querySelector(".editActions"),"button","addSubtask","Add subtask");
     create.type="submit";
     form.addEventListener("input",()=>{
@@ -2841,7 +4059,7 @@ function enableDragging(t,parts) {
     moved=false;
   });
   bar.addEventListener("pointerdown",event=>{
-    if (!event.isPrimary || event.button!==0 || drag) return;
+    if (tabLevel("gantt")!=="edit"||!event.isPrimary || event.button!==0 || drag) return;
     const scale=lane.getBoundingClientRect().width/days;
     if (!scale) return;
     drag={id:event.pointerId,x:event.clientX,scale,mode:event.target.dataset.edge||"move",start:t.start,end:t.end};
@@ -2865,7 +4083,7 @@ function enableDragging(t,parts) {
     if (bar.hasPointerCapture(id)) bar.releasePointerCapture(id);
     row.classList.remove("dragging");
     if (moved && commit) applyEdit(t,{start,end});
-    positionBar(parts,t);
+    else positionBar(parts,t);
   }
   function cancelOnEscape(event) {
     if (event.key==="Escape") {
@@ -2878,7 +4096,22 @@ function enableDragging(t,parts) {
   bar.addEventListener("pointercancel",event=>finish(event,false));
   bar.addEventListener("lostpointercapture",event=>finish(event,false));
 }
+// Put schedule creation next to the timeline controls on a narrow phone.
+const phoneHeader=matchMedia("(max-width: 510px)");
+function placeWorkActions(){
+  const header=get("accessSettings").parentElement;
+  const tools=get("schedule").querySelector(".timeTools");
+  if(!tools)return;
+  const phone=phoneHeader.matches&&phaseRows.size>0;
+  const parent=phone?tools:header;
+  if(get("addSection").parentElement===parent)return;
+  const before=phone?tools.querySelector(".timeOptions"):get("accessSettings");
+  parent.insertBefore(get("addSection"),before);
+  parent.insertBefore(get("addTask"),before);
+}
+phoneHeader.addEventListener("change",placeWorkActions);
 function renderEditorControls(pristine,phases){
+  placeWorkActions();
   get("empty").hidden=Boolean(phases.length);
   get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
@@ -2892,8 +4125,17 @@ function renderEditorControls(pristine,phases){
 }
 function editorControls(start){
   get("startCampaign").hidden=!start;
-  get("addTask").hidden=start;
-  get("addSection").hidden=start;
+  const canWrite=tabLevel(section)==="edit";
+  const work=!start&&["gantt","list"].includes(section)&&canWrite;
+  const chart=get("chart");
+  chart.classList.toggle("viewOnly",!canWrite);
+  get("startProject").hidden=!start&&!canWrite;
+  get("projectSettings").disabled=!!previewSession;
+  more.hidden=start||!!previewSession;
+  if(previewSession&&!canWrite)get("hint").textContent="View only";
+  get("addTask").hidden=!work;
+  get("addSection").hidden=!work;
+  get("accessSettings").hidden=start||!!previewSession;
   get("progress").hidden=start;
   get("newPlan").hidden=start||!!shared;
   get("exportPlan").hidden=start;
@@ -2944,9 +4186,11 @@ function showMember(member,type){
     inputs.supervisor=field("Human supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});
   }
   finish("Save member",()=>{
-    const next={type};
+    const next={...member,type};
     for(const [key,el] of Object.entries(inputs))next[key]=el.value;
-    commit(putMember(plan,next,member?.name));
+    const updated=putMember(plan,next,member?.name);
+    if(!member&&rosterFilter!=="all")rosterFilter=type;
+    commit(updated);
   },agent?"Reference connector names only. Never enter credentials.":"");
   inputs.name.focus();
 }
@@ -2956,6 +4200,37 @@ function exportPlan(){
   link.href=URL.createObjectURL(new Blob([encodePlan(plan,id)],{type:"application/json"}));
   link.download=id+".rudi.json";
   link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+
+function availableRoles(){
+  const names=[...plan.team.map(m=>m.role),...tasks.map(t=>t.lead)];
+  return [...new Set(names.filter(name=>name&&name.length<=80))].sort((a,b)=>a.localeCompare(b));
+}
+function localOptions(task,field){
+  if(field==="lead"||field==="status"){
+    const role=field==="lead";
+    const children=!role&&tasks.some(t=>t.parentId===task.id);
+    const locked=children&&task.status==="Done";
+    const choices=role?["",...availableRoles()]:statuses;
+    return {
+      assigned:[{id:task[field],name:task[field]||"No role"}],
+      options:()=>choices.filter(value=>value!==task[field]).map(value=>({
+        id:value,name:value||"No role",disabled:locked||(children&&value==="Done")
+      })),
+      hint:children?(locked?"Reopen a subtask to change the parent’s status.":"The parent completes when every subtask is done."):"",
+      save:(_,value)=>applyEdit(task,{[field]:value})
+    };
+  }
+  const owners=peopleFor(task);
+  const candidates=plan.team.filter(member=>!owners.includes(member.name));
+  return {
+    assigned:owners.map(name=>({id:name,name})),
+    options:()=>[{id:"",name:"Unassigned"},...candidates.map(member=>({...member,id:member.name}))],
+    save(from,to){
+      const names=from?owners.map(name=>name===from?to:name):[...owners,to];
+      applyEdit(task,{assignee:names.filter(Boolean).join(", ")});
+    }
+  };
 }
 
 // These views use the same record validation as the CLI and MCP.
@@ -3062,7 +4337,8 @@ function editRecords(root,top,key){
   if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=plan[type+"s"];
-  action(top,"Add "+type,()=>recordForm(type),"primary");
+  const writable=tabLevel(key)==="edit";
+  if(writable)action(top,"Add "+type,()=>recordForm(type),"primary");
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
   filters.set(key,state);
@@ -3113,6 +4389,7 @@ function editRecords(root,top,key){
       const person=people.get(row.prospectId);
       const line=add(list,"div","recordLine");
       const edit=action(line,"",()=>recordForm(type,row),"recordMain");
+      edit.disabled=!writable;
       const title=add(edit,"span");
       add(title,"b","",row.name);
       const sub=type==="prospect"?row.company+" · "+(row.role||row.opening):
@@ -3123,6 +4400,7 @@ function editRecords(root,top,key){
         add(edit,"small","",key==="pipeline"?row.owner||"Unassigned":row.priority||"—");
         if(key==="pipeline"){
           const stage=add(line,"select");
+          stage.disabled=!writable;
           stage.setAttribute("aria-label","Stage for "+row.name);
           for(const s of stages)add(stage,"option","",s).value=s;
           stage.value=row.stage;

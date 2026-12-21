@@ -23,7 +23,7 @@ def button(page,name):
 
 def open_task(page,tab):
     page.locator("#"+tab+"Tab").click()
-    page.locator("[data-task=issue]").click()
+    page.locator("[data-task=issue] .name").click()
     page.locator(".assignedLine").wait_for()
     assert page.locator("#panel").evaluate("(el)=>el.scrollWidth<=el.clientWidth+1")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -63,6 +63,24 @@ def run(browser):
             print(errors,p.locator("body").inner_text()[-500:])
             raise
         return p
+    for tab in ("list","gantt"):
+        p=show(tab=None,width=390,supervised=["agent"])
+        p.locator("#"+tab+"Tab").click()
+        p.locator("[data-task=issue] .assigneeLabel").click()
+        popup=p.get_by_role("dialog",name="Assign work")
+        popup.locator(".pickerChoices").wait_for()
+        assert popup.get_by_label("Replace").input_value()=="viewer"
+        assert button(popup,"Research assistant").is_visible()
+        assert not button(popup,"Design assistant").count()
+        button(popup,"Research assistant").click()
+        assert call(inspect=True)["revision"]==8
+        button(popup,"Confirm handoff").click()
+        popup.wait_for(state="hidden")
+        assert call(inspect=True)["owners"]==["agent","editor"]
+        assert requests[-1]["via"]==("gantt" if tab=="gantt" else "tasks")
+        assert requests[-1]["changes"]=={}
+        p.close()
+    print("PASS inline role picker uses supervised targets and preserves other assignees")
     for width in (1440,420,320):
         for tab in ("list","gantt"):
             p=show(tab=tab,width=width)

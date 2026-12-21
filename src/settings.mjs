@@ -79,6 +79,17 @@ function workspaceSettings(){
 function saveLibrary(library){
   commit(validatePlan({...plan,library}));
 }
+function placeDocument(doc,value){
+  const next={...doc,folder:""};
+  delete next.section;
+  if(value.startsWith("s:"))next.section=value.slice(2);
+  if(value.startsWith("f:"))next.folder=value.slice(2);
+  return next;
+}
+function refileDocument(lib,doc,value){
+  const items=lib.items.map(item=>item===doc?placeDocument(doc,value):item);
+  saveLibrary({...lib,items});
+}
 function createFolder(){
   showPanel("Library","New folder","Organize documents in this workspace.",palette[0][0]);
   const {field,finish}=editor();
@@ -87,7 +98,7 @@ function createFolder(){
     const lib=currentLibrary();
     const folder=name.value.trim();
     const next=validatePlan({...plan,library:{...lib,folders:[...lib.folders,folder]}});
-    Object.assign(libraryState,{folder,query:""});
+    Object.assign(libraryState,{folder:"f:"+folder,query:"",type:""});
     commit(next);
   });
 }
@@ -98,18 +109,20 @@ function documentForm(upload,item){
   const {form,field,finish}=editor();
   const file=upload&&!item?field("Choose file","file","",{wide:true,required:true}):null;
   const title=field("Document title","text",item?.title??"",{required:true,max:120,wide:true});
+  const type=field("Document type","text",item?.type??"",{wide:true,max:36,
+    suggestions:["Document","Website","Decision","Presentation","Spreadsheet","Design","Report"]});
+  type.placeholder="Detect from link or filename";
   const url=upload?null:field("Document URL","url",item?.url??"",{required:true,wide:true});
-  const folder=field("Folder","select",item?.folder??libraryState.folder,{
-    wide:true,choices:[["","Unfiled"],...lib.folders.map(f=>[f,f])]
-  });
+  const folder=field("Section or folder","select","",{wide:true});
+  filingOptions(folder,lib,item?filingValue(item):libraryState.folder||"project");
   let attachment=item;
   finish(upload?"Save file":"Save document",()=>{
     if(upload&&!attachment)throw Error("Choose a valid file first.");
-    const record={...(upload?attachment:{url:url.value}),id:item?.id??crypto.randomUUID(),
-      title:title.value,folder:folder.value};
+    const record=placeDocument({...(upload?attachment:{url:url.value}),id:item?.id??crypto.randomUUID(),
+      title:title.value,type:type.value.trim()},folder.value);
     const items=item?lib.items.map(i=>i===item?record:i):[...lib.items,record];
     const next=validatePlan({...plan,library:{...lib,items}});
-    Object.assign(libraryState,{folder:folder.value,query:""});
+    Object.assign(libraryState,{folder:libraryState.folder?folder.value:"",query:"",type:""});
     commit(next);
   },upload?"Up to 1 MiB per file and 2 MiB total. Link larger files.":"Use an HTTPS link. The provider controls access.");
   if(!file)return;

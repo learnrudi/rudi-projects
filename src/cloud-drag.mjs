@@ -1,24 +1,4 @@
 let activeSchedule=null;
-function placeSchedule(parts,t){
-  const {bar,when}=parts;
-  const [raw,length]=t.start&&t.end?span(t.start,t.end):[0,0];
-  const left=Math.max(0,raw),right=Math.min(days,raw+length);
-  const visible=right>left;
-  bar.hidden=!visible;
-  bar.style.left=percent(right===days?days:left);
-  bar.classList.toggle("atStart",left===0);
-  bar.classList.toggle("atEnd",right===days);
-  bar.style.width=percent(Math.max(0,right-left));
-  bar.classList.toggle("cutStart",raw<0);
-  bar.classList.toggle("cutEnd",raw+length>days);
-  when.textContent=cloudRange(t);
-  const before=visible&&left>days-right;
-  const inside=visible&&right-left>days*.55;
-  when.classList.toggle("inside",inside);
-  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + 10px)":"8px";
-  when.style.right=before&&!inside?"calc("+percent(days-left)+" + 10px)":"";
-  if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
-}
 function cancelSchedule(){
   if(activeSchedule)activeSchedule.finish(false);
 }
