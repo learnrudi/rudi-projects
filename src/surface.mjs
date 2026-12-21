@@ -46,7 +46,17 @@ function paintBrand(){
   }))root.style.setProperty("--brand-"+key,value??"");
 }
 
-function showPanel(section,title,sub,tone) {
+// The editor rebuilds rows after a save. Remember the original row even
+// when a reviewed dependency opens another task in the same panel.
+let returnTask;
+panel.addEventListener("close",()=>{
+  if(panel.open)return;
+  if(returnTask)rows.get(returnTask)?.row.focus({preventScroll:true});
+  returnTask=null;
+});
+function showPanel(section,title,sub,tone,taskId=null) {
+  panel.classList.toggle("taskDrawer",taskId!==null);
+  if(!panel.open)returnTask=get("schedule").hidden?null:taskId;
   panel.style.setProperty("--tone",tone);
   get("eyebrow").textContent = section;
   get("detail-title").textContent = title;

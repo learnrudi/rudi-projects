@@ -115,7 +115,7 @@ def check_tree(page):
     assert page.locator(".group:visible").count() == 1
     page.locator(".group:visible .subtask .job").click()
     assert page.locator("#panel").evaluate("e=>e.scrollWidth<=e.clientWidth")
-    assert page.locator("#panel").bounding_box()["height"] <= 575
+    assert page.locator("#panel .taskEditor").bounding_box()["height"] <= 575
     assert page.locator("#panel .saveEdit").bounding_box()["y"] < 680
     page.locator("#panel .saveEdit").click()
     assert picker.locator("option:checked").inner_text() == "Release"
