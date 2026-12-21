@@ -63,9 +63,11 @@ async function rows(db,context){
 }
 
 async function seed(pool){
+  const schema=gateway?join(process.argv[5]??root,"apps/api/migrations/0047_project_team_storage.sql"):
+    new URL("./team-permissions.sql",import.meta.url);
   await pool.query(`begin;set local role rudi_managed_ai_owner;
     ${readFileSync(join(api,"postgres/project-work/schema.sql"),"utf8")};
-    ${teamPermissions?readFileSync(new URL("./team-permissions.sql",import.meta.url),"utf8"):`create table workspace_work.proof_policy(tenant_id uuid,workspace_id uuid,project_id uuid,
+    ${teamPermissions?readFileSync(schema,"utf8"):`create table workspace_work.proof_policy(tenant_id uuid,workspace_id uuid,project_id uuid,
       actor_id uuid,task_id uuid,policy jsonb,primary key(tenant_id,workspace_id,project_id,actor_id,task_id));`}
     commit`);
   if(teamPermissions){

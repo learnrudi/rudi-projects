@@ -42,7 +42,7 @@ To exercise the compiled Cloud browser gateway as well, use a matching build tha
 RUDI_PERMISSION_POSTGRES_BIN=/opt/homebrew/opt/postgresql@17/bin python3 -B test/managed_permissions.py "$CLOUD" --gateway "$PWD/dist/internal-projects"
 ```
 
-The gateway suite requires the exact packaged source files and their pinned digest. It adds checks for workspace navigation, sign-in recovery, denial of unrelated writes and independent session decisions linked to Team history. It uses a test identity provider and a disposable PostgreSQL database. Hosted account acceptance is separate.
+The gateway suite requires the exact packaged source files, their pinned digest and Cloud migration `0047_project_team_storage.sql`. While the migration has a separate PR, supply that reviewed Cloud checkout as the final argument after the package directory. The suite applies it only in the disposable test database. It adds checks for workspace navigation, sign-in recovery, denial of unrelated writes and independent session decisions linked to Team history. It uses a test identity provider and a disposable PostgreSQL database. Hosted account acceptance is separate.
 
 ## Team permissions
 

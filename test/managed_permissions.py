@@ -6,7 +6,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 mode = sys.argv[2:]
-internal = len(mode)==2 and mode[0] in ("--internal","--gateway")
+internal = (len(mode)==2 and mode[0]=="--internal") or (len(mode) in (2,3) and mode[0]=="--gateway")
 assert internal or mode in ([], ["--team"])
 cloud = Path(sys.argv[1]).resolve()
 fixture = Popen([cloud / "apps/api/node_modules/.bin/tsx", "scripts/managed-proof.mjs", cloud, *mode],
