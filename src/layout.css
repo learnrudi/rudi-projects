@@ -614,6 +614,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   /* Give keyboard users a focus cue on the current tab without framing the pane. */
   .page:has(:is(.screen,#chart):focus-visible) #workspaceTabs [aria-pressed=true] {text-decoration:underline;text-underline-offset:4px}
   #chart {scroll-padding-top:54px}
+  /* A final-day resize handle must not widen the calendar's scroll area. */
+  #rows {overflow-x:clip}
   .guidance {grid-row:3;align-items:center;border-top:1px solid var(--line);font-size:12px;padding:7px 2px;line-height:1.4}
   .guidance .edition {text-align:right}
   .chartfoot {padding:7px 2px;min-width:0}

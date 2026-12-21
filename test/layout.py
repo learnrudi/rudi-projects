@@ -24,7 +24,7 @@ def fixture(kind, count):
         for(let n = 0; n < Number(process.argv[2]); ++n) {
           p = updateTask(p, {id:"t"+n, name:"Review milestone "+n, group:n%8===0?"0 · Research":"Phase "+(n%8),
             kind:"work", assignee:"", lead:"Design", start:n%8===5?"2029-01-12":"2028-12-01",
-            end:n%8===6?"2029-01-31":n%8===5?"2029-01-13":"2028-12-10",
+            end:n%8===6?"2029-02-28":n%8===5?"2029-01-13":"2028-12-10",
             status:"Planned", notes:"", needs:[]});
         }
         process.stdout.write(build({mode:"editor", snapshot:encodePlan(p,"layout")}));
@@ -44,6 +44,9 @@ def measure(page):
 
 def check_schedule_surface(page):
     """Navigation and calendar marks remain distinct without a card around the rows."""
+    assert page.locator("#chart").evaluate("el => el.scrollWidth <= el.clientWidth"), (
+        "The last day's resize handle must not scroll the calendar sideways"
+    )
     framed = page.locator("#chart, #chart .axis, #chart .fold, #chart .job, #filter").evaluate_all("""
         nodes => nodes.filter(el => {
           const css = getComputedStyle(el);
