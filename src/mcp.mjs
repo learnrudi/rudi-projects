@@ -36,9 +36,12 @@ export const tools=[
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
   tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
   tool("brief","Update the brief or starting month using a current revision.",{...change,...brief},["id","revision"]),
+  tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
+    {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
+      position:{type:"integer",minimum:0}},["id","revision","link"]),
   tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
-  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. No agent execution.",{...change,task},["id","revision","task"]),
+  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. No agent execution.",{...change,task},["id","revision","task"]),
   tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
 ];
 export function execute(run,action,args){

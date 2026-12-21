@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RUDI Projects</title>
 <style>
@@ -580,17 +581,46 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .tabOption {gap:4px}
   .tabName {font-size:16px}
 }
+.linksHead {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.linksHead .textAction,.toggleLinks {font-size:13px;min-height:32px;margin:0}
+.linksHead .textAction::before {content:"+ ";font-weight:400}
+.resourceList {list-style:none;padding:0;margin:0}
+.projectLink {display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--line)}
+.resource {display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:7px 0;text-decoration:none;color:var(--ink);font-size:14px}
+.resource b {font-weight:550}
+.resource:hover b {text-decoration:underline;text-underline-offset:3px}
+.resource svg {flex:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.resource small {display:block;font-size:12px;color:var(--sub)}
+.linkMove,.editLink {min-width:28px;min-height:30px;border-radius:4px;font-size:16px;color:var(--sub)}
+.linkMove:disabled {opacity:.35;cursor:default}
+.linkMove:enabled:hover,.editLink:hover {background:var(--wash);color:var(--ink)}
+.editLink {font-size:12px;font-weight:550;padding:0 6px}
+.editActions .removeLink {order:-1;margin-right:auto;color:#a23b2a}
+@media (pointer:coarse),(max-width:680px) {
+  .linkMove,.editLink,.linksHead .textAction,.toggleLinks {min-width:44px;min-height:44px}
+  .projectLink {flex-wrap:wrap}
+  .resource {min-width:min(150px,100%)}
+}
+@media print {.linksHead,.resourceList,.toggleLinks {display:none!important}}
+
 /* The active view owns scrolling. The title, navigation and status stay in place. */
 .taskLine {position:relative}
-.subtask .name::before {content:"↳";flex:none;margin-right:7px;color:var(--sub)}
+.taskLine.subtask .name {font-weight:400}
+.subtask .mark.work {height:10px;background:color-mix(in srgb,var(--tone) 78%,var(--paper));outline:0}
+.subtask .name {position:relative}
+.childCount {flex:none;margin-left:auto;padding:1px 5px;font:11px/1.45 var(--mono);color:var(--edge);background:var(--tint);border-radius:4px;white-space:nowrap}
+.parentTask .taskTitle {font-weight:600;margin-right:7px}
 @media screen {
   html {scrollbar-gutter:auto}
   .page {display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100dvh;padding-bottom:0}
   .page > .screen,.page > #schedule {grid-row:2;min-height:0;min-width:0}
   .screen {width:100%;padding-bottom:16px}
   #schedule {display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
-  .screen,#chart {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px}
-  .screen:focus-visible,#chart:focus-visible {outline:2px solid var(--deep-teal);outline-offset:-2px}
+  .screen,#chart {overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;outline:none}
+  :is(.screen,#chart,#workspaceTabs,dialog,.choices,.commands) {scrollbar-width:none;scrollbar-gutter:auto}
+  :is(.screen,#chart,#workspaceTabs,dialog,.choices,.commands)::-webkit-scrollbar {display:none}
+  /* Give keyboard users a focus cue on the current tab without framing the pane. */
+  .page:has(:is(.screen,#chart):focus-visible) #workspaceTabs [aria-pressed=true] {text-decoration:underline;text-underline-offset:4px}
   #chart {scroll-padding-top:54px}
   .guidance {grid-row:3;align-items:center;border-top:1px solid var(--line);font-size:12px;padding:7px 2px;line-height:1.4}
   .guidance .edition {text-align:right}
@@ -600,11 +630,22 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .phaseRename {padding:0 7px}
   .phaseRename:hover,.addSubtask:hover {color:var(--ink);background:var(--tint)}
   .emptySection {font-size:13px;padding:9px 16px;color:var(--sub)}
-  .taskLine {--indent:28px}
+  #chart {--indent:30px}
+  #toggleSubtasks {margin-left:auto;padding:5px 6px;white-space:nowrap;font-size:11.5px;min-height:30px;color:var(--paper)}
+  #toggleSubtasks:hover {text-decoration:underline;text-underline-offset:3px}
+  #toggleSubtasks:focus-visible {outline-color:var(--teal)}
   .taskLine .job .name {padding-left:var(--indent)}
-  .taskLine.subtask .job .name {padding-left:calc(var(--indent) + 10px);font-weight:400}
-  .addSubtask {position:absolute;left:1px;top:0;height:100%;width:calc(var(--indent) - 2px);font-size:16px}
-  .taskLine:has(.addSubtask:hover) .job {background:var(--tint)}
+  .taskFold {position:absolute;z-index:1;inset:0 auto 0 0;width:var(--indent);color:var(--edge);display:grid;place-items:center}
+  .taskFold[aria-expanded=false] svg {transform:rotate(-90deg)}
+  .taskLine:has(.taskFold:hover) .job {background:var(--tint)}
+  .taskLine.subtask .job .name {padding-left:calc(var(--indent) + 10px)}
+  .subtasks {position:relative}
+  .subtasks::before,.subtask .name::before,.subtasks>.addSubtask::before {content:"";position:absolute;left:calc(var(--indent) / 2);background:color-mix(in srgb,var(--tone) 40%,var(--paper));pointer-events:none}
+  .subtasks::before {top:0;bottom:14px;width:1px}
+  .subtask .name::before,.subtasks>.addSubtask::before {top:50%;height:1px;width:calc(var(--indent) / 2 + 2px)}
+  .subtasks>.addSubtask {position:relative;display:block;min-height:28px;padding:0 10px 0 calc(var(--indent) + 8px);color:var(--edge)}
+  .editActions .addSubtask {order:-1;margin-right:auto;color:var(--deep-teal)}
+  .editActions .addSubtask:hover {background:var(--wash)}
   .actions #addSection {white-space:nowrap;color:var(--deep-teal)}
   #moreActions .commands {max-height:calc(100dvh - 62px);overflow:auto}
   #title {white-space:nowrap}
@@ -632,8 +673,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #overview .hero .textAction {margin-top:0}
 }
 @media screen and (pointer:coarse), screen and (max-width:680px) {
-  .taskLine {--indent:40px}
-  .addSubtask {height:42px;top:0}
+  #chart {--indent:44px}
+  .subtasks>.addSubtask,#toggleSubtasks {min-height:44px}
+  .subtasks::before {bottom:22px}
+  .editActions {flex-wrap:wrap}
   .phaseAdd,.phaseRename {min-height:44px;padding-inline:7px}
   .actions #addSection {min-width:40px;min-height:44px;padding:0}
 }
@@ -646,6 +689,16 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .activityRow {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
   .activityRow span:nth-child(2) {text-align:right}
   .job .lead {padding-left:var(--indent)}
+  .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
+  .taskFold {height:44px}
+  .listing .job {padding-left:0}
+  .listing .job .personCell {padding-left:var(--indent)}
+  .listing .subtask .job .personCell {padding-left:calc(var(--indent) + 10px)}
+  #chart:has(#toggleSubtasks:not([hidden])) .sticky {display:block}
+  #chart:has(#toggleSubtasks:not([hidden])) .axis {display:block}
+  #chart:has(#toggleSubtasks:not([hidden])) .axisname {display:flex}
+  .listing .axis .listOnly {display:none}
+  #chart:not(.listing):has(#toggleSubtasks:not([hidden])) {scroll-padding-top:98px}
   .phaseHeading .fold {gap:5px;padding-inline:5px}
 }
 @media screen and (max-width:400px) {header .period {display:none}}
@@ -654,7 +707,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .guidance {font-size:11px;padding:3px 0}
 }
 @media print {
-  .phaseRename,.addSubtask,.emptySection {display:none}
+  .phaseRename,.addSubtask,.emptySection,#toggleSubtasks,.taskFold,.childCount {display:none!important}
+  .subtasks[hidden] {display:block!important}
   .taskLine.subtask .name {padding-left:20px}
 }
 </style>
@@ -706,7 +760,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">
-          <div class="axisname">Work item</div><div class="axislead">Assignee / role</div>
+          <div class="axisname">Work item<button type="button" id="toggleSubtasks" aria-controls="rows" hidden>Collapse subtasks</button></div><div class="axislead">Assignee / role</div>
           <div class="listOnly">Role</div>
           <div class="listOnly">Assignee</div>
           <div class="listOnly">Start</div>
@@ -804,7 +858,9 @@ function validateTask(task,from,to) {
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
   const parentId=task.parentId;
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
-  return {id,kind,start,end,status,needs:[...needs],notes,...(parentId?{parentId}:{}),
+  const resume=task.resumeStatus;
+  if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
+  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -838,6 +894,80 @@ function checkHierarchy(result,plan,index) {
     if(parent.group!==item.group)throw Error("A subtask must be in the same section as its parent.");
   }
 }
+// Work on the validated copies so an undo snapshot never changes underneath the editor.
+// Only ordinary top-level work can own children. Decision milestones stay manual.
+function syncParentCompletion(tasks) {
+  const complete=new Map();
+  for(const task of tasks){
+    if(task.parentId)complete.set(task.parentId,complete.get(task.parentId)!==false && task.status==="Done");
+  }
+  for(const task of tasks){
+    if(complete.get(task.id)){
+      if(task.status!=="Done")task.resumeStatus=task.status;
+      task.status="Done";
+    }else if(task.resumeStatus){
+      if(task.status==="Done")task.status=task.resumeStatus;
+      delete task.resumeStatus;
+    }else if(complete.has(task.id) && task.status==="Done"){
+      // A previously finished standalone task now has open work.
+      task.status="In progress";
+    }
+  }
+}
+
+function validateLink(item) {
+  if(!item || typeof item.id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id))throw Error("Invalid link ID.");
+  const title=clean(item.title,"link title",120);
+  const description=clean(item.description??"","link description",400,false);
+  const url=clean(item.url,"link URL",4096);
+  const authority=/^https?:\/\/([^/?#]+)/i.exec(url)?.[1];
+  if(!authority || authority.includes("@") || /[\s\\]/u.test(url))
+    throw Error("Use an HTTP or HTTPS link without spaces or embedded credentials.");
+  let address;
+  try {address=new URL(url)} catch {throw Error("Enter a valid web address.")}
+  if(!address.hostname || address.username || address.password)throw Error("Check the link address.");
+  return {id:item.id,title,url,description};
+}
+
+export function editLink(plan,link,operation="save",position) {
+  const links=[...(plan.links??[])];
+  const index=links.findIndex(item=>item.id===link.id);
+  if(index<0 && (link.id!==undefined || operation!=="save"))throw Error("Unknown project link.");
+  if(operation!=="move" && position!==undefined)throw Error("Position is only used to move a link.");
+  if(operation==="save"){
+    if(index<0)links.push({...link,id:crypto.randomUUID()});
+    else links[index]={...links[index],...link};
+  }else if(operation==="remove"){
+    links.splice(index,1);
+  }else if(operation==="move"){
+    if(!Number.isInteger(position) || position<0 || position>=links.length)throw Error("Invalid link position.");
+    const [item]=links.splice(index,1);
+    links.splice(position,0,item);
+  }else throw Error("Unknown link operation.");
+  return validatePlan({...plan,links});
+}
+
+// Offline hints only. Never fetch titles, favicons or previews from linked sites.
+export function linkSource(url) {
+  const {hostname,pathname}=new URL(url);
+  const host=hostname.replace(/\.$/,"");
+  const matches=domain=>host===domain || host.endsWith("."+domain);
+  if(matches("docs.google.com")){
+    if(pathname.startsWith("/spreadsheets/"))return "Google Sheets";
+    if(pathname.startsWith("/presentation/"))return "Google Slides";
+    return "Google Docs";
+  }
+  if(matches("drive.google.com"))return "Google Drive";
+  if(["outlook.office.com","outlook.office365.com","outlook.live.com","outlook.cloud.microsoft"].some(matches))return "Outlook";
+  if(matches("otter.ai"))return "Otter";
+  if(matches("1drv.ms") || matches("onedrive.live.com") || host.endsWith("-my.sharepoint.com"))return "OneDrive";
+  if(matches("sharepoint.com"))return "SharePoint";
+  if(matches("slack.com"))return "Slack";
+  if(matches("asana.com"))return "Asana";
+  if(matches("github.com"))return "GitHub";
+  return "Website";
+}
+
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
   for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
@@ -863,6 +993,7 @@ export function validatePlan(plan) {
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
+  syncParentCompletion(result.tasks);
   const visiting = new Set(), visited = new Set();
   function visit(id) {
     if (visited.has(id)) return;
@@ -875,12 +1006,22 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
+  if(plan.links!==undefined){
+    if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
+    const links=plan.links.map(validateLink);
+    if(new Set(links.map(item=>item.id)).size!==links.length)throw Error("Duplicate link ID.");
+    if(links.length)result.links=links;
+  }
   if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
   return result;
 }
 export function updateTask(plan, item) {
   const tasks = plan.tasks.slice();
   const index = tasks.findIndex(t=>t.id===item.id);
+  if(index>=0 && item.status!==tasks[index].status && tasks.some(t=>t.parentId===item.id)){
+    if(item.status==="Done")throw Error("Finish the remaining subtasks first.");
+    if(tasks[index].status==="Done")throw Error("Reopen one of the subtasks first.");
+  }
   const moved=index>=0 && tasks[index].group!==item.group;
   if(moved) for(const [i,t] of tasks.entries())
     if(t.parentId===item.id) tasks[i]={...t,group:item.group};
@@ -1196,6 +1337,124 @@ function drawTabItems(root,top,tab){
   });
 }
 
+// The editor bundles this view with the plan model, just like the tab helpers.
+let linksExpanded=false;
+const linkIcons={
+  "Google Docs":["#2566b7","M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"],
+  "Google Sheets":["#168458","M4 3h16v18H4zM4 9h16M4 15h16M11 9v12"],
+  "Google Slides":["#a76c11","M5 3h14v18H5zM8 9h8v6H8z"],
+  "Google Drive":["#28795d","M9 3h6l7 12-3 5H5l-3-5zM9 3l7 12M15 3 5 20M8 15h14"],
+  Outlook:["#1b6eb0","M2 6h20v13H2zM2 6l10 8 10-8"],
+  Otter:["#2867c8","M3 12v1m4-5v9m5-14v18m5-13v9m4-6v2"],
+  OneDrive:["#1d71ab","M6 18a4 4 0 1 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1 0 8zM6 10l9 4 4-4"],
+  SharePoint:["#167775","M12 4a5 5 0 1 1-5 5M17 10a5 5 0 1 1-5 5M7 9h6v10H3V9z"],
+  Slack:["#704876","M10 3 7 21M17 3l-3 18M4 9h17M3 15h17"],
+  Asana:["#c14157","M9 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M3 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0M15 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0"],
+  GitHub:["#343840","M6 7v10m2-1c7 0 10-3 10-9M4 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M16 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M4 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0"],
+  Website:["var(--deep-teal)","M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18"]
+};
+
+function showLink(item) {
+  showPanel(plan.name,item?"Edit link":"Add link","Project links",palette[0][0]);
+  const {form,field,finish}=editor();
+  const title=field("Link title","text",item?.title??"",{required:true,max:120,wide:true});
+  const url=field("URL","url",item?.url??"",{required:true,max:4096,wide:true});
+  url.placeholder="https://";
+  const description=field("Description","text",item?.description??"",{wide:true,max:400});
+  description.placeholder="Optional";
+  finish("Save link",()=>{
+    const next=editLink(plan,{...item,title:title.value,url:url.value,description:description.value});
+    if(!item && next.links.length>3)linksExpanded=true;
+    commit(next);
+  },"Anyone with this plan can see the link. The source controls access.");
+  if(item){
+    let confirm=false;
+    const remove=action(form.querySelector(".editActions"),"Remove link",()=>{
+      if(!confirm){
+        confirm=true;
+        remove.textContent="Confirm removal";
+        remove.setAttribute("aria-label",remove.textContent);
+        form.querySelector(".editInfo").textContent="Remove this reference from the plan? The source will stay in place.";
+        return;
+      }
+      commit(editLink(plan,{id:item.id},"remove"));
+      panel.close();
+    },"removeLink");
+  }
+  title.focus();
+}
+
+function linkRow(item,index,links) {
+  const row=add(links,"li","projectLink");
+  const a=add(row,"a","resource");
+  a.href=item.url;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  const source=linkSource(item.url);
+  const [ink,shape]=linkIcons[source];
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("aria-hidden","true");
+  svg.style.color=ink;
+  const path=document.createElementNS(svg.namespaceURI,"path");
+  path.setAttribute("d",shape);
+  svg.append(path);
+  a.append(svg);
+  const text=add(a,"span");
+  add(text,"b","",item.title+" ↗");
+  const host=new URL(item.url).hostname;
+  add(text,"small","",[source==="Website"?host:source,item.description].filter(Boolean).join(" · "));
+  a.title="Open "+host+" in a new tab";
+  for(const [direction,offset,arrow] of [["up",-1,"↑"],["down",1,"↓"]]){
+    const target=index+offset;
+    const label="Move "+item.title+" "+direction;
+    const move=button(row,"linkMove",label,()=>{
+      const next=editLink(plan,{id:item.id},"move",target);
+      if(target>=3)linksExpanded=true;
+      commit(next);
+      const moved=get("projectLinks").children[target];
+      const same=moved.querySelector("."+direction);
+      (same.disabled?moved.querySelector(".linkMove:enabled"):same).focus();
+    });
+    move.classList.add(direction);
+    move.disabled=target<0 || target>=plan.links.length;
+    move.textContent=arrow;
+    move.title=label;
+  }
+  const edit=button(row,"editLink","Edit "+item.title,()=>showLink(item));
+  edit.setAttribute("aria-haspopup","dialog");
+  edit.textContent="Edit";
+}
+
+function drawLinks(parent) {
+  const items=plan.links??[];
+  const top=add(parent,"div","linksHead");
+  add(top,"h3","","Project links");
+  const create=action(top,"Add link",()=>showLink(),"textAction");
+  create.setAttribute("aria-haspopup","dialog");
+  if(!items.length){
+    linksExpanded=false;
+    return;
+  }
+  const list=add(parent,"ol","resourceList");
+  list.id="projectLinks";
+  items.forEach((item,index)=>linkRow(item,index,list));
+  if(items.length>3){
+    const toggle=button(parent,"textAction toggleLinks","Show all links",()=>{
+      linksExpanded=!linksExpanded;
+      refresh();
+    });
+    toggle.setAttribute("aria-controls",list.id);
+    function refresh(){
+      for(const [i,row] of Array.from(list.children).entries())row.hidden=i>=3&&!linksExpanded;
+      toggle.textContent=linksExpanded?"Show fewer links":"Show all "+items.length+" links";
+      toggle.setAttribute("aria-label",toggle.textContent);
+      toggle.setAttribute("aria-expanded",String(linksExpanded));
+    }
+    refresh();
+  }
+}
+
 "use strict";
 const get = id => document.getElementById(id);
 const panel = get("panel");
@@ -1414,7 +1673,7 @@ function editor() {
     form.addEventListener("submit",event=>{
       event.preventDefault();
       try {
-        save();
+        save(event.submitter);
         panel.close();
       } catch (error) {
         info.classList.add("warning");
@@ -1536,6 +1795,12 @@ function showTask(item,owner="",group="",parent=null) {
   });
   syncDates();
   const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
+  if(tasks.some(other=>other.parentId===t.id)){
+    status.disabled=t.status==="Done";
+    if(!status.disabled)status.querySelector('option[value="Done"]').disabled=true;
+    add(status.parentElement,"small","parentHint",status.disabled?
+      "All subtasks are done. Reopen one to clear the check.":"This task completes when all its subtasks are done.");
+  }
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
   const options=[];
   const others=tasks.filter(v=>v.id!==t.id);
@@ -1557,15 +1822,28 @@ function showTask(item,owner="",group="",parent=null) {
     count();
   }
   const conflicts=scheduleIssues(t);
-  finish(item?"Save changes":actionName,()=>{
+  finish(item?"Save changes":actionName,submitter=>{
     const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
     if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);
     folded.delete(task.group.trim());
+    if(task.parentId)collapsedTasks.delete(task.parentId);
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
+    if(submitter?.classList.contains("addSubtask")){
+      const saved=next.tasks.find(other=>other.id===task.id);
+      queueMicrotask(()=>showTask(null,saved.assignee,saved.group,saved));
+    }
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
+  if(item && !t.parentId && t.kind==="work"){
+    const create=add(form.querySelector(".editActions"),"button","addSubtask","Add subtask");
+    create.type="submit";
+    form.addEventListener("input",()=>{
+      create.hidden=kind.value!=="work";
+      create.textContent="Save & add subtask";
+    });
+  }
   if (!item) title.focus();
 }
 function positionBar(parts,t) {
@@ -1657,18 +1935,69 @@ function enableDragging(t,parts) {
   bar.addEventListener("pointercancel",event=>finish(event,false));
   bar.addEventListener("lostpointercapture",event=>finish(event,false));
 }
-function renderTask(list,t) {
+// View state belongs to this editor only. Section folds and parent folds are independent.
+const collapsedTasks=new Set();
+const branches=new Map();
+const bulkFold=get("toggleSubtasks");
+
+function syncFolds() {
+  let anyOpen=false;
+  for(const [id,{list,control,task}] of branches){
+    const closed=collapsedTasks.has(id);
+    list.hidden=closed;
+    control.setAttribute("aria-expanded",String(!closed));
+    const label=(closed?"Expand":"Collapse")+" subtasks for "+task.name;
+    control.setAttribute("aria-label",label);
+    control.title=label;
+    if(!closed)anyOpen=true;
+  }
+  bulkFold.hidden=!branches.size;
+  bulkFold.textContent=anyOpen?"Collapse subtasks":"Expand subtasks";
+}
+bulkFold.onclick=()=>{
+  const collapse=[...branches.keys()].some(id=>!collapsedTasks.has(id));
+  collapsedTasks.clear();
+  if(collapse)for(const id of branches.keys())collapsedTasks.add(id);
+  syncFolds();
+};
+
+function addChevron(fold) {
+  const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  arrow.setAttribute("viewBox","0 0 24 24");
+  arrow.setAttribute("aria-hidden","true");
+  const path = document.createElementNS(arrow.namespaceURI,"path");
+  path.setAttribute("d","m6 9 6 6 6-6");
+  arrow.append(path);
+  fold.append(arrow);
+}
+function renderBranch(body,task,children) {
+  const line=add(body,"div","taskLine parentTask");
+  const control=button(line,"taskFold","Subtasks for "+task.name,()=>{
+    if(collapsedTasks.has(task.id))collapsedTasks.delete(task.id);else collapsedTasks.add(task.id);
+    syncFolds();
+  });
+  addChevron(control);
+  renderTask(line,task);
+  const count=children.filter(child=>child.status==="Done").length;
+  const progress=add(line.querySelector(".name"),"span","childCount",count+" / "+children.length);
+  progress.title=count+" of "+children.length+" subtasks done";
+  progress.id="progress-"+task.id;
+  control.setAttribute("aria-describedby",progress.id);
+  const list=add(body,"div","subtasks");
+  list.id="children-"+task.id;
+  list.setAttribute("role","group");
+  list.setAttribute("aria-label","Subtasks of "+task.name);
+  control.setAttribute("aria-controls",list.id);
+  branches.set(task.id,{list,control,task});
+  for(const child of children)renderTask(add(list,"div","taskLine subtask"),child);
+  const create=button(list,"addSubtask","Add subtask to "+task.name,()=>showTask(null,task.assignee,task.group,task));
+  create.setAttribute("aria-haspopup","dialog");
+  create.textContent="＋ Add subtask";
+}
+function renderTask(line,t) {
   const milestone=singleDay(t);
   const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
-  const line=add(list,"div",t.parentId?"taskLine subtask":"taskLine");
   const row=add(line,"button","columns job "+css);
-  if(t.kind==="work"&&!t.parentId){
-    const label="Add subtask to "+t.name;
-    const create=button(line,"addSubtask",label,()=>showTask(null,t.assignee,t.group,t));
-    create.title=label;
-    create.setAttribute("aria-haspopup","dialog");
-    create.textContent="+";
-  }
   row.type="button";
   row.dataset.task=t.id;
   const name=add(row,"span","name");
@@ -1719,13 +2048,7 @@ function renderGroup(g,index,children) {
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
     add(fold,"span","seq",String(index+1).padStart(2,"0"));
   add(fold,"span","",g.name);
-  const arrow = document.createElementNS("http://www.w3.org/2000/svg","svg");
-  arrow.setAttribute("viewBox","0 0 24 24");
-  arrow.setAttribute("aria-hidden","true");
-  const path = document.createElementNS(arrow.namespaceURI,"path");
-  path.setAttribute("d","m6 9 6 6 6-6");
-  arrow.append(path);
-  fold.append(arrow);
+  addChevron(fold);
   const rename=button(heading,"phaseRename","Rename section "+g.name,()=>showSection(g.name));
   rename.title="Rename section";
   rename.textContent="Rename";
@@ -1734,14 +2057,15 @@ function renderGroup(g,index,children) {
   create.setAttribute("aria-haspopup","dialog");
   const roots=tasks.filter(t=>!t.parentId && t.group===g.name);
   for(const root of roots){
-    renderTask(body,root);
-    for(const child of children.get(root.id)??[])renderTask(body,child);
+    if(children.has(root.id))renderBranch(body,root,children.get(root.id));
+    else renderTask(add(body,"div","taskLine"),root);
   }
   if(!roots.length)add(body,"p","emptySection","No tasks yet. Choose + Add task to get started.");
 }
 function render() {
   tasks=plan.tasks;
   rows.clear();
+  branches.clear();
   get("rows").replaceChildren();
   grid=calendarGrid();
   const pristine=pristinePlan();
@@ -1760,6 +2084,7 @@ function render() {
     const [ink,tint]=palette[i%palette.length];
     renderGroup({name,ink,tint},i,children);
   });
+  syncFolds();
   get("empty").hidden=Boolean(phases.length);
   get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
@@ -1810,7 +2135,7 @@ panel.addEventListener("click",event=>{
 });
 
 let section="overview";
-const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.objective;
+const pristinePlan=()=>plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
   if(!allowed.includes(name))name="overview";
@@ -1947,6 +2272,7 @@ function drawOverview(){
   add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
+  drawLinks(details);
   const group=add(body,"div");
   add(group,"h3","","Team");
   for(const m of plan.team)action(group,m.name+" · "+m.type+" · "+memberTasks(plan,m.name).length,()=>selectSection("team"),"workLink");

@@ -40,12 +40,14 @@ test("sections persist without tasks and subtask links survive edits, moves and 
   task({id:child.id,status:"Done"});
   assert.equal(current.plan.tasks[1].parentId,parentId);
   assert.equal(current.plan.tasks[1].group,"QA");
-  assert.equal(current.plan.tasks[0].status,"Planned");
+  assert.equal(current.plan.tasks[0].status,"Done");
+  assert.equal(run("analytics",{id}).tasks.Done,2);
   const file=join(root,id+".rudi.json");
   assert.equal(JSON.parse(readFileSync(file)).version,1);
   assert.deepEqual(run("read",{id}).plan,current.plan);
   task({id:child.id,parentId:"",group:"Delivery"});
   assert.equal(current.plan.tasks[1].parentId,undefined);
+  assert.equal(current.plan.tasks[0].status,"Planned");
   assert.equal(current.plan.tasks[1].group,"Delivery");
   const restored=run("replace",{id,revision:current.revision,plan:original});
   assert.deepEqual(restored.plan,original);
