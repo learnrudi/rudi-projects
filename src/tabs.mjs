@@ -1,7 +1,9 @@
 // The packager places these helpers in the editor's module scope.
 const coreViews=["overview","team","gantt","list"];
 function optionalTabs(){
-  return plan.tabs??defaultTabs(plan.type);
+  const tabs=plan.tabs??defaultTabs(plan.type);
+  if(tabs.some(t=>t.id==="library"||t.name?.toLowerCase()==="library"))return tabs;
+  return [...tabs,{id:"library",visible:true}];
 }
 function viewKeys(){
   return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)];

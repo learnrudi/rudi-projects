@@ -55,3 +55,13 @@ Use **More → Customize tabs** in the editor for per-plan visibility, order
 and custom lists. Overview, Team, Gantt and Tasks stay visible. Hiding a
 tab preserves data and does not restrict access. Use version 0.4.0 or
 later for all writers of customized plans. Treat list text as private data.
+
+## Workspace branding and Library
+
+Use **0.8.0 or later** on every writer and reopen older editors before saving branding or documents. Each project or campaign keeps its own settings. An older writer can discard these fields.
+
+Open **More → Workspace settings**. Choose the name, header and accent colors. The editor picks a contrasting header text color. Upload a PNG, JPEG or WebP up to 4 MiB. The editor fits it into 480 × 180 pixels and stores a PNG up to 256 KiB. Remove the logo to display the name, or restore the original branding.
+
+Use **Library** to create folders, search, upload, move, rename, download or remove documents. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX, up to 1 MiB each and 2 MiB total per plan. The shared editor also limits the entire save request to 4,100,000 bytes. Files are embedded in the plan and its editable copies. Treat downloads as untrusted. Keep private copies in the owning workspace.
+
+The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.

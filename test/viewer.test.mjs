@@ -61,3 +61,26 @@ test("a private snapshot can reopen in the editable application, distinct from t
   assert.equal(html.match(/id="baseline">([^<]*)<\/script>/)[1],snapshot);
   assert.throws(()=>build({snapshot,mode:"typo"}));
 });
+
+test("only reviewed names, roles, links and branding reach the optional viewer workspace",()=>{
+  const {plan,profile}=example();
+  plan.team[0].role="Coordination";
+  plan.team.push({type:"agent",name:"Private agent",role:"Tracking"});
+  plan.library={folders:[],items:[{id:"x",title:"Private document",url:"https://example.org/private"}]};
+  plan.branding={name:"Internal studio",header:"#112233",foreground:"#ffffff",accent:"#334455"};
+  const snapshot=encodePlan(plan,"sample");
+  const page=()=>build({snapshot,profile});
+  assert.doesNotMatch(page(),/Private document|example.org\/private|Internal studio/);
+  const team=[{name:"Internal contact",role:"Coordination",notes:"More secrets"}];
+  profile.workspace={branding:true,team,documents:[{title:"Agenda",url:"https://example.org/review"}]};
+  assert.match(page(),/Internal studio/);
+  assert.match(page(),/Internal contact/);
+  assert.match(page(),/example.org\/review/);
+  assert.doesNotMatch(page(),/Private agent|More secrets|example.org\/private|Private document/);
+  for(const bad of [[...team,...team],[{...team[0],role:"Reassigned"}],[plan.team[1]],[{name:"Other",role:"Guest"}]]){
+    profile.workspace.team=bad;
+    assert.throws(page,/team/i);
+  }
+  profile.workspace={documents:[{title:"Unsafe",url:"javascript:alert(1)"}]};
+  assert.throws(page);
+});

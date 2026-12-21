@@ -148,6 +148,74 @@ export function linkSource(url) {
   return "Website";
 }
 
+function binaryData(value,maxBytes,label) {
+  if(typeof value!=="string" || !value || value.length>4*Math.ceil(maxBytes/3) ||
+    value.length%4!==0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error("Invalid "+label+" data.");
+  const decoded=atob(value);
+  if(!decoded || decoded.length>maxBytes || btoa(decoded)!==value)throw Error("Invalid "+label+" size or encoding.");
+  return decoded;
+}
+
+function luminance(hex) {
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
+    .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b;
+}
+function contrast(a,b) {
+  const x=luminance(a)+.05,y=luminance(b)+.05;
+  return Math.max(x,y)/Math.min(x,y);
+}
+export function validateBranding(brand) {
+  const name=clean(brand?.name,"workspace name",64);
+  const {header,foreground,accent,logo=""}=brand;
+  if(![header,foreground,accent].every(c=>typeof c==="string" && /^#[a-f0-9]{6}$/i.test(c)))
+    throw Error("Choose six-digit hex colors.");
+  if(contrast(header,foreground)<4.5)throw Error("Choose a stronger contrast between header and text.");
+  if(logo!==""){
+    const prefix="data:image/png;base64,";
+    if(typeof logo!=="string" || !logo.startsWith(prefix))throw Error("Use a PNG logo.");
+    const raw=binaryData(logo.slice(prefix.length),262144,"logo");
+    if(raw.length<45 || !raw.startsWith("\x89PNG\r\n\x1a\n\0\0\0\rIHDR") ||
+       !raw.endsWith("IEND\xaeB\x60\x82"))throw Error("Invalid PNG logo.");
+    const size=new DataView(Uint8Array.from(raw.slice(16,24),c=>c.charCodeAt(0)).buffer);
+    if([0,4].some(i=>!size.getUint32(i)||size.getUint32(i)>4096))throw Error("Invalid logo dimensions.");
+  }
+  return {name,logo,header,foreground,accent};
+}
+
+export function documentLink(input) {
+  const {url}=validateLink({id:"document",title:"Link",url:input});
+  if(!url.toLowerCase().startsWith("https://"))throw Error("Use an HTTPS document link.");
+  return url;
+}
+const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
+function validateLibrary(library) {
+  if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
+  const folders=library.folders.map(name=>clean(name,"folder",60));
+  if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
+  const ids=new Set();
+  let bytes=0;
+  const items=library.items.map(item=>{
+    const {id,folder=""}=item;
+    if(typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)||ids.has(id))throw Error("Invalid document ID.");
+    ids.add(id);
+    if(folder!==""&&!folders.includes(folder))throw Error("Choose an existing folder.");
+    const title=clean(item.title,"document title",120);
+    if(item.url!==undefined){
+      if(item.filename!==undefined||item.data!==undefined)throw Error("Choose a file or link.");
+      return {id,title,folder,url:documentLink(item.url)};
+    }
+    const filename=clean(item.filename,"filename",180);
+    if(/[\\/:*?"<>|\u202a-\u202e\u2066-\u2069]/u.test(filename)||filename.startsWith(".")||
+       !filename.includes(".")||!documentTypes.includes(filename.split(".").pop().toLowerCase()))
+      throw Error("Use a PDF, text, Markdown, CSV, PNG, JPEG or modern Office document.");
+    bytes+=binaryData(item.data,1048576,"document").length;
+    if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
+    return {id,title,folder,filename,data:item.data};
+  });
+  return {folders,items};
+}
+
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
   for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
@@ -186,6 +254,8 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library);
+  if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
     const links=plan.links.map(validateLink);
@@ -358,13 +428,14 @@ export function analytics(plan){
 // Core views are never part of the editable layout. Older plans omit tabs.
 export function defaultTabs(type){
   const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
-  return ids.map(id=>({id,visible:true}));
+  return [...ids,"library"].map(id=>({id,visible:true}));
 }
 function validateTabs(type,tabs){
   if(!Array.isArray(tabs))throw Error("Invalid tab layout.");
   const required=new Set(defaultTabs(type).map(tab=>tab.id));
   const ids=new Set();
   const names=new Set(["overview","team","gantt","tasks",...required]);
+  if(!tabs.some(t=>t?.id==="library"))names.delete("library");
   const result=tabs.map(tab=>{
     if(typeof tab?.visible!=="boolean"||typeof tab.id!=="string")throw Error("Invalid tab.");
     const {id,visible}=tab;
@@ -381,6 +452,7 @@ function validateTabs(type,tabs){
     });
     return {id,name,visible,items};
   });
+  required.delete("library"); // Layouts created before the library was available.
   if(required.size)throw Error("Missing built-in tab.");
   return result;
 }

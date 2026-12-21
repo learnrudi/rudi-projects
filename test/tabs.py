@@ -25,6 +25,7 @@ def check(page, kind):
     core = ["Overview", "Team", "Gantt", "Tasks"]
     extra = ["Deliverables", "Analytics"] if kind == "project" else [
         "Prospects", "Sequences", "Pipeline", "Analytics"]
+    extra.append("Library")
     def tabs():
         return page.locator("#workspaceTabs button:visible").all_text_contents()
 

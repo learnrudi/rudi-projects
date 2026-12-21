@@ -1,0 +1,36 @@
+.brandSample {grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
+.brandSample img,.branded header .wordmark {width:88px;height:32px;object-fit:contain;object-position:left center;flex:none}
+.brandSample i {width:26px;height:6px;margin-left:auto;flex:none}
+.brandSample strong,.brandName {max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandName {font-weight:650}
+.branded {--brand-h:52px;--blue:var(--brand-link,#254fd4);--deep-teal:var(--brand-link,#17756d)}
+.branded header {position:relative;isolation:isolate;z-index:6}
+.branded header::before {content:"";background:var(--brand-header);position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:var(--brand-h);z-index:-1;pointer-events:none}
+.branded header .identity {align-items:center;flex-direction:row;min-height:var(--brand-h);gap:15px;color:var(--brand-foreground)}
+.branded header :is(#projectSettings,.period,#addSection,#moreActions summary,.brief summary,h1 small) {color:var(--brand-foreground)}
+.branded header :is(#projectSettings,#addSection,#moreActions summary):hover {background:transparent;text-decoration:underline}
+.branded header :is(#projectSettings,#addSection,summary):focus-visible {outline-color:var(--brand-foreground)}
+.branded .actions #addTask,.branded .primary,.branded .saveEdit {color:var(--brand-button);background:var(--brand-accent)}
+.branded .actions #addTask:hover,.branded .primary:hover,.branded .saveEdit:hover {filter:brightness(.9)}
+.branded .viewSwitch button[aria-pressed=true] {border-color:var(--brand-accent)}
+.platform {font-size:11px;white-space:nowrap}
+@media screen {
+  .branded header:has(#workspaceTabs:not([hidden])) {grid-template-rows:var(--brand-h) 36px;padding-inline:0}
+  .branded #storageNote {margin-right:auto}
+  .branded .guidance .edition {max-width:none}
+}
+@media screen and (max-width:680px),screen and (pointer:coarse) {
+  .branded header:has(#workspaceTabs:not([hidden])) {grid-template-rows:var(--brand-h) 44px}
+  .branded .guidance {grid-template-columns:1fr auto}
+  .branded #storageNote {grid-column:1/-1}
+  .branded header .identity {gap:7px}
+  .branded header .wordmark {width:64px;height:26px}
+}
+@media screen and (max-width:360px) {
+  .branded header .wordmark {width:54px}
+  .branded header #title {white-space:normal;line-height:1.1}
+}
+@media print {
+  .branded header::before {width:100%}
+  .branded header {print-color-adjust:exact}
+}
