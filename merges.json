@@ -189,6 +189,12 @@
       "title": "Publish hosted updates across organizations and keep new tabs private",
       "merged_at": "2026-12-22T15:42:52Z",
       "merge_commit_sha": "0311121b91c73551d91ff890e6110421d4de3cce"
+    },
+    {
+      "number": 32,
+      "title": "Show the exact project sign-in on Team profiles and separate links from tab changes",
+      "merged_at": "2026-12-22T15:48:18Z",
+      "merge_commit_sha": "ee1830580c7f2955f5de9a95b550b417e71ee938"
     }
   ]
 }
