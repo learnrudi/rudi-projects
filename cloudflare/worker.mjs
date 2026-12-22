@@ -1,7 +1,8 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {managePlan} from "./manager.mjs";
 import {scheduled} from "./github.mjs";
-import {connection,history,recordSave} from "./activity.mjs";
+import {githubSettings} from "./github-settings.mjs";
+import {hosted,history,recordSave} from "./activity.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -64,7 +65,7 @@ async function save(request,env,actor,project){
     WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
     (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role=? AND enabled=1) RETURNING revision`)
     .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email,project.role);
-  const audit=env.TASK_MANAGER==="1"||connection(env,project.slug);
+  const audit=hosted(env);
   const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision):await update.first();
   return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
@@ -107,9 +108,11 @@ async function serve(request,env){
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
-  const path=feed?feed[1]:url.pathname;
+  const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
+  const path=feed?.[1]??github?.[1]??url.pathname;
   const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
     /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path);
+  if(github&&!match)return reply(404);
   if(feed&&(!match||request.method!=="GET"))return reply(404);
   if(online){
     if(!env.WORKSPACE_AUD||env.WORKSPACE_AUD===env.ACCESS_AUD||!env.WORKSPACE_OWNER||!env.WORKSPACE_DOMAIN)return reply(404);
@@ -123,7 +126,17 @@ async function serve(request,env){
   if(!actor)return workspaceHome?reply(401,WORKSPACE_SIGN_IN,"text/html"):reply(401);
   if(manager)return managerRequest(request,env,actor,manager[1]);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
-  const target=connection(env,match[1])||(env.TASK_MANAGER==="1"&&{slug:match[1],client:env.CLIENT});
+  if(github){
+    let input;
+    if(request.method==="POST"){
+      if(Number(request.headers.get("content-length"))>2048)return reply(413);
+      try{input=await changeBody(request)}catch{return reply(400)}
+      if(!input)return reply(400);
+    }
+    const {status,data}=await githubSettings(env,actor,match[1],input);
+    return reply(status,JSON.stringify(data??{}),"application/json");
+  }
+  const target=hosted(env)&&{slug:match[1],client:env.CLIENT};
   if(feed){
     if(!target||actor.email!==env.WORKSPACE_OWNER)return reply(403);
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));

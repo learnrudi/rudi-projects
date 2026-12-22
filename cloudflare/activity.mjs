@@ -1,13 +1,8 @@
-// Only operator-approved connections live here. Plan links, copies, names and
-// access profiles never select a source, grant a membership or start a job.
-export const connections=[{
-  host:"rudi-projects.learnrudi.com",client:"rudi",slug:"building-rudi-projects",
-  repo:"learnrudi/rudi-projects",repoId:1502514107,branch:"main",
-  after:"2026-12-22T00:00:00Z",timeZone:"America/New_York"
-}];
-
-export function connection(env,slug){
-  return env.WORKSPACE_OWNER&&connections.find(c=>c.host===env.HOST&&c.client===env.CLIENT&&c.slug===slug);
+// Only the RUDI workspace has the schema and the scheduled reader.
+// Plan content, team profiles and links never grant access.
+export function hosted(env){
+  return env.HOST==="rudi-projects.learnrudi.com"&&!!env.WORKSPACE_OWNER&&
+    (env.CLIENT==="rudi"||env.CLIENT==="rudi-online");
 }
 
 // A failed or competing save cannot write an orphan entry. The existing edits
@@ -59,12 +54,15 @@ export async function history(env,target,actor,before){
     WHERE p.slug=? AND p.client=? AND p.active=1 AND m.email=? AND m.role='owner' AND m.enabled=1`;
   const keys=[target.slug,target.client,actor.email];
   const [access,events]=await db.batch([
-    db.prepare(`SELECT (SELECT checked_at FROM plan_sync WHERE project=p.slug) AS checked ${scope}`).bind(...keys),
+    db.prepare(`SELECT (SELECT checked_at FROM plan_sync WHERE project=p.slug) AS checked,
+      (SELECT repo FROM plan_github WHERE project=p.slug AND enabled=1) AS repo,
+      (SELECT failed_at FROM plan_github WHERE project=p.slug AND enabled=1) AS failed ${scope}`).bind(...keys),
     db.prepare(`SELECT id,revision,saved_at,details FROM plan_activity
       WHERE project IN (SELECT p.slug ${scope}) AND id<? ORDER BY id DESC LIMIT 26`)
       .bind(...keys,before)
   ]);
   if(!access.results.length)return null;
   const rows=events.results.slice(0,25).map(row=>({...row,details:JSON.parse(row.details)}));
-  return {rows,github:!!target.repo,checked:access.results[0].checked,more:events.results.length>25};
+  const {repo,checked,failed}=access.results[0];
+  return {rows,github:!!repo,checked:repo?checked:null,failed,more:events.results.length>25};
 }

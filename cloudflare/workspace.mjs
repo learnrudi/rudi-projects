@@ -1,3 +1,4 @@
+import {appendEvents} from "./activity.mjs";
 import {bounds,validatePlan} from "../src/plan.mjs";
 import {checksum,decompose,hydrate,storeFiles} from "./storage.mjs";
 
@@ -35,13 +36,15 @@ async function create(env,actor,input){
     await storeFiles(env.FILES,files);
     const rev=crypto.randomUUID();
     const stamp=new Date().toISOString();
+    const created=appendEvents(slug,rev,[{key:"create:"+rev,details:{kind:"create"}}]);
     await db.batch([
       db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
         VALUES (?,?,?,?,1,?,?) ON CONFLICT(slug) DO NOTHING`).bind(slug,client,rev,document,actor.sub,stamp),
       db.prepare(`INSERT INTO members(project,email,role,enabled)
         SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND client=? AND revision=?`)
         .bind(actor.email,slug,client,rev),
-      audit(db,slug,actor,"create",null)
+      audit(db,slug,actor,"create",null),
+      db.prepare(created.sql).bind(...created.params)
     ]);
     saved=await lookup();
   }

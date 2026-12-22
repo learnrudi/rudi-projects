@@ -4,6 +4,12 @@ if(cloudflareProject&&document.body.dataset.activity==="enabled"&&plan){
   const command=action(more.querySelector(".commands"),"Activity log",openHistory,"");
   command.setAttribute("aria-haspopup","dialog");
   get("workspaceSettings").after(command);
+  if(plan.type==="project"){
+    const settings=action(more.querySelector(".commands"),"GitHub repository",openRepository,"");
+    settings.setAttribute("aria-haspopup","dialog");
+    command.after(settings);
+    if(location.hash==="#github")openRepository();
+  }
   if(location.hash==="#activity")openHistory();
 }
 
@@ -11,7 +17,10 @@ function activityItem(root,{saved_at,details,revision}){
   const row=add(root,"div","managerRow");
   const merge=details.kind==="merge";
   const title=merge?"#"+details.number+" · "+details.title:
-    details.kind==="edit"?"Plan saved by "+details.role:"Earlier saved revision";
+    details.kind==="edit"?"Plan saved by "+details.role:
+    details.kind==="create"?"Plan saved online":
+    details.kind==="connect"?"Connected "+details.repo+" · "+details.branch:
+    details.kind==="disconnect"?"Disconnected "+details.repo:"Earlier saved revision";
   const item=add(row,merge?"a":"strong","",title);
   if(merge){
     item.href=details.url;
@@ -33,6 +42,7 @@ function openHistory(){
   showPanel(plan.name,"Activity log","Saved changes · Private to the owner",palette[0][0]);
   const status=add(content,"div","managerStatus","Loading…");
   status.setAttribute("role","status");
+  if(plan.type==="project")action(content,"GitHub settings",openRepository);
   const list=add(content,"div","managerReport");
   const older=action(content,"Show earlier activity",loadPage);
   const controller=new AbortController();
@@ -44,9 +54,9 @@ function openHistory(){
       const response=await fetch(location.pathname+"/activity"+cursor,{redirect:"error",cache:"no-store",
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
       if(!response.ok)throw Error("History unavailable");
-      const {github,checked,rows,more}=await response.json();
+      const {github,checked,failed,rows,more}=await response.json();
       if(controller.signal.aborted||!list.isConnected)return;
-      status.textContent=!github?"Saved revisions":checked?"GitHub checked "+new Date(checked).toLocaleString():"Waiting for the first GitHub check";
+      status.textContent=github?checkMessage(checked,failed):"Saved revisions";
       if(!cursor&&!rows.length)add(list,"p","","No saved changes yet.");
       for(const event of rows)activityItem(list,event);
       if(more){cursor="/"+rows.at(-1).id;older.hidden=false}
@@ -55,4 +65,83 @@ function openHistory(){
     }
   }
   loadPage();
+}
+
+function checkMessage(checked,failed){
+  if(failed)return "GitHub check failed "+new Date(failed).toLocaleString()+". Check the feed and any task or link conflicts. RUDI will retry.";
+  return checked?"GitHub checked "+new Date(checked).toLocaleString():"Waiting for the first GitHub check";
+}
+
+function openRepository(){
+  if(previewSession||!cloudflareProject||document.body.dataset.activity!=="enabled"||plan.type!=="project")return;
+  more.open=false;
+  showPanel(plan.name,"GitHub repository","Automatic updates for this project",palette[0][0]);
+  const root=add(content,"div","managerReport");
+  const info=add(root,"div");
+  const controls=add(root,"div","managerControls");
+  const status=add(root,"p","managerStatus","Loading…");
+  status.setAttribute("role","status");
+  const controller=new AbortController();
+  panel.addEventListener("close",()=>controller.abort(),{once:true});
+
+  async function request(input){
+    const response=await fetch(location.pathname+"/github",{
+      method:input?"POST":"GET",redirect:"error",cache:"no-store",mode:"same-origin",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(input),
+      signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])
+    });
+    if(!response.ok)throw response.status;
+    return response.json();
+  }
+  async function run(input,next){
+    for(const field of root.querySelectorAll("button,input"))field.disabled=true;
+    status.textContent=input?"Working…":"Loading…";
+    try{
+      const result=await request(input);
+      if(!root.isConnected||controller.signal.aborted)return;
+      status.textContent="";
+      next(result);
+    }catch(code){
+      status.textContent=code===400?"Enter a GitHub URL or owner/repository.":
+        code===422?"Could not verify the public merge feed. Check the repository and run Publish merge feed on GitHub.":
+        code===409?"The connection or project changed. Reopen settings to check it.":
+        "Could not confirm the connection. Check sign-in and reopen settings.";
+    }finally{
+      for(const field of root.querySelectorAll("button,input"))field.disabled=false;
+    }
+  }
+  function connected({version,connection}){
+    add(info,"strong","",connection.repo+" · "+connection.branch);
+    add(info,"p","managerEvidence","New merges become Done tasks and Library links. The timer runs every 15 minutes.");
+    status.textContent=checkMessage(connection.checked,connection.failed);
+    action(controls,"View activity",openHistory,"saveEdit");
+    action(controls,"Disconnect",()=>{
+      controls.replaceChildren();
+      status.textContent="Stop future imports? All saved tasks, links and activity will stay here.";
+      action(controls,"Confirm disconnect",()=>run({action:"disconnect",version},openRepository),"saveEdit");
+      action(controls,"Cancel",openRepository);
+    });
+  }
+  function setup({version}){
+    const label=add(info,"label","editField","Public GitHub repository");
+    const field=add(label,"input");
+    field.placeholder="owner/repository";
+    field.maxLength=180;
+    field.autocomplete="off";
+    field.spellcheck=false;
+    add(info,"p","managerEvidence","Use an existing public repository with a RUDI merge feed. Only future merges will be imported.");
+    const help=add(info,"a","managerEvidence","Set up the GitHub Actions feed");
+    help.href="https://github.com/learnrudi/rudi-projects/blob/main/CLOUDFLARE.md#connect-a-project";
+    help.target="_blank";
+    help.rel="noopener noreferrer";
+    const buttons=add(info,"p","managerControls");
+    action(buttons,"Check repository",()=>run({action:"check",repo:field.value,version},feed=>{
+      info.replaceChildren();
+      add(info,"strong","",feed.repo+" · "+feed.branch);
+      add(info,"p","managerEvidence","Each new merge adds a Done task and a Library link visible to this project’s members. Later merges can extend the schedule. The activity log stays private to you.");
+      action(controls,"Connect repository",()=>run({action:"connect",version,...feed},openRepository),"saveEdit");
+      action(controls,"Cancel",openRepository);
+    }),"saveEdit");
+  }
+  run(undefined,state=>state.connection?connected(state):setup(state));
 }
