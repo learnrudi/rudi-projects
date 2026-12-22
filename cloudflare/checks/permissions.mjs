@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
 import {fixture,owner} from "../workspace-fixture.mjs";
-import {availableTabs,visibleDocument} from "../permissions.mjs";
-import {validatePlan} from "../../src/plan.mjs";
+import {initialize} from "../provision.mjs";
+import {availableTabs,effectiveTabs,visibleDocument} from "../permissions.mjs";
+import {builtInTabs,validatePlan} from "../../src/plan.mjs";
 
 const viewer="one@example.org",other="two@example.org";
 const snapshot=async res=>JSON.parse((await res.text()).split('id="baseline">')[1].split("</script>")[0]);
@@ -173,6 +174,73 @@ test("restricted contributor edits the shared schedule without replacing hidden 
   await db.prepare("UPDATE members SET enabled=0 WHERE project=? AND email=?").bind(slug,viewer).run();
   assert.equal((await read()).viewers.length,1);
   assert.equal((await save(["tasks"],{revision:2,projectRevision:saved.edition})).status,409);
+});
+
+test("added tabs stay private for implicit, explicit, pending and future members until shared",async t=>{
+  const {api,send,project}=await setup(t);
+  const {path,slug,read,save,allowed}=await project("Confidential","contributor");
+  assert.equal((await save(allowed)).status,200);
+  const pending="pending@example.org",later="later@example.org";
+  const invite=async email=>(await api(owner,"invite",{slug,email,role:"viewer"})).json();
+  const {code}=await invite(pending);
+  const {plan:original,edition}=await snapshot(await send(path));
+  const extra={id:"custom-budget",name:"Budget",visible:true,items:[{name:"Private budget",done:false,notes:"owner only"}]};
+  const next={...original,tabs:[...(original.tabs??builtInTabs(original.type)),extra]};
+  assert.equal((await send(path,owner,{plan:next,revision:edition})).status,200);
+  const data=await read();
+  assert.ok(data.allowed.includes(extra.id));
+  assert.equal(data.viewers.length,3);
+  for(const row of data.viewers){
+    assert.deepEqual(row.tabs,allowed);
+    const preview=await snapshot(await send(path+"/preview/"+row.id));
+    assert.ok(!JSON.stringify(preview).includes(extra.id));
+  }
+  assert.equal((await api(pending,"accept",{code})).status,200);
+  assert.equal((await api(later,"accept",{code:(await invite(later)).code})).status,200);
+  for(const email of [viewer,other,pending,later]){
+    const res=await send(path,email);
+    assert.equal(res.status,200);
+    assert.doesNotMatch(await res.text(),/Private budget|custom-budget/);
+  }
+  const {plan:copy,edition:revision}=await snapshot(await send(path,other));
+  copy.tasks[0].name="Still editable";
+  assert.equal((await send(path,other,{plan:copy,revision})).status,200);
+  assert.deepEqual((await snapshot(await send(path))).plan.tabs.at(-1),extra);
+  assert.equal((await save([extra.id],{revision:1,projectRevision:(await read()).projectRevision})).status,200);
+  assert.deepEqual((await snapshot(await send(path,viewer))).plan.tabs.at(-1),extra);
+  assert.doesNotMatch(await (await send(path,other)).text(),/Private budget/);
+  assert.equal((await send(path,viewer,{plan:copy,revision})).status,403);
+});
+
+test("first upgrade preserves custom tabs without writing grants or widening on repeated migrations",async t=>{
+  const {api,send,db}=await setup(t);
+  const old={id:"custom-original",name:"Original",visible:true,items:[]};
+  const extra={...old,id:"custom-later",name:"Later"};
+  const copy={...plan,tabs:[...builtInTabs(plan.type),old]};
+  const {slug}=await (await api(owner,"save",{plan:copy})).json();
+  const path="/workspace/plans/"+slug;
+  const {code}=await (await api(owner,"invite",{slug,email:viewer,role:"viewer"})).json();
+  await api(viewer,"accept",{code});
+  const migrate=()=>initialize(sql=>db.prepare(sql).run());
+  await db.prepare("DROP TABLE original_tab_layouts").run();
+  assert.equal((await send(path,viewer)).status,503);
+  await migrate();
+  const {plan:visible,edition}=await snapshot(await send(path,viewer));
+  assert.deepEqual(visible.tabs.at(-1),old);
+  const updated={...copy,tabs:[...copy.tabs,extra]};
+  assert.equal((await send(path,owner,{plan:updated,revision:edition})).status,200);
+  await migrate();
+  assert.deepEqual((await snapshot(await send(path,viewer))).plan.tabs,visible.tabs);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM project_tab_access").first()).n,0);
+});
+
+test("a future built-in and its data start private even without a saved selection",()=>{
+  const ids=["overview","library","budget"];
+  assert.deepEqual(effectiveTabs(ids,null),["overview","library"]);
+  assert.deepEqual(effectiveTabs(ids,"[]"),[]);
+  assert.deepEqual(effectiveTabs(ids,'["budget"]'),["budget"]);
+  const document=JSON.stringify({...plan,budget:[{name:"hidden"}]});
+  assert.equal(JSON.parse(visibleDocument(document,["overview"])).budget,undefined);
 });
 
 test("each project, role and campaign tab can stand alone without unrelated records",()=>{

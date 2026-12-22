@@ -3,7 +3,9 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 
 const mode=process.argv[2]??"--verify";
-if(process.argv.length>3||!["--verify","--test-rudi","--launch","--serve","--check-design","--deploy-design","--deploy-workspace","--deploy-activity"].includes(mode))throw Error("Use --verify, --test-rudi, --launch, --serve, --deploy-workspace or --deploy-activity");
+if(process.argv.length>3||!["--verify","--test-rudi","--launch","--serve","--check-design","--deploy-design",
+  "--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
+  throw Error("Unknown Projects action. Use --plan-release to check the release inventory.");
 const script=fileURLToPath(new URL("./operator.mjs",import.meta.url));
 const file=new URL("../private/cloudflare-operator.local.json",import.meta.url);
 const {vault}=JSON.parse(readFileSync(file,"utf8"));

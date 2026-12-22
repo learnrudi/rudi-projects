@@ -45,7 +45,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
   if(location.hash==="#permissions")openPermissions();
   else if(!ownerOnly)readRoster().catch(()=>{});
   async function openPermissions(person){
-    showPanel("Team permissions",person?.name??"Manage access",plan.name+" · Changes apply only to the selected sign-in on this plan.",palette[0][0]);
+    showPanel("Team permissions",person?.name??"Manage access",plan.name+" · New tabs start owner-only. Changes apply only to the selected sign-in on this plan.",palette[0][0]);
     if(ownerOnly){
       add(content,"p","helper","This original project is owner-only. Use Save online to make a separate plan where you can invite teammates and choose their tabs.");
       return;

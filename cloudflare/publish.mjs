@@ -1,0 +1,163 @@
+import {isDeepStrictEqual as same} from "node:util";
+import {readFileSync} from "node:fs";
+import {checkpoint,pilot} from "./account.mjs";
+import {workerBundle} from "./bundle.mjs";
+import {clientAccess,signature} from "./client-access.mjs";
+import {checkWorker,livePilotVersion,metadata,verifyGate} from "./deploy.mjs";
+import {exclusive,journal,registeredClients} from "./journal.mjs";
+import {ensureStorage,initialize,inspect,query} from "./provision.mjs";
+import {accessSnapshot,checkSnapshot} from "./release-access.mjs";
+import {promote,requireVersion,stageVersion} from "./release-version.mjs";
+import {clientTarget} from "./request.mjs";
+import {checksum} from "./storage.mjs";
+import {verifyPilot} from "./verify.mjs";
+import {migrateWorkspace,probe,workspaceAccess} from "./workspace-deploy.mjs";
+import {verifySchedule} from "./activity-operator.mjs";
+import {loadReviewed} from "./reviewed-build.mjs";
+import {prepareReviewed,applyReviewed} from "./reviewed-release.mjs";
+
+function readRecord(client,store,anchor){
+  const data=store.read();
+  const state=data?.resources;
+  const rudi=client===pilot.client;
+  const projects=data?.projects;
+  if(!state?.configured||!state.domain||!state.app||!state.policy||!state.workerTag||!state.db||
+     !state.bucketCreated||!state.build||state.pendingAdmission||!Array.isArray(projects)||
+     projects.some(p=>!p.live||!p.seeded||!/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(p.slug)))
+    throw Error("Incomplete or pending launch record for "+client);
+  if(rudi){
+    if(!state.workspaceActive||!state.workspaceApp||!state.workspacePolicy||!same(state,anchor.state))
+      throw Error("RUDI workspace receipts disagree");
+  }else if(!state.schema||!state.admission||!projects.length||state.workspaceActive)
+    throw Error("Expected a standard client deployment for "+client);
+  const target=rudi?pilot:clientTarget(client,projects[0].slug);
+  function save(changes,previous){
+    if(!same(store.read(),data))throw Error("Launch receipt changed during release");
+    if(previous)data.previousEditor={version:previous,workerTag:state.workerTag};
+    if(rudi)anchor.save(changes);
+    Object.assign(state,changes);
+    store.write(data);
+  }
+  const slugs=projects.map(p=>p.slug);
+  if(rudi)slugs.push(pilot.slug);
+  return {target,state,save,slugs,root:"/workers/scripts/"+target.worker};
+}
+
+// All policy and storage checks during a release are read-only. No implicit
+// enrollments, policy changes, project seeding or replacement of bindings.
+async function configuration(entry,workerTag){
+  const {target,operator,state,issuer,request}=entry;
+  const {api}=operator;
+  const read=(path,options)=>{
+    if(options?.method)throw Error("Unexpected configuration write");
+    return api(path);
+  };
+  const connection={...operator,target,api:read};
+  const receipt={state:{...state,workerTag},save(){throw Error("Unexpected provisioning")}};
+  await inspect(connection,receipt);
+  await ensureStorage(connection,receipt);
+  let access,workspace,schedule;
+  if(target.client===pilot.client){
+    ({access}=await entry.verify(operator));
+    const settings=await workspaceAccess(connection,receipt,false);
+    workspace={...settings,TASK_MANAGER:"1"};
+    schedule=await verifySchedule(api);
+    await probe(access.issuer,request);
+  }else access=await clientAccess(connection,receipt,[],issuer,false);
+  await checkWorker(connection,receipt.state,access,workspace);
+  await verifyGate(target,access,request);
+  return {config:metadata(state.db,access,target,workspace),schedule};
+}
+
+async function prepareEntry(entry,source){
+  const {operator,target,state}=entry;
+  const {config,schedule}=await configuration(entry,state.workerTag);
+  const previous=await livePilotVersion(operator.api,target);
+  if(state.releaseVersion&&state.releaseVersion!==previous)throw Error("Recorded Worker version changed");
+  const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
+  const run=(sql,params)=>query(operator.api,state.db,sql,params);
+  const files=target.client===pilot.client?["schema","workspace","activity","manager"]:["schema"];
+  const schema=signature(files.map(file=>readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8")));
+  const requireSchema=!!state.releaseVersion||!!state.tabDefaults||build===state.build;
+  const before=await accessSnapshot(run,target,operator.email,{requireSchema,reference:true});
+  if(!same(entry.slugs.sort(),before.slugs))throw Error("Registered projects differ from the database for "+target.worker);
+  const change=build!==state.build||state.releaseSchema!==schema;
+  console.log(target.worker,before.projects,"plans",change?"update":"current");
+  return {...entry,run,before,config,schedule,previous,build,requireSchema,schema,change};
+}
+
+async function verifyEntry(entry,tag,requireSchema=true){
+  const {config,schedule}=await configuration(entry,tag);
+  if(!same(config,entry.config)||schedule!==entry.schedule)throw Error("Access or Worker configuration changed");
+  await checkSnapshot(entry,requireSchema);
+}
+
+async function applyEntry(entry,source){
+  const {state,previous,run,build,schema}=entry;
+  await requireVersion(entry,previous);
+  await verifyEntry(entry,state.workerTag,entry.requireSchema);
+  if(!entry.change)return;
+  const version=build===state.build?null:await stageVersion(entry,source);
+  await requireVersion(entry,previous);
+  await initialize(run);
+  if(entry.target.client===pilot.client)await migrateWorkspace(run);
+  await verifyEntry(entry,state.workerTag);
+  if(version)await promote(entry,source,version,tag=>verifyEntry(entry,tag));
+  else{
+    await requireVersion(entry,previous);
+    entry.save({releaseSchema:schema,releaseVersion:previous});
+  }
+}
+
+async function verifyRegistry(api,clients,reviewed){
+  const targets=[...clients.map(client=>clientTarget(client)),...reviewed.map(site=>site.target)];
+  const expected=new Set(targets.map(target=>target.host));
+  if(expected.size!==targets.length||new Set(targets.map(target=>target.worker)).size!==targets.length)
+    throw Error("Duplicate deployment in release registry");
+  const domains=await api("/workers/domains");
+  for(const {hostname} of domains){
+    if(hostname.endsWith("-projects."+pilot.zone)&&!expected.has(hostname))
+      throw Error("Unregistered Projects domain. Reconcile the launch inventory before publishing.");
+  }
+}
+
+export async function rollout(operator,{apply=false,clients,store,anchor,verify,request=fetch,source,reviewed=[]}){
+  if(clients[0]!==pilot.client||new Set(clients).size!==clients.length)throw Error("Expected RUDI first and unique deployments");
+  const {access}=await verify(operator);
+  await verifyRegistry(operator.api,clients,reviewed);
+  const entries=[];
+  for(const client of clients){
+    const record=readRecord(client,store(client),anchor);
+    const entry={...record,operator,verify,request,issuer:access.issuer};
+    entries.push(await prepareEntry(entry,source));
+  }
+  for(const site of reviewed)entries.push(await prepareReviewed(operator,site,access.issuer,request));
+  const results=[];
+  for(const entry of entries){
+    const {target,change}=entry;
+    if(apply){
+      try{
+        if(entry.reviewed)await applyReviewed(entry);
+        else await applyEntry(entry,source);
+      }catch(error){
+        throw Error(target.worker+" stopped. "+error.message,{cause:error});
+      }
+    }
+    const status=change?(apply?"published":"planned"):"current";
+    results.push({worker:target.worker,status});
+    console.log(target.worker,status);
+  }
+  return results;
+}
+
+export async function publish(operator,apply=false){
+  const run=async()=>{
+    const anchor=await checkpoint(operator,apply);
+    const clients=registeredClients();
+    const source=await workerBundle();
+    const reviewed=loadReviewed(journal(pilot.client).read()?.reviewedRegistry);
+    return rollout(operator,{apply,clients,store:journal,anchor,verify:verifyPilot,source,reviewed});
+  };
+  // A launch shares this lock so it cannot slip between enumeration and release.
+  return apply?exclusive(".publish",()=>exclusive(pilot.client,run)):run();
+}

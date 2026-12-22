@@ -2,16 +2,28 @@ import {changeSignin} from "./signin-links.mjs";
 import {builtInTabs} from "../src/plan.mjs";
 
 // Use the same tab order as navigation, including older plans without a Library entry.
-export function availableTabs(plan){
-  const tabs=plan.tabs??builtInTabs(plan.type);
+function visibleIds(tabs){
   const keys=tabs.filter(tab=>tab.visible).map(tab=>tab.id);
   if(!tabs.some(tab=>tab.id==="library"||tab.name?.toLowerCase()==="library"))keys.push("library");
-  return ["overview","team","gantt","tasks",...keys];
+  return keys;
 }
 
-export function effectiveTabs(allowed,stored){
-  if(stored===null)return allowed;
-  const list=JSON.parse(stored);
+export function availableTabs(plan){
+  return ["overview","team","gantt","tasks",...visibleIds(plan.tabs??builtInTabs(plan.type))];
+}
+
+// This list describes the shared views before automatic updates. Never extend it
+// for a new feature. Owners grant each additional view by its stable ID.
+const originalCore=["overview","team","gantt","tasks"];
+const originalShared=[...originalCore,"deliverables","analytics","library","prospects","sequences","pipeline","custom-decisions"];
+
+export function originalTabs(layout){
+  if(!layout)return originalShared;
+  return [...originalCore,...visibleIds(JSON.parse(layout))];
+}
+
+export function effectiveTabs(allowed,stored,layout){
+  const list=stored===null?originalTabs(layout):JSON.parse(stored);
   return allowed.filter(key=>list.includes(key));
 }
 
@@ -19,8 +31,12 @@ export const hasSchedule=tabs=>tabs.includes("tasks")||tabs.includes("gantt");
 
 // Remove hidden records before resolving any library objects or embedding a snapshot.
 // The two schedule views and the two prospect views each share a record set.
+const sharedFields=new Set(["name","month","endDate","type","branding","tabs","objective","strategy","target",
+  "links","tasks","sections","team","library","prospects","sequences","deliverables"]);
 export function visibleDocument(document,tabs){
   const plan=JSON.parse(document);
+  // Unknown fields belong to the owner until their own projection is defined.
+  for(const key of Object.keys(plan))if(!sharedFields.has(key))delete plan[key];
   if(!tabs.includes("overview")){
     plan.objective=plan.strategy=plan.target="";
     delete plan.links;
@@ -56,22 +72,23 @@ function targets(client){
     WHERE enabled=1 AND role IN ('viewer','contributor')${pending})`;
 }
 function roster(client){
-  return `SELECT m.id,m.email,m.role,m.pending,l.member,l.link_id AS linkId,a.tabs,coalesce(a.revision,0) AS revision
+  return `SELECT m.id,m.email,m.role,m.pending,l.member,l.link_id AS linkId,a.tabs,b.layout,coalesce(a.revision,0) AS revision
     FROM ${targets(client)} m LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     LEFT JOIN project_signin_links l ON l.project=m.project AND l.email=m.email
+    LEFT JOIN original_tab_layouts b ON b.project=m.project
     WHERE m.project=?`;
 }
 
 export async function readPermissions(db,client,project,allowed){
   const {results}=await db.prepare(roster(client)+" ORDER BY m.email").bind(project.slug).all();
-  const viewers=results.map(row=>({...row,tabs:effectiveTabs(allowed,row.tabs)}));
+  const viewers=results.map(({layout,...row})=>({...row,tabs:effectiveTabs(allowed,row.tabs,layout)}));
   return {viewers,allowed,projectRevision:project.revision};
 }
 
 export async function previewTabs(db,client,slug,id,allowed,bits){
   const row=await db.prepare(roster(client)+" AND m.id=?").bind(slug,id).first();
   if(!row)return;
-  if(!bits)return effectiveTabs(allowed,row.tabs);
+  if(!bits)return effectiveTabs(allowed,row.tabs,row.layout);
   if(bits.length===allowed.length)return allowed.filter((key,index)=>bits[index]==="1");
 }
 

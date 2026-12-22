@@ -144,7 +144,10 @@ def exercise(browser,pipe,folder):
                     [...document.querySelectorAll("main, .pageHeading, .planGrid, .teamGrid, .accessGrid, .dueGrid")]
                       .every(e=>e.scrollWidth<=e.clientWidth+1)"""), (title,width)
                 assert page.locator(".planSearch,.createActions>a,.createActions summary,.accessLinks a").evaluate_all(
-                    "els=>els.every(e=>e.offsetHeight>=44)"),(title,width)
+                    "els=>els.every(e=>e.offsetHeight>=44)"),(title,width,page.evaluate("""() => ({
+                        coarse:matchMedia('(any-pointer:coarse)').matches, touch:navigator.maxTouchPoints,
+                        heights:[...document.querySelectorAll('.planSearch,.createActions>a,.createActions summary,.accessLinks a')]
+                          .map(el=>[el.className,el.offsetHeight])})"""))
                 if title in ("Team","Settings"):
                     continue
                 assert bool(page.locator(".createActions").count())==can_create
@@ -390,8 +393,19 @@ def exercise(browser,pipe,folder):
         switch(viewer_home,"Settings")
         assert not viewer_home.locator(".accessLinks").count()
         columns(viewer_home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
-        click(q,"Team")
+        q.locator("#moreActions summary").click()
+        click(q.locator("#moreActions"),"Customize tabs")
         box=q.locator("#panel")
+        click(box,"Add tab")
+        box.get_by_label("Tab name",exact=True).last.fill("Owner budget")
+        click(box,"Save tabs")
+        q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
+        q.reload()
+        q.locator("#workspaceTabs").get_by_text("Owner budget",exact=True).wait_for()
+        assert friend.reload().status==200
+        friend.locator("#overviewTab").wait_for()
+        assert "Owner budget" not in friend.locator("#baseline").text_content()
+        click(q,"Team")
         q.locator("#team .memberHeading").filter(has_text="Alex Rivera").click()
         click(box,"Permissions")
         box.get_by_label("Unlinked sign-in email").select_option(label="friend@example.org")
@@ -414,6 +428,8 @@ def exercise(browser,pipe,folder):
         print("PASS explicit linking and correct locked sign-in on reload")
         click(q,"Manage access")
         box.get_by_role("button",name="Select friend@example.org").click()
+        assert box.get_by_label("Owner budget",exact=True).input_value()=="hidden"
+        print("PASS new custom tab visible to owner only before sharing")
         click(box,"Hide all")
         click(box,"Save permissions")
         click(box,"Go back")
@@ -445,7 +461,8 @@ def exercise(browser,pipe,folder):
         box.get_by_text("Saved for friend",exact=False).wait_for()
         assert friend.reload().status==200
         friend.locator("#overviewTab").wait_for()
-        print("PASS draft and saved previews, confirm, cancel, one tab, no tabs and restore")
+        friend.locator("#workspaceTabs").get_by_text("Owner budget",exact=True).wait_for()
+        print("PASS draft and saved previews, confirm, cancel, one tab, no tabs and restore including a new tab")
         people.reload()
         people.once("dialog",lambda d:d.accept())
         click(people,"Remove")

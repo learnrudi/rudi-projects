@@ -28,6 +28,8 @@ In the [public demo](https://rudi-projects-demo.pages.dev/), create a plan or op
 
 To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://rudi-projects.learnrudi.com/workspace). Team profiles are descriptive. Only **Invite team** on a saved online plan grants access after an invited teammate verifies their email and accepts the invitation. See [RUDI online pilot](CLOUDFLARE.md#rudi-online-pilot) for permissions and recovery.
 
+On hosted plans, new tabs are private to owners until someone shares them in **Team → Manage access**. A saved choice applies only to the selected project and sign-in. A [hosted release](CLOUDFLARE.md#publish-a-hosted-release) updates registered organizations together and preserves their branding and access settings.
+
 ### Plan recurring work
 
 Choose **New role** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the role began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the role.
@@ -250,6 +252,6 @@ Run `python3 -B test/design.py` for all eight project tabs, table wrapping and t
 
 For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a fresh output path. The folder contains only the example gallery, its response headers and a 404 page. Keep private exports, access settings and launch files out of this folder. Run `python3 -B test/public_demo.py` to exercise the packaged gallery locally or append `https://rudi-projects-demo.pages.dev` to test the published version in fresh browser sessions.
 
-Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
+Pull requests run the Node tests, rebuild the standalone editor and check hosted permissions and releases against simulated organizations. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 
 Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.

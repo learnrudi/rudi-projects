@@ -39,9 +39,9 @@ export async function workspaceAccess({api,email},{state,save},write){
   return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone};
 }
 
-async function probe(issuer){
+export async function probe(issuer,request=fetch){
   for(const path of ["","/save","/api","/plans/w-"+("0".repeat(64))]){
-    const response=await fetch("https://"+domain+path,{redirect:"manual",signal:AbortSignal.timeout(10000)});
+    const response=await request("https://"+domain+path,{redirect:"manual",signal:AbortSignal.timeout(10000)});
     const location=response.headers.get("location");
     if(![302,303,307].includes(response.status)||!location||new URL(location).origin!==issuer||
         new URL(location).pathname!=="/cdn-cgi/access/login/"+pilot.host)
@@ -62,11 +62,21 @@ export async function prepareManager(run){
   return {TASK_MANAGER:"1"};
 }
 
+// Repeatable workspace DDL only. Provisioning a feed is a separate first-time action.
+export async function migrateWorkspace(run){
+  for(const file of ["workspace","activity"]){
+    const sql=readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8");
+    for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
+  }
+  return prepareManager(run);
+}
+
 async function deploy(operator,schedule){
   const {api}=operator;
   const {access}=await verifyPilot(operator);
   const receipt=await checkpoint(operator,true);
   const {state}=receipt;
+  if(state.workspaceActive)throw Error("Use --publish to update existing workspaces");
   const store=journal(pilot.client);
   const data=store.read();
   if(!data||!same(data.resources,state))throw Error("RUDI receipts disagree");
@@ -94,15 +104,13 @@ async function deploy(operator,schedule){
   const workspace=await workspaceAccess(operator,{state,save},true);
   if(workspace.WORKSPACE_AUD===access.audience)throw Error("A separate audience is required");
   await inspect(operator,receipt);
-  const sql=readFileSync(new URL("./workspace.sql",import.meta.url),"utf8");
-  for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
+  const manager=await migrateWorkspace(run);
   await probe(access.issuer);
   await prepareLog(run,operator.email);
-  const manager=await prepareManager(run);
   const previousTag=state.workerTag;
   await updatePilotEditor(operator,{state,save(changes){
     data.previousEditor={version:previousVersion,workerTag:previousTag};
-    save({...changes,workspaceActive:true});
+    save({...changes,workspaceActive:true,tabDefaults:true});
   }},access,{...workspace,...manager});
   await inspect(operator,receipt);
   const verified=await verifyPilot(operator);

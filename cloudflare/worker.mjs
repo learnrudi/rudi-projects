@@ -154,10 +154,11 @@ async function serve(request,env){
   }
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
-  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role,a.tabs,coalesce(a.revision,0) AS grantRevision
+  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role,a.tabs,l.layout,coalesce(a.revision,0) AS grantRevision
     ${withId?",(SELECT plan_id FROM plan_ids WHERE project=p.slug) AS planId":""}
     FROM projects p JOIN members m ON m.project=p.slug
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    LEFT JOIN original_tab_layouts l ON l.project=p.slug
     WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
     AND m.email=?`).bind(env.CLIENT,match[1],actor.email).first();
   const permitted=roles?["owner","viewer","contributor"]:["owner"];
@@ -169,7 +170,7 @@ async function serve(request,env){
     return permissions(request,env,actor,project,allowed);
   }
   const owner=project.role==="owner";
-  const tabs=owner?null:effectiveTabs(allowed,project.tabs);
+  const tabs=owner?null:effectiveTabs(allowed,project.tabs,project.layout);
   if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
   if(request.method==="POST")return save(request,env,actor,project,tabs);
   const plan=await hydrate(env.FILES,project.slug,owner?project.document:visibleDocument(project.document,tabs));

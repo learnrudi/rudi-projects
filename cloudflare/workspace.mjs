@@ -121,8 +121,8 @@ async function manage(env,actor,input){
 async function listPlans(env,actor,creator){
   const includeOriginals=creator&&env.CLIENT==="rudi";
   const ids=env.TASK_MANAGER==="1"&&creator;
-  const {results}=await env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,
-    CASE WHEN a.tabs IS NOT NULL AND json_type(p.document,'$.tabs')='array' THEN
+  const {results}=await env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
+    CASE WHEN json_type(p.document,'$.tabs')='array' THEN
       (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
        FROM json_each(p.document,'$.tabs')) END AS layout,
     ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
@@ -137,6 +137,7 @@ async function listPlans(env,actor,creator){
       ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask
     FROM projects p JOIN members m ON m.project=p.slug
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    LEFT JOIN original_tab_layouts l ON l.project=p.slug
     ${ids?"JOIN plan_ids i ON i.project=p.slug":""}
     WHERE p.active=1 AND m.email=? AND m.enabled=1 AND
       (p.client=? OR (?=1 AND p.client='rudi' AND m.role='owner'))
@@ -148,7 +149,8 @@ async function listPlans(env,actor,creator){
     const {slug,name,role,type,month,endDate,edited_at}=row;
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
-    const tabs=effectiveTabs(availableTabs({type,tabs:JSON.parse(row.layout)}),role==="owner"?null:row.selection);
+    const allowed=availableTabs({type,tabs:JSON.parse(row.layout)});
+    const tabs=role==="owner"?allowed:effectiveTabs(allowed,row.selection,row.originalLayout);
     if(!tabs.length)return [];
     const team=tabs.includes("team")?JSON.parse(row.team):[];
     const work=hasSchedule(tabs)?{...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}:

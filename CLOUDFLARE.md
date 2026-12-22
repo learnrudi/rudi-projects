@@ -6,7 +6,7 @@ The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Cho
 
 The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical submissions find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
 
-Select **Invite team** on the online copy, enter a verified RUDI teammate's `@learnrudi.com` address and create a link. Deliver the link separately. It is valid for seven days, requires the matching signed-in email and can be accepted once. New viewers and contributors start with the available tabs. Contributors can edit the schedule through Gantt or Tasks. Select **Manage tab access** before sharing the link to change this. A team profile or an agent assignment grants no login. Revoking a link or removing a member blocks subsequent requests. It cannot recall copies already downloaded.
+Select **Invite team** on the online copy, enter a verified RUDI teammate's `@learnrudi.com` address and create a link. Deliver the link separately. It is valid for seven days, requires the matching signed-in email and can be accepted once. New viewers and contributors start with the project's shared defaults. Additional tabs require an owner grant. Contributors can edit the schedule through Gantt or Tasks. Select **Manage tab access** before sharing the link to change this. A team profile or an agent assignment grants no login. Revoking a link or removing a member blocks subsequent requests. It cannot recall copies already downloaded.
 
 ### Per-project tab access
 
@@ -17,14 +17,50 @@ To connect a profile, select an unlinked email, choose **Link sign-in** and chec
 - **Saved access** shows what the sign-in can open. **Hide all** and **Show all** change the draft. Pick individual tabs, then compare **Preview changes** with **Preview saved tabs** in separate read-only windows.
 - Choose **Save permissions**. Hiding every tab additionally requires **Confirm hide all**. The plan disappears from that account's workspace on refresh, and requests for the plan are denied. To restore it, select the same email, show the desired tabs and save again.
 - The editor rereads the saved selection. A stale plan or choice requires a fresh check. Existing downloads and pages already loaded cannot be recalled.
-- Gantt and Tasks share the schedule, including task assignees. Prospects and Pipeline share prospect records. Analytics uses only visible data. Project-wide tab settings still apply. A saved selection is an explicit list, so newly added tabs require a new save.
+- Gantt and Tasks share the schedule, including task assignees. Prospects and Pipeline share prospect records. Analytics uses only visible data. Project-wide tab settings still apply. A new tab starts owner-only even for people who used **Show all** or never saved a selection. Share it with the intended sign-ins and save. Review the saved preview before distributing an invitation.
 - The server keeps choices separate by project and sign-in. Removing a membership blocks access. If the same email is invited again to that plan, its previous limits still apply. A standalone copy carries no live grants.
 
 The workspace account menu sends a confirmed sign-out to the application domain’s `/cdn-cgi/access/logout` endpoint. [Cloudflare Access sign-out](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user) ends the user’s session across applications on the same Access account. The local browser test intercepts this request so it can check the destination without ending a real session.
 
 The Worker uses the existing RUDI D1 and R2 bindings. The `/workspace` Access application has a separate audience from the original `/projects` pilot. The Worker checks the destination, identity, project partition and membership. The dashboard lists active plans with an enabled membership for the signed-in email. Only the designated RUDI owner with an enabled owner grant can also see an original RUDI project. Its link opens the original /projects path under its existing Access policy. Other clients, disabled plans and pending invitations stay out of the list. The original plans remain owner-only. Dashboard summaries include saved task counts, the earliest open task per plan and team profile names, types and roles. They omit file contents, notes and invitation codes.
 
-Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. For authorized RUDI deployments, `node cloudflare/keychain.mjs --deploy-workspace` uses the existing provisioner and checks the original receipts, app, hostname, private storage and version. It provisions the path-specific policy, applies the additive schemas in `cloudflare/schema.sql` and `cloudflare/workspace.sql`, updates the Worker and checks the original project revisions and memberships. Publish the gallery separately using the three-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
+Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. Use the [organization release process](#publish-a-hosted-release) for hosted updates. The separate `--setup-workspace` action is only for initial RUDI workspace provisioning and refuses an active workspace. Publish the gallery separately using the three-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
+
+## Publish a hosted release
+
+One approved publication updates RUDI first and then every standard organization registered by the launcher. All projects in an organization use its Worker. Git merges, local builds, public gallery releases and project creation leave the deployed versions alone.
+
+1. Run the release checks from the release checkout with Node 24 and the locked dependencies. The Cloudflare tests use local storage and a simulated account. The browser checks intercept the workspace requests.
+
+   ```sh
+   node --test
+   npm test --prefix cloudflare
+   npm run build --prefix cloudflare
+   python3 -B cloudflare/checks/panel.py
+   python3 -B test/online_workspace.py
+   ```
+
+2. Review the [operator configuration](#operator-configuration). On the configured Mac, `npm run release:plan --prefix cloudflare` checks the live inventory and reports each Worker, plan count and proposed change. It only reads provider state. Use the checkout with the original private launch records. Keep them on that machine.
+3. With release approval covering the listed deployments, run `npm run release --prefix cloudflare` once. The equivalent operator action is `node cloudflare/keychain.mjs --publish`. The existing `--deploy-workspace` command now runs this same publication across organizations. The `--deploy-activity` command also enables the RUDI schedule after a successful publication. Use that action only with schedule approval.
+4. Check each result. A current build is skipped. Test an approved and a denied sign-in after publication. Existing browser tabs load the new version on refresh.
+
+### What an update preserves
+
+The launch records in `private/launch/` identify standard organizations. The release checks the account, host, Access applications and policies, private storage, Worker bindings, current version and project partition before changing any organization. Missing receipts for standard project domains, unfinished launches and unexpected bindings stop publication. The operator builds one shared Worker and stages a version for each organization with its own bindings.
+
+The first schema upgrade records the existing visible tab IDs once, including custom lists. It leaves membership and saved email selections intact. New plans start with the established shared tabs. New features and added custom lists require owner selection. Keep IDs stable, never reuse retired IDs and leave the original shared list fixed. Define and test server-side field filtering for any feature that adds data. Owners see the full project. A confirmed empty selection continues to deny access.
+
+The publisher compares project revisions, membership, role, enabled state, invitation state, profile links, saved choices and effective tabs before migration, before switching traffic and after the switch. It checks the deployed Worker bytes, version, private storage and login redirects. It never re-seeds plans, replaces the Access list, uploads client files or restores an old database snapshot. The release uses additive schema changes so the previous Worker can still read the data.
+
+### Custom builds and recovery
+
+Names, colors, logos, saved layouts and custom lists live in the plan and travel through standard updates. For sites with separate viewer URLs and approved files, the same command runs an enrolled private build against the accepted editor. Reviewed sites retain their own routes, CSS, approved tabs, two sign-in audiences, membership and document checks. They never receive the generic Worker or its database migrations. New viewer content requires a separate review.
+
+Enrollment lives in the ignored `private/reviewed-sites.json` on the release Mac. Pin its digest in the RUDI launch journal as `reviewedRegistry`. Each entry contains the canonical application directory, receipt identity, approved content digest and file hashes for the trusted private build. The child runs `live/test.mjs --release <accepted SHA>` from that directory without provider credentials and returns the tested source and approved metadata over a private pipe. Keep the application, release receipts and approved input files available. Missing inputs, changed approvals, unrecognized routes or a changed recipe block the release during preflight. Never print a build payload or commit a registration.
+
+The publisher checks the owner, viewer roster, saved email selections, project revision, distinct Access challenges, private file digests and bindings before and after switching traffic. The private application retains its previous release record and records the new version under `standardRelease`.
+
+If a post-switch check fails, publication stops and the operator attempts to return that Worker to its previous version. Completed organizations retain the verified release. Later ones stay on their old versions. A concurrent deployment is never intentionally replaced. Inspect the active version and both receipts if recovery cannot be confirmed or the process was interrupted. Keep the additive tables and any legitimate access changes. Resolve the reported mismatch, rerun the plan and retry the same approved release. The publisher skips already verified builds.
 
 ## Launch a project
 
@@ -32,7 +68,7 @@ On the configured RUDI Mac, double-click **Launch Project.command** or run `npm 
 
 1. Choose **New client** to provision a workspace or **Existing client** to add a project. Enter the exact company name used at first launch. RUDI uses the existing pilot workspace and the signed-in owner only.
 2. Enter the project name and starting month. Review the generated address. Leave **RUDI default** selected for the light header and RUDI wordmark. Choose a color or add a PNG to customize the header. A new project includes an empty Decisions list after Library. Tasks, documents and team members from the example stay out of the new project.
-3. Set one human owner and up to 24 additional people by individual email. Contributors can edit tasks and sections. Viewers can read the project. New sign-ins start with all available tabs and files. Before distributing the URL, use **Team → Manage access** to narrow an approved sign-in.
+3. Set one human owner and up to 24 additional people by individual email. Contributors can edit tasks and sections. Viewers can read the project. New sign-ins start with shared tabs and files. Added tabs stay owner-only until granted. Before distributing the URL, use **Team → Manage access** to narrow an approved sign-in.
 4. Check the address, owner, roles and resources. Click **Launch project** only with approval for that client, the listed people and any usage charges. Wait for **Open project**. Share the link separately with approved people. The launcher sends no invitations.
 
 The local page accepts a private session for 15 minutes or one successful launch. Reopen the command for another project. A closed tab does not cancel an operation already in progress.
@@ -86,7 +122,7 @@ Use `"action":"reuse"` for another project. The optional `logo` is a PNG data UR
 
 ## Recovery and limits
 
-The launcher verifies account and resource ownership, checks private storage and seeds a disabled project. For a new company it stages a closed Worker and checks DNS conflicts before configuring Access. It checks the policy and Worker bindings, confirms the Access redirect and then enables the project. Active Workers are never automatically replaced. Test the approved user and a denied user before distributing any new link.
+The launcher verifies account and resource ownership, checks private storage and seeds a disabled project. For a new company it stages a closed Worker and checks DNS conflicts before configuring Access. It checks the policy and Worker bindings, confirms the Access redirect and then enables the project. Adding a project leaves a live Worker on its existing version. Test the approved user and a denied user before distributing any new link.
 
 If DNS or TLS is pending, retry with the identical inputs, including the original workspace choice and month. Keep the ignored `private/cloudflare-rudi.local.json` and `private/launch/` in this checkout. Receipts record resource IDs, fingerprints and progress. The launcher refuses changes to an existing request, unrecognized infrastructure, partial listings or modified grants. An interrupted or uncertain write may require manual reconciliation. Verify the provider state and any active process before resolving a lock. No automatic deletion occurs.
 
@@ -111,7 +147,7 @@ python3 -B test/online_workspace.py
 
 The schema test repeats the migration on existing data with the feature off. The Worker tests exercise a synthetic owner and per-plan source grants.
 
-For an authorized RUDI workspace release, run `node cloudflare/keychain.mjs --deploy-workspace`. The operator verifies the existing account and resources, applies `manager.sql` after the activity schema, checks the plan IDs and enables `TASK_MANAGER=1` on the private Worker. It compares saved revisions and memberships before and after release. The migration creates no source grants and changes no schedules. A rollback to the previous Worker can leave both tables in place. The trigger also assigns IDs to plans created by older writers.
+The [hosted release](#publish-a-hosted-release) applies `manager.sql` after the activity schema on RUDI, checks the plan IDs and preserves `TASK_MANAGER=1` on that Worker. It compares saved revisions and memberships before and after release. The migration creates no source grants and changes no schedules. A rollback to the previous Worker can leave both tables in place. The trigger also assigns IDs to plans created by older writers.
 
 ### One task update
 
@@ -156,7 +192,7 @@ A Project can follow one existing public GitHub repository. This is optional. No
 
 ### Operations
 
-Run the Worker tests and browser check above before an authorized release. Use `node cloudflare/keychain.mjs --deploy-activity` for the approved RUDI workspace. It checks existing receipts, ownership and schedules, prepares the activity and Task Manager tables, preserves historical edit timestamps and carries forward the original feed once. A disabled connection stays disabled. The operator verifies one [Worker schedule](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and stops on an unrelated schedule.
+Run the Worker tests and browser check above before an authorized release. The [hosted release](#publish-a-hosted-release) preserves existing activity and Task Manager tables. Initial workspace setup carries forward the original feed once. A disabled connection stays disabled. With approval for both publication across organizations and the RUDI schedule, `node cloudflare/keychain.mjs --deploy-activity` also enables the schedule. The operator verifies one [Worker schedule](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and stops on an unrelated schedule.
 
 The single timer runs every 15 minutes. Each invocation checks up to ten active connections, oldest attempt first. Larger workspaces take multiple cycles. The reader accepts up to 4 MB and 20,000 records per feed. It requests a fixed public GitHub path without credentials or plan information and checks the recorded repository ID, name and branch. An invalid feed, inactive owner, stale revision or conflicting task or link prevents that import. Failures are isolated and retried. The log shows check status. If a merge is absent from the feed, inspect the publishing run on GitHub and rerun it after fixing the cause.
 
