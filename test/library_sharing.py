@@ -21,7 +21,7 @@ def exercise(browser, pipe):
         return json.loads(pipe.stdout.readline())
 
     def session(domain):
-        ctx = browser.new_context(viewport={"width": 390, "height": 820}, service_workers="block")
+        ctx = browser.new_context(viewport={"width": 390, "height": 820})
         ctx.set_default_timeout(15000)
 
         def handle(route):
@@ -42,7 +42,8 @@ def exercise(browser, pipe):
                 result["body"] = base64.b64decode(result.pop("binary"))
             route.fulfill(**result)
 
-        ctx.route("**/*", handle)
+        # Keep the built-in Chrome PDF viewer available while intercepting all web traffic.
+        ctx.route("http*://**/*", handle)
         page = ctx.new_page()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         return page
@@ -84,13 +85,16 @@ def exercise(browser, pipe):
         page.get_by_label("Choose file").set_input_files(dict(name=name, mimeType="application/pdf", buffer=sample))
         click(page, "Save file")
         page.locator("#panel").wait_for(state="hidden")
-        page.get_by_role("button", name="Download " + name).wait_for()
+        page.get_by_role("button", name="Preview " + name).wait_for()
     page.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
     page.reload()
     click(page, "Library")
     page.get_by_label("Filter by folder or section").select_option("f:Demo materials")
+    click(page, "Preview Overview.pdf")
+    page.locator(".previewPDF").wait_for()
     with page.expect_download() as private:
-        click(page, "Download Overview.pdf")
+        page.locator(".previewDownload").click()
+    page.locator(".previewClose").click()
     assert private.value.path().read_bytes() == sample
     check_size(page, "library")
     click(page, "Share files")

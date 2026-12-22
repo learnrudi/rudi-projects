@@ -1268,6 +1268,36 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 }
 @media (pointer:coarse){.deliveryTable .itemState select,.deliveryTable .itemTitle {min-height:36px}}
 
+/* Library file preview */
+.documentTable .fileTitle {font:inherit;text-align:left;overflow-wrap:anywhere}
+.documentTable .fileTitle:is(:hover,:focus-visible) {color:var(--action);text-decoration:underline}
+dialog.filePreview {width:min(1110px,95vw);height:min(92dvh,1040px);max-height:96dvh;max-width:98vw;overflow:hidden;border-radius:12px;box-shadow:0 16px 60px #0f111533}
+dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+.filePreview::backdrop {background:#0f172a88}
+.previewBar {display:flex;align-items:center;gap:16px;padding:13px 16px 13px 22px;border-bottom:1px solid var(--line)}
+.previewInfo {flex:1;min-width:0}
+.previewInfo h2,.previewMeta {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.previewInfo h2 {font-size:17px;letter-spacing:-.02em}
+.previewMeta {font-size:12px;color:var(--sub);margin-top:3px}
+.previewControls {display:flex;gap:8px}
+.previewControls :is(a,button) {padding:9px 14px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap;text-align:center;border-radius:7px;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
+.previewControls [hidden] {display:none}
+.previewControls .previewDownload {background:var(--action);color:white;border-color:var(--action)}
+.previewControls :is(a,button):hover {text-decoration:underline}
+.previewClose {font-size:25px;line-height:1;border-radius:50%;width:40px;height:40px;color:var(--sub)}
+.previewClose:hover {background:var(--wash);color:var(--ink)}
+.previewBody {min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;background:var(--wash)}
+.previewMessage {padding:40px 20px;text-align:center;color:var(--sub)}
+.previewPDF,.previewImage {display:block;width:100%;height:100%;border:0}
+.previewImage {object-fit:contain;padding:16px}
+.previewText {min-height:100%;margin:0;padding:clamp(16px,4vw,48px);font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;background:var(--paper)}
+@media screen and (max-width:680px) {
+  dialog.filePreview {height:96dvh;width:96vw}
+  .previewBar {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:9px;padding:10px 12px 12px}
+  .previewControls {grid-area:2/1/3/3}
+  .previewControls :is(a,button) {flex:1;min-height:44px;padding:11px 8px}
+  .previewClose {width:44px;height:44px;grid-area:1/2}
+}
 /* Keep location and type visible while the document list scrolls. */
 #records:has(.libraryFilters) .recordTop h2 {font-size:clamp(24px,2.2vw,32px);margin:6px 0 12px;letter-spacing:-.025em}
 .libraryFilters {position:sticky;top:0;z-index:1;background:var(--page);padding-block:4px}
@@ -2494,7 +2524,8 @@ function documentTable(root,items,lib){
   const body=add(table,"tbody");
   for(const doc of items){
     const row=add(body,"tr");
-    add(row,"th","",doc.title).scope="row";
+    const name=add(row,"th","",doc.title);
+    name.scope="row";
     const type=add(row,"td","docType",documentKind(doc));
     if(lib||doc.folder||doc.section){
       const toggle=button(type,"noteToggle docOptions","Options for "+doc.title,()=>{
@@ -2514,20 +2545,28 @@ function documentTable(root,items,lib){
       select.onchange=()=>refileDocument(lib,doc,select.value);
     }else location.append(doc.section||doc.folder||(hosted?"—":wholePlanLabel()));
     const cell=add(row,"td");
-    if(doc.url){
+    const file=libraryFile(doc);
+    if(file){
+      const open=()=>previewFile(file);
+      name.textContent="";
+      const title=action(name,doc.title,open,"fileTitle");
+      title.tabIndex=-1;
+      title.setAttribute("aria-haspopup","dialog");
+      const control=action(cell,file.filename,open);
+      control.setAttribute("aria-label","Preview "+doc.title);
+      control.setAttribute("aria-haspopup","dialog");
+    }else if(doc.url){
       const link=add(cell,"a","",doc.url);
       link.href=doc.url;
       link.target="_blank";
       link.rel="noopener noreferrer";
-    }else if(doc.filename){
-      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
     }else cell.textContent="—";
     const target=cell.firstElementChild;
     if(target){
       const label=target.textContent;
       target.textContent="";
-      add(target,"span","docTarget",doc.url?target.host+"\u00a0↗":label);
-      if(doc.url)target.setAttribute("aria-label",doc.title+" · "+target.host);
+      add(target,"span","docTarget",!file&&doc.url?target.host+"\u00a0↗":label);
+      if(!file&&doc.url)target.setAttribute("aria-label",doc.title+" · "+target.host);
       add(target,"span","docName",doc.title);
       target.title=label;
       row.classList.add("hasTarget");
@@ -2540,6 +2579,242 @@ function documentTable(root,items,lib){
         saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
     });
   }
+}
+
+// Only the hosted portal can treat a reviewed PDF link as a file. Ordinary
+// web links keep their existing navigation and are never fetched for previews.
+function libraryFile(item){
+  if(item.filename)return item;
+  if(!item.url||document.body.dataset.libraryPortal!=="true")return;
+  const url=new URL(item.url);
+  if(url.origin!==location.origin||url.search||url.hash||
+      !/^\/(?:projects\/)?[a-z0-9-]+\/library\/[a-zA-Z0-9_-]+\.pdf$/.test(url.pathname))return;
+  return {...item,filename:url.pathname.split("/").pop()};
+}
+
+async function previewBytes(file,signal){
+  if(file.data)return Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
+  const url=file.url||(file.storedBytes&&onlineFileURL(file));
+  if(!url||new URL(url).origin!==location.origin)throw Error("Unknown file");
+  const response=await fetch(url,{signal,mode:"same-origin",credentials:"same-origin",cache:"no-store",redirect:"error"});
+  if(!response.ok||file.storedBytes&&!response.headers.has("content-disposition")||
+     file.url&&response.headers.get("content-type")?.split(";")[0]!=="application/pdf")
+    throw Error("File unavailable");
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(file.storedBytes&&bytes.byteLength!==file.storedBytes)throw Error("Incomplete file");
+  if(file.url&&previewType(file.filename,bytes)!=="application/pdf")throw Error("Expected a PDF");
+  return bytes;
+}
+
+// A filename or uploaded content type cannot opt into HTML, SVG or script execution.
+function previewType(filename,bytes){
+  const suffix=filename.split(".").pop().toLowerCase();
+  const start=String.fromCharCode(...bytes.subarray(0,8));
+  if(suffix==="pdf"&&start.startsWith("%PDF-"))return "application/pdf";
+  if(suffix==="png"&&start==="\x89PNG\r\n\x1a\n")return "image/png";
+  if(["jpeg","jpg"].includes(suffix)&&start.startsWith("\xff\xd8\xff"))return "image/jpeg";
+  if(["txt","csv","md"].includes(suffix))return "text/plain";
+  if(["docx","xlsx","pptx"].includes(suffix))return suffix;
+}
+
+function previewFile(file){
+  const dialog=add(document.body,"dialog","filePreview");
+  dialog.setAttribute("aria-labelledby","previewTitle");
+  const bar=add(dialog,"div","previewBar");
+  const info=add(bar,"div","previewInfo");
+  add(info,"h2","",file.title).id="previewTitle";
+  const details=add(info,"div","previewMeta",file.filename);
+  const controls=add(bar,"div","previewControls");
+  const open=add(controls,"a","previewOpen","Open in new tab");
+  open.target="_blank";
+  open.rel="noopener noreferrer";
+  open.hidden=true;
+  const download=action(controls,"Download",saveOriginal,"previewDownload");
+  download.hidden=true;
+  const close=button(bar,"previewClose","Close preview",()=>dialog.close());
+  close.textContent="×";
+  const body=add(dialog,"div","previewBody");
+  function message(text){
+    body.replaceChildren();
+    add(body,"p","previewMessage",text).setAttribute("role","status");
+  }
+  const controller=new AbortController(),urls=[];
+  function localURL(bytes,type){
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
+    urls.push(url);
+    return url;
+  }
+  dialog.onclose=()=>{
+    controller.abort();
+    dialog.remove();
+    for(const url of urls)URL.revokeObjectURL(url);
+  };
+  dialog.onclick=event=>{
+    if(event.target!==dialog)return;
+    const box=dialog.getBoundingClientRect();
+    if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();
+  };
+  dialog.showModal();
+  close.focus({preventScroll:true});
+  message("Loading preview…");
+  function unavailable(){
+    open.hidden=download.hidden=true;
+    open.removeAttribute("href");
+    message("Unable to open this file. Check your sign-in and Library access, then try again.");
+  }
+  async function saveOriginal(){
+    // Recheck online access at download time, even if the preview is still open.
+    download.disabled=true;
+    try{
+      const bytes=await previewBytes(file,controller.signal);
+      if(!dialog.open)return;
+      const link=document.createElement("a");
+      link.download=file.filename;
+      link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    }catch{
+      if(dialog.open)unavailable();
+    }finally{
+      download.disabled=false;
+    }
+  }
+  async function display(){
+    const bytes=await previewBytes(file,controller.signal);
+    if(!dialog.open)return;
+    const type=previewType(file.filename,bytes);
+    const size=bytes.length>=1048576?(bytes.length/1048576).toFixed(1)+" MB":Math.max(1,Math.round(bytes.length/1024))+" KB";
+    details.textContent=(file.filename===file.title?file.filename.split(".").pop().toUpperCase():file.filename)+" · "+size;
+    download.hidden=false;
+    if(!type)return message("Preview unavailable. Download the original to open it in its app.");
+    const office=["docx","xlsx","pptx"].includes(type);
+    const text=office?await officePreview(bytes,type):null;
+    if(!dialog.open)return;
+    if(office)details.textContent+=" · Text preview";
+    const src=localURL(text??bytes,office||type==="text/plain"?"text/plain;charset=utf-8":type);
+    open.href=file.url||src;
+    open.hidden=false;
+    body.replaceChildren();
+    if(type==="application/pdf"){
+      if(navigator.pdfViewerEnabled===false)return message("Use Open in new tab or Download to view this PDF on your device.");
+      const frame=add(body,"iframe","previewPDF");
+      frame.title=file.title;
+      frame.src=src+"#toolbar=0&view=FitH";
+    }else if(type.startsWith("image/")){
+      const image=add(body,"img","previewImage");
+      image.alt=file.title;
+      image.onerror=()=>message("This image could not be displayed. Download the original to check the file.");
+      image.src=src;
+    }else{
+      const limit=1024*1024;
+      const shown=text??new TextDecoder().decode(bytes.subarray(0,limit));
+      const pre=add(body,"pre","previewText",shown+(text===null&&bytes.length>limit?"\n\nPreview limited to 1 MB. Open in a new tab for the full file.":""));
+      pre.tabIndex=0;
+    }
+  }
+  display().catch(()=>{
+    if(!dialog.open)return;
+    if(download.hidden)unavailable();
+    else message("Preview unavailable. Download the original to open it in its app.");
+  });
+}
+
+// Read only the text-bearing OOXML parts. Links, embedded objects, macros and
+// styles never enter the page. Bound both the number of parts and actual inflate.
+async function officePreview(bytes,kind){
+  const input=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const u16=i=>input.getUint16(i,true),u32=i=>input.getUint32(i,true);
+  const fail=()=>{throw Error("Cannot read the Office text")};
+  const decoder=new TextDecoder("utf-8",{fatal:true});
+  const select={
+    docx:/^word\/document\.xml$/,
+    pptx:/^ppt\/slides\/slide\d+\.xml$/,
+    xlsx:/^xl\/(?:sharedStrings|worksheets\/sheet\d+)\.xml$/
+  };
+  let end=bytes.length-22;
+  while(end>=Math.max(0,bytes.length-65557)&&u32(end)!==0x06054b50)end--;
+  if(end<0||u32(end)!==0x06054b50||u16(end+10)>4096)fail();
+  const parts=new Map();
+  let budget=6*1024*1024,compressed=bytes.length;
+  for(let i=0,at=u32(end+16);i<u16(end+10);i++){
+    if(u32(at)!==0x02014b50)fail();
+    const next=at+46+u16(at+28)+u16(at+30)+u16(at+32);
+    const name=decoder.decode(bytes.subarray(at+46,at+46+u16(at+28)));
+    if(select[kind].test(name)){
+      const offset=u32(at+42),size=u32(at+24),method=u16(at+10);
+      if(parts.size>=128||size>budget||parts.has(name)||u16(at+8)&1||u32(offset)!==0x04034b50)fail();
+      const start=offset+30+u16(offset+26)+u16(offset+28);
+      const data=bytes.subarray(start,start+u32(at+20));
+      if(data.length!==u32(at+20)||![0,8].includes(method))fail();
+      budget-=size;
+      if((compressed-=data.length)<0)fail();
+      parts.set(name,{size,method,data});
+    }
+    at=next;
+  }
+  async function xml(part){
+    const {size,method,data}=part;
+    let raw=data;
+    if(method===8){
+      const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const reader=stream.getReader();
+      raw=new Uint8Array(size);
+      let used=0;
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done)break;
+        if(used+value.length>size){await reader.cancel();fail()}
+        raw.set(value,used);
+        used+=value.length;
+      }
+      if(used!==size)fail();
+    }
+    if(raw.length!==size)fail();
+    const source=decoder.decode(raw);
+    if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source))fail();
+    const doc=new DOMParser().parseFromString(source,"application/xml");
+    if(doc.querySelector("parsererror"))fail();
+    return doc;
+  }
+  const elements=(parent,name)=>Array.from(parent.getElementsByTagNameNS("*",name));
+  const words=node=>elements(node,"t").map(t=>{
+    if(t.childElementCount)fail();
+    return t.textContent;
+  }).join("");
+  const strings=parts.get("xl/sharedStrings.xml");
+  const dictionary=strings?elements(await xml(strings),"si").map(words):[];
+  parts.delete("xl/sharedStrings.xml");
+  const lines=[];
+  let room=1024*1024;
+  const line=value=>{
+    if((room-=value.length+1)<0)fail();
+    lines.push(value);
+  };
+  for(const name of [...parts.keys()].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}))){
+    const doc=await xml(parts.get(name));
+    if(kind==="xlsx"){
+      line("Sheet "+name.match(/\d+/)[0]);
+      for(const row of elements(doc,"row")){
+        const cells=[];
+        let width=0;
+        for(const cell of elements(row,"c")){
+          const value=elements(cell,"v")[0]?.textContent??words(cell);
+          const text=cell.getAttribute("t")==="s"?dictionary[Number(value)]??"":value;
+          if((width+=text.length+1)>room)fail();
+          const ref=cell.getAttribute("r");
+          cells.push(ref?ref+"  "+text:text);
+        }
+        line(cells.join("\t"));
+      }
+    }else{
+      if(kind==="pptx")line("Slide "+name.match(/\d+/)[0]);
+      for(const paragraph of elements(doc,"p"))line(words(paragraph));
+    }
+    line("");
+  }
+  const result=lines.join("\n").trim();
+  if(!result)fail();
+  return result;
 }
 
 // Shared by the portable editor, reviewed views and the connected Cloud page.
@@ -3048,28 +3323,6 @@ function onlineFileURL(item){
   const base=location.pathname.split("/preview/")[0];
   if(!/^\/(?:workspace|shared)\/plans\/w-[a-f0-9]{64}$/.test(base))throw Error("Open the saved online plan.");
   return location.origin+base+"/files/"+item.id;
-}
-async function downloadFile(item){
-  let blob;
-  if(item.storedBytes){
-    try{
-      const response=await fetch(onlineFileURL(item),{mode:"same-origin",redirect:"error",cache:"no-store"});
-      if(!response.ok||!response.headers.has("content-disposition"))throw Error("Unavailable");
-      blob=await response.blob();
-      if(blob.size!==item.storedBytes)throw Error("Changed file");
-    }catch{
-      alert("File unavailable. Refresh the saved plan and check your access.");
-      return;
-    }
-  }else{
-    const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
-    blob=new Blob([data],{type:"application/octet-stream"});
-  }
-  const link=document.createElement("a");
-  link.href=URL.createObjectURL(blob);
-  link.download=item.filename;
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 function drawLibrary(root,top,lib=currentLibrary()){
   const writable=editing&&tabLevel("library")==="edit";

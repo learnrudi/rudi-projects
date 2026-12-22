@@ -17,7 +17,7 @@ const security={
   "X-Content-Type-Options":"nosniff",
   "X-Frame-Options":"DENY",
   "Referrer-Policy":"no-referrer",
-  "Content-Security-Policy":"default-src 'none'; connect-src 'self'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-"+PROJECTS_SCRIPT_HASH+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+  "Content-Security-Policy":"default-src 'none'; connect-src 'self'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+PROJECTS_SCRIPT_HASH+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 };
 const reply=(status,body=null,type="text/plain")=>new Response(body,{status,headers:{...security,"Content-Type":type+"; charset=utf-8"}});
 let cache;

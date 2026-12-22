@@ -10,13 +10,13 @@ export async function portalBundle(){
   const extra=read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs");
   if(/<\/script/i.test(extra))throw Error("Unsafe owner script");
   const theme="/* PORTAL_THEME */";
-  const viewer=page({reviewed:{workspace:{}},theme}).replace(/(id="schedule-data">)[^<]+/,"$1~REVIEWED_DATA~");
+  const viewer=page({reviewed:{workspace:{}},theme,portal:true}).replace(/(id="schedule-data">)[^<]+/,"$1~REVIEWED_DATA~");
   const editor=page({theme}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
     '<script type="module">'+script+"\n"+extra+"</script>").replace("<body>",
     '<body data-project-host="cloudflare" data-client-portal="true" data-project-role="owner" data-permissions="enabled" data-activity="enabled" data-manager-id="~PLAN_NUMBER~">');
   const js=editor.split('<script type="module">')[1].split("</script>")[0];
   const hash=createHash("sha256").update(js).digest("base64");
-  const csp="default-src 'none'; connect-src 'self'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+  const csp="default-src 'none'; connect-src 'self'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
   if(!viewer.includes("~REVIEWED_DATA~")||!editor.includes("~PLAN_NUMBER~")||!editor.includes('id="baseline">null</script>'))
     throw Error("Unexpected portal template");
   const result=await build({entryPoints:[fileURLToPath(new URL("portal-worker.mjs",import.meta.url))],

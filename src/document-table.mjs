@@ -34,7 +34,8 @@ function documentTable(root,items,lib){
   const body=add(table,"tbody");
   for(const doc of items){
     const row=add(body,"tr");
-    add(row,"th","",doc.title).scope="row";
+    const name=add(row,"th","",doc.title);
+    name.scope="row";
     const type=add(row,"td","docType",documentKind(doc));
     if(lib||doc.folder||doc.section){
       const toggle=button(type,"noteToggle docOptions","Options for "+doc.title,()=>{
@@ -54,20 +55,28 @@ function documentTable(root,items,lib){
       select.onchange=()=>refileDocument(lib,doc,select.value);
     }else location.append(doc.section||doc.folder||(hosted?"—":wholePlanLabel()));
     const cell=add(row,"td");
-    if(doc.url){
+    const file=libraryFile(doc);
+    if(file){
+      const open=()=>previewFile(file);
+      name.textContent="";
+      const title=action(name,doc.title,open,"fileTitle");
+      title.tabIndex=-1;
+      title.setAttribute("aria-haspopup","dialog");
+      const control=action(cell,file.filename,open);
+      control.setAttribute("aria-label","Preview "+doc.title);
+      control.setAttribute("aria-haspopup","dialog");
+    }else if(doc.url){
       const link=add(cell,"a","",doc.url);
       link.href=doc.url;
       link.target="_blank";
       link.rel="noopener noreferrer";
-    }else if(doc.filename){
-      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
     }else cell.textContent="—";
     const target=cell.firstElementChild;
     if(target){
       const label=target.textContent;
       target.textContent="";
-      add(target,"span","docTarget",doc.url?target.host+"\u00a0↗":label);
-      if(doc.url)target.setAttribute("aria-label",doc.title+" · "+target.host);
+      add(target,"span","docTarget",!file&&doc.url?target.host+"\u00a0↗":label);
+      if(!file&&doc.url)target.setAttribute("aria-label",doc.title+" · "+target.host);
       add(target,"span","docName",doc.title);
       target.title=label;
       row.classList.add("hasTarget");
