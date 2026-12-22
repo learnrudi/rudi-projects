@@ -1033,6 +1033,11 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .workstream progress {width:100%;height:7px;accent-color:var(--deep-teal)}
 .workstream small {text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
 .accessGrid {grid-column:1/-1}
+.tabVisibility {display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--line);font-size:13px}
+.tabVisibility span {color:var(--sub);margin-right:auto;font-variant-numeric:tabular-nums}
+.tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}
+.tabVisibility .textAction:disabled {color:var(--sub);opacity:.65;text-decoration:none;cursor:default}
+@media (pointer:coarse) {.tabVisibility .textAction {min-height:44px}}
 .accessRow {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);gap:10px;font-size:14px;padding:7px 0}
 .accessRow small {display:block;color:var(--sub)}
 .accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}
@@ -3886,6 +3891,34 @@ async function openAssignment(task,trigger,field){
   }
 }
 
+// Only change visibility in the draft. The host still validates each saved grant.
+function tabVisibilityControls(group,changed){
+  const menus=[...group.querySelectorAll("select:not(:disabled)")];
+  if(!menus.length)return;
+  const bar=add(group,"div","tabVisibility");
+  group.querySelector("label").before(bar);
+  const count=add(bar,"span");
+  count.setAttribute("role","status");
+  function apply(visible){
+    for(const menu of menus){
+      if(!visible)menu.value="hidden";
+      else if(menu.value==="hidden")menu.value="view";
+    }
+    refresh();
+    changed?.();
+  }
+  const hide=action(bar,"Hide all",()=>apply(false));
+  const show=action(bar,"Show all",()=>apply(true));
+  function refresh(){
+    const visible=menus.filter(menu=>menu.value!=="hidden").length;
+    count.textContent=visible+" of "+menus.length+" visible";
+    hide.disabled=visible===0;
+    show.disabled=visible===menus.length;
+  }
+  for(const menu of menus)menu.addEventListener("change",refresh);
+  refresh();
+}
+
 
 export const cadences=new Map([["weekdays","Every weekday"],["weekly","Every week"],["monthly","Last weekday of the month"]]);
 export const reviewOptions=[["","Not reviewed"],["correct","Correct"],["error","Error found"]];
@@ -4985,10 +5018,14 @@ function libraryActions(top){
 }
 
 const projectRoles={owner:"Project owner",contributor:"Contributor",viewer:"View only"};
-const accessLabel=member=>projectRoles[member.access?.role]??"No profile";
-const accessHint="These profiles are saved with this editable copy. Only a signed-in host enforces permissions.";
+// A hosted owner editor may register its own server-backed permissions panel.
+// Portable profiles and their previews never act as sign-in grants.
+let viewerPermissions=null;
+const accessLabel=member=>viewerPermissions?"Viewer access by email":projectRoles[member.access?.role]??"No profile";
+const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
-  showPanel(plan.name,"Project settings",cloudflareProject?"Team profiles are previews. Only Cloudflare Access and server membership can grant sign-in.":accessHint,palette[0][0]);
+  const hint=viewerPermissions?"Choose Permissions to set the tabs for an approved viewer’s sign-in email.":accessHint;
+  showPanel(plan.name,"Project settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
   action(links,"Customize tabs",customizeTabs);
@@ -5002,7 +5039,7 @@ function projectAccessSettings(){
     const label=add(row,"span");
     add(label,"b","",person.name);
     add(label,"small","",accessLabel(person));
-    if(person.access){
+    if(person.access&&!viewerPermissions){
       const preview=action(row,"Preview",()=>startPreview(person));
       preview.setAttribute("aria-label","Preview as "+person.name);
     }
@@ -5012,6 +5049,7 @@ function projectAccessSettings(){
   action(content,"Add human",()=>showMember(null,"human"));
 }
 function memberSettings(person){
+  if(viewerPermissions)return viewerPermissions(person);
   showPanel("Project settings",person.name,accessHint,palette[0][0]);
   const {form,field,finish}=editor();
   const role=field("Project role","select",person.access?.role??"viewer",{choices:Object.entries(projectRoles),wide:true});
@@ -5035,9 +5073,10 @@ function memberSettings(person){
       if(role.value!=="viewer")add(menu,"option","","Edit").value="edit";
       menu.disabled=owner;
       const write=owner||role.value==="contributor"&&!["team","overview","analytics"].includes(key);
-      menu.value=saved?.[key]??(write?"edit":"view");
+      menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":"view";
       choices.set(key,menu);
     }
+    tabVisibilityControls(grid);
   }
   populate(person.access?.tabs);
   role.onchange=()=>populate();

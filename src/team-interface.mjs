@@ -137,12 +137,13 @@ async function editPermissions(person){
       save.disabled=empty||changedFrom===JSON.stringify(setting());
       status.textContent=empty?(grant?"Choose a visible tab or revoke access.":"Choose at least one visible tab."):"";
     }
+    tabVisibilityControls(tabs,update);
     form.onchange=update;
     update();
     if(grant){
       const revoke=action(footer,"Revoke access",()=>{
         form.onchange=null;
-        for(const el of form.querySelectorAll("select"))el.disabled=true;
+        for(const el of form.querySelectorAll("select,.tabVisibility button"))el.disabled=true;
         revoke.remove();
         save.remove();
         status.textContent="Remove "+person.name+"’s access to this project? Their work will be kept.";

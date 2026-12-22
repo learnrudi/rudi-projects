@@ -149,6 +149,65 @@ def check_access(page):
     print("PASS invalid name, saved rename, focus restoration and restricted team preview")
 
 
+def check_visibility(page):
+    page.goto(url + "?example=project")
+    panel = page.locator("#panel")
+    def open_permissions():
+        page.locator("#teamTab").tap()
+        member = page.locator('#team [data-type="human"] button.memberHeading').first
+        member.tap()
+        panel.get_by_role("button", name="Permissions", exact=True).tap()
+
+    def choose(label):
+        panel.get_by_role("button", name=label, exact=True).tap()
+
+    def levels():
+        return panel.locator(".accessRow select").evaluate_all("menus=>menus.map(m=>m.value)")
+
+    open_permissions()
+    check_panel(page, 320)
+    role = panel.get_by_label("Project role")
+    role.select_option("owner")
+    assert set(levels()) == {"edit"}
+    assert not panel.get_by_role("button", name="Hide all").is_visible()
+    role.select_option("contributor")
+    before = levels()
+    assert "edit" in before
+    panel.get_by_label("Tasks", exact=True).select_option("hidden")
+    choose("Show all")
+    assert panel.get_by_label("Tasks", exact=True).input_value() == "view"
+    assert panel.get_by_label("Gantt", exact=True).input_value() == "edit"
+    choose("Hide all")
+    assert set(levels()) == {"hidden"}
+    choose("Show all")
+    assert set(levels()) == {"view"}
+    choose("Cancel")
+    open_permissions()
+    assert role.input_value() == "viewer"
+    choose("Hide all")
+    panel.get_by_label("Tasks", exact=True).select_option("view")
+    choose("Save profile")
+    page.reload()
+    page.locator("#accessSettings").tap()
+    panel.get_by_label("Preview as Alex Smith").tap()
+    assert page.locator("#workspaceTabs button:visible").all_text_contents() == ["Tasks"]
+    page.get_by_role("button", name="Exit preview").tap()
+    page.locator("#accessSettings").tap()
+    choose("Customize tabs")
+    choose("Add tab")
+    panel.get_by_label("Tab name", exact=True).last.fill("New private list")
+    choose("Save tabs")
+    open_permissions()
+    assert panel.get_by_label("New private list", exact=True).input_value() == "hidden"
+    assert levels().count("view") == 1
+    panel.get_by_label("Team", exact=True).select_option("view")
+    choose("Save profile")
+    page.locator("#accessSettings").tap()
+    panel.get_by_label("Preview as Alex Smith").tap()
+    assert page.locator("#workspaceTabs button:visible").all_text_contents() == ["Team", "Tasks"]
+    print("PASS bulk changes, owner lock, edit preservation, cancel, reload and one or more tabs")
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     page = browser.new_page(viewport={"width": 1280, "height": 780}, has_touch=True, reduced_motion="reduce")
@@ -160,5 +219,6 @@ with sync_playwright() as pw:
         check_plan(page, plan_type)
         check_gantt_return(page, plan_type)
     check_access(page)
+    check_visibility(page)
     assert not errors, errors
     browser.close()
