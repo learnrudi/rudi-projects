@@ -539,6 +539,7 @@ get("print").addEventListener("click",()=>window.print());
 function showMember(member,type){
   const agent=type==="agent";
   showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"agent":"human"),agent?"Describe the assignment. This does not authorize tool access.":"Add a person who can own tasks or supervise agents.",palette[0][0]);
+  if(!agent&&!member&&viewerPermissions?.addHuman)return viewerPermissions.addHuman();
   const {field,finish}=editor();
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});

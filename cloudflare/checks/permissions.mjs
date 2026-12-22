@@ -31,6 +31,86 @@ async function setup(t){
 }
 
 
+test("add a linked human in one save, including a private library and an unchanged restricted grant",async t=>{
+  const {send,project,db}=await setup(t);
+  const {path,slug,choice,save,read}=await project("Linked member");
+  const second=await project("Independent project");
+  const before=await snapshot(await send(path));
+  assert.equal((await save(["gantt"])).status,200);
+  const request=data=>send(path+"/permissions",owner,data);
+  const body={...choice,action:"add",role:"Partner",member:"New Person",accessRole:"viewer",revision:1,tabs:null};
+  const original=await db.prepare("SELECT * FROM project_tab_access WHERE project=?").bind(slug).first();
+  const res=await request(body);
+  assert.equal(res.status,200);
+  const {revision,linkId}=await res.json();
+  const now=await snapshot(await send(path));
+  assert.equal(now.edition,revision);
+  assert.deepEqual(now.plan.team.pop(),{type:"human",name:"New Person",role:"Partner"});
+  assert.deepEqual(now.plan,before.plan);
+  assert.ok(!JSON.stringify(now.plan).includes(viewer));
+  assert.deepEqual(await db.prepare("SELECT * FROM project_tab_access WHERE project=?").bind(slug).first(),original);
+  const data=await read();
+  assert.equal(data.viewers[0].linkId,linkId);
+  assert.equal(data.viewers[0].member,"New Person");
+  assert.deepEqual(data.viewers[0].tabs,["gantt"]);
+  assert.equal((await second.read()).viewers[0].member,null);
+  const event=await db.prepare("SELECT details FROM plan_activity WHERE project=? AND revision=?").bind(slug,revision).first();
+  assert.deepEqual(JSON.parse(event.details).fields,["team"]);
+  assert(!event.details.includes(viewer));
+  assert.equal((await request(body)).status,409);
+  assert.equal((await request({...body,projectRevision:revision,member:"Different"})).status,409);
+  assert.deepEqual((await snapshot(await send(path))).plan.team.length,before.plan.team.length+1);
+});
+
+test("new profile with a changed tab draft rejects invalid, unauthorized or stale forms without partial writes",async t=>{
+  const {send,project,api}=await setup(t);
+  const {path,slug,choice,read,save}=await project("Guarded","contributor");
+  const body={...choice,action:"add",member:"New Teammate",role:"Operations",accessRole:"contributor",tabs:["team","tasks"]};
+  const endpoint=path+"/permissions";
+  const add=(patch={})=>send(endpoint,owner,{...body,...patch});
+  const original=await read();
+  assert.equal((await send(endpoint,viewer,body)).status,403);
+  assert.equal((await add({email:owner})).status,403);
+  for(const patch of [{member:"alex rivera"},{member:" "},{tabs:[]},{tabs:["unknown"]},{tabs:["team","team"]},{tabs:[],confirmHideAll:1},{role:9},{type:"agent"}])
+    assert.equal((await add(patch)).status,400);
+  for(const patch of [{projectRevision:"stale"},{revision:1},{accessRole:"viewer"},{email:other},{email:"stranger@example.org"}])
+    assert.equal((await add(patch)).status,409);
+  assert.deepEqual(await read(),original);
+  assert.equal((await save(["overview"])).status,200);
+  assert.equal((await add()).status,409);
+  assert.equal((await read()).projectRevision,body.projectRevision);
+  assert.equal((await add({revision:1})).status,200);
+  const result=await read();
+  assert.deepEqual(result.viewers[0].tabs,body.tabs);
+  assert.equal(result.viewers[0].revision,2);
+  assert.deepEqual(result.viewers[1],original.viewers[1]);
+  const otherRow=result.viewers[1];
+  const second={email:other,id:otherRow.id,member:"No Access",projectRevision:result.projectRevision,tabs:[],confirmHideAll:true};
+  assert.equal((await add(second)).status,200);
+  assert.equal((await send(path,other)).status,403);
+  assert.equal((await send(path,viewer)).status,200);
+  const {code}=await (await api(owner,"invite",{slug,email:"pending@example.org",role:"viewer"})).json();
+  const fresh=await read();
+  const pending=fresh.viewers.find(row=>row.pending);
+  const attempt={email:pending.email,id:pending.id,member:"Pending",accessRole:"viewer",projectRevision:fresh.projectRevision};
+  assert.equal((await add(attempt)).status,409);
+  await api(pending.email,"accept",{code});
+  assert.equal((await add(attempt)).status,409);
+  assert.equal((await read()).projectRevision,fresh.projectRevision);
+});
+
+test("a failed tab write rolls back both the new member and the link",async t=>{
+  const {send,project,db}=await setup(t);
+  const {path,choice,read}=await project("Rollback");
+  const original=await read();
+  const plan=await snapshot(await send(path));
+  await db.prepare("CREATE TRIGGER fail_grant BEFORE INSERT ON project_tab_access BEGIN SELECT RAISE(ABORT,'test'); END").run();
+  const res=await send(path+"/permissions",owner,{...choice,action:"add",member:"New Person",role:"",accessRole:"viewer",tabs:["gantt"]});
+  assert.equal(res.status,503);
+  assert.deepEqual(await read(),original);
+  assert.deepEqual(await snapshot(await send(path)),plan);
+});
+
 test("a pending email can start with one tab and cannot read anything until acceptance",async t=>{
   const {api,send}=await setup(t);
   const {slug}=await (await api(owner,"save",{plan})).json();

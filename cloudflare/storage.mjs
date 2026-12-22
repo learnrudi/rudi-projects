@@ -1,7 +1,7 @@
 import {validatePlan} from "../src/plan.mjs";
 
 export const maxBody=4_100_000;
-const maxRow=1_800_000;
+export const maxRow=1_800_000;
 const encoder=new TextEncoder();
 
 export async function checksum(bytes){

@@ -66,7 +66,9 @@ In **Team**, switch between **All**, **Humans** and **Agents**. Select a member 
 
 Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
 
-In a [hosted shared plan](CLOUDFLARE.md#per-project-tab-access), use **Team → Manage access** to preview and save tabs for each approved email. Open **Team → person → Permissions** to confirm the linked email or link an approved sign-in. Links and tab choices are separate for every plan. Choose **Hide all → Save permissions → Confirm hide all** to block all tabs until you restore them.
+In a [hosted shared plan](CLOUDFLARE.md#per-project-tab-access), owners can choose **Team → Add human** and enter an approved, unlinked **Sign-in email**. Check the saved tabs, make any changes and choose **Save member** to link the person and save their permissions together. Leave the email blank for a profile only. This form sends no invitations.
+
+Use **Team → Manage access** to preview and save tabs for each approved email. Open **Team → person → Permissions** to confirm the linked email or link an approved sign-in. Links and tab choices are separate for every plan. Choose **Hide all → Save permissions → Confirm hide all** to block all tabs until you restore them.
 
 In a standalone file, **Project settings** stores an access profile per human. Choose Project owner, Contributor or View only and configure each tab. **Preview** simulates those choices on a temporary copy. Exit to discard preview changes. Anyone with the standalone file has its entire contents, including profiles, comments and hidden tabs. Use an authenticated host or a reviewed export for sharing.
 

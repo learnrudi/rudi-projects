@@ -107,6 +107,35 @@ test("shared portal authenticates both audiences, previews all masks and gates r
     assert.equal(data.workspace.documents.length,mask&16?1:0);
     assert.equal(data.objective,mask&1?"Shared introduction":"");
   }
+  // New profiles never enter the approved public snapshot or enroll a sign-in.
+  const body={action:"add",member:"PRIVATE teammate",role:"Partner",accessRole:"viewer",email:reader,
+    id:1,revision:33,projectRevision:"v1",tabs:["team"]};
+  const apply=patch=>send(access,a,{...body,...patch});
+  assert.equal((await send(access,b,body)).status,401);
+  assert.equal((await apply({revision:32})).status,409);
+  assert.equal((await apply({email:"unknown@example.org"})).status,409);
+  assert.equal((await apply({tabs:["analytics"]})).status,400);
+  assert.equal((await apply({tabs:[]})).status,400);
+  const saved=await apply({});
+  assert.equal(saved.status,200);
+  const {revision,linkId}=await saved.json();
+  const updated=await (await send(access,a)).json();
+  assert.equal(updated.projectRevision,revision);
+  assert.equal(updated.viewers[0].linkId,linkId);
+  assert.equal(updated.viewers[0].member,body.member);
+  assert.deepEqual(updated.viewers[0].tabs,["team"]);
+  assert.equal((await apply({projectRevision:revision,revision:34,member:"Duplicate"})).status,409);
+  const html=await (await send(view,b)).text();
+  assert.doesNotMatch(html,/PRIVATE|reader@example/);
+  assert.deepEqual(portalTabs.filter(key=>parse(html).tabs[key]==="view"),["team"]);
+  assert.equal((await send(pdf,b)).status,403);
+  assert.match(await (await send(editor,a)).text(),/PRIVATE teammate/);
+  const second="second@example.org";
+  await db.prepare("INSERT INTO viewer_access(project,email) VALUES(?,?)").bind(slug,second).run();
+  const original=await db.prepare("SELECT * FROM viewer_access ORDER BY id").all();
+  assert.equal((await apply({projectRevision:revision,id:2,email:second,revision:1,member:"Another person",tabs:null})).status,200);
+  assert.deepEqual((await db.prepare("SELECT * FROM viewer_access ORDER BY id").all()).results,original.results);
+  assert.deepEqual((await (await send(access,a)).json()).viewers[0],updated.viewers[0]);
   await db.prepare("UPDATE members SET enabled=0").run();
   assert.equal((await send(access,a)).status,403);
 });

@@ -42,7 +42,7 @@ export async function permissions(request,db,actor,record,review,origin){
   if(!Number.isSafeInteger(length)||length<=0||length>4096)return {status:413};
   const input=await request.json().catch(()=>null);
   if(input?.action){
-    const result=await changeSignin(db,actor,record,record.client,"viewer_access",input);
+    const result=await changeSignin(db,actor,record,record.client,"viewer_access",input,{allowed,activity:true});
     return result.status===200?{data:result.data}:result;
   }
   if(!input||typeof input!=="object"||Object.keys(input).some(k=>!["id","revision","projectRevision","member","tabs","email","confirmHideAll","linkId"].includes(k))||

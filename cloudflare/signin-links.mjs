@@ -1,6 +1,9 @@
+import {addLinkedHuman} from "./add-human.mjs";
+
 // Display links never grant sign-in or write tab choices. The source is selected by
 // the host, not supplied by the browser. A fresh link ID invalidates older panels.
-export async function changeSignin(db,actor,project,client,targets,input){
+export async function changeSignin(db,actor,project,client,targets,input,policy){
+  if(input.action==="add"&&policy)return addLinkedHuman(db,actor,project,client,targets,input,policy);
   const {action,email,id,member,linkId,projectRevision}=input;
   if(!["link","unlink"].includes(action)||!Number.isSafeInteger(id)||id<=0||
     typeof email!=="string"||typeof member!=="string"||!member||
