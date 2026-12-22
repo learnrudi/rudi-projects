@@ -159,6 +159,12 @@
       "title": "Check the full Worker inventory before deploying Projects",
       "merged_at": "2026-12-22T06:28:00Z",
       "merge_commit_sha": "51453c380baf9f68ae1d3b5805b3af1dac08da55"
+    },
+    {
+      "number": 27,
+      "title": "Enable Task Manager for projects, roles and campaigns",
+      "merged_at": "2026-12-22T06:40:18Z",
+      "merge_commit_sha": "977d9c2d64b264354ad593d6fa7b84b40a3336f6"
     }
   ]
 }
