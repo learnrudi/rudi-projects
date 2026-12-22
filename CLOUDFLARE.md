@@ -81,3 +81,21 @@ If DNS or TLS is pending, retry with the identical inputs, including the origina
 The Worker [validates Access signatures, issuer, audience and expiry](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/). Saves require an allowed role, same origin, JSON and a current revision. The database rechecks membership before recording the edit. Save an offline copy before reloading after a conflict. Any exported editable copy includes all project contents.
 
 The existing plan size limits apply. D1 metadata is capped at 1.8 MB and the request at 4.1 MB. File bytes use content-addressed R2 keys. Removing a document drops the current reference. Superseded or unreferenced objects remain private pending a retention policy. This pilot has no automatic deletion, campaign route or live synchronization with RUDI Cloud.
+
+## Activity log and GitHub sync
+
+The owner of the private Building RUDI Projects plan can open **More → Activity log** or use the [direct link](https://rudi-projects.learnrudi.com/projects/building-rudi-projects#activity). Refresh an open plan after an external change. A competing save keeps its local draft so you can download it and reconcile it with the current revision.
+
+The log keeps earlier edit receipts, plus task changes, status transitions and the names of changed fields for new saves. It omits note bodies, files and email addresses. Each merge entry preserves the PR link, title, target branch, merge commit, merge time, save time and revision. The signed-in owner can page through earlier entries even if a task is later edited or removed. The database rejects updates and deletes on log entries. This history has no expiry or editor reset. It is a summary, not a backup of plan contents.
+
+Only this plan tracks the public learnrudi/rudi-projects repository. A [Worker schedule](https://developers.cloudflare.com/workers/configuration/cron-triggers/) checks [closed pull requests](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests) on main every 15 minutes. The initial cutoff follows the 17 PRs already in the plan. Each new merge adds one unassigned Done task and one Library link. Dates use Eastern time. A later merge extends the schedule if necessary. No merge approves a deliverable or proves deployment. The public gallery, personal copies and other workspaces do not inherit the connection.
+
+### Operations
+
+Run the Worker tests and browser check above before an authorized release. Use `node cloudflare/keychain.mjs --deploy-activity` for the approved RUDI workspace. It checks existing receipts and ownership, adds the activity tables, retains historical edit timestamps, verifies the Worker and installs the single schedule. It stops on an unexpected schedule. A normal workspace release does not install a new timer. Never overwrite unrelated schedules.
+
+The last successful check appears in the log. A GitHub failure, stale revision, inactive owner, invalid plan or conflicting task or link ID stops the import. Check the Worker invocation and reconcile any collision before retrying. The next run overlaps the previous successful check by a day. [D1 batches](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) keep saves and receipts together. A unique key per plan, repository and PR prevents duplicate imports. Retain the tables and edit history on rollback.
+
+### Other plans
+
+Keep the plan log independent from its data source. A hosted plan can log manual edits without a GitHub feed. Register only approved host, client and plan identities on the server. Verify the active owner, apply the schema to the owning database, and test isolation with a second plan and a revoked membership. For an engineering project, also verify the repository ID and full name, branch, time zone and first import boundary. Review a preview for collisions before enabling writes. Leave campaigns and roles on manual history unless a suitable integration is approved. Keep private mappings outside public source and never infer consent from an editable plan link.

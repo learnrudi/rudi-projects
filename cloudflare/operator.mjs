@@ -11,6 +11,7 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
+  else if(mode==="--deploy-activity")await activateWorkspace(connect(),true);
   else if(mode==="--deploy-workspace")await activateWorkspace(connect());
   else if(mode==="--check-design"||mode==="--deploy-design")await refreshDesign(connect(),mode==="--deploy-design");
   else if(mode==="--test-rudi")await testRudi(connect());
