@@ -195,6 +195,12 @@
       "title": "Show the exact project sign-in on Team profiles and separate links from tab changes",
       "merged_at": "2026-12-22T15:48:18Z",
       "merge_commit_sha": "ee1830580c7f2955f5de9a95b550b417e71ee938"
+    },
+    {
+      "number": 33,
+      "title": "Verify the active Worker independently of staged uploads",
+      "merged_at": "2026-12-22T15:50:23Z",
+      "merge_commit_sha": "689cf8ca06033a2fb1401f9c845d7c90c8c2b955"
     }
   ]
 }
