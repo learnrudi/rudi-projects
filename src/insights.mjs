@@ -1,35 +1,4 @@
-// Editor-only charts. Counts remain available as text for keyboard and screen reader users.
-const taskTones={"Done":"#177f74","In progress":"#4779bb","Blocked":"#ca5639","Planned":"#d7d3cb"};
 const rateLabel=rate=>rate===null?"—":Number(rate.toFixed(1))+"%";
-function statusChart(root,data){
-  const card=add(root,"section","reportCard");
-  add(card,"h3","","Task status");
-  const chart=add(card,"div","statusChart");
-  const total=tasks.length;
-  const pie=add(chart,"div","taskPie");
-  pie.setAttribute("aria-hidden","true");
-  const legend=add(chart,"div","chartKey");
-  let angle=0;
-  const stops=[];
-  for(const [label,color] of Object.entries(taskTones)){
-    const value=data.tasks[label];
-    if(value){
-      const end=angle+360*value/total;
-      stops.push(color+" "+angle+"deg "+end+"deg");
-      angle=end;
-    }
-    const line=add(legend,"div","keyLine");
-    add(line,"i").style.background=color;
-    add(line,"span","",label);
-    add(line,"b","",value);
-  }
-  if(total)pie.style.background="conic-gradient("+stops.join(",")+")";
-  const center=add(pie,"div");
-  const percent=total?Math.round(100*data.tasks.Done/total)+"%":"—";
-  add(center,"b","",percent);
-  add(center,"small","","complete");
-  add(card,"span","reportFoot",total?data.tasks.Done+" of "+total+" tasks complete":"No scheduled tasks");
-}
 
 // Keep the chart readable for both short schedules and multi-year projects.
 function completionBins(){
@@ -199,7 +168,7 @@ function drawAnalytics(root){
   const data=analytics(scopedPlan);
   const report=add(root,"div","analyticsReport");
   const charts=add(report,"div","reportCharts");
-  statusChart(charts,data);
+  statusChart(charts,data.tasks);
   completedChart(charts);
   qualityChart(charts,data.quality??reviewStats(tasks));
   reviewList(report);

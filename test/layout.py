@@ -17,7 +17,8 @@ def fixture(kind, count):
           p.objective="Coordinate the quarterly release. ".repeat(4);
           p.strategy="Prepare, review and publish the work. ".repeat(6);
           p.target="A complete handoff with a recorded decision.";
-          p.team=Array.from({length:8},(_,i)=>({name:"Member "+i,type:i?"agent":"human",role:"Design and engineering"}));
+          // Sixteen members force scrolling even with compact desktop rows.
+          p.team=Array.from({length:16},(_,i)=>({name:"Member "+i,type:i?"agent":"human",role:"Design and engineering"}));
           if(p.type==="project")p.deliverables=Array.from({length:18},(_,i)=>({
             id:"d"+i,name:"Output "+i,status:"Planned",link:"https://example.org/review/"+i}));
         }
@@ -258,7 +259,11 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
             if width == 390 and kind == "project":
                 assert page.locator("#workspaceTabs").evaluate("el => el.scrollWidth <= el.clientWidth"), "Last project tab clipped"
             if width >= 1024:
-                assert page.locator("#overview").evaluate("el => el.scrollHeight <= el.clientHeight")
+                assert page.locator("#overview").evaluate("el => el.scrollHeight <= el.clientHeight"), (kind,width,page.locator("#overview").evaluate("el=>[el.scrollHeight,el.clientHeight]"))
+            if count:
+                page.locator("#overview").get_by_text("View all 16 members",exact=False).click()
+                assert page.locator("#team .member:visible").count()==16
+                page.locator("#overviewTab").click()
             initial = measure(page)
             assert not page.locator("#exportPlan").is_visible(), "Secondary commands take up the header"
             assert initial["logo"][1] < initial["actions"][1]+initial["actions"][3]

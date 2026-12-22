@@ -127,7 +127,7 @@ function editRecords(root,top,key){
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=scopedPlan[type+"s"];
   const writable=tabLevel(key)==="edit";
-  if(writable)action(top,"Add "+type,()=>recordForm(type),"primary");
+  if(writable)viewAction(top,"Add "+type,()=>recordForm(type));
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
   filters.set(key,state);
@@ -141,7 +141,7 @@ function editRecords(root,top,key){
       btn.setAttribute("aria-pressed",String(stage===state.filter));
     }
   }
-  const controls=add(root,"div","filters");
+  const controls=add(root,"div","viewFilters filters");
   const search=add(controls,"input");
   search.type="search";search.placeholder=type==="prospect"?"Name, company, role or software":"Search "+key;
   search.setAttribute("aria-label","Search "+key);search.value=state.query;

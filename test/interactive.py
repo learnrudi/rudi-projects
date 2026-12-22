@@ -221,7 +221,11 @@ def check(page, pilot, roadmap):
         page.locator(".teamFilter").get_by_text(label,exact=True).click()
         assert page.locator("#team .member:visible").count()==count
         if label=="Agents":
-            assert "Supervisor · Miles Reed" in page.locator("#team .member:visible").inner_text()
+            member=page.locator("#team .member:visible")
+            assert not member.locator(".supervisor").is_visible()
+            member.locator("summary").click()
+            assert "Supervisor · Miles Reed" in member.inner_text()
+            member.locator("summary").click()
             assert page.locator("#team .member:visible progress").is_visible()
     print("PASS agent assignment, role-only work, roster filtering and supervision")
     page.locator("#libraryTab").click()
@@ -270,7 +274,7 @@ def responsive(browser, url):
                 assert page.locator("#chart").bounding_box()["height"]>=145
                 for key in ["#addTask","#addSection"]:
                     assert page.locator(key).is_visible()
-                    assert page.locator(key).evaluate("e=>e.closest('.timeTools')!==null")==(width<=510)
+                    assert page.locator(key).evaluate("e=>e.closest('.timeTools')!==null")
             if tab=="gantt" and width==320:
                 assert page.locator("#weeks b:visible").count()>=8
     print("PASS header, visible date ticks, project tabs and work actions across 18 viewports")

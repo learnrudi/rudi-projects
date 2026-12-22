@@ -442,21 +442,7 @@ function enableDragging(t,parts) {
   bar.addEventListener("lostpointercapture",event=>finish(event,false));
 }
 // Put schedule creation next to the timeline controls on a narrow phone.
-const phoneHeader=matchMedia("(max-width: 510px)");
-function placeWorkActions(){
-  const header=get("accessSettings").parentElement;
-  const tools=get("schedule").querySelector(".timeTools");
-  if(!tools)return;
-  const phone=phoneHeader.matches&&phaseRows.size>0;
-  const parent=phone?tools:header;
-  if(get("addSection").parentElement===parent)return;
-  const before=phone?tools.querySelector(".timeOptions"):get("accessSettings");
-  parent.insertBefore(get("addSection"),before);
-  parent.insertBefore(get("addTask"),before);
-}
-phoneHeader.addEventListener("change",placeWorkActions);
 function renderEditorControls(pristine,phases){
-  placeWorkActions();
   get("chart").classList.toggle("rolePlan",plan.type==="role");
   drawWeekPicker();
   if(plan.type==="role")drawRoleSources();
@@ -483,6 +469,7 @@ function editorControls(start){
   get("projectSettings").disabled=!!previewSession;
   more.hidden=start||!!previewSession;
   if(previewSession&&!canWrite)get("hint").textContent="View only";
+  get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
   get("accessSettings").hidden=start||!!previewSession;

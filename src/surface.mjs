@@ -195,7 +195,7 @@ function rosterTools(root){
     empty.hidden=members.some(row=>!row.hidden);
     empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
   }
-  return {bar,refresh};
+  return {refresh};
 }
 function memberProgress(parent,items){
   if(!viewKeys().some(key=>key==="gantt"||key==="list"))return;
@@ -213,14 +213,11 @@ function drawTeam(){
   const root=get("team");
   const expanded=new Set([...root.querySelectorAll("details[open]")].map(el=>el.dataset.name));
   root.replaceChildren();
-  add(root,"div","caption",plan.name);
-  add(root,"h2","","Team");
+  const controls=viewHeading(root,"Team");
   const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
-    const controls=add(roster.bar,"div","controls");
-    action(controls,"Add human",()=>showMember(null,"human"),"primary");
-    action(controls,"Add agent",()=>showMember(null,"agent"),"secondary");
-    add(root,"p","helper","Assignments describe responsibility. Agents need a connected host to run.");
+    viewAction(controls,"Add human",()=>showMember(null,"human"),"plus","Human");
+    viewAction(controls,"Add agent",()=>showMember(null,"agent"),"plus","Agent");
   }
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
@@ -236,12 +233,13 @@ function drawTeam(){
     const title=add(head,"span");
     add(title,"b","",m.name||"Unassigned");
     if(m.role)add(title,"small","",m.role);
-    if(m.type==="agent")add(title,"small","","Supervisor · "+(m.supervisor||"Unassigned"));
+    if(m.type==="agent")add(title,"small","supervisor","Supervisor · "+(m.supervisor||"Unassigned"));
     if(editing&&m.type==="human")add(head,"small","memberAccess",accessLabel(m));
     if(roster)memberProgress(head,list);
     if(!editing)continue;
     const info=add(row,"div","memberInfo");
     if(m.type==="agent"){
+      add(info,"p","helper","Assignments describe responsibility. Agents need a connected host to run.");
       for(const key of ["skills","connectors","context","permissions"]){
         const line=add(info,"p");
         add(line,"b","",key[0].toUpperCase()+key.slice(1)+" · ");
@@ -259,22 +257,21 @@ function drawTeam(){
 function drawOverview(){
   const root=get("overview");
   root.replaceChildren();
+  const controls=viewHeading(root,plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
-  const heading=add(intro,"div","briefHeading");
-  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
   if(!hosted&&plan.type!=="role"){
     const [start,end]=bounds(plan);
-    const dates=add(heading,"span","briefDates");
+    const dates=add(intro,"div","briefDates");
     for(const value of [start,end]){
       if(dates.children.length)dates.append(" – ");
       add(dates,"time","",shortDate(value)).dateTime=value;
     }
   }
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
-  if(editing&&tabLevel("overview")==="edit")action(intro,"Edit brief",()=>showProject(),"textAction");
-  if(editing&&!previewSession)action(intro,"Customize tabs",customizeTabs);
-  if(editing&&!previewSession&&plan.type==="project")action(intro,"Task Manager",openManager);
+  if(editing&&tabLevel("overview")==="edit")viewAction(controls,"Edit brief",()=>showProject(),"edit");
+  if(editing&&!previewSession&&plan.type==="project")viewAction(controls,"Task Manager",openManager,"manager");
+  if(editing&&!previewSession)viewAction(controls,"Customize tabs",customizeTabs,"tabs");
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
@@ -308,16 +305,18 @@ function drawOverview(){
   if(editing&&tabLevel("overview")==="edit")drawLinks(details);
   if(viewKeys().includes("library")&&plan.library?.items?.length)
     action(details,"View project documents →",()=>selectSection("library"),"workLink");
-  drawScheduleSummary(details);
-  if(!viewKeys().includes("team"))return;
-  const group=add(body,"div");
+  if(!viewKeys().includes("team"))return drawScheduleSummary(details);
+  const group=add(body,"div","summary");
+  drawScheduleSummary(group);
   add(group,"h3","","Team");
-  for(const m of plan.team){
+  const preview=plan.team.slice(0,5);
+  for(const m of preview){
     const role=m.role||m.type;
     const count=editing?memberTasks(plan,m.name).length:0;
     action(group,m.name+" · "+role+(count?" · "+count:""),()=>selectSection("team"),"workLink");
   }
-  if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
+  if(preview.length<plan.team.length)action(group,"View all "+plan.team.length+" members →",()=>selectSection("team"));
+  else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
 }
 function drawScheduleSummary(root){
   for(const item of plan.briefSections??[]){
@@ -370,9 +369,7 @@ function metricStrip(root,pairs){
 function recordView(key){
   const root=get("records");
   root.replaceChildren();
-  add(root,"div","caption",plan.name);
-  const top=add(root,"div","recordTop");
-  add(top,"h2","",get(key+"Tab").textContent);
+  const top=viewHeading(root,get(key+"Tab").textContent);
   if(!editing&&typeof managedRecords==="function")return managedRecords(root,key);
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
@@ -390,7 +387,7 @@ function downloadFile(item){
 function drawLibrary(root,top,lib=currentLibrary()){
   const writable=editing&&tabLevel("library")==="edit";
   if(writable)libraryActions(top);
-  const filters=add(root,"div","libraryActions libraryFilters");
+  const filters=add(root,"div","viewFilters libraryFilters");
   const search=add(filters,"input");
   search.type="search";
   search.placeholder="Search library";

@@ -77,6 +77,7 @@ function timeControls(){
     ["month","Months"],["quarter","Quarters"],["year","Years"]]);
   const fit=action(actions,"Fit project",()=>chooseRange("fit"),"fitTime");
   fit.title="Show all scheduled work";
+  if(editing)tools.append(get("workActions"));
   const custom=add(tools,"div","timeCustom");
   function input(text){
     const control=add(custom,"input");

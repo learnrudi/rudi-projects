@@ -8,22 +8,24 @@ function managedRecords(root,key){
     const docs=items.map(({name,section})=>({title:name,section}));
     return drawLibrary(root,null,{folders:[],items:docs});
   }
-  if(key==="analytics"&&tasks.length)metricStrip(root,statuses.map(state=>[state,tasks.filter(t=>t.status===state).length]));
+  if(key==="analytics"&&tasks.length){
+    const counts=Object.fromEntries(statuses.map(state=>[state,tasks.filter(t=>t.status===state).length]));
+    statusChart(add(root,"div","analyticsReport managedStatus"),counts);
+  }
   for(const item of items){
-    const row=add(root,"article","member");
+    const row=add(root,"article","managedRecord");
     add(row,"h3","",item.title??item.name??item.settings);
     if(item.body)add(row,"p","",item.body);
   }
-  if(!items.length)add(root,"p","helper","No items to show.");
+  if(!items.length&&!(key==="analytics"&&tasks.length))add(root,"p","helper","No items to show.");
 }
 function manageMembers(list){
   const team=get("team");
   team.replaceChildren();
-  add(team,"div","caption",plan.name);
-  add(team,"h2","","Team");
-  add(team,"p","helper","Set access for each member of this project. View a task as someone else to check what they can see.");
+  viewHeading(team,"Team");
   team.classList.add("permissionsTeam");
   const roster=rosterTools(team);
+  add(team,"p","helper","Set member access or preview the tasks they can see.");
   const message=add(team,"div","teamNotice");
   message.setAttribute("role","status");
   for(const person of list){

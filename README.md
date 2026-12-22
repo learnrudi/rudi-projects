@@ -26,6 +26,8 @@ Run `node scripts/demo.mjs` and open the printed `/projects` address for **Build
 
 Choose **Preview Cloudflare setup** under Project links or open the printed `/launch` address to compare new and existing clients, preview branding and access, and download a planning summary. This local preview makes no Cloudflare requests. For an authorized live launch on the configured RUDI Mac, open **Launch Project.command** and follow the [Cloudflare operator guide](CLOUDFLARE.md). Its link expires when the demo stops. The other examples show a fellowship and an eight-year roadmap. Browser edits stay on that origin. Use **More → Save copy** to keep an editable file.
 
+The sliders open project settings. The **⋯** menu opens More, including **Save copy**. Tab actions sit beside their headings. In Gantt and Tasks, use the schedule toolbar to add sections or work items. Narrow screens use icons with the same accessible names. Expand a decision to read its notes or tap its title to edit. Overview previews five members and links to the full team.
+
 New projects start with the light RUDI header and the same navigation as Building RUDI Projects. Library, Decisions, Deliverables and Analytics follow the schedule. Change the logo and colors under Branding. Older saved layouts and campaign tabs keep their existing order.
 
 Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. Analytics groups work by assignee, role, section or people and agents. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
@@ -212,6 +214,7 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/plan.mjs` handles dates, task validation, dependencies, snapshots and browser storage.
 - `src/shell.mjs` packages the common UI from `src/surface.mjs` and `src/timeline.mjs`. The shared display helpers live in `src/display.mjs`.
 - `src/view.mjs`, `src/records.mjs`, `src/settings.mjs` and `src/session.mjs` supply editor operations. `src/viewer.js` adapts the reviewed data for the same interface.
+- `src/view-controls.mjs` provides shared headings, actions and the task status chart. `src/design-system.css` defines spacing, type, table rows and touch targets for the editor, reviewed pages and connected Cloud package.
 - `src/links.mjs` renders private project links and their local icons.
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
@@ -219,7 +222,7 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 
 Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
 
-Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
 Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 

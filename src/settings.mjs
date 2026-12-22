@@ -152,8 +152,7 @@ function documentForm(upload,item){
   };
 }
 function libraryActions(top){
-  const tools=add(top,"div","libraryActions");
-  action(tools,"New folder",createFolder);
-  action(tools,"Link document",()=>documentForm(false));
-  action(tools,"Upload file",()=>documentForm(true),"primary");
+  viewAction(top,"New folder",createFolder,"folder","Folder");
+  viewAction(top,"Link document",()=>documentForm(false),"link","Link");
+  viewAction(top,"Upload file",()=>documentForm(true),"upload","Upload");
 }

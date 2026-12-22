@@ -1,6 +1,4 @@
 @media screen {
-  #schedule:has(#empty:not([hidden])) .timeTools {display:none}
-  #schedule:has(#empty:not([hidden])) {grid-template-rows:minmax(0,1fr)}
   .timeTools {gap:6px;font-size:12px;padding:6px 0 8px}
   .taskFilters {display:flex;align-items:center;gap:5px;min-width:0;flex:1}
   .timeTools :is(button,select) {padding-inline:7px;min-height:30px}
@@ -20,7 +18,6 @@
   #chart:not(.listing) .subtasks>.addSubtask {position:sticky;left:0}
   #chart .job .name::before {z-index:2}
   #chart .taskLine[hidden],#chart .taskFold[hidden],.timeTools [hidden] {display:none}
-  .actions #addTask {background:transparent;color:inherit}
   .actions #accessSettings {padding-inline:8px}
   .actions #accessSettings svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
   .editActions .deleteTask {color:#a62a36;margin-right:auto;order:-1}
@@ -47,7 +44,6 @@
 .agentName::before {content:"◇";margin-right:4px;font-weight:650;color:var(--deep-teal)}
 @media screen and (min-width:681px) {
   #chart {--task-col:284px;--people:270px;--axis:var(--task-col) var(--people) minmax(0,1fr)}
-  #chart .job {min-height:36px}
   #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(2,minmax(102px,1fr)) minmax(95px,.95fr)}
   #chart :is(.axislead,.job .lead) {display:grid;grid-template-columns:54% 46%;align-items:stretch;padding:3px 0;min-width:0}
   #chart :is(.axislead,.job .lead)>* {min-width:0;padding-inline:8px 5px}
@@ -153,16 +149,9 @@
 .pickerActions button {padding:7px 12px;border-radius:6px;font-weight:550}
 .pickerActions button:disabled {background:var(--wash);color:var(--sub);cursor:default}
 @media (pointer:coarse) {.pickerChoice,.pickerActions button {min-height:42px}}
-#team .rosterBar {flex-wrap:wrap;margin:14px 0}
-.rosterBar .controls {margin:0;display:flex;gap:8px}
-.rosterBar .controls button {font-size:13px;padding:7px 12px}
-.teamFilter {gap:2px;background:var(--wash);border-radius:7px;padding:3px}
-.teamChoice {font-size:12px;padding:6px 10px;color:var(--sub);border-radius:5px}
-.teamChoice::after {content:attr(data-count);font-variant-numeric:tabular-nums;opacity:.65;margin-left:6px}
-.teamChoice[aria-pressed=true] {background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #1c314111;font-weight:600}
 #team .member .caption {width:65px;font-size:11px;color:var(--sub)}
 #team .member[data-type=agent] .caption {color:var(--deep-teal)}
-#team .memberHeading {border-top:1px solid var(--line);padding-block:11px;gap:14px}
+#team .memberHeading {border-top:1px solid var(--line);padding-block:6px;gap:14px}
 #team .memberHeading>span {font-size:15px}
 #team .memberHeading small {font-size:12px}
 #team .memberLoad {text-align:right;width:128px;line-height:1.25}
@@ -188,13 +177,9 @@
   #chart .taskLine .job {min-height:72px}
   #chart.listing .job :is(.fromCell,.endCell) {min-height:20px}
   #chart.listing .job .lead,#chart:not(.listing) .job .lead {padding-bottom:0}
-  .recordTop .libraryActions {gap:10px;flex-wrap:wrap}
-  .recordTop .libraryActions button {min-height:35px;padding:5px;font-size:13px}
 }
 
 /* Project dates and the brief share the same space as the progress summary. */
-.briefHeading {display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-bottom:6px}
-#overview .briefHeading h2 {font-size:19px;line-height:1.3;font-weight:600;margin:0}
 .briefDates {font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .hero,.brief {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .hero progress,.workstream progress,.memberLoad progress {appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--line);height:4px}
@@ -230,7 +215,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .briefEditor {padding:8px 0 0}
   .briefEditor .editField :is(input,textarea) {font-size:16px}
   #panel:has(.briefEditor) .panelbody {padding-bottom:15px}
-  .briefHeading {gap:3px 12px}
   .briefDateHelp {font-size:13px}
 }
 @media screen and (max-width:510px) {
@@ -238,8 +222,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   header .identity h1 {font-size:14px}
   header .identity .period {font-size:12px}
   header .identity .project {gap:2px}
-  header .actions #accessSettings {width:34px}
-  header #moreActions summary {font-size:13px;padding-inline:5px}
   header:has(#workspaceTabs:not([hidden])) {column-gap:4px;margin-bottom:2px;grid-template-rows:50px auto}
   #workspaceTabs:not([hidden]) {min-height:44px}
   #workspaceTabs:not([hidden]):has(> button:nth-child(5 of :not([hidden]))):not(:has(> button:nth-child(9 of :not([hidden])))) {
@@ -247,16 +229,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   }
   header #workspaceTabs:not([hidden]) button {font-size:12.5px;padding-inline:2px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   header #workspaceTabs:not([hidden]) button:focus-visible {outline-offset:-2px}
-  .timeTools:has(>#addTask:not([hidden])) {column-gap:3px}
-  .timeTools .periodNav {width:auto;flex:1;min-width:0;gap:2px}
-  .timeTools .periodNav strong {min-width:0}
-  .timeTools .step {width:28px}
-  .timeTools :is(#addSection,#addTask) {padding:0;display:grid;place-items:center;width:38px;height:44px}
-  .timeTools #addSection {color:var(--deep-teal)}
-  .timeTools :is(#addSection,#addTask) span {display:none}
-  #schedule:has(.listing) .matchCount {flex:1}
-  .timeTools .timeOptions {flex-basis:100%}
-  #schedule:has(.listing) .timeTools .matchCount {min-height:80px;padding-left:5px}
   .briefEditor .editField:has(input:is([type=date],[type=month])) {grid-column:1/-1}
   .briefEditor .editField input:is([type=date],[type=month]) {min-width:0;text-align:left;font-size:16px}
   #panel:has(.briefEditor) .editActions button {min-height:40px}
@@ -264,7 +236,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 @media screen and (max-width:360px) {
   header .identity h1 {font-size:13px}
   header #workspaceTabs:not([hidden]) button {font-size:12px;padding-inline:0;letter-spacing:-.02em}
-  header #moreActions summary {padding-inline:3px}
 }
 @media screen and (min-width:511px) and (max-width:680px) {
   .timeTools .periodNav,.timeTools .timeOptions {width:auto}
@@ -290,21 +261,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   header:has(#workspaceTabs:not([hidden])) {grid-template-rows:44px auto}
 }
 
-/* Keep secondary screens aligned with the project brief and library. */
-#team>.caption,#records>.caption {display:none}
-#team>h2,#records .recordTop h2 {font-size:19px;line-height:1.3;font-weight:600;letter-spacing:-.018em;margin:0;overflow-wrap:anywhere}
-#team>h2,#records .recordTop {display:flex;align-items:center;min-height:34px;margin:0 0 12px;gap:6px 14px}
-#records .recordTop button,#team .rosterBar .controls button {font-size:13px;font-weight:550;padding:6px 11px;margin:0;min-height:32px}
-#records .recordTop .libraryActions {gap:4px 8px;margin:0}
-#records .recordTop .libraryActions .textAction {padding-inline:2px}
-#records .filters,#records .libraryFilters {margin:0 0 12px;gap:10px;font-size:13px}
-#records .filters :is(input,select),#records .libraryFilters :is(input,select) {font-size:13px;padding:7px 2px;border-color:var(--line);min-height:34px}
-#records .libraryList {margin-top:12px}
-#records .filters small {font-size:12px;white-space:nowrap}
-#records .tabItem {align-items:flex-start;gap:10px;padding:9px 0}
-#records .tabItem input {width:15px;height:15px;margin:3px 0}
-#records .tabItem .workLink {font-size:14px;line-height:1.45;padding:0;margin:0}
-#records .tabItem small {font-size:13px;margin-top:2px}
 .deliveryTable {width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}
 .deliveryTable .recordLine {display:table-row}
 .deliveryTable :is(td,th) {padding:5px 8px;vertical-align:middle;border-bottom:1px solid var(--line);font-weight:400;overflow-wrap:anywhere}
@@ -340,8 +296,5 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .deliveryTable .itemLink {grid-column:1/-1}
   .deliveryTable .itemLink:not(:has(a)) {display:none}
   .deliveryTable .itemLink:has(a) {text-align:left;margin-top:2px}
-  #records .recordTop .libraryActions {flex-wrap:wrap;gap:6px}
-  #records .filters select {min-width:0;max-width:45%;text-overflow:ellipsis}
-  #records .filters input {min-width:0;flex-basis:100%}
 }
 @media (pointer:coarse){.deliveryTable .itemState select,.deliveryTable .itemTitle {min-height:36px}}
