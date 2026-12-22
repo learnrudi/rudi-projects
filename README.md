@@ -22,6 +22,12 @@ Open the email menu at the top right of the workspace to view **My profile**, op
 
 **New** starts a separate browser draft. Choose **Save online** to review and add it to the workspace. Signing in alone leaves drafts and examples in the browser.
 
+### Organize work by client
+
+In the [workspace’s Clients tab](https://rudi-projects.learnrudi.com/workspace#clients), the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
+
+Client names are private to the workspace owner. They do not grant access. Each plan keeps its own URL, team, invitations, Library and file links when moved. Review existing permissions before reusing work for a different audience. [Client organization and dedicated portals](CLOUDFLARE.md#organize-work-by-client)
+
 ### Save a browser draft online
 
 In the [public demo](https://rudi-projects-demo.pages.dev/), create a plan or open an example without signing in. **Save online** opens a private sign-in tab. The RUDI pilot owner can review the plan and choose **Save private copy**. Open the online version for shared edits. The original draft stays in its browser and does not receive online updates. Closing the sign-in tab leaves the draft intact.

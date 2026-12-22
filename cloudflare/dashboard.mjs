@@ -50,7 +50,8 @@ function detail(parent,label,text,cls){
 }
 function planRow(list,p,kind){
   const row=link(list,"",planHref(p),"planRow planGrid");
-  node(row,"strong",p.name,"planName");
+  const title=node(row,"strong",p.name,"planName");
+  if(p.clientName)node(title,"span",p.clientName,"planClient");
   const meta=node(row,"div",undefined,"planMeta");
   if(!kind)detail(meta,"Type",p.type[0].toUpperCase()+p.type.slice(1));
   detail(meta,"Access",labels[p.role]);
@@ -90,7 +91,7 @@ function planList(parent,plans,kind,creator,top){
   search.oninput=()=>{
     rows.replaceChildren();
     const query=search.value.toLowerCase().trim();
-    for(const p of plans)if(p.name.toLowerCase().includes(query))planRow(rows,p,kind);
+    for(const p of plans)if(planLabel(p).toLowerCase().includes(query))planRow(rows,p,kind);
     fields.hidden=!rows.childElementCount;
     status.hidden=!!rows.childElementCount;
     status.textContent=status.hidden?"":"No matches. Try a different name.";
@@ -109,7 +110,7 @@ function upcoming(parent,plans){
     const {name,due,id}=p.nextTask;
     const row=link(group,"",planHref(p)+"#task-"+id,"dueRow dueGrid");
     node(row,"strong",name);
-    detail(row,"Plan",p.name,"duePlan");
+    detail(row,"Plan",planLabel(p),"duePlan");
     const when=due===day?"Today":dayLabel(due);
     node(row,"span",due<day?"Overdue · "+when:when,due<day?"overdue":"due");
   }
@@ -135,7 +136,7 @@ function teamDirectory(parent,plans){
       for(const {plan,role} of person.work){
         const item=node(row,"div");
         detail(item,"Role",role||"Team member");
-        link(item,plan.name,planHref(plan)+"#team");
+        link(item,planLabel(plan),planHref(plan)+"#team");
       }
     }
   }
@@ -149,7 +150,7 @@ function workspaceAccess(parent,plans,creator){
   if(plans.length)listHead(parent,layout,canManage?["Plan","Access","Actions"]:["Plan","Access"]);
   for(const p of plans){
     const row=node(parent,"div",undefined,"accessRow "+layout);
-    link(row,p.name,planHref(p));
+    link(row,planLabel(p),planHref(p));
     node(row,"span",labels[p.role]+(p.original?" · Private pilot":""));
     if(creator&&p.role==="owner"){
       const controls=node(row,"div",undefined,"accessLinks");
@@ -163,9 +164,18 @@ function workspaceAccess(parent,plans,creator){
   if(creator)link(footer,"Import plan",home+"/import");
 }
 
-function dashboard(plans,creator){
+function dashboard(data){
+  const {email,creator}=data;
+  let snapshot,plans,clients;
+  function apply(current){
+    snapshot=JSON.stringify(current);
+    clients=current.clients;
+    const names=new Map(clients?.map(c=>[c.id,c.name]));
+    plans=current.plans.map(p=>({...p,clientName:names.get(p.clientId)}));
+  }
+  apply(data);
   document.body.classList.add("dashboard");
-  const tabs={overview:"Overview",projects:"Projects",campaigns:"Campaigns",roles:"Roles",team:"Team",settings:"Settings"};
+  const tabs={overview:"Overview",...(clients?{clients:"Clients"}:{}),projects:"Projects",campaigns:"Campaigns",roles:"Roles",team:"Team",settings:"Settings"};
   const nav=document.createElement("nav");
   nav.setAttribute("aria-label","Workspace");
   root.before(nav);
@@ -183,8 +193,20 @@ function dashboard(plans,creator){
     if(left<box.left)nav.scrollLeft+=left-box.left;
     else if(right>box.right)nav.scrollLeft+=right-box.right;
   }
-  function draw(){
-    const tab=entries.has(location.hash.slice(1))?location.hash.slice(1):"overview";
+  async function refresh(id,notice,highlight){
+    const latest=await request("list");
+    if(latest.email!==email||!latest.creator||!latest.clients)return location.reload();
+    apply(latest);
+    const hash=clientHash(id);
+    if(location.hash!==hash)history.pushState(null,"",hash);
+    draw(highlight);
+    message(notice);
+  }
+  function draw(highlight){
+    document.querySelector(".clientDialog[open]")?.close();
+    message("");
+    const [section,id]=location.hash.slice(1).split("/");
+    const tab=entries.has(section)?section:"overview";
     const kind=Object.keys(planKinds).find(key=>planKinds[key]===tabs[tab]);
     for(const entry of entries.values())entry.removeAttribute("aria-current");
     entries.get(tab).setAttribute("aria-current","page");
@@ -192,6 +214,7 @@ function dashboard(plans,creator){
     root.replaceChildren();
     root.classList.toggle("category",!!kind);
     document.title=tabs[tab]+" · RUDI Workspace";
+    if(tab==="clients")return showClients(plans,clients,id,refresh,highlight);
     const top=node(root,"div",undefined,"pageHeading");
     node(top,"h1",tabs[tab]);
     if(tab==="team")return teamDirectory(root,plans);
@@ -203,10 +226,9 @@ function dashboard(plans,creator){
     if(!kind)upcoming(root,plans);
   }
   draw();
-  window.addEventListener("hashchange",draw);
+  window.addEventListener("hashchange",()=>draw());
   new ResizeObserver(revealTab).observe(nav);
   // Recheck grants on return without disturbing a search when nothing changed.
-  const snapshot=JSON.stringify({email:account.textContent,creator,plans});
   document.addEventListener("visibilitychange",async()=>{
     if(document.hidden)return;
     try{
