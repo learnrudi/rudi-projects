@@ -1,6 +1,6 @@
 // Expose dates, dependencies and status only for previously reviewed IDs.
 // Never serialize new tasks, comments, private labels, members or file records.
-export function publicPlan(config,plan,preview){
+export function publicPlan(config,plan,preview,guest=false){
   const reviewed=structuredClone(config.review);
   const byId=new Map(plan.tasks.map(task=>[task.id,task]));
   const visible=new Set(reviewed.rows.filter(row=>byId.get(row.id)?.kind===row.kind).map(row=>row.id));
@@ -17,9 +17,9 @@ export function publicPlan(config,plan,preview){
   }
   reviewed.workspace.reviews=reviews;
   reviewed.meetings=Object.keys(reviews).sort();
-  if(preview)for(const doc of reviewed.workspace.documents){
+  if(preview||guest)for(const doc of reviewed.workspace.documents){
     const url=new URL(doc.url);
-    url.pathname="/projects"+url.pathname;
+    url.pathname=(preview?"/projects":"/shared")+url.pathname;
     doc.url=url.href;
   }
   return reviewed;
@@ -43,8 +43,8 @@ function restrict(data,tabs){
   }
 }
 
-export function renderView(config,record,preview,tabs,bits){
-  const data=publicPlan(config,JSON.parse(record.document),preview);
+export function renderView(config,record,preview,tabs,bits,guest=false){
+  const data=publicPlan(config,JSON.parse(record.document),preview,guest);
   if(!preview||tabs)restrict(data,tabs??[]);
   if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
   if(record.edited_at)data.updated=record.edited_at.slice(0,10);
@@ -55,7 +55,14 @@ export function renderView(config,record,preview,tabs,bits){
 export function route(url,{origin,slug,pdf,editorPath:editor}){
   if(url.origin!==origin||url.search)return;
   const path=url.pathname,view="/"+slug+"/";
-  if([view,view.slice(0,-1),view+"index.html"].includes(path))return {page:"view"};
+  const views=[view,view.slice(0,-1),view+"index.html"];
+  if(views.includes(path))return {page:"view"};
+  if(slug!=="shared"&&path.startsWith("/shared/")){
+    const key=path.slice("/shared".length);
+    if(views.includes(key))return {page:"view",guest:true};
+    if(Object.hasOwn(pdf,key))return {page:"pdf",guest:true,digest:pdf[key]};
+    return;
+  }
   const owner=path.startsWith("/projects/");
   const key=owner?path.slice("/projects".length):path;
   if(Object.hasOwn(pdf,key))return {page:"pdf",private:owner,digest:pdf[key]};

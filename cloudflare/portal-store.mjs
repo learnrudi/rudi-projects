@@ -33,14 +33,17 @@ export function portalSite(store,data,source){
   const prior=receipt?.portalRelease;
   if(!receipt?.live||!receipt.key||!prior?.deployed||!prior.build||!portal.digest||
     receipt.portalContract!==signature(portal))throw Error("Unverified client portal launch");
+  const registration=data.sharedAccess;
+  const guests=registration?signature(registration):undefined;
+  if(prior.guests&&prior.guests!==guests)throw Error("Portal guest registration changed");
   function save(changes,previous){
     if(!same(store.read(),data))throw Error("Portal receipt changed");
     const release={build:changes.build,workerTag:changes.workerTag,deployed:changes.releaseVersion,
-      digest:portal.digest,previous,when:new Date().toISOString()};
+      digest:portal.digest,previous,...(guests?{guests}:{}),when:new Date().toISOString()};
     store.write({...data,resources:{...receipt,workerTag:release.workerTag,portalRelease:release}});
   }
-  const build=signature([source,portal.digest]);
-  return {...portal,defaults:portalTabs,source,build,receipt,prior,save};
+  const build=signature(guests?[source,portal.digest,guests]:[source,portal.digest]);
+  return {...portal,defaults:portalTabs,source,build,receipt,prior,registration,save};
 }
 
 export async function releaseInventory(clients,store){

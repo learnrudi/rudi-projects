@@ -29,7 +29,7 @@ export async function deployedWorker(api,target){
   return {id,tag:version.resources.script.etag,bindings:version.resources.bindings};
 }
 
-export async function inspect({api,account,target=pilot},{state},editorApp){
+export async function inspect({api,account,target=pilot},{state},editorApp,portalGuestApp){
   const [zones,db,buckets,workers,domains]=await Promise.all([
     api("/zones?account.id="+account+"&name="+target.zone),
     api("/d1/database?per_page=100"),api("/r2/buckets"),api("/workers/scripts"),api("/workers/domains")
@@ -63,7 +63,10 @@ export async function inspect({api,account,target=pilot},{state},editorApp){
   const approvedGuest=app=>target.host===pilot.host&&state.sharedApp&&app.id===state.sharedApp&&
     app.domain===pilot.host+"/shared"&&app.id!==state.workspaceApp&&app.id!==state.app;
   const approvedEditor=app=>editorApp&&app.id===editorApp&&app.domain===target.host+"/projects";
-  if(existing.some(app=>app.id!==state.app&&!approvedWorkspace(app)&&!approvedGuest(app)&&!approvedEditor(app)&&coversHost(app,target.host)))
+  const portalGuest=app=>editorApp&&portalGuestApp&&target.host!==pilot.host&&app.id===portalGuestApp&&
+    app.domain===target.host+"/shared"&&app.id!==editorApp&&app.id!==state.app;
+  if(existing.some(app=>app.id!==state.app&&!approvedWorkspace(app)&&!approvedGuest(app)&&
+    !approvedEditor(app)&&!portalGuest(app)&&coversHost(app,target.host)))
     throw Error("An Access policy already covers this host");
   console.log("Verified RUDI account, zone and resource ownership.");
   return zone;

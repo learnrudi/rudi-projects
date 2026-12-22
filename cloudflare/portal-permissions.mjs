@@ -1,6 +1,5 @@
 import {changeSignin} from "./signin-links.mjs";
-// The operator enrolls the verified viewer allowlist separately. The owner UI
-// can narrow an existing sign-in, never create a login or change its email.
+import {approveViewer,portalSharing} from "./portal-approvals.mjs";
 import {portalTabs as areas} from "./portal-profile.mjs";
 const available=review=>areas.filter(key=>review.tabs[key]==="view");
 function valid(tabs,allowed){
@@ -15,10 +14,15 @@ function selected(row,allowed){
   return valid(tabs,allowed)?tabs:[];
 }
 
-export async function viewerTabs(db,review,project,email,previewId,bits){
+export async function viewerTabs(db,review,project,email,previewId,bits,guest){
+  // Existing portals without the guest binding do not require a schema change.
+  // With sharing enabled, a valid sign-in for the wrong route grants no tabs.
+  const scope=guest===undefined?"":` AND ${guest?"":"NOT"} EXISTS
+    (SELECT 1 FROM portal_approvals WHERE viewer_id=viewer_access.id)`;
   const row=previewId===undefined?
-    await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND email=?").bind(project,email).first():
+    await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND email=?"+scope).bind(project,email).first():
     await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND id=?").bind(project,previewId).first();
+  if(guest&&row?.tabs===null)return [];
   const allowed=available(review);
   if(previewId!==undefined){
     if(!row||bits&&bits.length!==allowed.length)return;
@@ -27,7 +31,9 @@ export async function viewerTabs(db,review,project,email,previewId,bits){
   return selected(row,allowed);
 }
 
-export async function permissions(request,db,actor,record,review,origin){
+export async function permissions(request,env,actor,record,config){
+  const {DB:db}=env;
+  const {review,origin}=config;
   const allowed=available(review);
   if(request.method==="GET"){
     const {results}=await db.prepare(`SELECT v.id,v.email,l.member,l.link_id AS linkId,v.tabs,v.revision
@@ -35,12 +41,13 @@ export async function permissions(request,db,actor,record,review,origin){
       WHERE v.project=? ORDER BY v.email`)
       .bind(record.slug).all();
     const viewers=results.map(row=>({...row,tabs:selected(row,allowed)}));
-    return {data:{viewers,allowed,owner:actor.email,projectRevision:record.revision}};
+    return {data:{viewers,allowed,owner:actor.email,projectRevision:record.revision,sharing:portalSharing(env,config)}};
   }
   if(request.headers.get("origin")!==origin||request.headers.get("content-type")!=="application/json")return {status:403};
   const length=Number(request.headers.get("content-length"));
   if(!Number.isSafeInteger(length)||length<=0||length>4096)return {status:413};
   const input=await request.json().catch(()=>null);
+  if(input?.action==="grantHuman")return approveViewer(env,actor,record,config,input,allowed);
   if(input?.action){
     const result=await changeSignin(db,actor,record,record.client,"viewer_access",input,{allowed,activity:true});
     return result.status===200?{data:result.data}:result;

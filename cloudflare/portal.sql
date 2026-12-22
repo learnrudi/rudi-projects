@@ -10,3 +10,11 @@ CREATE TABLE IF NOT EXISTS viewer_access (
   UNIQUE (project, email),
   CHECK ((member IS NULL) = (tabs IS NULL))
 );
+
+-- Only viewers approved through the owner form can use the guest sign-in.
+-- No existing viewer is enrolled by creating this table.
+CREATE TABLE IF NOT EXISTS portal_approvals (
+  viewer_id INTEGER PRIMARY KEY REFERENCES viewer_access(id) ON DELETE CASCADE,
+  approved_by TEXT NOT NULL,
+  approved_at TEXT NOT NULL
+);

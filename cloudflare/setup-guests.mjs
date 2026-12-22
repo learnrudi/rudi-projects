@@ -6,12 +6,11 @@ import {publish} from "./publish.mjs";
 import {verifyPilot} from "./verify.mjs";
 import {workspaceAccess} from "./workspace-deploy.mjs";
 
-const name="RUDI Projects shared guests";
-const domain=pilot.host+"/shared";
-
 // Keep creation separate from release. Never adopt another application's
 // policy, edit account login methods or authorize users in the workspace.
-export async function registerGuests(api,store,issuer,existingAudiences,request=fetch){
+export async function registerGuests(api,store,issuer,existingAudiences,request=fetch,portal){
+  const name=portal?"RUDI Projects guests · "+portal.target.host:"RUDI Projects shared guests";
+  const domain=(portal?.target.host??pilot.host)+"/shared";
   const data=store.read();
   const save=patch=>{
     if(!same(store.read(),data))throw Error("Launch record changed during guest setup");
@@ -47,7 +46,7 @@ export async function registerGuests(api,store,issuer,existingAudiences,request=
     save({guestSetupPolicy:null,sharedAccess:{app:app.id,policy,audience:app.aud}});
   }
   if(existingAudiences.includes(data.sharedAccess.audience))throw Error("Expected separate guest audience");
-  await guestAccess(api,data.sharedAccess,issuer,request);
+  await guestAccess(api,data.sharedAccess,issuer,request,portal);
   console.log("Verified the dedicated guest email sign-in and redirects.");
 }
 

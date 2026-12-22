@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import {pilot} from "../account.mjs";
 import {registerGuests} from "../setup-guests.mjs";
 
-function scenario(){
+import {selectPortal} from "../portal-guests.mjs";
+import {portalSite} from "../portal-store.mjs";
+import {portalMetadata} from "../reviewed-release.mjs";
+import {inviteFrom} from "../invite-sender.mjs";
+import {signature} from "../client-access.mjs";
+
+function scenario(portal){
   const issuer="https://example.cloudflareaccess.com";
   const ctx={providers:[{id:"pin",type:"onetimepin"}],apps:[{domain:pilot.host}],policies:[],writes:[],data:{}};
   const store={read:()=>structuredClone(ctx.data),write:value=>{ctx.data=structuredClone(value)}};
@@ -29,11 +35,14 @@ function scenario(){
     if(path==="/access/identity_providers")return ctx.providers;
     throw Error("Unexpected operation "+path);
   }
+  const host=portal?.target.host??pilot.host;
+  ctx.probes=[];
   const probe=async url=>{
-    assert.ok(url.startsWith("https://"+pilot.host+"/shared/"));
-    return Response.redirect(issuer+"/cdn-cgi/access/login/"+pilot.host+"?kid="+(ctx.login??"guests"),302);
+    ctx.probes.push(url);
+    assert.ok(url.startsWith("https://"+host+"/shared/"));
+    return Response.redirect(issuer+"/cdn-cgi/access/login/"+host+"?kid="+(ctx.login??"guests"),302);
   };
-  ctx.run=()=>registerGuests(api,store,issuer,["original","workspace"],probe);
+  ctx.run=()=>registerGuests(api,store,issuer,["original","workspace"],probe,portal);
   return ctx;
 }
 
@@ -73,4 +82,46 @@ test("guest setup resumes a recorded policy, rejects collisions and never edits 
   await ctx.run();
   assert.equal(ctx.policies.length,1);
   assert.ok(ctx.data.sharedAccess);
+});
+
+test("the portal guest application uses its own hostname, project and reviewed file challenges",async()=>{
+  const portal={target:{host:"studio.learnrudi.com",slug:"launch",client:"studio"},pdf:{"/launch/guide.pdf":"doc"}};
+  const ctx=scenario(portal);
+  await ctx.run();
+  assert.equal(ctx.apps.at(-1).domain,"studio.learnrudi.com/shared");
+  assert(ctx.probes.includes("https://studio.learnrudi.com/shared/launch/guide.pdf"));
+  assert(ctx.probes.includes("https://studio.learnrudi.com/shared/launch/"));
+  const other=scenario(portal);
+  other.data.sharedAccess={app:"site",policy:"rule",audience:"original"};
+  await assert.rejects(other.run(),/separate guest audience/);
+  ctx.apps.at(-1).domain=pilot.host+"/shared";
+  await assert.rejects(ctx.run(),/Unexpected guest/);
+  assert.equal(ctx.writes.length,2);
+});
+
+test("portal enrollment pins a specific client, host, sender, guest audience and rollback configuration",()=>{
+  const target={host:"studio.learnrudi.com",client:"studio",slug:"launch",bucket:"bucket"};
+  const portal={target,digest:"approved",pdf:{}};
+  const resources={live:true,key:"key",viewerAud:"viewer",editorAud:"owner",db:"db",issuer:"issuer",
+    portalContract:signature(portal),portalRelease:{deployed:"old",build:"old"}};
+  const data={portal,resources};
+  assert.equal(selectPortal(target,["studio"],data),target);
+  for(const patch of [{client:"rudi"},{host:pilot.host},{slug:"other"}])
+    assert.throws(()=>selectPortal({...target,...patch},["studio"],data));
+  const store={read:()=>structuredClone(data),write:value=>Object.assign(data,value)};
+  const original=portalSite(store,data,"source");
+  const prior=portalMetadata(resources,"owner@example.org",target,portal.digest);
+  assert(!prior.bindings.some(b=>b.name==="PORTAL_GUEST_AUD"||b.name==="PROJECT_INVITES"));
+  data.sharedAccess={app:"app",policy:"policy",audience:"guest"};
+  const site=portalSite(store,data,"source");
+  assert.notEqual(site.build,original.build);
+  const config=portalMetadata(resources,"owner@example.org",target,portal.digest,site.registration);
+  assert.equal(config.bindings.find(b=>b.name==="PORTAL_GUEST_AUD").text,"guest");
+  assert.deepEqual(config.bindings.find(b=>b.name==="PROJECT_INVITES").allowed_sender_addresses,[inviteFrom]);
+  for(const audience of ["viewer","owner",""])
+    assert.throws(()=>portalMetadata(resources,"owner@example.org",target,portal.digest,{audience}));
+  site.save({build:site.build,workerTag:"tag",releaseVersion:"new"},"old");
+  assert.equal(portalSite(store,data,"source").prior.guests,signature(data.sharedAccess));
+  data.sharedAccess.app="different";
+  assert.throws(()=>portalSite(store,data,"source"),/registration changed/);
 });
