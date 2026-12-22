@@ -4,7 +4,7 @@ import {checkpoint,pilot} from "./account.mjs";
 import {guestAccess} from "./guest-access.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {clientAccess,signature} from "./client-access.mjs";
-import {checkWorker,metadata,verifyBindings,verifyGate} from "./deploy.mjs";
+import {checkWorker,metadata,verifyGate} from "./deploy.mjs";
 import {exclusive,journal,registeredClients} from "./journal.mjs";
 import {deployedWorker,ensureStorage,initialize,inspect,query} from "./provision.mjs";
 import {accessSnapshot,checkSnapshot} from "./release-access.mjs";
@@ -77,17 +77,17 @@ async function configuration(entry,workerTag,promoted=false){
   // The first approved guest release adds one audience. Verify each version
   // against its own complete binding list, including during rollback.
   const enrolling=entry.registration&&!state.sharedApp&&!promoted;
-  await checkWorker(connection,receipt.state,access,enrolling?original:workspace);
+  const live=await deployedWorker(read,target);
+  if(live.tag!==workerTag||!promoted&&state.releaseVersion&&state.releaseVersion!==live.id)
+    throw Error("Recorded Worker version changed");
+  await checkWorker(connection,receipt.state,access,enrolling?original:workspace,live);
   await verifyGate(target,access,request);
-  return {config,schedule,previousConfig:enrolling?metadata(state.db,access,target,original):config};
+  return {config,schedule,previous:live.id,previousConfig:enrolling?metadata(state.db,access,target,original):config};
 }
 
 async function prepareEntry(entry,source){
   const {operator,target,state}=entry;
-  const {config,schedule,previousConfig}=await configuration(entry,state.workerTag);
-  const {id:previous,tag,bindings}=await deployedWorker(operator.api,target);
-  if(tag!==state.workerTag||state.releaseVersion&&state.releaseVersion!==previous)throw Error("Recorded Worker version changed");
-  verifyBindings(bindings,previousConfig.bindings);
+  const {config,schedule,previousConfig,previous}=await configuration(entry,state.workerTag);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
   const files=target.client===pilot.client?["schema","workspace","activity","manager"]:["schema"];

@@ -3,7 +3,10 @@ import {deployedWorker} from "./provision.mjs";
 
 export async function stageVersion({operator:{api},root,config},source){
   const body=workerBody(config,source);
+  const start=Date.now();
+  console.log("Staging Worker version. Traffic remains on the existing version.");
   const {id}=await api(root+"/versions",{method:"POST",body});
+  console.log("Worker upload completed in",Date.now()-start,"ms.");
   if(!id)throw Error("Missing staged version");
   const candidate=await api(root+"/versions/"+id);
   if(candidate.id!==id||candidate.resources?.script_runtime?.compatibility_date!==config.compatibility_date)

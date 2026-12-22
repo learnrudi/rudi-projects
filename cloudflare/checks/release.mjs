@@ -121,6 +121,24 @@ test("unapproved guest sign-in fails preflight, and a bad first release restores
   assert.equal(base.data.resources.sharedApp,"guest");
 });
 
+test("an unpromoted guest upload is distinct from live bindings before, during and after a release",async t=>{
+  const {base,run,writes}=fleet(t,{guests:true});
+  base.latest="paused";
+  base.candidate=structuredClone(base.config);
+  base.candidate.bindings.push({name:"SHARED_AUD",type:"plain_text",text:"shared"});
+  assert.equal((await run(false,"worker",true))[0].status,"planned");
+  assert.equal(base.version,"before");
+  assert.deepEqual(writes,[]);
+  base.config.bindings.push({name:"unknown",type:"plain_text",text:"unexpected"});
+  await assert.rejects(run(true,"worker",true),/Unrecognized Worker bindings/);
+  assert.deepEqual(writes,[]);
+  base.config.bindings.pop();
+  assert.equal((await run(true,"worker",true))[0].status,"published");
+  assert.equal(base.switches,1);
+  assert.equal(base.config.bindings.find(b=>b.name==="SHARED_AUD").text,"shared");
+  assert.equal((await run(false,"worker",true))[0].status,"current");
+});
+
 test("a staged upload can differ from live traffic but cannot mask an unexpected active version",async t=>{
   const {run,one,writes}=fleet(t);
   one.latest="unpublished";
