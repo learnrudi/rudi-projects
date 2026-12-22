@@ -225,6 +225,12 @@
       "title": "Handle interrupted read-only checks during guest sign-in deployment",
       "merged_at": "2026-12-22T18:35:16Z",
       "merge_commit_sha": "9086f4c680341b28baf616568d929ccd613cb636"
+    },
+    {
+      "number": 38,
+      "title": "Verify active Worker bindings separately from staged uploads and allow slow uploads",
+      "merged_at": "2026-12-22T18:58:33Z",
+      "merge_commit_sha": "0e5d92ed691c289b1eb9a10eada279357d4d7f59"
     }
   ]
 }
