@@ -58,7 +58,7 @@ function recordForm(type,old,seed={}){
 function drawMetrics(root){
   const a=analytics(scopedPlan);
   metricStrip(root,plan.type==="campaign"?
-    [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
+    [["Prospects",a.prospects],["Drafts",a.sequences],["Replied",a.stages.Replied],["Booked",a.stages["Demo booked"]]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
 }
 function drawActivity(root){
@@ -131,38 +131,32 @@ function editRecords(root,top,key){
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
   filters.set(key,state);
-  if(key==="pipeline"){
-    const totals=analytics(plan).stages;
-    const strip=add(root,"div","stageBar");
-    for(const stage of stages){
-      const btn=action(strip,stage+" · "+totals[stage],()=>{
-        state.filter=state.filter===stage?"":stage;state.page=0;recordView(key);
-      },"stageChoice");
-      btn.setAttribute("aria-pressed",String(stage===state.filter));
-    }
-  }
   const controls=add(root,"div","viewFilters filters");
   const search=add(controls,"input");
-  search.type="search";search.placeholder=type==="prospect"?"Name, company, role or software":"Search "+key;
+  search.type="search";search.placeholder="Search "+key;
   search.setAttribute("aria-label","Search "+key);search.value=state.query;
   search.oninput=()=>{state.query=search.value;state.page=0;refresh()};
   function filter(label,values,field){
     const select=add(controls,"select");
     select.setAttribute("aria-label",label);
     add(select,"option","",label).value="";
-    for(const v of values)add(select,"option","",v).value=v;
+    const totals=field==="filter"&&key==="pipeline"?analytics(scopedPlan).stages:null;
+    for(const v of values)add(select,"option","",totals?v+" ("+totals[v]+")":v).value=v;
     select.value=state[field]||"";
     select.onchange=()=>{state[field]=select.value;state.page=0;recordView(key)};
   }
   if(type==="prospect"){
     filter("All stages",stages,"filter");
-    filter("All waves",new Set(items.map(p=>p.wave).filter(Boolean)),"wave");
+    const waves=new Set(items.map(p=>p.wave).filter(Boolean));
+    if(!waves.has(state.wave))state.wave="";
+    if(waves.size>1||(waves.size&&items.some(p=>!p.wave)))filter("All waves",waves,"wave");
   }else if(type==="deliverable"){
     filter("All statuses",deliveryStates,"filter");
     const owners=new Set(items.map(item=>item.owner||"Unassigned"));
     if(state.owner&&!owners.has(state.owner))state.owner="";
     filter("All owners",owners,"owner");
   }
+  if(type!=="deliverable")controls.classList.add("campaignFilters");
   const count=add(controls,"small");
   const list=add(root,"div","recordList");
   function refresh(){
@@ -182,41 +176,7 @@ function editRecords(root,top,key){
     if(!matches.length)add(list,"p","helper",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
     const page=matches.slice(offset,offset+size);
     if(type==="deliverable"&&page.length)deliveryTable(list,page,writable);
-    else for(const row of page){
-      const person=people.get(row.prospectId);
-      const line=add(list,"div","recordLine");
-      const edit=action(line,"",()=>recordForm(type,row),"recordMain");
-      edit.disabled=!writable;
-      const title=add(edit,"span");
-      add(title,"b","",row.name);
-      const sub=type==="prospect"?row.company+" · "+(row.role||row.opening):
-        type==="sequence"?(person?person.name+" · "+person.company:"Reusable template"):row.owner||"Unassigned";
-      add(title,"small","",sub);
-      if(type==="prospect"){
-        add(edit,"span","",key==="pipeline"?[row.nextAction||"No next action",row.followUp].filter(Boolean).join(" · "):row.opening||row.wave);
-        add(edit,"small","",key==="pipeline"?row.owner||"Unassigned":row.priority||"—");
-        if(key==="pipeline"){
-          const stage=add(line,"select");
-          stage.disabled=!writable;
-          stage.setAttribute("aria-label","Stage for "+row.name);
-          for(const s of stages)add(stage,"option","",s).value=s;
-          stage.value=row.stage;
-          stage.onchange=()=>commit(editRecord(plan,"prospect",{id:row.id,stage:stage.value}));
-        }else{
-          add(edit,"small","",row.stage);
-          if(!viewKeys().includes("sequences"))continue;
-          const drafts=plan.sequences.filter(s=>s.prospectId===row.id);
-          action(line,drafts.length?"View drafts":"Draft sequence",()=>{
-            if(drafts.length===1)return recordForm("sequence",drafts[0]);
-            if(!drafts.length)return recordForm("sequence",null,{name:row.name+" outreach",prospectId:row.id});
-            filters.set("sequences",{query:row.name,filter:"",wave:"",page:0});selectSection("sequences");
-          });
-        }
-      }else if(type==="sequence"){
-        add(edit,"span","previewText",row.connection||row.followup||row.subject||row.email);
-        add(edit,"small","",person?.stage==="Do not contact"?"Do not contact":"Draft");
-      }
-    }
+    else if(page.length)campaignTable(list,page,key,people,writable);
     if(matches.length>size){
       const pager=add(list,"div","controls");
       for(const [name,delta] of [["Previous",-1],["Next",1]]){

@@ -1,0 +1,64 @@
+/* The same table rhythm as Deliverables, with one secondary line per contact. */
+.campaignTable {width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+.campaignTable .recordLine {display:table-row}
+.campaignTable :is(th,td) {overflow-wrap:anywhere;border-bottom:1px solid var(--line);font-weight:400;text-align:left}
+.campaignTable thead th:first-child {width:28%}
+.campaignTable thead th:last-child,.campaignTable.prospects thead th:nth-child(3) {width:150px}
+.campaignTable.pipeline thead th:nth-child(3) {width:16%}
+.campaignTable.pipeline thead th:nth-child(4) {width:116px}
+.campaignTable.sequences thead th:first-child {width:36%}
+.campaignTable .itemTitle {text-align:left;font-size:var(--value-size);font-weight:550;line-height:1.35;overflow-wrap:anywhere;max-width:100%}
+.campaignTable button.itemTitle:hover {text-decoration:underline;color:var(--action)}
+.campaignTable small {display:block;font-weight:400;font-size:12px;color:var(--sub);line-height:1.45}
+.campaignTable .recordLine .textAction {font-size:var(--label-size);font-weight:550}
+.campaignTable .campaignState {--dot:#94928c;position:relative}
+.campaignTable .campaignState:is([data-state="Replied"],[data-state="Connected"],[data-state="Contacted"]) {--dot:#4779bb}
+.campaignTable .campaignState:is([data-state^="Demo"],[data-state="Won"],[data-state="Proposal"]) {--dot:var(--action)}
+.campaignTable .campaignState[data-state="Do not contact"] {--dot:#bb482e}
+.campaignTable .campaignState::before {content:"";position:absolute;top:calc(50% - 3.5px);left:10px;width:7px;height:7px;border-radius:50%;background:var(--dot);pointer-events:none}
+.campaignTable .campaignState span {display:block;padding-left:15px}
+.campaignTable .campaignState select {display:block;cursor:pointer;border:none;width:100%;min-height:var(--control);padding:0 0 0 12px;text-overflow:ellipsis}
+.campaignTable .campaignState select:hover {color:var(--action)}
+.campaignTable .followDate {font-variant-numeric:tabular-nums}
+#overview .followUps {margin:0 0 18px}
+#overview .followHead {display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:8px}
+#overview .followHead h3 {margin:0}
+#overview .followRow {display:grid;align-items:center;gap:6px 10px;text-align:left;width:100%;min-height:var(--row);padding:6px 0;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;border-bottom:1px solid var(--line);font-size:var(--label-size);overflow-wrap:anywhere}
+#overview .followRow b {font-weight:550;font-size:var(--value-size)}
+#overview .followRow time {font-size:12px;font-variant-numeric:tabular-nums;color:var(--sub)}
+#overview button.followRow:hover {background:var(--active-wash)}
+#overview button.followRow:hover b {color:var(--action)}
+@media screen and (max-width:900px) {
+  .campaignTable.pipeline thead th:first-child {width:21%}
+  .campaignTable.pipeline thead th:last-child {width:140px}
+  #overview .followRow {grid-template-columns:1fr auto;row-gap:3px;padding-block:9px}
+  #overview .followRow span {grid-row:2;grid-column:1/-1;color:var(--sub)}
+}
+@media screen and (max-width:780px) {
+  .campaignTable,.campaignTable tbody {display:block}
+  .campaignTable thead {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #records .campaignTable .recordLine {display:grid;height:auto;min-height:58px;align-items:center;grid-template-columns:minmax(0,1fr) 128px;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  #records .campaignTable tbody :is(th,td) {min-width:0;border:none;padding:0}
+  .campaignTable tbody tr:first-child {border-top:1px solid var(--line)}
+  .campaignTable .contact {grid-area:1/1}
+  .campaignTable .campaignState {grid-area:1/2}
+  .campaignTable .campaignState::before {left:1px}
+  .campaignTable :is(.opening,.nextAction,.recipient) {grid-area:2/1;color:var(--sub);font-size:12px}
+  .campaignTable :is(.opening small,.recipient small,.contactOwner) {display:none}
+  .campaignTable :is(.draftLink,.channels,.followDate) {grid-area:2/2;text-align:left;font-size:12px}
+  #records .campaignTable tbody :is(.channels,.followDate) {color:var(--sub);padding-left:15px}
+  .campaignTable .draftLink button {min-height:32px;padding-left:15px}
+  #records .campaignTable .recordLine .textAction {font-size:12px}
+  #records .campaignTable .itemTitle {display:block;width:100%}
+  #records .campaignTable button.itemTitle::after {content:"";position:absolute;inset:0}
+  #records .campaignTable .recordLine {position:relative}
+  #records .campaignTable .campaignState select,#records .campaignTable .draftLink button {position:relative;z-index:1}
+}
+@media screen and (max-width:680px) {
+  #records .campaignFilters {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin-bottom:10px}
+  #records .campaignFilters:not(:has(select)) input {grid-column:1}
+  #records .campaignFilters:has(select+select) {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  #records .campaignFilters:has(select:only-of-type) select {max-width:190px}
+  #records .campaignFilters small {justify-self:end}
+  #overview .followHead .textAction {min-height:36px}
+}

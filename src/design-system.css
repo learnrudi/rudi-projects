@@ -77,14 +77,14 @@
   .screen .textAction {color:var(--action);font-size:var(--label-size);font-weight:550}
 
   /* Tables use the same header and baseline. Let individual cells grow for long names. */
-  .screen :is(.documentTable,.deliveryTable,.contributions :where(table)) {font-size:var(--label-size);font-variant-numeric:tabular-nums}
-  .screen :is(.documentTable,.deliveryTable,.contributions :where(table)) thead th {
+  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) {font-size:var(--label-size);font-variant-numeric:tabular-nums}
+  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) thead th {
     background:var(--wash);color:var(--sub);font-size:12px;font-weight:550;height:34px;padding:6px 9px
   }
-  .screen :is(.documentTable,.deliveryTable,.contributions :where(table)) tbody tr {height:var(--row)}
-  .screen :is(.documentTable,.deliveryTable,.contributions :where(table)) tbody tr:hover {background:var(--active-wash)}
-  .screen :is(.documentTable,.deliveryTable,.contributions :where(table)) tbody :is(td,th) {padding:4px 9px}
-  .screen :is(.documentTable,.deliveryTable,.contributions :where(table)) tbody th {font-size:var(--value-size);font-weight:550}
+  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody tr {height:var(--row)}
+  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody tr:hover {background:var(--active-wash)}
+  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody :is(td,th) {padding:4px 9px}
+  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody th {font-size:var(--value-size);font-weight:550}
   .screen .documentTable thead th:last-child:nth-child(5) {width:132px}
   .screen .deliveryTable .itemState::before {left:10px}
   .screen .documentTable a {color:var(--action)}

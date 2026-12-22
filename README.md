@@ -4,7 +4,7 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 ## Explore the examples
 
-Open the standalone `index.html` and select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
+[Try the public demo](https://rudi-projects-demo.pages.dev/) without signing in, or open the standalone `index.html`. Select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
 
 | Plan | What to try |
 | --- | --- |
@@ -12,7 +12,7 @@ Open the standalone `index.html` and select a card under **Explore examples**. I
 | **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
 | **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 
-The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. They have separate browser storage. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
+The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. Edits stay in this browser, separately for each example. Choose **More → Reset this example** to restore the original sample. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
 
 Choose **New role** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the role began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the role.
 
@@ -225,6 +225,8 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
 
 Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+
+For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a fresh output path. The folder contains only the example gallery, its response headers and a 404 page. Keep private exports, access settings and launch files out of this folder. Run `python3 -B test/public_demo.py` to exercise the packaged gallery locally or append `https://rudi-projects-demo.pages.dev` to test the published version in fresh browser sessions.
 
 Pull requests to main run the Node tests and rebuild the standalone editor. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 

@@ -308,12 +308,13 @@ function drawOverview(){
   }
   const body=add(root,"div","brief");
   const details=add(body,"div");
+  if(editing&&plan.type==="campaign")campaignFollowUps(details);
   if(plan.strategy||editing)add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   if(plan.strategy||editing)add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
   if(editing&&tabLevel("overview")==="edit")drawLinks(details);
   if(viewKeys().includes("library")&&plan.library?.items?.length)
-    action(details,"View project documents →",()=>selectSection("library"),"workLink");
+    action(details,plan.type==="campaign"?"View campaign documents →":"View project documents →",()=>selectSection("library"),"workLink");
   if(!viewKeys().includes("team"))return drawScheduleSummary(details);
   const group=add(body,"div","summary");
   drawScheduleSummary(group);

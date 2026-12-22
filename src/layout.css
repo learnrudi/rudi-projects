@@ -500,24 +500,18 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #moreActions summary {padding:0 6px}
 }
 .screen{padding-top:clamp(10px,1.4vw,20px)}
-.metrics,.metricRow,.recordLine,.stageBar{display:flex;align-items:center;gap:16px}
+.metrics,.metricRow,.recordLine{display:flex;align-items:center;gap:16px}
 .metrics{justify-content:space-between;flex-wrap:wrap}
 .metrics{padding:16px 0 24px;margin-bottom:8px}
 .metrics b{display:block;font-size:23px;line-height:1.2;font-weight:500}
-.metrics small,.recordMain small,.filters small{display:block;color:var(--sub);font-size:14px}
+.metrics small,.filters small{display:block;color:var(--sub);font-size:14px}
 .metricRow{padding:10px 0}
 .metricRow progress{accent-color:var(--deep-teal);margin-left:auto;width:35%;height:9px}
-.stageBar{flex-wrap:wrap;gap:10px;margin:10px 0 18px}
-.stageChoice{padding:5px 4px;border-bottom:2px solid transparent;font-size:14px}
-.stageChoice[aria-pressed=true],.stageChoice:hover{border-color:var(--deep-teal);font-weight:600}
 .recordLine select{font:inherit;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px;background:transparent;max-width:100%}
 .filters input::placeholder{color:var(--sub)}
 .recordLine{padding:6px 0}
 .recordLine:hover{background:var(--wash)}
-.recordMain{display:grid;grid-template-columns:1.2fr 1fr auto auto;text-align:left;align-items:center;gap:14px;flex:1;min-width:0;padding:9px 0;overflow-wrap:anywhere}
-.recordMain b{font-weight:600}
 .recordLine .textAction{margin:0;font-size:14px}
-.previewText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .controls button:disabled{opacity:.45;cursor:default}
 .editField textarea[rows]{height:110px;resize:vertical}
 @media(max-width:740px){
@@ -525,9 +519,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #workspaceTabs:not([hidden]) {gap:2px}
   #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 3px;min-width:44px}
   .recordLine{gap:6px;flex-wrap:wrap}
-  .recordMain{grid-template-columns:minmax(0,1fr) auto;flex-basis:100%;gap:5px}
-  .recordMain span:first-child{grid-column:1/-1}
-  .recordMain span{font-size:14px}
   .metricRow progress{max-width:28%}
 }
 
