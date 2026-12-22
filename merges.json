@@ -207,6 +207,12 @@
       "title": "Launch branded client portals from shared RUDI Projects code",
       "merged_at": "2026-12-22T17:57:47Z",
       "merge_commit_sha": "3086d3f32d0e39b5068e257a9500cc7471e1dc61"
+    },
+    {
+      "number": 35,
+      "title": "Share individual projects with verified guests and support base-only releases",
+      "merged_at": "2026-12-22T18:05:33Z",
+      "merge_commit_sha": "ca8aeea2a8317933129d954f31cb00cd3b4b6b72"
     }
   ]
 }
