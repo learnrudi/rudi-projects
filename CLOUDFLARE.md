@@ -35,7 +35,9 @@ This link flow keeps workspace invitations and existing tab defaults for RUDI te
 
 The local Worker tests use synthetic recipients and a simulated [Cloudflare email binding](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/). The Worker expects a server-side `send_email` binding named `PROJECT_INVITES` and an approved sender address in `INVITE_FROM`. The server derives the recipient and project URL from the grant. The invitation contains no sign-in code or acceptance token. Cloudflare Access handles sign-in separately.
 
-Before a live release with mail, configure a verified sender and include the binding and sender in the base publisher and its binding checks. This local change leaves publication settings untouched. Without a configured sender the form explains how to grant access with **Send invite** unchecked. It cannot silently switch to a grant without email.
+The first base release with email requires prior [Cloudflare sender domain setup](https://developers.cloudflare.com/email-service/configuration/subdomains/) for `notify.learnrudi.com`. Run `node cloudflare/keychain.mjs --plan-base-invites` to verify the existing guest application, sender domain and DNS. With publication approval use `--publish-base-invites` once, then verify with `--plan-base`. The publisher restricts the binding to `projects@notify.learnrudi.com` and records the sender after successful verification. Future releases recheck it. Other Workers do not receive the binding. These commands never provision DNS, change subscriptions or send a test message.
+
+Verify that the account supports the intended recipients. [Cloudflare’s free plan](https://developers.cloudflare.com/email-service/platform/pricing/) restricts sending to verified destinations. Without a configured sender the form explains how to grant access with **Send invite** unchecked. It cannot silently switch to a grant without email.
 
 ### Guest sign-in for the base workspace
 

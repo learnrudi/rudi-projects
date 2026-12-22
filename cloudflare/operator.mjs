@@ -17,6 +17,8 @@ try{
   if(mode==="--verify")await verify();
   else if(mode==="--setup-guest-access")await setupGuests(connect());
   else if(["--plan-base","--publish-base"].includes(mode))await publish(connect(),mode==="--publish-base",{baseOnly:true});
+  else if(["--plan-base-invites","--publish-base-invites"].includes(mode))
+    await publish(connect(),mode==="--publish-base-invites",{baseOnly:true,enableInvites:true});
   else if(mode==="--setup-file-sharing")await setupFileSharing(connect());
   else if(mode==="--setup-workspace")await activateWorkspace(connect());
   else if(["--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode)){

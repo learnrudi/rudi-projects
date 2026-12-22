@@ -65,10 +65,14 @@ export function fleet(t,{guests=false}={}){
     policies:[{id:"guest"}],allowed_idps:["otp"]};
   const guestRule={id:"guest",decision:"allow",include:[{login_method:{id:"otp"}}]};
   if(guests)base.data.sharedAccess={app:"guest",policy:"guest",audience:"shared"};
+  const sender={enabled:true,name:"notify.learnrudi.com",id:"sender"};
+  const dns={status:"ready",errors:[]};
   const writes=[];
   async function api(path,{method="GET",body,binary}={}){
     if(path.startsWith("/zones?"))return [zone];
     if(path.endsWith("/routes"))return [];
+    if(path==="/zones/zone/email/sending/subdomains")return [sender];
+    if(path==="/zones/zone/email/sending/subdomains/sender/dns/status")return dns;
     const query=path.match(/^\/d1\/database\/(\w+)\/query$/);
     if(query){
       if(!body.sql.startsWith("SELECT"))writes.push(body.sql);
@@ -122,9 +126,9 @@ export function fleet(t,{guests=false}={}){
     throw Error("Unexpected operation "+path);
   }
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
-  const run=(apply=true,source="synthetic worker",baseOnly=false)=>rollout({api,email,account:"account"},{
-    apply,source,anchor,baseOnly,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
+  const run=(apply=true,source="synthetic worker",baseOnly=false,enableInvites=false)=>rollout({api,email,account:"account"},{
+    apply,source,anchor,baseOnly,enableInvites,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
     request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
   });
-  return {run,clients,one,two,base,writes,domains,guestApp,guestRule};
+  return {run,clients,one,two,base,writes,domains,guestApp,guestRule,sender,dns};
 }
