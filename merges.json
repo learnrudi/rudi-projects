@@ -237,6 +237,12 @@
       "title": "Share selected Library files without sign-in and stream larger uploads to private R2",
       "merged_at": "2026-12-22T19:41:13Z",
       "merge_commit_sha": "4f78cd7ded9ae7dc214b99db27c837594a70e688"
+    },
+    {
+      "number": 40,
+      "title": "Preview Library files before downloading in Projects and client portals",
+      "merged_at": "2026-12-22T19:48:28Z",
+      "merge_commit_sha": "7be1e5b1ca1be45dc14d63243c5aeef9d027b513"
     }
   ]
 }
