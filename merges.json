@@ -171,6 +171,12 @@
       "title": "Keep activity on all workspace plans and let each project connect GitHub",
       "merged_at": "2026-12-22T06:48:51Z",
       "merge_commit_sha": "5044dea1c401cab8e60771bfb62260d7c8c0e23f"
+    },
+    {
+      "number": 29,
+      "title": "Add Hide all and Show all to Team tab permissions",
+      "merged_at": "2026-12-22T14:11:35Z",
+      "merge_commit_sha": "94b755940b658828671dc1185f399fc9aa10ce03"
     }
   ]
 }
