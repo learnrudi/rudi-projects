@@ -53,7 +53,10 @@ test("50 MiB presentation streams to private R2, stays out of saves and download
 
 test("raw uploads enforce ownership, origin, size, revision, checksums and project membership before download",async t=>{
   const {plan,slug,db,path,send,upload,save,bucket}=await planWithUploads(t);
-  const bytes=new Uint8Array(2*1024*1024).fill(88);
+  // Denials and duplicate uploads can return before reading the body. Keep it
+  // small so the local HTTP client sees the status before the socket closes.
+  // The separate 50 MiB test exercises the full streaming path.
+  const bytes=new Uint8Array(2048).fill(88);
   const digest=await checksum(bytes);
   const deck=item(bytes,digest);
   plan.library={folders:["Demo"],items:[deck]};
