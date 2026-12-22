@@ -18,7 +18,7 @@ export async function fixture(github){
     bindings:{HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
       WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
     outboundService(request){
-      if(github&&request.url.startsWith("https://api.github.com/"))return Response.json(github(request.url));
+      if(github&&request.url.startsWith("https://raw.githubusercontent.com/"))return Response.json(github(request.url));
       if(request.url!==issuer+"/cdn-cgi/access/certs")throw Error("Unexpected remote request");
       return Response.json({keys:[jwk]});
     }
