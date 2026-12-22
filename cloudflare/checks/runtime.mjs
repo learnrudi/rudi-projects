@@ -14,7 +14,7 @@ const slug="building-rudi-projects";
 const url=origin+"/projects/"+slug;
 const owner="owner@example.org";
 
-test("Worker verifies Access before serving D1 and R2, isolates projects and guards revisions",async t=>{
+for(const roles of ["pilot","v1"])test("Worker verifies Access, project isolation, revisions and roles · "+roles,async t=>{
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"local",alg:"RS256",use:"sig"};
   async function sign(claims={}){
@@ -25,7 +25,7 @@ test("Worker verifies Access before serving D1 and R2, isolates projects and gua
   const mf=new Miniflare(convertV4MiniflareOptions({
     modules:true,script:await workerBundle(),compatibilityDate:"2026-08-01",
     d1Databases:["DB"],r2Buckets:["FILES"],
-    bindings:{HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"test-app"},
+    bindings:{PROJECT_ROLES:roles,HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"test-app"},
     outboundService(request){
       assert.equal(request.url,issuer+"/cdn-cgi/access/certs");
       return Response.json({keys:[jwk]});
@@ -80,7 +80,19 @@ test("Worker verifies Access before serving D1 and R2, isolates projects and gua
   assert.equal((await get()).status,403);
   assert.equal((await post(input,revision)).status,403);
   await db.prepare("UPDATE members SET enabled=1,role='viewer'").run();
-  assert.equal((await get()).status,403);
+  assert.equal((await get()).status,roles==="pilot"?403:200);
+  assert.equal((await post(input,revision)).status,403);
+  await db.prepare("UPDATE members SET role='contributor'").run();
+  assert.equal((await post(input,revision)).status,403);
+  if(roles==="v1"){
+    assert.match(await (await get()).text(),/data-project-role="contributor"/);
+    const change=structuredClone(edited);
+    change.tasks[0].notes="Confirmed by a contributor";
+    assert.equal((await post({...change,team:[...change.team,{name:"New lead",role:"Owner",type:"human"}]},revision)).status,403);
+    assert.equal((await post({...change,library:input.library},revision)).status,403);
+    assert.equal((await post(change,revision)).status,200);
+    assert.match(await (await get()).text(),/Confirmed by a contributor/);
+  }
   await db.prepare("UPDATE members SET role='owner'").run();
   await bucket.delete([...files.keys()][1]);
   assert.equal((await get()).status,503);

@@ -33,7 +33,9 @@ function openPlan() {
   }
   if(shared){
     revision=edition==="base"?null:edition;
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · Owner only":"Shared plan · Refresh to see agent edits.");
+    const role=document.body.dataset.projectRole??"owner";
+    if(cloudflareProject&&role!=="owner")previewSession={hosted:true,access:{role}};
+    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see agent edits.");
     return true;
   }
   try {
@@ -51,6 +53,7 @@ function saveCopy() {
   try {
     const snapshot=encodePlan(plan,crypto.randomUUID());
     delete template.querySelector("body").dataset.projectHost;
+    delete template.querySelector("body").dataset.projectRole;
     template.querySelector("#baseline").textContent=snapshot;
     const file=new Blob(["<!doctype html>\n",template.outerHTML],{type:"text/html;charset=utf-8"});
     const url=URL.createObjectURL(file);
@@ -68,8 +71,8 @@ function saveCopy() {
 
 function commit(next,undo=false) {
   if (JSON.stringify(plan)===JSON.stringify(next)) return;
-  if(previewSession){
-    if(tabLevel(section)!=="edit")throw Error("This tab is view only.");
+  if(previewSession&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
+  if(previewSession&&!previewSession.hosted){
     plan=next;
     render();
     return;
@@ -86,6 +89,7 @@ function commit(next,undo=false) {
   notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
 }
 function applyEdit(t,changes) {
+  if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=todayISO;
   commit(updateTask(plan,{...t,...changes}));
 }
 // Both views and the blank canvas edit the same project object.
@@ -290,6 +294,7 @@ function showTask(item,owner="",group="",parent=null) {
     add(status.parentElement,"small","parentHint",status.disabled?
       "All subtasks are done. Reopen one to clear the check.":"This task completes when all its subtasks are done.");
   }
+  const outcome=taskOutcomeFields(field,status,t);
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
   const options=[];
   const others=tasks.filter(v=>v.id!==t.id);
@@ -322,6 +327,7 @@ function showTask(item,owner="",group="",parent=null) {
   finish(item?"Save changes":actionName,submitter=>{
     const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+    Object.assign(task,outcome());
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
     if(parentChoice)task.parentId=parentChoice.value;
     const next=updateTask(plan,task);

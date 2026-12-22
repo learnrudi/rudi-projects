@@ -19,6 +19,8 @@ function wrangler(...args){
 }
 
 export function connect(){
+  const accessToken=process.env.PROJECTS_ACCESS_TOKEN;
+  delete process.env.PROJECTS_ACCESS_TOKEN;
   const user=wrangler("whoami");
   const accounts=user.accounts?.filter(a=>a.name==="RUDI")??[];
   if(accounts.length!==1||!accounts[0].id||!user.loggedIn||!user.email?.includes("@"))throw Error("RUDI identity not verified");
@@ -30,7 +32,7 @@ export function connect(){
   async function api(path,{method="GET",body,binary=false}={}){
     const json=body!==undefined&&!(body instanceof Uint8Array)&&!(body instanceof FormData);
     const endpoint=path.startsWith("/zones")?path:"/accounts/"+account+path;
-    const credential=path.startsWith("/access/")&&process.env.PROJECTS_ACCESS_TOKEN||token;
+    const credential=path.startsWith("/access/")&&accessToken||token;
     const headers={Authorization:"Bearer "+credential};
     if(json)headers["Content-Type"]="application/json";
     const response=await fetch(base+endpoint,{headers,method,body:json?JSON.stringify(body):body,

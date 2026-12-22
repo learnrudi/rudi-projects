@@ -9,7 +9,7 @@ function clean(value,label,limit,required=true) {
 export function createPlan(name, month, type="project") {
   if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
   bounds({month});
-  return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[]})};
+  return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[],tabs:defaultTabs(type)})};
 }
 function validateTask(task,from,to) {
   const {id,kind,start,end,status,needs,notes} = task;
@@ -32,7 +32,18 @@ function validateTask(task,from,to) {
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
-  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,
+  const outcome={};
+  if(status==="Done"){
+    if(task.completedOn){
+      if(typeof task.completedOn!=="string"||!dateField(task.completedOn))throw Error("Choose a valid completion date.");
+      outcome.completedOn=task.completedOn;
+    }
+    if(task.review){
+      if(!["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
+      outcome.review=task.review;
+    }
+  }
+  return {id,kind,start,end,status,...outcome,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,
     ...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
@@ -73,6 +84,10 @@ function syncParentCompletion(tasks) {
     if(task.parentId)complete.set(task.parentId,complete.get(task.parentId)!==false && task.status==="Done");
   }
   for(const task of tasks){
+    if(complete.has(task.id)){
+      delete task.review;
+      delete task.completedOn;
+    }
     if(complete.get(task.id)){
       if(task.status!=="Done")task.resumeStatus=task.status;
       task.status="Done";
@@ -267,6 +282,7 @@ export function validatePlan(plan) {
     if(links.length)result.links=links;
   }
   if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
+  else delete result.tabs; // Keep older saved layouts unchanged.
   return result;
 }
 export function updateTask(plan, item) {
@@ -427,9 +443,16 @@ export function editRecord(plan,type,input){
 function counts(items,key,labels){
   return Object.fromEntries(Array.from(labels,label=>[label,items.filter(x=>x[key]===label).length]));
 }
+export function reviewStats(list){
+  const parents=new Set(list.map(t=>t.parentId).filter(Boolean));
+  const done=list.filter(t=>t.status==="Done"&&!parents.has(t.id));
+  const reviewed=done.filter(t=>t.review);
+  const errors=reviewed.filter(t=>t.review==="error").length;
+  return {completed:done.length,reviewed:reviewed.length,errors,rate:reviewed.length?100*errors/reviewed.length:null};
+}
 export function analytics(plan){
   const tasks=counts(plan.tasks,"status",statuses);
-  if(plan.type==="project")return {tasks,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  if(plan.type==="project")return {tasks,quality:reviewStats(plan.tasks),total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
   const people=plan.prospects;
   return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
@@ -438,12 +461,17 @@ export function analytics(plan){
 
 // Core views are never part of the editable layout. Older plans omit tabs.
 export function defaultTabs(type){
+  if(type==="campaign")return builtInTabs(type);
+  return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
+    {id:"deliverables",visible:true},{id:"analytics",visible:true}];
+}
+function builtInTabs(type){
   const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
   return [...ids,"library"].map(id=>({id,visible:true}));
 }
 function validateTabs(type,tabs){
   if(!Array.isArray(tabs))throw Error("Invalid tab layout.");
-  const required=new Set(defaultTabs(type).map(tab=>tab.id));
+  const required=new Set(builtInTabs(type).map(tab=>tab.id));
   const ids=new Set();
   const names=new Set(["overview","team","gantt","tasks",...required]);
   if(!tabs.some(t=>t?.id==="library"))names.delete("library");

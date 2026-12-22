@@ -22,7 +22,11 @@ function preview(){
   const database=worker+"-db";
   const bucket=worker+"-files";
   const prefix="projects/"+path+"/";
-  document.documentElement.style.setProperty("--accent",accent);
+  field("sample").classList.toggle("standard",!accent);
+  field("wordmark").src=document.querySelector(".identity img").src;
+  field("wordmark").hidden=!!accent;
+  field("brand").hidden=!accent;
+  document.documentElement.style.setProperty("--accent",accent||"#116c62");
   field("title").textContent=project||"Project";
   field("brand").textContent=client||"Client";
   field("address").textContent=ready?address:"Enter a client and project";

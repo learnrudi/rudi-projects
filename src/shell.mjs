@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
 const common=["display.mjs","visibility.mjs","document-table.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
-const editor=["plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","view.mjs","records.mjs","session.mjs"];
+const editor=["plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","view.mjs","insights.mjs","records.mjs","session.mjs"];
 
 function moduleText(name){
   const source=read(name);
@@ -16,7 +16,7 @@ export function page({reviewed,theme="",connected=false}={}){
   const editing=reviewed===undefined&&!connected;
   const files=common.concat(editing||connected?["assignment.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
   const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
-  const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),connected?read("task-interface.css"):"",read("workspace.css"),theme].join("\n");
+  const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),connected?read("task-interface.css"):"",read("workspace.css"),editing?read("insights.css"):"",theme].join("\n");
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
   let html=read("template.html").replace(/<!-- EDIT -->([\s\S]*?)<!-- \/EDIT -->/g,(_,part)=>editing?part:"");
   if(!editing){

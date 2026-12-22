@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test checks/*.mjs",
     "build": "node bundle.mjs",
-    "activate": "node activate.mjs"
+    "activate": "node activate.mjs",
+    "launch": "node keychain.mjs --serve",
+    "verify": "node keychain.mjs --verify"
   },
   "dependencies": {"jose": "6.3.1"},
   "devDependencies": {"esbuild": "0.28.2", "miniflare": "5.20261217.1"}

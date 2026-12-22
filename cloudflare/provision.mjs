@@ -3,30 +3,40 @@ import {pilot} from "./account.mjs";
 import {decompose,checksum} from "./storage.mjs";
 import {projectsExample} from "../scripts/projects-example.mjs";
 
-export async function inspect({api,account},{state}){
+function coversHost(app,host){
+  const names=[app.domain,...(app.self_hosted_domains??[]),...(app.destinations??[]).map(d=>d.uri)];
+  return names.some(value=>{
+    if(!value)return false;
+    const domain=value.toLowerCase().replace(/^https?:\/\//,"").split(/[/:]/)[0];
+    return domain===host||domain.startsWith("*")&&host.endsWith(domain.slice(1));
+  });
+}
+
+export async function inspect({api,account,target=pilot},{state}){
   const [zones,db,buckets,workers,domains]=await Promise.all([
-    api("/zones?account.id="+account+"&name="+pilot.zone),
+    api("/zones?account.id="+account+"&name="+target.zone),
     api("/d1/database?per_page=100"),api("/r2/buckets"),api("/workers/scripts"),api("/workers/domains")
   ]);
-  const zone=zones.find(z=>z.name===pilot.zone&&z.status==="active"&&z.account.id===account);
+  const zone=zones.find(z=>z.name===target.zone&&z.status==="active"&&z.account.id===account);
   if(!zone)throw Error("RUDI must own the active zone");
-  const database=db.find(item=>item.name===pilot.database);
-  const bucket=buckets.buckets.find(item=>item.name===pilot.bucket);
-  const worker=workers.find(item=>item.id===pilot.worker);
-  const domain=domains.find(item=>item.hostname===pilot.host);
+  const database=db.find(item=>item.name===target.database);
+  const bucket=buckets.buckets.find(item=>item.name===target.bucket);
+  const worker=workers.find(item=>item.id===target.worker);
+  const domain=domains.find(item=>item.hostname===target.host);
   if(database?.uuid!==state.db||bucket?.creation_date!==state.bucketCreated||Boolean(bucket)!==Boolean(state.bucketCreated))
     throw Error("D1 or R2 ownership mismatch. No existing resources will be adopted.");
   if(worker?.etag!==state.workerTag||Boolean(worker)!==Boolean(state.workerTag))
     throw Error("Worker ownership or version changed");
-  if(domain&&(domain.service!==pilot.worker||domain.id!==state.domain))throw Error("Hostname already in use");
+  if(domain&&(domain.service!==target.worker||domain.id!==state.domain))throw Error("Hostname already in use");
   if(state.domain&&!domain)throw Error("Approved domain binding is missing");
   const routes=await api("/zones/"+zone.id+"/workers/routes");
   for(const {pattern} of routes){
     const host=pattern.replace(/^https?:\/\//,"").split("/")[0];
-    if(host===pilot.host||host.startsWith("*")&&pilot.host.endsWith(host.slice(1)))throw Error("Another Worker route covers this hostname");
+    if(host===target.host||host.startsWith("*")&&target.host.endsWith(host.slice(1)))throw Error("Another Worker route covers this hostname");
   }
   const existing=await api("/access/apps?per_page=100");
-  if(existing.some(app=>app.id!==state.app&&(app.domain?.split("/")[0]===pilot.host||app.domain?.startsWith("*."+pilot.zone))))
+  if(state.app&&!existing.some(app=>app.id===state.app))throw Error("The recorded Access app is missing");
+  if(existing.some(app=>app.id!==state.app&&coversHost(app,target.host)))
     throw Error("An Access policy already covers this host");
   console.log("Verified RUDI account, zone and resource ownership.");
   return zone;
@@ -38,39 +48,45 @@ export async function query(api,id,sql,params=[]){
   return result.results;
 }
 
-async function ensureStorage({api},{state,save}){
+export async function ensureStorage({api,target=pilot},{state,save}){
   if(!state.db){
-    const db=await api("/d1/database",{method:"POST",body:{name:pilot.database}});
-    if(db.name!==pilot.database||!db.uuid)throw Error("Unexpected D1 response");
+    const db=await api("/d1/database",{method:"POST",body:{name:target.database}});
+    if(db.name!==target.database||!db.uuid)throw Error("Unexpected D1 response");
     save({db:db.uuid});
   }
-  console.log("D1 verified",pilot.database);
-  const root="/r2/buckets/"+pilot.bucket;
+  console.log("D1 verified",target.database);
+  const root="/r2/buckets/"+target.bucket;
   if(!state.bucketCreated){
-    const bucket=await api("/r2/buckets",{method:"POST",body:{name:pilot.bucket}});
-    if(bucket.name!==pilot.bucket||!bucket.creation_date)throw Error("Unexpected R2 response");
+    const bucket=await api("/r2/buckets",{method:"POST",body:{name:target.bucket}});
+    if(bucket.name!==target.bucket||!bucket.creation_date)throw Error("Unexpected R2 response");
     save({bucketCreated:bucket.creation_date});
   }
   const [managed,custom]=await Promise.all([api(root+"/domains/managed"),api(root+"/domains/custom")]);
   if(managed.enabled!==false||custom.domains.length)throw Error("R2 must be private");
-  console.log("Private R2 verified",pilot.bucket);
+  console.log("Private R2 verified",target.bucket);
   return root;
 }
 
-export async function provision(connection,receipt){
-  const {api,email}=connection;
-  const {state,save}=receipt;
-  const root=await ensureStorage(connection,receipt);
-  const run=(sql,params)=>query(api,state.db,sql,params);
+export async function initialize(run){
   const schema=readFileSync(new URL("schema.sql",import.meta.url),"utf8");
   for(const sql of schema.trim().split(/;\n\n/))await run(sql);
-  const {slug,client}=pilot;
-  const plan=projectsExample();
+}
+
+export async function provision(connection,receipt){
+  const root=await ensureStorage(connection,receipt);
+  await initialize((sql,params)=>query(connection.api,receipt.state.db,sql,params));
+  const members=[{email:connection.email,role:"owner"}];
+  await seedProject(connection,receipt,root,projectsExample(),members);
+}
+
+export async function seedProject({api,target=pilot},{state,save},root,plan,grants){
+  const run=(sql,params)=>query(api,state.db,sql,params);
+  const {slug,client}=target;
   const {document,files}=await decompose(plan,slug);
   const [row]=await run("SELECT client,revision,active,document FROM projects WHERE slug=?",[slug]);
   if(row&&(row.client!==client||!state.initial))throw Error("Project ownership mismatch");
   if(!state.initial)save({initial:crypto.randomUUID()});
-  if(!row&&state.seeded)throw Error("Pilot data is missing");
+  if(!row&&state.seeded)throw Error("Project data is missing");
   if(!row){
     for(const [key,bytes] of files){
       const path=root+"/objects/"+key;
@@ -81,13 +97,16 @@ export async function provision(connection,receipt){
     await run("INSERT INTO projects(slug,client,revision,document) VALUES(?,?,?,?)",[slug,client,state.initial,document]);
   }
   if(!state.seeded){
-    const [seed]=await run("SELECT revision,document FROM projects WHERE slug=?",[slug]);
+    const [seed]=await run("SELECT active,revision,document FROM projects WHERE slug=?",[slug]);
     if(seed?.revision!==state.initial||seed.document!==document)throw Error("Seed verification failed");
-    await run("INSERT OR IGNORE INTO members(project,email,role) VALUES(?,?,'owner')",[slug,email]);
+    if(seed.active)throw Error("Unexpected active project");
+    const placeholders=grants.map(()=>"(?,?,?)").join(",");
+    await run("INSERT OR IGNORE INTO members(project,email,role) VALUES "+placeholders,
+      grants.flatMap(m=>[slug,m.email,m.role]));
   }
   const members=await run("SELECT email,role,enabled FROM members WHERE project=?",[slug]);
-  if(members.length!==1||members[0].email!==email||members[0].role!=="owner"||members[0].enabled!==1)
-    throw Error("Expected exactly one approved pilot owner");
+  if(members.length!==grants.length||members.some(m=>m.enabled!==1||
+    !grants.some(g=>g.email===m.email&&g.role===m.role)))throw Error("Project membership differs from approval");
   save({seeded:true});
-  console.log("Owner membership verified. Project state",row?.active?"active":"disabled");
+  console.log("Project membership verified. Project state",row?.active?"active":"disabled");
 }

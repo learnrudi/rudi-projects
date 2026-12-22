@@ -23,9 +23,8 @@ def fixture(folder, kind):
 
 def check(page, kind):
     core = ["Overview", "Team", "Gantt", "Tasks"]
-    extra = ["Deliverables", "Analytics"] if kind == "project" else [
-        "Prospects", "Sequences", "Pipeline", "Analytics"]
-    extra.append("Library")
+    extra = ["Library", "Decisions", "Deliverables", "Analytics"] if kind == "project" else [
+        "Prospects", "Sequences", "Pipeline", "Analytics", "Library"]
     def tabs():
         return page.locator("#workspaceTabs button:visible").all_text_contents()
 
@@ -55,6 +54,8 @@ def check(page, kind):
         assert not page.get_by_text("Draft sequence", exact=True).is_visible()
     print("PASS core tabs and visibility", kind)
     customize()
+    if kind == "project":
+        press("Remove empty tab")
     press("Add tab")
     page.get_by_label("Tab name", exact=True).fill("Tasks")
     press("Save tabs")

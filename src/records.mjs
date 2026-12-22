@@ -76,26 +76,40 @@ function drawActivity(root){
   add(area,"h3","","Open milestones");
   entries(ordered.filter(t=>t.kind==="decision"&&t.status!=="Done"),"No open milestones.");
 }
-function drawAnalytics(root){
-  drawMetrics(root);
-  const data=analytics(plan);
-  add(root,"p","helper",plan.type==="campaign"?"Current stage per person. Drafts do not count as sent messages.":"Current status of each output and task.");
-  const columns=add(root,"div","brief");
-  const groups=plan.type==="campaign"?[["Current pipeline",data.stages],["Prospects by wave",data.waves]]:[["Deliverable status",data.states]];
-  groups.push(["Task status",data.tasks]);
-  for(const [label,group] of groups){
-    const col=add(columns,"div");
-    add(col,"h3","",label);
-    const total=Object.values(group).reduce((a,b)=>a+b,0);
-    for(const [k,v] of Object.entries(group)){
-      const row=add(col,"div","metricRow");
-      add(row,"span","",k||"No wave");
-      const bar=add(row,"progress");
-      bar.max=total||1;bar.value=v;bar.setAttribute("aria-label",k||"No wave");
-      add(row,"b","",String(v));
+function deliveryTable(list,items,writable){
+  const table=add(list,"table","deliveryTable");
+  table.setAttribute("aria-label","Deliverables");
+  const head=add(add(table,"thead"),"tr");
+  for(const name of ["Deliverable","Owner","Due","Status","Link"])add(head,"th","",name).scope="col";
+  const body=add(table,"tbody");
+  for(const item of items){
+    const row=add(body,"tr","recordLine");
+    const title=add(row,"th");
+    title.scope="row";
+    if(writable)action(title,item.name,()=>recordForm("deliverable",item),"itemTitle");
+    else add(title,"span","itemTitle",item.name);
+    const owner=add(row,"td","itemOwner",item.owner||"Unassigned");
+    owner.title=owner.textContent;
+    const due=add(row,"td","itemDue",item.due?shortDate(item.due):"—");
+    if(item.due&&item.due<todayISO&&item.status!=="Accepted"){
+      due.classList.add("late");
+      due.title="Past due";
     }
+    const status=add(row,"td","itemState");
+    status.dataset.state=item.status;
+    if(writable){
+      const menu=add(status,"select");
+      menu.setAttribute("aria-label","Status for "+item.name);
+      for(const name of deliveryStates)add(menu,"option","",name).value=name;
+      menu.value=item.status;
+      menu.onchange=()=>commit(editRecord(plan,"deliverable",{id:item.id,status:menu.value}));
+    }else add(status,"span","",item.status);
+    const link=add(row,"td","itemLink");
+    if(item.link){
+      namedLink(link,"Open",item.link);
+      link.firstChild.setAttribute("aria-label","Open "+item.name);
+    }else link.textContent="—";
   }
-  drawActivity(root);
 }
 function editRecords(root,top,key){
   if(key==="analytics")return drawAnalytics(root);
@@ -127,13 +141,18 @@ function editRecords(root,top,key){
     select.setAttribute("aria-label",label);
     add(select,"option","",label).value="";
     for(const v of values)add(select,"option","",v).value=v;
-    select.value=state[field];
+    select.value=state[field]||"";
     select.onchange=()=>{state[field]=select.value;state.page=0;recordView(key)};
   }
   if(type==="prospect"){
     filter("All stages",stages,"filter");
     filter("All waves",new Set(items.map(p=>p.wave).filter(Boolean)),"wave");
-  }else if(type==="deliverable")filter("All statuses",deliveryStates,"filter");
+  }else if(type==="deliverable"){
+    filter("All statuses",deliveryStates,"filter");
+    const owners=new Set(items.map(item=>item.owner||"Unassigned"));
+    if(state.owner&&!owners.has(state.owner))state.owner="";
+    filter("All owners",owners,"owner");
+  }
   const count=add(controls,"small");
   const list=add(root,"div","recordList");
   function refresh(){
@@ -142,6 +161,7 @@ function editRecords(root,top,key){
       const p=people.get(row.prospectId);
       if(state.filter&&state.filter!==(row.stage||row.status))return false;
       if(state.wave&&row.wave!==state.wave)return false;
+      if(state.owner&&(row.owner||"Unassigned")!==state.owner)return false;
       return !query||[...Object.values(row),p?.name,p?.company].join(" ").toLowerCase().includes(query);
     });
     const size=25;
@@ -150,7 +170,9 @@ function editRecords(root,top,key){
     count.textContent=matches.length?(offset+1)+"–"+Math.min(offset+size,matches.length)+" of "+matches.length:"0 results";
     list.replaceChildren();
     if(!matches.length)add(list,"p","helper",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
-    for(const row of matches.slice(offset,offset+size)){
+    const page=matches.slice(offset,offset+size);
+    if(type==="deliverable"&&page.length)deliveryTable(list,page,writable);
+    else for(const row of page){
       const person=people.get(row.prospectId);
       const line=add(list,"div","recordLine");
       const edit=action(line,"",()=>recordForm(type,row),"recordMain");
@@ -183,10 +205,6 @@ function editRecords(root,top,key){
       }else if(type==="sequence"){
         add(edit,"span","previewText",row.connection||row.followup||row.subject||row.email);
         add(edit,"small","",person?.stage==="Do not contact"?"Do not contact":"Draft");
-      }else{
-        add(edit,"span","",row.due||"No due date");
-        add(edit,"small","",row.status);
-        namedLink(line,"Open",row.link);
       }
     }
     if(matches.length>size){

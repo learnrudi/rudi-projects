@@ -35,6 +35,7 @@ async function changeBody(request){
 }
 
 async function save(request,env,actor,project){
+  if(project.role==="viewer")return reply(403);
   let next;
   try{
     const input=await changeBody(request);
@@ -42,13 +43,22 @@ async function save(request,env,actor,project){
     if(input.revision!==project.revision)return reply(409);
     next=await decompose(input.plan,project.slug);
   }catch{return reply(400)}
-  await storeFiles(env.FILES,next.files);
+  if(project.role==="contributor"){
+    // Compare the normalized stored records before allowing any object write.
+    const protectedFields=document=>{
+      const value=JSON.parse(document);
+      delete value.tasks;
+      delete value.sections;
+      return JSON.stringify(value);
+    };
+    if(protectedFields(next.document)!==protectedFields(project.document))return reply(403);
+  }else await storeFiles(env.FILES,next.files);
   // The membership and revision must still match after the R2 writes.
   const revision=crypto.randomUUID();
   const result=await env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
     WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
-    (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role='owner' AND enabled=1) RETURNING revision`)
-    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email).first();
+    (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role=? AND enabled=1) RETURNING revision`)
+    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email,project.role).first();
   return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
 }
 
@@ -61,14 +71,16 @@ async function serve(request,env){
     request.headers.get("Content-Type")!=="application/json"))return reply(403);
   const actor=await identify(request,env).catch(()=>null);
   if(!actor)return reply(401);
-  // A portable Team profile is never a live grant. Other roles remain denied in the pilot.
-  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision FROM projects p JOIN members m
+  // A portable Team profile is never a live grant. The original pilot remains owner-only.
+  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role FROM projects p JOIN members m
     ON m.project=p.slug WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
-    AND m.email=? AND m.role='owner'`).bind(env.CLIENT,match[1],actor.email).first();
-  if(!project)return reply(403);
+    AND m.email=?`).bind(env.CLIENT,match[1],actor.email).first();
+  const roles=env.PROJECT_ROLES==="v1"?["owner","contributor","viewer"]:["owner"];
+  if(!project||!roles.includes(project.role))return reply(403);
   if(request.method==="POST")return save(request,env,actor,project);
   const plan=await hydrate(env.FILES,project.slug,project.document);
-  const html=PROJECTS_EDITOR.replace('id="baseline">null</script>',()=>
+  const html=PROJECTS_EDITOR.replace('data-project-host="cloudflare"',
+    'data-project-host="cloudflare" data-project-role="'+project.role+'"').replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
   return reply(200,html,"text/html");
 }

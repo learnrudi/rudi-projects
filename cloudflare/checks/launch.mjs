@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {prepare} from "../request.mjs";
+import {activateProject} from "../launch.mjs";
+import {openLaunch} from "../journal.mjs";
+
+const email="owner@example.org";
+const input={client:"Sample Studio",project:"First pilot",owner:email,ownerName:"Sample",
+  month:"2026-12",accent:"#116c62",action:"create",members:[{email:"member@example.org",role:"viewer"}]};
+const anchor={receipt:{state:{}},access:{issuer:"https://example.cloudflareaccess.com"}};
+const operator={email,account:"verified"};
+const zone={name:"learnrudi.com",id:"zone",account:{id:"verified"},status:"active"};
+
+test("validated names, branding, unique human grants and RUDI-only protections",()=>{
+  for(const change of [{client:".."}, {project:"/"}, {logo:"javascript:unsafe"}, {owner:"*"},
+    {members:[{email,role:"viewer"}]}, {members:[{email:"other@example.org",role:"owner"}]},
+    {previewOnly:true},{client:"RUDI"},{client:"RUDI",action:"reuse"}])
+    assert.throws(()=>prepare({...input,...change},email));
+  const request=prepare({...input,members:[],client:"RUDI",project:"Building RUDI Projects",action:"reuse"},email);
+  assert.throws(()=>openLaunch(operator,request,{}, {read(){}}),/protected/);
+  assert.throws(()=>openLaunch(operator,prepare({...input,action:"reuse"},email),{}, {read(){}}),/receipt/);
+});
+
+function provider(){
+  const db=new DatabaseSync(":memory:");
+  const state={db:[],buckets:[],workers:[],domains:[],policies:[],apps:[],writes:[]};
+  async function api(path,{method="GET",body}={}){
+    if(path.startsWith("/zones?"))return [zone];
+    if(path.endsWith("/routes"))return [];
+    if(path.endsWith("/query")){
+      if(!body.sql.startsWith("SELECT"))state.writes.push(body.sql);
+      return [{success:true,results:db.prepare(body.sql).all(...body.params)}];
+    }
+    if(method!=="GET")state.writes.push(method+" "+path);
+    const add=(items,item)=>{items.push(item);return item};
+    if(path.startsWith("/d1/database"))return body?add(state.db,{...body,uuid:"db"}):state.db;
+    if(path==="/r2/buckets")return body?add(state.buckets,{...body,creation_date:"today"}):{buckets:state.buckets};
+    if(path.endsWith("/domains/managed"))return {enabled:false};
+    if(path.endsWith("/domains/custom"))return {domains:[]};
+    if(path==="/workers/scripts")return state.workers;
+    if(path==="/workers/domains")return state.domains;
+    if(path.startsWith("/access/policies?"))return state.policies;
+    if(path.startsWith("/access/apps?"))return state.apps;
+    if(path==="/access/policies")return add(state.policies,{...body,id:"policy"});
+    if(path==="/access/policies/policy"){
+      if(body)Object.assign(state.policies[0],body);
+      return state.policies[0];
+    }
+    if(path==="/access/apps")return add(state.apps,{...body,id:"app",aud:"audience"});
+    if(path==="/access/apps/app")return state.apps[0];
+    if(path==="/workers/scripts/sample-studio-projects"){
+      state.metadata=JSON.parse(body.get("metadata"));
+      const worker={id:"sample-studio-projects",etag:state.workers.length?"v1":"stage"};
+      state.workers[0]=worker;
+      return worker;
+    }
+    if(path.endsWith("/subdomain"))return {enabled:false,previews_enabled:false};
+    if(path.endsWith("/settings"))return state.metadata;
+    if(path.includes("/domains/changeset"))return {added:body,updated:[],removed:[],conflicting:state.conflicts??[]};
+    if(path.endsWith("/domains/records"))return add(state.domains,{...body.origins[0],id:"route",service:state.workers[0].id});
+    throw Error(path);
+  }
+  let receipt;
+  const store={read:()=>structuredClone(receipt),write:value=>{receipt=structuredClone(value)}};
+  const signIn=async url=>Response.redirect(anchor.access.issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302);
+  const run=(request=input,probe=signIn)=>activateProject({...operator,api},prepare(request,email),anchor,store,probe);
+  return {db,state,run};
+}
+
+test("a new client stays disabled on failed login, retries safely, then reuses isolated storage",async t=>{
+  const {run,state,db}=provider();
+  t.after(()=>db.close());
+  await assert.rejects(run(input,async()=>new Response("")),/redirect/);
+  assert.equal(db.prepare("SELECT active FROM projects").get().active,0);
+  const created=await run();
+  assert.equal(created.url,"https://sample-studio-projects.learnrudi.com/projects/first-pilot");
+  assert.equal(created.existing,false);
+  const writes=state.writes.length;
+  assert.equal((await run()).existing,true);
+  assert.equal(state.writes.length,writes);
+  await assert.rejects(run({...input,owner:"other@example.org"}),/different launch/);
+  const another={...input,action:"reuse",project:"Second",owner:"other@example.org",members:[]};
+  await run(another);
+  for(const key of ["db","buckets","workers","domains","apps","policies"])assert.equal(state[key].length,1);
+  assert.equal(state.policies[0].include.length,3);
+  assert.equal(db.prepare("SELECT count(*) n FROM projects WHERE active=1").get().n,2);
+  assert.equal(db.prepare("SELECT count(*) n FROM members WHERE project='second'").get().n,1);
+  assert.equal(db.prepare("SELECT role FROM members WHERE project='first-pilot' AND email='member@example.org'").get().role,"viewer");
+  state.policies[0].include.push({everyone:{}});
+  await assert.rejects(run(another),/individual/);
+});
+
+test("launch refuses a preexisting path, changes to Worker ownership and manual grant changes",async t=>{
+  const {run,state,db}=provider();
+  t.after(()=>db.close());
+  await run();
+  state.apps.push({domain:"unrelated.example.org",destinations:[{uri:"sample-studio-projects.learnrudi.com/private"}]});
+  await assert.rejects(run(),/already covers/);
+  state.apps.pop();
+  state.workers[0].etag="changed";
+  await assert.rejects(run(),/Worker ownership/);
+  state.workers[0].etag="v1";
+  db.exec("UPDATE members SET enabled=0");
+  await assert.rejects(run(),/membership differs/);
+  assert.equal(db.prepare("SELECT max(enabled) AS enabled FROM members").get().enabled,0);
+});
+
+test("DNS conflicts leave a disabled project and never claim an existing hostname in Access",async t=>{
+  const {run,state,db}=provider();
+  t.after(()=>db.close());
+  state.conflicts=["existing site"];
+  await assert.rejects(run(),/Unsafe hostname/);
+  assert.equal(state.apps.length+state.policies.length+state.domains.length,0);
+  assert.equal(state.metadata.bindings.some(b=>b.name==="ACCESS_AUD"),false);
+  assert.equal(db.prepare("SELECT active FROM projects").get().active,0);
+  state.conflicts=[];
+  assert.equal((await run()).existing,false);
+});

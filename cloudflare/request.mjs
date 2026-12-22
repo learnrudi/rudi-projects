@@ -1,0 +1,53 @@
+import {createPlan,validatePlan} from "../src/plan.mjs";
+import {pilot} from "./account.mjs";
+
+function label(input,max){
+  if(typeof input!=="string"||input.trim().length>max||!input.trim()||/[\x00-\x1F\x7f]/.test(input))
+    throw Error("Check the client, project and owner names.");
+  return input.trim();
+}
+
+function slugify(input,max){
+  const slug=input.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  if(slug.length<2||slug.length>max)throw Error("Choose a longer or shorter URL name.");
+  return slug;
+}
+
+function address(input){
+  const email=label(input,254).toLowerCase();
+  if(!/^[a-z0-9][a-z0-9._+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(email)||email.includes(".."))
+    throw Error("Use an individual email address for each member.");
+  return email;
+}
+
+function grants(owner,members){
+  if(!Array.isArray(members)||members.length>24)throw Error("Add up to 24 members.");
+  const list=[{email:address(owner),role:"owner"}];
+  for(const member of members){
+    const email=address(member?.email);
+    if(list.some(item=>item.email===email)||!["contributor","viewer"].includes(member.role))
+      throw Error("Choose a unique member and a valid project role.");
+    list.push({email,role:member.role});
+  }
+  return list.sort((a,b)=>a.email.localeCompare(b.email));
+}
+
+export function prepare(input,operator){
+  const name=label(input.client,48),project=label(input.project,80);
+  const client=slugify(name,48),slug=slugify(project,80);
+  const worker=client+"-projects";
+  const host=worker+"."+pilot.zone;
+  const target={client,slug,worker,host,zone:pilot.zone,database:worker+"-db",bucket:worker+"-files"};
+  const {action,accent,month,logo=""}=input;
+  if(!["create","reuse"].includes(action)||input.previewOnly)throw Error("Select a workspace for a live launch.");
+  if(client===pilot.client&&(name!=="RUDI"||action!=="reuse"))throw Error("Use the existing RUDI workspace.");
+  const owner=address(input.owner);
+  const members=grants(owner,input.members??[]);
+  if(client===pilot.client&&(owner!==operator||members.length!==1))
+    throw Error("The RUDI pilot allows only the original signed-in owner.");
+  const color=accent||"#116c62";
+  const plan=validatePlan({...createPlan(project,month),
+    ...(accent||logo?{branding:{name,header:color,foreground:"#ffffff",accent:color,logo}}:{}),
+    team:[{type:"human",name:label(input.ownerName,100),role:"Project lead",access:{role:"owner",tabs:{}}}]});
+  return {target,action,plan,owner,members,clientName:name,url:"https://"+host+"/projects/"+slug};
+}

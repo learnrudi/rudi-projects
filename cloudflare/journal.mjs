@@ -1,0 +1,70 @@
+import {mkdirSync,readFileSync,renameSync,writeFileSync,unlinkSync} from "node:fs";
+import {signature} from "./client-access.mjs";
+import {pilot} from "./account.mjs";
+
+const directory=new URL("../private/launch/",import.meta.url);
+const path=file=>new URL(file,directory);
+
+export async function exclusive(client,work){
+  mkdirSync(directory,{recursive:true,mode:0o700});
+  const lock=path(client+".lock");
+  try{writeFileSync(lock,String(process.pid),{mode:0o600,flag:"wx"})}
+  catch{throw Error("Client launch locked. Check for an unfinished launch before retrying.")}
+  try{return await work()}finally{unlinkSync(lock)}
+}
+
+export function journal(client){
+  const file=path(client+".json");
+  return {
+    read(){
+      try{return JSON.parse(readFileSync(file,"utf8"))}
+      catch(error){if(error.code!=="ENOENT")throw error}
+    },
+    write(data){
+      const temp=path(client+"-"+crypto.randomUUID()+".tmp");
+      writeFileSync(temp,JSON.stringify(data,null,2),{mode:0o600,flag:"wx"});
+      renameSync(temp,file);
+    }
+  };
+}
+
+// Keep account and project checkpoints separate. Never change the original pilot receipt.
+export function openLaunch(connection,request,original,store){
+  const {target,action,clientName}=request;
+  const {client,slug}=target;
+  const key=signature([connection.account,connection.email,client,clientName]);
+  const rudi=client===pilot.client;
+  let data=store.read();
+  if(!data){
+    if(!rudi&&action!=="create")throw Error("No matching client deployment receipt");
+    data={key,resources:rudi?{...original}: {},projects:[]};
+  }
+  if(data.key!==key)throw Error("Client or operator mismatch");
+  if(rudi){
+    if(slug===pilot.slug)throw Error("Building RUDI Projects is protected. Choose a new project.");
+    if(signature(data.resources)!==signature(original))throw Error("Original RUDI receipt changed");
+  }
+  let project=data.projects.find(p=>p.slug===slug);
+  const fingerprint=signature(request);
+  if(project&&project.fingerprint!==fingerprint)throw Error("That project URL has a different launch request");
+  if(!project){
+    if(data.projects.some(p=>!p.live))throw Error("Finish the pending project first");
+    if(action==="create"&&data.projects.length)throw Error("Client already exists. Select an existing workspace.");
+    project={slug,fingerprint};
+    data.projects.push(project);
+  }
+  const state={...data.resources,...project,live:!!project.live,seeded:!!project.seeded,initial:project.initial};
+  function save(changes){
+    let changed=false;
+    for(const [name,value] of Object.entries(changes)){
+      if(state[name]===value)continue;
+      const perProject=["initial","live","seeded"].includes(name);
+      if(!perProject&&rudi)throw Error("The RUDI pilot infrastructure is read-only");
+      (perProject?project:data.resources)[name]=value;
+      state[name]=value;
+      changed=true;
+    }
+    if(changed)store.write(data);
+  }
+  return {state,save,begin:()=>store.write(data)};
+}

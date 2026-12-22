@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launch a project · RUDI Projects</title>
+<style>
+__STYLE__
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#result{color:var(--accent);margin-top:16px;font-weight:600}
+#status{margin-top:12px}
+aside{align-self:start;position:sticky;top:20px}
+dd{margin:0}
+label small{display:block;margin-top:4px;font-weight:400}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+textarea{width:100%;display:block;border-radius:7px;border:1px solid #c6c8c3;background:#fffdf8;
+  padding:10px;font:inherit;font-weight:400;resize:vertical;min-height:55px;margin-top:5px}
+#logo{font-size:12px}
+#mark{max-width:80px;max-height:40px}
+#sample.standard{background:#faf8f3;color:#171a1d;border-bottom:1px solid var(--line)}
+#sample.standard small{color:#535959}
+#sample.standard #mark{width:42px}
+#review{width:16px;min-height:auto;display:inline;margin:0 4px 0 0;vertical-align:middle}
+#summary{margin:14px 0;color:#303b37;font-size:14px}
+#save{width:100%;min-height:46px}
+@media(max-width:720px){aside{position:static}.row{display:block}}
+</style>
+</head>
+<body>
+<header><div class="identity"><img alt="RUDI" src="data:image/svg+xml;base64,__WORDMARK__">Projects</div><span>Cloudflare · Live launch</span></header>
+<main>
+<h1>Launch a project</h1>
+<p>Use a private workspace for each company. Each project has its own members and files.</p>
+<form id="setup" autocomplete="off">
+<fieldset id="inputs" disabled>
+<label>Workspace<select id="mode"><option value="reuse">Existing client</option><option value="create">New client</option></select></label>
+<label>Client<input id="client" value="RUDI" required maxlength="48"></label>
+<label>Project<input id="project" required maxlength="80" placeholder="Project name"></label>
+<div class="row">
+<label>Starting month<input type="month" id="month" required></label>
+<label>Branding<select id="accent"><option value="">RUDI default</option><option value="#116c62">Teal</option><option value="#30569a">Blue</option><option value="#453567">Plum</option><option value="#212529">Charcoal</option></select></label>
+</div>
+<label>Logo <small>Add a custom PNG up to 256 KB</small><input id="logo" type="file" accept="image/png"></label>
+<label>Owner name<input id="name" required maxlength="100" value="Brandon Z. Hoff"></label>
+<label>Owner email<input id="owner" required type="email" maxlength="254"></label>
+<div id="members" hidden>
+<label>Contributors<small>Edit tasks and sections. Read the rest of the project.</small><textarea id="contributors" rows="2" placeholder="Comma-separated email addresses"></textarea></label>
+<label>Viewers<small>Read the entire project, including library files.</small><textarea id="viewers" rows="2" placeholder="Comma-separated email addresses"></textarea></label>
+</div>
+</fieldset>
+<aside aria-live="polite">
+<section id="sample"><img id="mark" alt="" hidden><strong id="brand">RUDI</strong><div><h2 id="title">Project</h2><small>Private project</small></div></section>
+<p id="address">Enter a project name</p>
+<dl>
+<div><dt>Worker</dt><dd id="worker"></dd></div>
+<div><dt>D1 · SQLite</dt><dd id="db"></dd></div>
+<div><dt>R2 · Private</dt><dd id="bucket"></dd></div>
+<div><dt>Sign-in</dt><dd>Cloudflare Access<small>Only approved email addresses can sign in. No email invitations are sent.</small></dd></div>
+<div><dt>Owner</dt><dd id="lead"></dd></div>
+<div><dt>Members</dt><dd id="rights"></dd></div>
+</dl>
+<p id="summary">This will make live changes in the RUDI account. Cloudflare usage charges may apply.</p>
+<label><input type="checkbox" id="review" required> I’ve checked the address, owner and permissions.</label>
+<button id="save" type="submit" disabled>Launch project</button>
+<p id="status" role="status">Checking operator access…</p>
+<p id="warning" role="alert"></p>
+<a id="result" target="_blank" rel="noopener noreferrer" hidden>Open project ↗</a>
+</aside>
+</form>
+</main>
+<script type="module" src="/panel.mjs"></script>
+</body></html>
