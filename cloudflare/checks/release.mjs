@@ -135,6 +135,15 @@ test("a missing permissions table after upgrade blocks the entire next release",
   assert.ok(clients.every(c=>c.version==="v1"));
 });
 
+test("a changed profile link during publication stops the release without reverting grants",async t=>{
+  const {run,one}=fleet(t);
+  one.onSwitch=()=>one.db.exec(`INSERT OR IGNORE INTO project_signin_links(project,email,member,link_id)
+    SELECT project,email,'Example','fresh' FROM members WHERE email='limited@example.org'`);
+  await assert.rejects(run(),/profile links/);
+  assert.equal(one.version,"before");
+  assert.equal(one.db.prepare("SELECT count(*) n FROM project_signin_links").get().n,1);
+});
+
 test("changed implicit access is caught even if memberships and explicit choices match",async t=>{
   const {run,one}=fleet(t);
   one.onSwitch=()=>one.db.exec("UPDATE original_tab_layouts SET layout='[]'");

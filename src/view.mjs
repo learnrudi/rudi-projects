@@ -543,6 +543,11 @@ function showMember(member,type){
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
+  if(viewerPermissions&&member&&!agent){
+    const note=add(content,"div","editInfo");
+    inputs.name.oninput=()=>{note.textContent=inputs.name.value.trim()!==member.name?
+      "Renaming clears this profile’s sign-in link. The email keeps its access. Link it again under Permissions.":""};
+  }
   if(agent){
     for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Data sources and context"],["permissions","Permissions and approval rules"]])
       inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
@@ -556,6 +561,7 @@ function showMember(member,type){
     if(!member&&rosterFilter!=="all")rosterFilter=type;
     if(memberView)memberView.name=next.name.trim();
     commit(updated);
+    if(member&&!agent&&next.name.trim()!==member.name)viewerPermissions?.refresh();
   },agent?"Reference connector names only. Never enter credentials.":"");
   inputs.name.focus();
 }

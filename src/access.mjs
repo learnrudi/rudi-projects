@@ -6,7 +6,7 @@ const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
   previewSession?.hosted?"Team profile":projectRoles[member.access?.role]??"No profile";
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
-  const hint=viewerPermissions?"Manage this plan’s approved sign-ins and preview their saved tabs.":accessHint;
+  const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
   showPanel(plan.name,"Project settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());

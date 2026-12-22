@@ -1,3 +1,4 @@
+import {changeSignin} from "./signin-links.mjs";
 import {builtInTabs} from "../src/plan.mjs";
 
 // Use the same tab order as navigation, including older plans without a Library entry.
@@ -71,9 +72,10 @@ function targets(client){
     WHERE enabled=1 AND role IN ('viewer','contributor')${pending})`;
 }
 function roster(client){
-  return `SELECT m.id,m.email,m.role,m.pending,a.member,a.tabs,l.layout,coalesce(a.revision,0) AS revision
+  return `SELECT m.id,m.email,m.role,m.pending,l.member,l.link_id AS linkId,a.tabs,b.layout,coalesce(a.revision,0) AS revision
     FROM ${targets(client)} m LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
-    LEFT JOIN original_tab_layouts l ON l.project=m.project
+    LEFT JOIN project_signin_links l ON l.project=m.project AND l.email=m.email
+    LEFT JOIN original_tab_layouts b ON b.project=m.project
     WHERE m.project=?`;
 }
 
@@ -91,25 +93,27 @@ export async function previewTabs(db,client,slug,id,allowed,bits){
 }
 
 export async function setPermissions(db,client,actor,project,allowed,input){
-  const {tabs,member,id,revision,email,projectRevision,confirmHideAll}=input;
+  if(input.action)return changeSignin(db,actor,project,client,targets(client),input);
+  const {tabs,member,id,revision,email,projectRevision,confirmHideAll,linkId=null}=input;
   if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(revision)||revision<0||
-    typeof email!=="string"||!Array.isArray(tabs)||!tabs.every(key=>allowed.includes(key))||
+    typeof email!=="string"||(linkId!==null&&typeof linkId!=="string")||!Array.isArray(tabs)||!tabs.every(key=>allowed.includes(key))||
     new Set(tabs).size!==tabs.length||(!tabs.length&&confirmHideAll!==true)||
-    Object.keys(input).some(key=>!["id","revision","projectRevision","email","tabs","member","confirmHideAll"].includes(key)))
+    Object.keys(input).some(key=>!["id","revision","projectRevision","email","tabs","member","linkId","confirmHideAll"].includes(key)))
     return {status:400};
   if(projectRevision!==project.revision)return {status:409};
   if(member!==null&&!JSON.parse(project.document).team.some(m=>m.name===member&&m.type==="human"))return {status:400};
   // The writer, target, plan and last choice must still match in the write statement.
-  const saved=await db.prepare(`INSERT INTO project_tab_access(project,email,member,tabs,revision,changed_by,changed_at)
-    SELECT m.project,m.email,?,?,?,?,? FROM ${targets(client)} m JOIN projects p ON m.project=p.slug
+  const saved=await db.prepare(`INSERT INTO project_tab_access(project,email,tabs,revision,changed_by,changed_at)
+    SELECT m.project,m.email,?,?,?,? FROM ${targets(client)} m JOIN projects p ON m.project=p.slug
     JOIN members o ON o.project=p.slug AND o.email=? AND o.enabled=1 AND o.role='owner'
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    LEFT JOIN project_signin_links l ON l.project=m.project AND l.email=m.email
     WHERE p.client=? AND p.slug=? AND p.active=1 AND p.revision=?
       AND m.id=? AND m.email=?
-      AND coalesce(a.revision,0)=?
-    ON CONFLICT(project,email) DO UPDATE SET member=excluded.member,tabs=excluded.tabs,
+      AND coalesce(a.revision,0)=? AND l.member IS ? AND l.link_id IS ?
+    ON CONFLICT(project,email) DO UPDATE SET tabs=excluded.tabs,
       revision=excluded.revision,changed_by=excluded.changed_by,changed_at=excluded.changed_at
-    RETURNING revision`).bind(member,JSON.stringify(tabs),revision+1,actor.sub,new Date().toISOString(),
-      actor.email,client,project.slug,project.revision,id,email,revision).first();
+    RETURNING revision`).bind(JSON.stringify(tabs),revision+1,actor.sub,new Date().toISOString(),
+      actor.email,client,project.slug,project.revision,id,email,revision,member,linkId).first();
   return saved?{status:200,data:saved}:{status:409};
 }

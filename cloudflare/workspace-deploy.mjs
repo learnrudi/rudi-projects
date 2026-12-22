@@ -88,6 +88,8 @@ async function deploy(operator,schedule){
   const run=(sql,params)=>query(api,state.db,sql,params);
   await initialize(run);
   const choices=()=>run("SELECT * FROM project_tab_access ORDER BY project,email");
+  const links=()=>run("SELECT * FROM project_signin_links ORDER BY project,email");
+  const savedLinks=await links();
   const savedTabs=await choices();
   const existing=()=>run(`SELECT p.client,p.slug,p.active,p.revision,m.email,m.role,m.enabled FROM projects p
     LEFT JOIN members m ON p.slug=m.project ORDER BY p.slug,m.email`);
@@ -114,6 +116,7 @@ async function deploy(operator,schedule){
   const verified=await verifyPilot(operator);
   if(!same(verified.access,access)||!same(await workspaceAccess(operator,receipt,false),workspace))
     throw Error("Unexpected Access change");
+  if(!same(savedLinks,await links()))throw Error("Profile links changed during verification");
   if(!same(savedTabs,await choices()))throw Error("Tab permissions changed during verification");
   if(!same(before,await existing()))throw Error("Plan revisions or memberships changed during verification");
   await release(operator,{state,save(){}},access);

@@ -54,6 +54,61 @@ test("a pending email can start with one tab and cannot read anything until acce
   assert.deepEqual((await snapshot(await send(path,viewer))).plan,allowed.plan);
 });
 
+
+test("profile linking is owner-only, unique and separate from tab grants",async t=>{
+  const {send,db,project,api}=await setup(t);
+  const {slug,path,save,read}=await project("Links");
+  const second=await project("Independent");
+  const endpoint=path+"/permissions";
+  const data=await read();
+  assert.equal(data.owner,owner);
+  const [one,two]=data.viewers;
+  const action=(row,member)=>({action:"link",email:row.email,id:row.id,member,projectRevision:data.projectRevision,linkId:null});
+  const request=body=>send(endpoint,owner,body);
+  const first=action(one,"Alex Rivera");
+  const records=async()=> (await db.prepare("SELECT * FROM project_tab_access ORDER BY project,email").all()).results;
+  assert.equal((await save(["gantt"])).status,200);
+  const original=await records();
+  assert.equal((await send(endpoint,viewer,first)).status,403);
+  assert.equal((await request({...first,tabs:[]})).status,400);
+  assert.equal((await request({...first,member:"Build Agent"})).status,400);
+  assert.equal((await request({...first,email:two.email})).status,409);
+  assert.equal((await request({...first,email:owner})).status,409);
+  assert.equal((await request({...first,projectRevision:"old"})).status,409);
+  assert.equal((await request(first)).status,200);
+  assert.equal((await request(action(two,"Alex Rivera"))).status,409);
+  assert.equal((await request(action(one,"Sam Lee"))).status,409);
+  assert.equal((await second.read()).viewers[0].member,null);
+  const linked=(await read()).viewers[0];
+  assert.equal(linked.member,first.member);
+  assert.ok(linked.linkId);
+  assert.deepEqual(linked.tabs,["gantt"]);
+  const guard={revision:linked.revision,linkId:linked.linkId,member:linked.member};
+  assert.equal((await save(["tasks"],{revision:1})).status,409);
+  assert.equal((await save(["tasks"],{...guard,member:"Sam Lee"})).status,409);
+  const unlink={...first,action:"unlink",linkId:linked.linkId};
+  assert.equal((await request({...unlink,linkId:"old"})).status,409);
+  assert.equal((await request(unlink)).status,200);
+  assert.equal((await request(first)).status,200);
+  assert.equal((await request(unlink)).status,409);
+  assert.equal((await save(["tasks"],guard)).status,409);
+  assert.deepEqual(await records(),original);
+  const current=(await read()).viewers[0];
+  assert.equal((await save(["tasks"],{...guard,linkId:current.linkId})).status,200);
+  const page=await send(path,viewer);
+  const html=await page.text();
+  assert.ok(!html.includes(current.linkId)&&!html.includes(viewer));
+  const {members}=await (await api(owner,"members",{slug})).json();
+  const {code}=members.find(m=>m.email===viewer);
+  assert.equal((await api(owner,"revoke",{slug,email:viewer,code})).status,200);
+  assert.equal((await request(action(two,"Alex Rivera"))).status,200);
+  const copy=await snapshot(await send(path));
+  const {putMember}=await import("../../src/plan.mjs");
+  const rename=putMember(copy.plan,{...copy.plan.team[0],name:"New name"},"Alex Rivera");
+  assert.equal((await send(path,owner,{revision:copy.edition,plan:rename})).status,200);
+  assert.equal((await read()).viewers[0].member,null);
+});
+
 test("tab access is separate for every plan and account, and zero needs confirmation",async t=>{
   const {send,api,project}=await setup(t);
   const {path,save,choice,allowed,read}=await project("First");

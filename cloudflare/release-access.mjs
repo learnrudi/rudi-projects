@@ -28,6 +28,7 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     throw Error("Original RUDI owner not verified");
   const invites=rudi?await run("SELECT project,email,role,state,expires FROM workspace_invites ORDER BY project,email"):[];
   const grants=has("project_tab_access")?await run("SELECT * FROM project_tab_access ORDER BY project,email"):[];
+  const links=has("project_signin_links")?await run("SELECT * FROM project_signin_links ORDER BY project,email"):[];
   const choices=new Map(grants.map(row=>[JSON.stringify([row.project,row.email]),row.tabs]));
   const people=[...members,...invites.filter(i=>i.state==="pending")];
   const views=people.map(({project,email,role})=>{
@@ -46,11 +47,11 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
   // Existing revisions cover organization branding and document references.
   const revisions=plans.map(({originalLayout,...plan})=>plan);
   const slugs=plans.filter(p=>p.client===target.client).map(p=>p.slug).sort();
-  return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,views])};
+  return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,links,views])};
 }
 
 export async function checkSnapshot(entry,requireSchema){
   const {run,target,operator,before}=entry;
   const current=await accessSnapshot(run,target,operator.email,{requireSchema});
-  if(current.access!==before.access)throw Error("Project revisions, invitations, memberships or tab access changed");
+  if(current.access!==before.access)throw Error("Project revisions, invitations, memberships, profile links or tab access changed");
 }

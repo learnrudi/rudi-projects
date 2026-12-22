@@ -28,6 +28,23 @@ CREATE TABLE IF NOT EXISTS project_tab_access (
   FOREIGN KEY (project) REFERENCES projects(slug)
 );
 
+CREATE TABLE IF NOT EXISTS project_signin_links (
+  project TEXT NOT NULL REFERENCES projects(slug),
+  email TEXT NOT NULL,
+  member TEXT NOT NULL CHECK (length(member)>0),
+  link_id TEXT NOT NULL,
+  PRIMARY KEY (project,email),
+  UNIQUE (project,member)
+);
+
+CREATE TRIGGER IF NOT EXISTS forget_removed_profile AFTER UPDATE OF document ON projects
+WHEN json_extract(OLD.document,'$.team') IS NOT json_extract(NEW.document,'$.team')
+BEGIN
+  DELETE FROM project_signin_links WHERE project=NEW.slug AND NOT EXISTS
+    (SELECT 1 FROM json_each(NEW.document,'$.team') t
+      WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=project_signin_links.member);
+END;
+
 -- Freeze the visible layout on first upgrade, including pre-existing custom lists.
 -- CREATE TABLE AS runs once. Reapplying the schema must never adopt newer tabs.
 CREATE TABLE IF NOT EXISTS original_tab_layouts AS

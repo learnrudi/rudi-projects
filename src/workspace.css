@@ -114,6 +114,10 @@
 .permissionsEditor .editActions {flex-wrap:wrap;border-top:1px solid var(--line)}
 .permissionsEditor .editInfo {flex:1 0 100%;color:var(--ink);line-height:1.45}
 .permissionsEditor [hidden] {display:none!important}
+.permissionsEditor .accessSummary strong {display:block;margin-top:10px}
+.permissionsEditor>.textAction {grid-column:1/-1;justify-self:start}
+[data-permissions] :is(.memberAccess .fieldValue,.memberFacts dd,.accessRow small) {white-space:pre-line;overflow-wrap:anywhere}
+[data-permissions] #team .teamGrid:has(.memberAccess) {--access-track:minmax(0,1.35fr)}
 .tabVisibility {display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--line);font-size:13px}
 .tabVisibility span {color:var(--sub);margin-right:auto;font-variant-numeric:tabular-nums}
 .tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}

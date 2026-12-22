@@ -10,7 +10,9 @@ Select **Invite team** on the online copy, enter a verified RUDI teammate's `@le
 
 ### Per-project tab access
 
-An owner can open **Team → Manage access** for all sign-ins or **Team → person → Permissions** for one profile. Select the exact email. A name links the profile to a sign-in for convenience. It cannot authorize a login. Owners retain full access.
+Owners can open **Team → Manage access** to see every sign-in, including accounts without a profile. Open **Team → person → Permissions** to check a linked email and its saved tabs. Only the owner can manage permissions. Owner access stays full.
+
+To connect a profile, select an unlinked email, choose **Link sign-in** and check the address before choosing **Confirm link**. Each profile and email can have one link per project. To correct a match, **Unlink sign-in** and confirm before linking again. Renaming or removing a profile clears its link. Linking, unlinking and renaming leave sign-in eligibility and saved tab choices unchanged. Reopen an older panel if someone changes a link.
 
 - **Saved access** shows what the sign-in can open. **Hide all** and **Show all** change the draft. Pick individual tabs, then compare **Preview changes** with **Preview saved tabs** in separate read-only windows.
 - Choose **Save permissions**. Hiding every tab additionally requires **Confirm hide all**. The plan disappears from that account's workspace on refresh, and requests for the plan are denied. To restore it, select the same email, show the desired tabs and save again.
@@ -48,7 +50,7 @@ The launch records in `private/launch/` identify standard organizations. The rel
 
 The first schema upgrade records the existing visible tab IDs once, including custom lists. It leaves membership and saved email selections intact. New plans start with the established shared tabs. New features and added custom lists require owner selection. Keep IDs stable, never reuse retired IDs and leave the original shared list fixed. Define and test server-side field filtering for any feature that adds data. Owners see the full project. A confirmed empty selection continues to deny access.
 
-The publisher compares project revisions, membership, role, enabled state, invitation state, saved choices and effective tabs before migration, before switching traffic and after the switch. It checks the deployed Worker bytes, version, private storage and login redirects. It never re-seeds plans, replaces the Access list, uploads client files or restores an old database snapshot. The release uses additive schema changes so the previous Worker can still read the data.
+The publisher compares project revisions, membership, role, enabled state, invitation state, profile links, saved choices and effective tabs before migration, before switching traffic and after the switch. It checks the deployed Worker bytes, version, private storage and login redirects. It never re-seeds plans, replaces the Access list, uploads client files or restores an old database snapshot. The release uses additive schema changes so the previous Worker can still read the data.
 
 ### Custom builds and recovery
 
