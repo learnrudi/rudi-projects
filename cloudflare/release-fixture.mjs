@@ -124,7 +124,7 @@ export function fleet(t,{guests=false}={}){
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
   const run=(apply=true,source="synthetic worker",baseOnly=false)=>rollout({api,email,account:"account"},{
     apply,source,anchor,baseOnly,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
-    request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302)
+    request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
   });
   return {run,clients,one,two,base,writes,domains,guestApp,guestRule};
 }

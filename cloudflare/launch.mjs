@@ -1,3 +1,4 @@
+import {activatePortal} from "./portal-launch.mjs";
 import {pilot} from "./account.mjs";
 import {verifyPilot} from "./verify.mjs";
 import {prepare} from "./request.mjs";
@@ -7,6 +8,7 @@ import {inspect,ensureStorage,initialize,query,seedProject} from "./provision.mj
 import {checkWorker,upload,previewDomain,attach,release} from "./deploy.mjs";
 
 export async function activateProject(operator,request,anchor,store,probe=fetch){
+  if(request.action==="portal")return activatePortal(operator,request,anchor,store,probe);
   const {target,owner,members,plan,url}=request;
   const connection={...operator,target,email:owner};
   const {api}=connection;

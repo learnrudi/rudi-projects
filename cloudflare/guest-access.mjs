@@ -28,8 +28,10 @@ export async function guestAccess(api,registration,issuer,request){
   for(const path of ["/join/00000000-0000-0000-0000-000000000000","/api","/plans/w-"+"0".repeat(64)]){
     const res=await request("https://"+domain+path,{redirect:"manual",signal:AbortSignal.timeout(10000)});
     const location=res.headers.get("location");
-    if(![302,303,307,308].includes(res.status)||!location||new URL(location).origin!==issuer||
-       new URL(location).pathname!=="/cdn-cgi/access/login/"+pilot.host)throw Error("Guest sign-in redirect not verified");
+    const login=location&&new URL(location);
+    if(![302,303,307,308].includes(res.status)||!login||login.origin!==issuer||
+       login.pathname!=="/cdn-cgi/access/login/"+pilot.host||login.searchParams.get("kid")!==audience)
+      throw Error("Guest sign-in redirect not verified");
   }
   return audience;
 }

@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {fleet} from "../release-fixture.mjs";
 import {registeredClients} from "../journal.mjs";
 import {effectiveTabs} from "../permissions.mjs";
+import {portalTabs} from "../portal-profile.mjs";
 import {signature} from "../client-access.mjs";
 import {reviewedSnapshot,prepareReviewed,applyReviewed} from "../reviewed-release.mjs";
 import {checkRecipe} from "../reviewed-build.mjs";
@@ -245,7 +246,7 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
   const viewers=["default","hidden","tasks"].map((name,i)=>({project:slug,email:name+"@example.org",
     member:i?"Alias":null,tabs:[null,"[]",'["tasks"]'][i],revision:i+1}));
   const records={projects:[{slug,client,revision:"r",active:1}],members:[{project:slug,email,enabled:1,role:"owner"}],
-    plan_ids:[{project:slug,plan_id:1}],viewer_access:viewers};
+    plan_ids:[{project:slug,plan_id:1}],viewer_access:viewers,project_signin_links:[]};
   const run=sql=>records[sql.match(/FROM (\w+)/)[1]];
   const rule=(id,list)=>({id,decision:"allow",include:list.map(email=>({email:{email}}))});
   const app=(id,domain)=>({id,domain,aud:id,type:"self_hosted",app_launcher_visible:false,policies:[{id}]});
@@ -256,10 +257,14 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
     ownerPolicy:"owner",viewerAud:"view",editorAud:"owner",viewerRoster:signature(emails),db:"db",bucketCreated:"date",
     viewerFingerprint:signature(["view","view",null,null,"view",emails])};
   const digest=createHash("sha256").update("pdf").digest("hex");
-  let version="old",saved;
+  let version="old",saved,failReadback=true;
   const site={target,receipt,prior:{deployed:"old",build:"old"},defaults:["overview","tasks","library"],
     pdf:{"/sample/library/guide.pdf":digest},source:"branded",build:"new",save:changes=>{saved=changes}};
-  const bindings=[{type:"d1",name:"DB",id:"db"},{type:"r2_bucket",name:"FILES",bucket_name:client},
+  const profile=JSON.stringify({version:1,host,slug,client,meetings:[],pdf:site.pdf,
+    review:{tabs:Object.fromEntries(portalTabs.map(k=>[k,"view"])),
+      workspace:{documents:[{url:"https://"+host+"/sample/library/guide.pdf"}]}}});
+  site.digest=createHash("sha256").update(profile).digest("hex");
+  const bindings=[{type:"d1",name:"DB",id:"db"} ,{type:"r2_bucket",name:"FILES",bucket_name:client},
     ...Object.entries({ACCESS_ISSUER:issuer,ACCESS_AUD:"owner",VIEW_AUD:"view",WORKSPACE_OWNER:email})
       .map(([name,text])=>({name,text,type:"plain_text"}))];
   const api=async(path,{body,method,binary}={})=>{
@@ -269,11 +274,13 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
     }
     if(path.endsWith("/versions")){
       assert.equal(await body.get("worker.mjs").text(),"branded");
+      assert.equal(JSON.parse(body.get("metadata")).bindings.at(-1).text,site.digest);
       return {id:"new"};
     }
     if(path.endsWith("/deployments")){version=body.versions[0].version_id;return {}}
     assert.equal(method,undefined);
-    if(binary)return Buffer.from(path.includes("/objects/")?"pdf":"branded");
+    if(binary&&path.endsWith(site.digest+".json"))return Buffer.from(profile);
+    if(binary)return Buffer.from(path.includes("/objects/")?"pdf":failReadback?"mismatch":"branded");
     if(path.startsWith("/zones?")&&path.endsWith("&name=learnrudi.com"))return [{id:"zone",name:"learnrudi.com",status:"active",account:{id:"test"}}];
     if(path.endsWith("/routes"))return [];
     if(path.startsWith("/access/apps?"))return [main,editor];
@@ -288,7 +295,8 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
     if(path.endsWith("/subdomain"))return {enabled:false,previews_enabled:false};
     if(path.includes("/versions/")){
       const id=path.split("/").pop();
-      return {id,resources:{script:{etag:id},bindings,script_runtime:{compatibility_date:"2026-08-01"}}};
+      const current=id==="new"?[...bindings,{name:"PORTAL_DIGEST",type:"plain_text",text:site.digest}]:bindings;
+      return {id,resources:{script:{etag:id},bindings:current,script_runtime:{compatibility_date:"2026-08-01"}}};
     }
     if(path.includes("deployments?"))return {deployments:[{versions:[{version_id:version,percentage:100}]}]};
     if(path.startsWith("/d1/database?"))return [{name:client,uuid:"db"}];
@@ -303,10 +311,15 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
   const entry=await prepare();
   assert.equal(entry.before.configured,2);
   assert.equal(version,"old");
+  await assert.rejects(applyReviewed(entry),/Previous Worker confirmed/);
+  assert.equal(version,"old");
+  assert.equal(saved,undefined);
+  assert.deepEqual(records,original);
+  failReadback=false;
   await applyReviewed(entry);
   assert.equal(saved.releaseVersion,"new");
   assert.deepEqual(records,original);
-  site.prior={deployed:"new",workerTag:"new",build:"new"};
+  site.prior={deployed:"new",workerTag:"new",build:"new",digest:site.digest};
   assert.equal((await prepare()).change,false);
   viewers[0].tabs='["private"]';
   await assert.rejects(reviewedSnapshot(run,site,email),/Unverified/);

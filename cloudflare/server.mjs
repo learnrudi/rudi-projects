@@ -11,10 +11,10 @@ function panel(){
   return read("panel.html").replace("__STYLE__",()=>css)
     .replace("__WORDMARK__",()=>read("../assets/rudi-wordmark.svg","base64"));
 }
-const limit=400_000;
+const limit=5_000_000;
 async function body(req){
   if(req.headers["content-type"]!=="application/json"||!(Number(req.headers["content-length"])<=limit))
-    throw Error("Expected a JSON project under 400 KB");
+    throw Error("Expected a JSON project under 5 MB");
   const chunks=[];
   let size=0;
   for await(const chunk of req){

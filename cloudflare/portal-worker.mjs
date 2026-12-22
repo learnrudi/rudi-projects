@@ -1,0 +1,128 @@
+import {createRemoteJWKSet,jwtVerify} from "jose";
+import {managePlan} from "./manager.mjs";
+import {recordSave,history} from "./activity.mjs";
+import {encodePlan} from "../src/plan.mjs";
+import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
+import {route,renderView} from "./portal-view.mjs";
+import {permissions,viewerTabs} from "./portal-permissions.mjs";
+import {decodeProfile,profileKey,themeCSS} from "./portal-profile.mjs";
+
+const templates=PORTAL_TEMPLATES;
+let cached;
+async function settings(env){
+  const digest=env.PORTAL_DIGEST;
+  if(!/^[a-f0-9]{64}$/.test(digest))throw Error("Missing profile");
+  if(cached?.digest===digest)return cached;
+  const object=await env.FILES.get(profileKey(digest));
+  if(!object||object.size>1800000)throw Error("Missing approved content");
+  const profile=await decodeProfile(await object.arrayBuffer(),digest);
+  const theme=themeCSS(profile.colors);
+  const styled=html=>html.replace("/* PORTAL_THEME */",()=>theme);
+  const editorPath="/projects/"+profile.slug;
+  cached={...profile,digest,origin:"https://"+profile.host,editorPath,
+    page:styled(templates.viewer),editor:styled(templates.editor),csp:templates.csp};
+  return cached;
+}
+const headers={"cache-control":"private, no-store","x-frame-options":"DENY",
+  "x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-robots-tag":"noindex, nofollow, noarchive",
+  "permissions-policy":"camera=(), microphone=(), geolocation=()",
+  "content-security-policy":"frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"};
+function reply(status,body=null,type="text/plain; charset=utf-8",extra={}){
+  return new Response(body,{status,headers:{...headers,"content-type":type,...extra}});
+}
+const json=(data,status=200)=>reply(status,JSON.stringify(data),"application/json");
+let keys;
+async function authenticate(req,env,owner){
+  const token=req.headers.get("Cf-Access-Jwt-Assertion");
+  const issuer=env.ACCESS_ISSUER;
+  if(!token||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)||
+     !env.ACCESS_AUD||!env.VIEW_AUD||env.ACCESS_AUD===env.VIEW_AUD)return;
+  if(keys?.issuer!==issuer)keys={issuer,jwks:createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs"))};
+  const {payload}=await jwtVerify(token,keys.jwks,{algorithms:["RS256"],issuer,
+    audience:owner?env.ACCESS_AUD:env.VIEW_AUD,requiredClaims:["sub","email","exp","iat"]});
+  if(payload.type!=="app"||typeof payload.email!=="string"||!payload.email||
+    typeof payload.sub!=="string"||!payload.sub)return;
+  return {email:payload.email.toLowerCase(),sub:payload.sub};
+}
+
+async function save(request,env,actor,record,{slug,client,origin}){
+  if(request.headers.get("origin")!==origin||request.headers.get("content-type")!=="application/json")return reply(403);
+  const length=Number(request.headers.get("content-length"));
+  if(!Number.isSafeInteger(length)||length<=0||length>maxBody)return reply(413);
+  let next;
+  try{
+    const bytes=await request.arrayBuffer();
+    if(bytes.byteLength!==length)return reply(413);
+    const input=JSON.parse(new TextDecoder().decode(bytes));
+    if(input.revision!==record.revision)return reply(409);
+    next=await decompose(input.plan,slug);
+  }catch{return reply(400)}
+  await storeFiles(env.FILES,next.files);
+  const revision=crypto.randomUUID();
+  const update=env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
+    WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
+    (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role='owner' AND enabled=1) RETURNING revision`)
+    .bind(next.document,revision,actor.sub,new Date().toISOString(),slug,client,record.revision,actor.email);
+  const saved=await recordSave(env.DB,update,record,next.document,revision);
+  return saved?.revision===revision?json({revision}):reply(409);
+}
+
+async function ownerPage(request,env,actor,record,path,config){
+  const {slug,client,editorPath:editor}=config;
+  if(request.method==="POST")return save(request,env,actor,record,config);
+  if(path.startsWith("/projects/task-manager/")){
+    if(path!=="/projects/task-manager/"+record.planId)return reply(404);
+    const result=await managePlan({...env,CLIENT:client},actor,record.planId);
+    return json(result.data??{},result.status);
+  }
+  if(path!==editor){
+    const cursor=path.split("/")[4];
+    const page=await history(env,{slug,client},actor,cursor?Number(cursor):Number.MAX_SAFE_INTEGER);
+    return page?json(page):reply(403);
+  }
+  const plan=await hydrate(env.FILES,slug,record.document);
+  const html=config.editor.replace("~PLAN_NUMBER~",String(record.planId))
+    .replace('id="baseline">null</script>',()=> 'id="baseline">'+encodePlan(plan,record.revision)+'</script>');
+  return reply(200,html,"text/html; charset=utf-8",{"content-security-policy":config.csp});
+}
+
+async function serve(request,env){
+  const url=new URL(request.url);
+  const config=await settings(env);
+  const {origin,slug,client,editorPath:editor}=config;
+  const dest=route(url,config);
+  if(!dest)return reply(404);
+  if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions")))return reply(405);
+  const actor=await authenticate(request,env,dest.private).catch(()=>null);
+  if(!actor)return reply(401);
+  if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
+  const record=dest.private?await env.DB.prepare(`SELECT p.*,m.role,i.plan_id AS planId FROM projects p
+    JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
+    WHERE p.slug=? AND p.client=? AND p.active=1 AND m.role='owner' AND m.enabled=1 AND m.email=?`)
+    .bind(slug,client,actor.email).first():
+    await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
+  if(!record)return reply(403);
+  if(dest.page==="permissions"){
+    const result=await permissions(request,env.DB,actor,record,config.review,origin);
+    return result.status?reply(result.status):json(result.data);
+  }
+  let tabs;
+  if(!dest.private||dest.previewId!==undefined){
+    tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits);
+    if(!tabs)return reply(404);
+    if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan or any files.");
+    if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the project owner.");
+  }
+  if(dest.page==="pdf"){
+    const object=await env.FILES.get("projects/"+slug+"/files/"+dest.digest);
+    if(!object||object.size>1048576)return reply(503);
+    const body=await object.arrayBuffer();
+    if(await checksum(body)!==dest.digest)return reply(503);
+    return reply(200,body,"application/pdf");
+  }
+  if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits),"text/html; charset=utf-8");
+  return ownerPage(request,env,actor,record,url.pathname,config);
+}
+export default {async fetch(request,env){
+  try{return await serve(request,env)}catch{return reply(503,"Project temporarily unavailable.")}
+}};

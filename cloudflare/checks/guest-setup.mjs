@@ -31,7 +31,7 @@ function scenario(){
   }
   const probe=async url=>{
     assert.ok(url.startsWith("https://"+pilot.host+"/shared/"));
-    return Response.redirect(issuer+"/cdn-cgi/access/login/"+pilot.host,302);
+    return Response.redirect(issuer+"/cdn-cgi/access/login/"+pilot.host+"?kid="+(ctx.login??"guests"),302);
   };
   ctx.run=()=>registerGuests(api,store,issuer,["original","workspace"],probe);
   return ctx;
@@ -46,6 +46,8 @@ test("one-time setup pins an email-only path, checks it again and leaves all oth
   assert.deepEqual(ctx.policies[0].include,[{login_method:{id:"pin"}}]);
   await ctx.run();
   assert.deepEqual(ctx.writes,["/access/policies","/access/apps"]);
+  ctx.login="original";
+  await assert.rejects(ctx.run(),/redirect not verified/);
   ctx.policies[0].decision="bypass";
   await assert.rejects(ctx.run(),/guest email/);
   assert.equal(ctx.writes.length,2);

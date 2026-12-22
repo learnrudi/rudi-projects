@@ -14,6 +14,7 @@ import {checksum} from "./storage.mjs";
 import {verifyPilot} from "./verify.mjs";
 import {migrateWorkspace,probe,workspaceAccess} from "./workspace-deploy.mjs";
 import {verifySchedule} from "./activity-operator.mjs";
+import {releaseInventory} from "./portal-store.mjs";
 import {loadReviewed} from "./reviewed-build.mjs";
 import {prepareReviewed,applyReviewed} from "./reviewed-release.mjs";
 
@@ -78,15 +79,15 @@ async function configuration(entry,workerTag,promoted=false){
   const enrolling=entry.registration&&!state.sharedApp&&!promoted;
   await checkWorker(connection,receipt.state,access,enrolling?original:workspace);
   await verifyGate(target,access,request);
-  return {config,schedule,liveConfig:enrolling?metadata(state.db,access,target,original):config};
+  return {config,schedule,previousConfig:enrolling?metadata(state.db,access,target,original):config};
 }
 
 async function prepareEntry(entry,source){
   const {operator,target,state}=entry;
-  const {config,schedule,liveConfig}=await configuration(entry,state.workerTag);
+  const {config,schedule,previousConfig}=await configuration(entry,state.workerTag);
   const {id:previous,tag,bindings}=await deployedWorker(operator.api,target);
   if(tag!==state.workerTag||state.releaseVersion&&state.releaseVersion!==previous)throw Error("Recorded Worker version changed");
-  verifyBindings(bindings,liveConfig.bindings);
+  verifyBindings(bindings,previousConfig.bindings);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
   const files=target.client===pilot.client?["schema","workspace","activity","manager"]:["schema"];
@@ -96,7 +97,7 @@ async function prepareEntry(entry,source){
   if(!same(entry.slugs.sort(),before.slugs))throw Error("Registered projects differ from the database for "+target.worker);
   const change=build!==state.build||state.releaseSchema!==schema;
   console.log(target.worker,before.projects,"plans",change?"update":"current");
-  return {...entry,run,before,config,liveConfig,schedule,previous,build,requireSchema,schema,change};
+  return {...entry,run,before,config,previousConfig,schedule,previous,build,requireSchema,schema,change};
 }
 
 async function verifyEntry(entry,tag,requireSchema=true,promoted=false){
@@ -166,9 +167,9 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
 export async function publish(operator,apply=false,{baseOnly=false}={}){
   const run=async()=>{
     const anchor=await checkpoint(operator,apply);
-    const clients=registeredClients();
+    const {standard:clients,portals}=await releaseInventory(registeredClients(),journal);
     const source=await workerBundle();
-    const reviewed=baseOnly?[]:loadReviewed(journal(pilot.client).read()?.reviewedRegistry);
+    const reviewed=baseOnly?portals:[...portals,...loadReviewed(journal(pilot.client).read()?.reviewedRegistry,portals)];
     return rollout(operator,{apply,baseOnly,clients,store:journal,anchor,verify:verifyPilot,source,reviewed});
   };
   // A launch shares this lock so it cannot slip between enumeration and release.

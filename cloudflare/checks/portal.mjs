@@ -1,0 +1,112 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
+import {generateKeyPair,exportJWK,SignJWT} from "jose";
+import {createPlan,encodePlan} from "../../src/plan.mjs";
+import {portalBundle} from "../portal-bundle.mjs";
+import {portalTabs,profileKey,themeCSS} from "../portal-profile.mjs";
+import {prepare} from "../request.mjs";
+import {checksum,decompose,storeFiles} from "../storage.mjs";
+
+const owner="owner@example.org",reader="reader@example.org";
+const input={action:"portal",owner,ownerName:"Owner",client:"Example Studio",project:"Client review",
+  month:"2026-12",members:[{email:reader,role:"viewer"}],accent:"#2451cc",header:"#213650"};
+function example(){
+  const plan=createPlan("Draft","2026-12");
+  const task={id:"item",kind:"work",status:"Planned",start:"2026-12-01",end:"2026-12-10",needs:[],
+    notes:"PRIVATE notes",name:"Shared work",group:"Phase one",lead:"PRIVATE lead",assignee:""};
+  plan.tasks=[task,{...task,id:"other",name:"PRIVATE new work"}];
+  plan.team=[{type:"human",name:"Alice",role:"Director"},{type:"human",name:"PRIVATE colleague",role:"Admin"}];
+  plan.library={folders:[],items:[{id:"guide",title:"Guide",filename:"guide.pdf",data:btoa("%PDF-1.4 test")},
+    {id:"secret",title:"PRIVATE file",filename:"other.pdf",data:btoa("%PDF-1.4 internal")}]};
+  return {brief:"Shared introduction",snapshot:encodePlan(plan,"draft"),tasks:["item"],people:["Alice"],files:["guide"]};
+}
+
+test("portal intake rejects unverified viewers, projects, content and styles",()=>{
+  const portal=example();
+  for(const change of [{members:[]},{owner:reader},{members:[{email:reader,role:"contributor"}]},
+    {project:"Projects"},{portal:{...portal,files:["unknown"]}},{portal:{...portal,tabs:["hidden"]}},
+    {portal:{...portal,people:["Unknown"]}},{portal:{...portal,tasks:["bad"]}}])
+    assert.throws(()=>prepare({...input,portal,...change},owner));
+  assert.throws(()=>themeCSS({ink:"url(unsafe)"}));
+  const {profile}=prepare({...input,portal},owner);
+  assert.doesNotMatch(JSON.stringify(profile),/PRIVATE|@example/);
+  assert.equal(profile.review.workspace.branding.accent,input.accent);
+});
+
+test("shared portal authenticates both audiences, previews all masks and gates raw PDFs",async t=>{
+  const {plan,profile,target:{slug,host,client}}=prepare({...input,portal:example()},owner);
+  const script=await portalBundle();
+  assert.ok(!script.includes(host)&&!script.includes("Shared introduction"));
+  const bytes=new TextEncoder().encode(JSON.stringify(profile));
+  const digest=await checksum(bytes);
+  const origin="https://"+host,issuer="https://test.cloudflareaccess.com";
+  const {privateKey,publicKey}=await generateKeyPair("RS256");
+  const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
+  const sign=(email,aud)=>new SignJWT({type:"app",sub:"test",email,iss:issuer,aud:[aud],exp:Math.floor(Date.now()/1000)+600})
+    .setIssuedAt().setProtectedHeader({alg:"RS256",kid:"test"}).sign(privateKey);
+  const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,compatibilityDate:"2026-08-01",
+    d1Databases:["DB"],r2Buckets:["FILES"],
+    bindings:{PORTAL_DIGEST:digest,ACCESS_ISSUER:issuer,ACCESS_AUD:"owner",VIEW_AUD:"view",WORKSPACE_OWNER:owner},
+    outboundService(req){
+      assert.equal(req.url,issuer+"/cdn-cgi/access/certs");
+      return Response.json({keys:[jwk]});
+    }
+  }));
+  t.after(()=>mf.dispose());
+  const db=await mf.getD1Database("DB"),files=await mf.getR2Bucket("FILES");
+  const a=await sign(owner,"owner"),b=await sign(reader,"view");
+  const view="/"+slug+"/",editor="/projects/"+slug,pdf=Object.keys(profile.pdf)[0];
+  const send=(path,token,body)=>mf.dispatchFetch(origin+path,{method:body?"POST":"GET",headers:{
+    "Cf-Access-Jwt-Assertion":token,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  await files.put(profileKey(digest),"changed");
+  assert.equal((await send(view,b)).status,503);
+  await files.put(profileKey(digest),bytes);
+  for(const name of ["schema","activity","manager","portal"]){
+    const sql=readFileSync(new URL("../"+name+".sql",import.meta.url),"utf8");
+    for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
+  }
+  const initial=await decompose(plan,slug);
+  await storeFiles(files,initial.files);
+  await db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'v1',?,1)").bind(slug,client,initial.document).run();
+  await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,owner).run();
+  await db.prepare("INSERT INTO viewer_access(project,email) VALUES(?,?)").bind(slug,reader).run();
+  assert.equal((await send(editor,b)).status,401);
+  assert.equal((await send(view,a)).status,401);
+  assert.equal((await send(editor,await sign(reader,"owner"))).status,403);
+  assert.equal((await send(view,await sign("unknown@example.org","view"))).status,403);
+  assert.equal((await send(view+"library/secret.pdf",b)).status,404);
+  assert.equal((await send("/projects"+pdf,b)).status,401);
+  assert.equal((await send("/projects"+pdf,a)).status,200);
+  assert.match(await (await send(editor,a)).text(),/PRIVATE new work/);
+  const parse=html=>JSON.parse(html.split('id="schedule-data">')[1].split("</script>")[0]);
+  const access=editor+"/permissions";
+  const {viewers}=await (await send(access,a)).json();
+  assert.deepEqual(viewers[0].tabs,portalTabs);
+  for(let mask=0;mask<32;mask++){
+    const tabs=portalTabs.filter((_,i)=>mask&(1<<i));
+    const input={id:1,member:null,email:reader,revision:mask+1,projectRevision:"v1",linkId:null,tabs,confirmHideAll:true};
+    assert.equal((await send(access,a,input)).status,200);
+    assert.equal((await send(access,a,input)).status,409);
+    const response=await send(view,b);
+    assert.equal(response.status,mask?200:403);
+    // Consume this response before the PDF and preview requests reuse the test transport.
+    const html=await response.text();
+    const file=await send(pdf,b);
+    assert.equal(file.status,mask&16?200:403);
+    await file.arrayBuffer();
+    const preview=await (await send(editor+"/preview/1",a)).text();
+    if(!mask){assert.match(preview,/All tabs hidden/);continue}
+    assert.doesNotMatch(html,/PRIVATE|reader@example/);
+    const data=parse(html);
+    assert.deepEqual(portalTabs.filter(key=>data.tabs[key]==="view"),tabs);
+    assert.deepEqual(parse(preview).tabs,data.tabs);
+    assert.equal(data.rows.length,mask&12?1:0);
+    assert.equal(data.workspace.team.length,mask&2?1:0);
+    assert.equal(data.workspace.documents.length,mask&16?1:0);
+    assert.equal(data.objective,mask&1?"Shared introduction":"");
+  }
+  await db.prepare("UPDATE members SET enabled=0").run();
+  assert.equal((await send(access,a)).status,403);
+});
