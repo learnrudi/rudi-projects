@@ -9,6 +9,7 @@ import {decompose,storeFiles} from "../storage.mjs";
 const [target]=connections;
 const {slug,repo,repoId}=target;
 const path="/projects/"+slug;
+const feedFor=merges=>({version:1,repo,repoId,branch:"main",merges});
 function pull(number,merged_at="2026-12-22T04:45:37Z"){
   return {number,state:"closed",merged_at,updated_at:merged_at,title:"Work "+number,
     html_url:"https://github.com/"+repo+"/pull/"+number,merge_commit_sha:"a".repeat(40),
@@ -26,7 +27,7 @@ async function setup(t,feed){
   await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,owner).run();
   const request=(suffix="",email=owner,body)=>send(path+suffix,email,body,origin,"pilot");
   const load=async()=>db.prepare("SELECT document,revision FROM projects WHERE slug=?").bind(slug).first();
-  const check=async(list,io=database(db))=>sync(io,target,owner,async()=>Response.json(list));
+  const check=async(list,io=database(db))=>sync(io,target,owner,async()=>Response.json(feedFor(list)));
   return {...app,input,load,request,check};
 }
 
@@ -34,8 +35,8 @@ test("scheduled import, Eastern dates, replay, durable activity and private owne
   let calls=0;
   const {db,tick,request,load,check}=await setup(t,url=>{
     calls++;
-    assert.equal(new URL(url).pathname,"/repos/"+repo+"/pulls");
-    return [pull(22),pull(21),pull(20),pull(19),pull(18),pull(17,target.after),pull(23,null)];
+    assert.equal(url,"https://raw.githubusercontent.com/"+repo+"/refs/heads/merge-feed/merges.json");
+    return feedFor([pull(22),pull(21),pull(20),pull(19),pull(18),pull(17,target.after)]);
   });
   const before=JSON.parse((await load()).document);
   await tick("* * * * *");
@@ -88,8 +89,12 @@ test("changed owner, collision, bad origin, network outage and failed event appe
   const io=database(db);
   const before=await load();
   await assert.rejects(check([pull(2)]),/reconciliation/);
-  await assert.rejects(check([{...pull(19),html_url:"https://example.org"}]),/Unexpected/);
+  await assert.rejects(check([{...pull(19),merge_commit_sha:"invalid"}]),/Unexpected/);
   await assert.rejects(sync(io,target,owner,async()=>new Response("",{status:429})),/429/);
+  for(const invalid of [{repoId:0},{repo:"someone/else"},{branch:"other"},{version:2},{merges:[]}]){
+    await assert.rejects(sync(io,target,owner,async()=>Response.json({...feedFor([pull(19)]),...invalid})),/Unexpected/);
+  }
+  await assert.rejects(check([pull(20),pull(20)]),/Duplicate/);
   await assert.rejects(check([pull(18)],{...io,batch:async statements=>{
     await db.prepare("UPDATE members SET enabled=0").run();
     return io.batch(statements);
@@ -146,4 +151,15 @@ test("simultaneous checks, late merges, paging and a removed task cannot duplica
   assert.deepEqual(replay.merges.map(pr=>pr.number),[23]);
   assert.equal(JSON.parse((await load()).document).tasks.some(task=>task.id==="pr-30"),false);
   assert.equal((await db.prepare("SELECT COUNT(*) n FROM plan_activity").first()).n,29);
+});
+
+test("a late feed update recovers earlier merges despite a newer check, with canonical links",async t=>{
+  const {db,check,load}=await setup(t);
+  await check([pull(22)]);
+  await db.prepare("UPDATE plan_sync SET checked_at='2030-01-01T00:00:00Z'").run();
+  const late={...pull(21),html_url:"https://untrusted.invalid/"};
+  assert.deepEqual((await check([late,pull(22)])).merges.map(p=>p.number),[21]);
+  const updated=JSON.parse((await load()).document);
+  assert.equal(updated.library.items.at(-1).url,pull(21).html_url);
+  assert.equal((await check([late,pull(22)])).merges.length,0);
 });

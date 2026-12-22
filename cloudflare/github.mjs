@@ -3,43 +3,38 @@ import {appendEvents,connection,connections} from "./activity.mjs";
 
 export const cadence="*/15 * * * *";
 const source="github-merge-sync";
-const day=86400000;
 
 function mergeEvent(pr,target){
   const {repo,repoId,branch}=target;
   const {number,merge_commit_sha:commit,merged_at:merged}=pr;
-  if(pr.base?.repo?.id!==repoId||pr.base.repo.full_name!==repo||pr.base.ref!==branch||
-    pr.state!=="closed"||!Number.isSafeInteger(number)||number<1||typeof pr.title!=="string"||
-    !/^[0-9a-f]{40}$/.test(commit)||!Number.isFinite(Date.parse(merged))||
-    pr.html_url!=="https://github.com/"+repo+"/pull/"+number)throw Error("Unexpected GitHub merge");
+  if(!Number.isSafeInteger(number)||number<1||typeof pr.title!=="string"||pr.title.length>512||
+    typeof commit!=="string"||!/^[0-9a-f]{40}$/.test(commit)||typeof merged!=="string"||
+    !Number.isFinite(Date.parse(merged)))throw Error("Unexpected GitHub merge");
   const title=pr.title.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/gu," ").trim();
   if(!title)throw Error("Missing pull request title");
   return {key:"github:"+repoId+":"+number,
-    details:{kind:"merge",repo,branch,number,title,merged,commit,url:pr.html_url}};
+    details:{kind:"merge",repo,branch,number,title,merged,commit,url:"https://github.com/"+repo+"/pull/"+number}};
 }
 
-async function readMerges(target,checked,request){
+async function readMerges(target,request){
+  // The public feed contains the full merge history. A cached copy, an outage
+  // or a delayed publication must never advance a time cutoff past a merge.
+  const url="https://raw.githubusercontent.com/"+target.repo+"/refs/heads/merge-feed/merges.json";
+  const response=await request(url,{redirect:"manual",signal:AbortSignal.timeout(15000),
+    headers:{"User-Agent":"RUDI-Projects-sync",Accept:"application/json"}});
+  if(!response.ok)throw Error("Merge feed unavailable ("+response.status+")");
+  const feed=await response.json();
+  if(feed?.version!==1||feed.repo!==target.repo||feed.repoId!==target.repoId||
+    feed.branch!==target.branch||!Array.isArray(feed.merges)||!feed.merges.length)
+    throw Error("Unexpected merge feed");
   const found=new Map();
-  // A late merge of an old PR must still appear. Page by update time, overlap
-  // successful checks and never advance the checkpoint on a partial response.
-  const since=Math.max(Date.parse(target.after),checked?Date.parse(checked)-day:0);
-  for(let page=1;page<=20;page++){
-    const url=new URL("https://api.github.com/repos/"+target.repo+"/pulls");
-    url.search=new URLSearchParams({state:"closed",base:target.branch,sort:"updated",direction:"desc",per_page:100,page});
-    const response=await request(url,{redirect:"manual",signal:AbortSignal.timeout(15000),
-      headers:{"User-Agent":"RUDI-Projects-sync",Accept:"application/vnd.github+json"}});
-    if(!response.ok)throw Error("GitHub unavailable ("+response.status+")");
-    const list=await response.json();
-    if(!Array.isArray(list))throw Error("Invalid pull request page");
-    for(const pr of list){
-      if(pr.merged_at===null||Date.parse(pr.merged_at)<=since)continue;
-      const event=mergeEvent(pr,target);
-      found.set(event.key,event);
-    }
-    if(list.length<100||Date.parse(list.at(-1).updated_at)<since)
-      return [...found.values()].sort((a,b)=>a.details.merged.localeCompare(b.details.merged)||a.details.number-b.details.number);
+  for(const pr of feed.merges){
+    const event=mergeEvent(pr,target);
+    if(Date.parse(event.details.merged)<=Date.parse(target.after))continue;
+    if(found.has(event.key))throw Error("Duplicate merge record");
+    found.set(event.key,event);
   }
-  throw Error("Incomplete pull request history");
+  return [...found.values()].sort((a,b)=>a.details.merged.localeCompare(b.details.merged)||a.details.number-b.details.number);
 }
 
 function short(text){
@@ -78,10 +73,10 @@ const scope=`slug=? AND client=? AND active=1 AND ${member}`;
 export async function sync(io,target,owner,request=fetch,preview=false){
   const keys=[target.slug,target.client,owner];
   const stamp=new Date().toISOString();
-  const [state]=await io.rows(`SELECT revision,document,(SELECT checked_at FROM plan_sync WHERE project=slug) AS checked
+  const [state]=await io.rows(`SELECT revision,document
     FROM projects WHERE ${scope} AND json_extract(document,'$.type')='project'`,keys);
   if(!state)throw Error("Active plan and owner required");
-  const events=await readMerges(target,state.checked,request);
+  const events=await readMerges(target,request);
   const recorded=await io.rows(`SELECT event_key FROM plan_activity WHERE project=? AND event_key IN
     (SELECT value FROM json_each(?))`,[target.slug,JSON.stringify(events.map(e=>e.key))]);
   const seen=new Set(recorded.map(r=>r.event_key));
