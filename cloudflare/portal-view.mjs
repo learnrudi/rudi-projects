@@ -66,6 +66,7 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   const owner=path.startsWith("/projects/");
   const key=owner?path.slice("/projects".length):path;
   if(Object.hasOwn(pdf,key))return {page:"pdf",private:owner,digest:pdf[key]};
+  if(path==="/projects/portfolio/gantt")return {page:"portfolio",private:true};
   const manager=path.match(/^\/projects\/task-manager\/([1-9]\d{0,14})$/);
   if(manager)return {page:"editor",private:true,number:Number(manager[1])};
   const project=path.match(/^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])(?:\/activity(?:\/[1-9]\d{0,14})?)?$/);

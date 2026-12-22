@@ -14,15 +14,19 @@ function moduleText(name){
     return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
   return source;
 }
+export function pageStyles({editing=false,connected=false,theme=""}={}){
+  return [read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
+    connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
+    editing||connected?read("insights.css"):"",read("design-system.css"),
+    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css"):"",read("phone.css"),editing?read("overview.css"):"",theme].join("\n");
+}
+
 export function page({reviewed,theme="",connected=false,portal=false}={}){
   if(connected&&reviewed!==undefined)throw Error("A reviewed export cannot use the task service.");
   const editing=reviewed===undefined&&!connected;
   const files=common.concat(editing||connected?["assignment.mjs","tab-permissions.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
   const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
-  const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
-    connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
-    editing||connected?read("insights.css"):"",read("design-system.css"),
-    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css"):"",read("phone.css"),editing?read("overview.css"):"",theme].join("\n");
+  const css=pageStyles({editing,connected,theme});
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
   const access=connected?`<button id="projectAccess" type="button" title="Task access" aria-label="Access" aria-haspopup="dialog" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
