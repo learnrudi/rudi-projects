@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {isDeepStrictEqual as same} from "node:util";
 import {pilot,checkpoint} from "./account.mjs";
 import {exclusive,journal} from "./journal.mjs";
-import {checkWorker,updatePilotEditor,release} from "./deploy.mjs";
+import {livePilotVersion,checkWorker,updatePilotEditor,release} from "./deploy.mjs";
 import {inspect,query,ensureStorage} from "./provision.mjs";
 import {verifyPilot} from "./verify.mjs";
 
@@ -61,8 +61,7 @@ async function deploy(operator,schedule){
   await ensureStorage(operator,receipt);
   await checkWorker(operator,state,access);
   if(schedule)await verifySchedule(api);
-  const versions=(await api("/workers/scripts/"+pilot.worker+"/deployments")).deployments?.[0]?.versions;
-  if(versions?.length!==1||!versions[0].version_id)throw Error("Expected one live Worker version");
+  const previousVersion=await livePilotVersion(api);
   const run=(sql,params)=>query(api,state.db,sql,params);
   const existing=()=>run(`SELECT p.slug,p.active,p.revision,m.email,m.role,m.enabled FROM projects p
     LEFT JOIN members m ON p.slug=m.project WHERE p.client=? ORDER BY p.slug,m.email`,[pilot.client]);
@@ -83,7 +82,7 @@ async function deploy(operator,schedule){
   await prepareLog(run,operator.email);
   const previousTag=state.workerTag;
   await updatePilotEditor(operator,{state,save(changes){
-    data.previousEditor={version:versions[0].version_id,workerTag:previousTag};
+    data.previousEditor={version:previousVersion,workerTag:previousTag};
     save({...changes,workspaceActive:true});
   }},access,workspace);
   await inspect(operator,receipt);
