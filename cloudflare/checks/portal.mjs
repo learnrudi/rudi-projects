@@ -91,12 +91,13 @@ test("shared portal authenticates both audiences, previews all masks and gates r
     assert.equal((await send(access,a,input)).status,409);
     const response=await send(view,b);
     assert.equal(response.status,mask?200:403);
+    // Consume this response before the PDF and preview requests reuse the test transport.
+    const html=await response.text();
     const file=await send(pdf,b);
     assert.equal(file.status,mask&16?200:403);
     await file.arrayBuffer();
     const preview=await (await send(editor+"/preview/1",a)).text();
     if(!mask){assert.match(preview,/All tabs hidden/);continue}
-    const html=await response.text();
     assert.doesNotMatch(html,/PRIVATE|reader@example/);
     const data=parse(html);
     assert.deepEqual(portalTabs.filter(key=>data.tabs[key]==="view"),tabs);

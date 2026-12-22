@@ -9,13 +9,13 @@ export const origin="https://"+host;
 export const owner="owner@example.org";
 const issuer="https://example.cloudflareaccess.com";
 
-export async function fixture(github,{manager=false}={}){
+export async function fixture(github,{manager=false,shared}={}){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
   const mf=new Miniflare(convertV4MiniflareOptions({
     modules:true,script:await workerBundle(),compatibilityDate:"2026-08-01",
     d1Databases:["DB"],r2Buckets:["FILES"],
-    bindings:{TASK_MANAGER:manager?"1":"0",HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
+    bindings:{...(shared?{SHARED_AUD:shared}:{}),TASK_MANAGER:manager?"1":"0",HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
       WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
     outboundService(request){
       if(github&&request.url.startsWith("https://raw.githubusercontent.com/"))return Response.json(github(request.url));

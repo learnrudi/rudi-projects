@@ -18,6 +18,11 @@ export function metadata(db,access,target,workspace){
     const {WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN}=workspace;
     Object.assign(vars,{WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN});
     if(workspace.TASK_MANAGER==="1")vars.TASK_MANAGER="1";
+    if(workspace.SHARED_AUD){
+      if(target.client!==pilot.client||[access?.audience,WORKSPACE_AUD].includes(workspace.SHARED_AUD))
+        throw Error("Guest audience must be separate");
+      vars.SHARED_AUD=workspace.SHARED_AUD;
+    }
   }
   if(target.client!==pilot.client)vars.PROJECT_ROLES="v1";
   if(access)Object.assign(vars,{ACCESS_ISSUER:access.issuer,ACCESS_AUD:access.audience});

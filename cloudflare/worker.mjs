@@ -4,6 +4,7 @@ import {managePlan} from "./manager.mjs";
 import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
+import {accept,guestEmail,sharingEnabled,workspaceUser} from "./invitations.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -18,15 +19,15 @@ const security={
 const reply=(status,body=null,type="text/plain")=>new Response(body,{status,headers:{...security,"Content-Type":type+"; charset=utf-8"}});
 let cache;
 
-async function identify(request,env){
+async function identify(request,env,audience){
   const token=request.headers.get("Cf-Access-Jwt-Assertion");
-  if(!token||!env.ACCESS_AUD||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_ISSUER))return;
+  if(!token||!audience||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_ISSUER))return;
   if(cache?.issuer!==env.ACCESS_ISSUER){
     const issuer=env.ACCESS_ISSUER;
     cache={issuer,keys:createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs"))};
   }
   const {payload}=await jwtVerify(token,cache.keys,{algorithms:["RS256"],issuer:cache.issuer,
-    audience:env.ACCESS_AUD,requiredClaims:["sub","email","exp","iat"]});
+    audience,requiredClaims:["sub","email","exp","iat"]});
   if(payload.type!=="app"||typeof payload.sub!=="string"||!payload.sub||
     typeof payload.email!=="string"||!payload.email)return;
   return {email:payload.email.toLowerCase(),sub:payload.sub};
@@ -85,6 +86,18 @@ function portal(){
   return new Response(PORTAL_HTML,{headers:{...security,"Content-Security-Policy":csp,"Content-Type":"text/html; charset=utf-8"}});
 }
 
+async function guestPortal(request,env,actor,path){
+  if(request.method==="GET"&&/^\/shared\/join\/[a-f0-9-]{36}$/.test(path))return portal();
+  if(request.method!=="POST"||path!=="/shared/api")return reply(404);
+  if(Number(request.headers.get("content-length"))>1024)return reply(413);
+  let input;
+  try{input=await changeBody(request)}catch{return reply(400)}
+  if(input?.action==="identity")return reply(200,JSON.stringify({email:actor.email}),"application/json");
+  if(input?.action!=="accept")return reply(403);
+  const {status,data}=await accept(env,actor,input.code);
+  return reply(status,JSON.stringify(data),"application/json");
+}
+
 async function workspace(request,env,actor,path){
   if(request.method==="GET"&&/^\/workspace(?:\/(?:save|import|members\/w-[a-f0-9]{64}|join\/[a-f0-9-]{36}))?$/.test(path))
     return portal();
@@ -114,26 +127,35 @@ async function serve(request,env){
   const workspaceHome=request.method==="GET"&&url.pathname==="/workspace";
   // Access can keep this marker on the return URL after a successful email login.
   if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);
+  const guest=url.pathname.startsWith("/shared/");
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
   const access=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/(?:permissions|preview\/([1-9]\d{0,14})(?:\/draft\/([01]+))?)$/.exec(url.pathname);
   const path=feed?.[1]??github?.[1]??access?.[1]??url.pathname;
-  const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
+  // Match guest URLs exactly. No subroutes for permissions, previews, history or automation.
+  const match=guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
     /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path);
   if(github&&!match)return reply(404);
   if(feed&&(!match||request.method!=="GET"))return reply(404);
-  if(online){
+  if(guest){
+    if(!sharingEnabled(env))return reply(404);
+  }else if(online){
     if(!env.WORKSPACE_AUD||env.WORKSPACE_AUD===env.ACCESS_AUD||!env.WORKSPACE_OWNER||!env.WORKSPACE_DOMAIN)return reply(404);
-    env={...env,ACCESS_AUD:env.WORKSPACE_AUD};
-    if(match||manager)env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
   }else if(!match&&!manager)return reply(404);
   if(!["GET","POST"].includes(request.method))return reply(405);
   if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
     request.headers.get("Content-Type")!=="application/json"))return reply(403);
-  const actor=await identify(request,env).catch(()=>null);
+  const audience=guest?env.SHARED_AUD:online?env.WORKSPACE_AUD:env.ACCESS_AUD;
+  const actor=await identify(request,env,audience).catch(()=>null);
   if(!actor)return workspaceHome?reply(401,WORKSPACE_SIGN_IN,"text/html"):reply(401);
+  if(guest){
+    if(!guestEmail(env,actor.email))return reply(403);
+    if(!match)return guestPortal(request,env,actor,url.pathname);
+  }
+  if(online&&!workspaceUser(env,actor))return reply(403);
+  if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
   if(manager)return managerRequest(request,env,actor,manager[1]);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
   if(github){
@@ -152,6 +174,11 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
+  return projectRequest(request,env,actor,match[1],access,guest);
+}
+
+async function projectRequest(request,env,actor,slug,access,guest){
+  const target=hosted(env);
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
   const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role,a.tabs,l.layout,coalesce(a.revision,0) AS grantRevision
@@ -160,9 +187,11 @@ async function serve(request,env){
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     LEFT JOIN original_tab_layouts l ON l.project=p.slug
     WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
-    AND m.email=?`).bind(env.CLIENT,match[1],actor.email).first();
+    AND m.email=? ${guest?`AND a.tabs IS NOT NULL AND m.role IN ('viewer','contributor')
+      AND EXISTS (SELECT 1 FROM workspace_invites i WHERE i.project=p.slug AND i.email=m.email
+        AND i.state='accepted' AND i.role=m.role)`:""}`).bind(env.CLIENT,slug,actor.email).first();
   const permitted=roles?["owner","viewer","contributor"]:["owner"];
-  if(!project||!permitted.includes(project.role))return reply(403,online?"This plan is unavailable for the current account.":null);
+  if(!project||!permitted.includes(project.role))return reply(403,env.CLIENT==="rudi-online"?"This plan is unavailable for the current account.":null);
   const allowed=availableTabs(JSON.parse(project.document));
   if(access){
     if(!roles||project.role!=="owner")return reply(403);

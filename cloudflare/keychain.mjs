@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 
 const mode=process.argv[2]??"--verify";
 if(process.argv.length>3||!["--verify","--test-rudi","--launch","--serve","--check-design","--deploy-design",
-  "--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
+  "--setup-guest-access","--plan-base","--publish-base","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
   throw Error("Unknown Projects action. Use --plan-release to check the release inventory.");
 const script=fileURLToPath(new URL("./operator.mjs",import.meta.url));
 const file=new URL("../private/cloudflare-operator.local.json",import.meta.url);

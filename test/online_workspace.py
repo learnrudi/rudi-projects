@@ -22,7 +22,7 @@ def exercise(browser,pipe,folder):
                 return route.fulfill(path=folder/"index.html",headers=headers,content_type="text/html; charset=utf-8")
             if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":
                 return route.fulfill(status=200,content_type="text/html",body="Simulated Access logout")
-            if not req.url.startswith((host+"/workspace",host+"/projects/")):
+            if not req.url.startswith((host+"/workspace",host+"/projects/",host+"/shared/")):
                 issues.append("Unexpected network request")
                 return route.abort()
             url=urlsplit(req.url)
@@ -43,6 +43,68 @@ def exercise(browser,pipe,folder):
             target=Path(sys.argv[1])
             target.mkdir(parents=True,exist_ok=True)
             p.screenshot(path=target/(name+".png"))
+    def check_guest(people):
+        people.get_by_role("heading",name="Share project").wait_for()
+        email=people.get_by_label("Email address")
+        email.fill("guest@client.example")
+        overview=people.get_by_role("checkbox",name="Overview")
+        tasks=people.get_by_role("checkbox",name="Tasks")
+        assert overview.is_checked() and not tasks.is_checked()
+        assert people.get_by_label("Permission").input_value()=="viewer"
+        overview.uncheck()
+        click(people,"Create link")
+        people.get_by_text("Choose at least one tab",exact=False).wait_for()
+        tasks.check()
+        assert people.locator("#message").inner_text()==""
+        for width in [320,390,1280]:
+            people.set_viewport_size({"width":width,"height":850})
+            screenshot(people,"share-project-"+str(width))
+        click(people,"Create link")
+        people.get_by_text("No email was sent.",exact=False).wait_for()
+        url=people.get_by_label("Invitation link").input_value()
+        assert url.startswith(host+"/shared/join/")
+        screenshot(people,"share-link")
+        wrong=session("other@client.example").new_page()
+        wrong.goto(url)
+        click(wrong,"Accept invitation")
+        wrong.get_by_text("This account does not have access",exact=False).wait_for()
+        wrong.context.close()
+        guest=session("guest@client.example",touch=True).new_page()
+        guest.goto(url)
+        guest.get_by_role("heading",name="Open your shared project").wait_for()
+        assert not guest.locator('a[href^="/workspace"]').count()
+        screenshot(guest,"guest-join")
+        click(guest,"Accept invitation")
+        guest.locator("#listTab").wait_for()
+        assert guest.url.startswith(host+"/shared/plans/")
+        assert guest.locator("#workspaceTabs button:visible").all_text_contents()==["Tasks"]
+        assert not guest.locator("#onlineAction").count()
+        assert guest.locator("#projectSettings").is_disabled()
+        assert guest.locator("#addTask").is_hidden() or guest.locator("#addTask").is_disabled()
+        screenshot(guest,"guest-tasks")
+        people.set_viewport_size({"width":390,"height":820})
+        people.reload()
+        assert people.get_by_label("Project link").input_value()==guest.url
+        people.once("dialog",lambda d:d.accept())
+        click(people,"Remove")
+        people.get_by_text("Access removed.").wait_for()
+        assert guest.reload().status==403
+        guest.context.close()
+        email.fill("guest@client.example")
+        dialogs=[]
+        def confirm_previous(dialog):
+            dialogs.append(dialog.message)
+            dialog.accept()
+        people.once("dialog",confirm_previous)
+        click(people,"Create link")
+        people.get_by_text("No email was sent.",exact=False).wait_for()
+        assert len(dialogs)==1 and "Tasks" in dialogs[0]
+        assert people.get_by_label("Invitation link").input_value()!=url
+        people.once("dialog",lambda d:d.accept())
+        click(people,"Revoke")
+        people.get_by_text("Access removed.").wait_for()
+        print("PASS external email, selected tabs, guest-only link, wrong account, phone, revocation and returning guest")
+
     def columns(page, layout, labels, selectors):
         head=page.locator(".listLabels."+layout).first
         visible=head.locator(":scope > span:visible")
@@ -330,7 +392,7 @@ def exercise(browser,pipe,folder):
         p.get_by_role("button",name="Open online").wait_for()
         screenshot(q,kind+"-saved")
         q.get_by_text("Open "+kind,exact=True).click()
-        q.get_by_role("button",name="Invite team",exact=True).first.wait_for()
+        q.get_by_role("button",name="Share project" if kind=="project" else "Invite team",exact=True).first.wait_for()
         assert q.locator("#title").inner_text()==name
         screenshot(q,kind+"-online")
         click(q,"Task Manager")
@@ -361,7 +423,8 @@ def exercise(browser,pipe,folder):
             continue
         with owner.expect_page() as popup:q.locator("#onlineAction").click()
         people=popup.value
-        people.get_by_label("Teammate email").fill("friend@example.org")
+        check_guest(people)
+        people.get_by_label("Email address").fill("friend@example.org")
         click(people,"Create link")
         url=people.get_by_label("Invitation link").input_value()
         screenshot(people,"invite")
