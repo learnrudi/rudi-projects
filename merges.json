@@ -177,6 +177,12 @@
       "title": "Add Hide all and Show all to Team tab permissions",
       "merged_at": "2026-12-22T14:11:35Z",
       "merge_commit_sha": "94b755940b658828671dc1185f399fc9aa10ce03"
+    },
+    {
+      "number": 30,
+      "title": "Enforce per-project tab access with saved and draft previews",
+      "merged_at": "2026-12-22T14:41:13Z",
+      "merge_commit_sha": "12d5aefa4f222f70fdc5f2b3d6a9a56d41e5702d"
     }
   ]
 }
