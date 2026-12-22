@@ -1,3 +1,4 @@
+import {operatorRequest} from "./operator-request.mjs";
 import {execFileSync} from "node:child_process";
 import {mkdirSync,existsSync,readFileSync,writeFileSync,renameSync} from "node:fs";
 import {checksum} from "./storage.mjs";
@@ -35,8 +36,8 @@ export function connect(){
     const credential=path.startsWith("/access/")&&accessToken||token;
     const headers={Authorization:"Bearer "+credential};
     if(json)headers["Content-Type"]="application/json";
-    const response=await fetch(base+endpoint,{headers,method,body:json?JSON.stringify(body):body,
-      redirect:"error",signal:AbortSignal.timeout(30000)});
+    const response=await operatorRequest(base+endpoint,{headers,method,body:json?JSON.stringify(body):body,
+      redirect:"error"});
     if(binary&&response.ok)return new Uint8Array(await response.arrayBuffer());
     const value=await response.json().catch(()=>null);
     if(!response.ok||!value?.success){

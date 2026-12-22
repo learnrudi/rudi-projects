@@ -1,3 +1,4 @@
+import {operatorRequest} from "./operator-request.mjs";
 import {isDeepStrictEqual as same} from "node:util";
 import {pilot} from "./account.mjs";
 
@@ -26,7 +27,7 @@ export async function guestAccess(api,registration,issuer,request){
   if(!id||!providers.some(p=>p.id===id&&p.type==="onetimepin"))throw Error("Missing guest email provider");
   verifyGuestRule(rule,policy,id);
   for(const path of ["/join/00000000-0000-0000-0000-000000000000","/api","/plans/w-"+"0".repeat(64)]){
-    const res=await request("https://"+domain+path,{redirect:"manual",signal:AbortSignal.timeout(10000)});
+    const res=await operatorRequest("https://"+domain+path,{redirect:"manual"},request);
     const location=res.headers.get("location");
     const login=location&&new URL(location);
     if(![302,303,307,308].includes(res.status)||!login||login.origin!==issuer||
