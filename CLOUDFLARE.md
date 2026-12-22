@@ -159,9 +159,17 @@ Choose **New branded client portal** in **Launch Project.command** for an organi
 
 The launch record stores the profile digest. The Worker reads only that version of the approved data from its own bucket. The publisher checks the live version, profile, login gates, owner, viewer roles, profile links, saved tab choices and file digests before and after publication. A missing or changed profile blocks rollout. Portal upgrades leave existing project data and Access policies untouched.
 
+### View multiple projects on a single Gantt
+
+When the portal owner has at least two active projects, choose **Portfolio** in either editor or open the project title and choose **Portfolio Gantt**. The title menu marks the current view and includes **Edit project brief and dates** in the editor. The private page at `/projects/portfolio/gantt` loads the latest saved schedules for this portal on each visit. The page never writes to a plan. Viewers, guests and client previews receive no portfolio access.
+
+Use **Workstreams** to compare sections on one calendar. Expand a section to see its individual tasks. **All tasks** opens every section and **Milestones** shows decisions by date. **Fit portfolio** spans the schedules, **Weeks** and **Days** zoom in, and **Today** centers the current date when it falls inside the timeline. Project bars show the full date range and fill according to completed item count. Select a project name to open its editable Gantt. Finish saving before switching projects.
+
+To release this view to just one existing multi-project portal, use the configured release Mac. With explicit authorization, run `node cloudflare/keychain.mjs --plan-portfolio` with the registered `client`, exact `host`, reviewed `slug` and complete ordered `privateProjects` slug array as JSON on standard input. Check the existing version, schedules and viewer summary. For the approved deployment, pass the same fields and returned `proof` to `--publish-portfolio`. The operator uses the normal release locks, version checks and rollback procedure for this Worker. It changes no schedules or grants. A different inventory, build or version calls for a fresh review. Keep portal inputs and results private.
+
 ### Add an owner-only project to a branded portal
 
-The reviewed project keeps its viewer page, approved files, sign-in links and tab selections. Additional projects use the existing owner sign-in at `/projects/<slug>`. Only the owner sees **Projects** in the editor header. Switching from Gantt opens Gantt on the destination. A project can also open directly at `/projects/<slug>#gantt`. Private projects have no client page, invitations or viewer settings.
+The reviewed project keeps its viewer page, approved files, sign-in links and tab selections. Additional projects use the existing owner sign-in at `/projects/<slug>`. Only the owner can switch projects from the title menu in the editor header. Switching from Gantt opens Gantt on the destination. A project can also open directly at `/projects/<slug>#gantt`. Private projects have no client page, invitations or viewer settings.
 
 Use the configured release Mac. The linked checkout reads the primary checkout’s operator registration and keeps the existing publication locks and launch journal. Verify the destination, the approved plan, the clean release baseline and the browser tests first. This action can update the selected portal Worker. It never publishes the other organizations.
 

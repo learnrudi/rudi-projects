@@ -3,6 +3,7 @@ import {managePlan} from "./manager.mjs";
 import {recordSave,history} from "./activity.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
+import {ownerProjects,portfolioPage} from "./portal-schedules.mjs";
 import {route,renderView} from "./portal-view.mjs";
 import {portalSharing} from "./portal-approvals.mjs";
 import {permissions,viewerTabs} from "./portal-permissions.mjs";
@@ -21,7 +22,7 @@ async function settings(env){
   const styled=html=>html.replace("/* PORTAL_THEME */",()=>theme);
   const editorPath="/projects/"+profile.slug;
   cached={...profile,digest,origin:"https://"+profile.host,editorPath,
-    page:styled(templates.viewer),editor:styled(templates.editor),csp:templates.csp};
+    page:styled(templates.viewer),editor:styled(templates.editor),portfolio:styled(templates.portfolio),csp:templates.csp};
   return cached;
 }
 const headers={"cache-control":"private, no-store","x-frame-options":"DENY",
@@ -91,15 +92,6 @@ async function ownerPage(request,env,actor,record,path,config){
   return reply(200,html,"text/html; charset=utf-8",{"content-security-policy":config.csp});
 }
 
-// Only the signed-in owner can enumerate projects in this portal.
-// Read labels separately so no other plan's tasks or files enter an editor.
-async function ownerProjects(db,email,client){
-  const {results}=await db.prepare(`SELECT p.slug,json_extract(p.document,'$.name') AS name
-    FROM projects p JOIN members m ON m.project=p.slug JOIN plan_ids i ON i.project=p.slug
-    WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'
-    ORDER BY i.plan_id`).bind(client,email).all();
-  return results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
-}
 async function ownerRecord(db,actor,client,slug,number){
   return db.prepare(`SELECT p.*,m.role,i.plan_id AS planId FROM projects p
     JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
@@ -119,6 +111,10 @@ async function serve(request,env){
   const actor=await authenticate(request,env,dest).catch(()=>null);
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
+  if(dest.page==="portfolio"){
+    const html=await portfolioPage(env.DB,actor.email,config,config.portfolio);
+    return html?reply(200,html,"text/html; charset=utf-8",{"content-security-policy":templates.portfolioCsp}):reply(403);
+  }
   const record=dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):
     await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
   if(!record)return reply(403);
