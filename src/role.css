@@ -30,7 +30,12 @@
   header:has(#weekPicker){grid-auto-rows:auto}
 }
 @media (pointer:coarse){.weekStep,.weekPicker select{height:44px}.weekStep{width:44px}}
-@media(max-width:680px){.sectionTotal{display:none}}
+@media(max-width:680px){
+  .sectionTotal{display:none}
+  header .weekPicker {width:100%;max-width:390px;justify-self:start}
+  header .weekPicker select {flex:1;min-width:0;padding-inline:3px;text-overflow:ellipsis}
+  header .weekPicker .weekStep {display:grid;place-items:center}
+}
 @media print{.weekPicker{display:none}}
 
 .listing .listOnly.sourceCell {display:none}
@@ -44,9 +49,7 @@
   .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}
   #chart.listing.rolePlan .axis .sourceCell {display:none}
   #chart.listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:3;padding:1px 0 3px var(--indent)}
-  #chart.listing.rolePlan .job :is(.fromCell,.endCell) {grid-row:4}
   #chart.listing.rolePlan .taskLine .job {padding-block:6px}
-  #chart.listing.rolePlan .axis::after {height:28px;content:"Role · Assigned to · Sources · Dates · Status"}
   .listing.rolePlan .job .sourceCell::before {content:"Sources · ";font-weight:600;white-space:pre}
   #empty #startRole {margin:12px 0 0}
 }

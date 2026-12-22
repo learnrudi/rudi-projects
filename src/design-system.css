@@ -108,11 +108,19 @@
   #team .memberInfo .helper {margin:0 0 6px}
   #team .member summary::after,.noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
   #team .member[open] summary::after,.noteToggle[aria-expanded=true]::after {transform:rotate(225deg);margin-block:3px 0}
-  .tabItem {display:grid;grid-template-columns:20px minmax(0,1fr) var(--control);gap:0 8px;align-items:center;min-height:var(--row);border-bottom:1px solid var(--line)}
-  .tabItem input {width:16px;height:16px;accent-color:var(--action);margin:0;cursor:pointer}
+  .tabItem {display:grid;grid-template-columns:minmax(0,1fr) 80px var(--control);gap:0 6px;align-items:center;min-height:var(--row);border-bottom:1px solid var(--line)}
+  .tabItem:hover {background:var(--active-wash)}
+  .decisionState {grid-area:1/2;display:flex;align-items:center;gap:10px;font-size:var(--label-size);min-height:var(--control)}
+  .decisionState:has(:enabled) {cursor:pointer}
+  .decisionState input {appearance:none;flex:none;width:7px;height:7px;background:var(--sub);border-radius:50%;margin:0;cursor:inherit}
+  .decisionState input:checked {background:var(--action)}
+  .decisionState:has(:focus-visible) {outline:2px solid var(--action)}
+  .decisionState:has(:enabled):hover span {text-decoration:underline}
+  #team .memberHeading .loadLabel span {font:inherit}
+  #team .loadDetail::before {content:" · "}
   .tabItem .workLink {font-size:var(--value-size);padding:8px 0;text-align:left;min-height:var(--control)}
   .tabItem .workLink:disabled {cursor:default;opacity:1;color:inherit}
-  .tabItem .itemNotes {grid-column:2;grid-row:2;white-space:pre-wrap;color:var(--sub);font-size:var(--label-size);padding-bottom:10px}
+  .tabItem .itemNotes {grid-column:1/-1;grid-row:2;white-space:pre-wrap;color:var(--sub);font-size:var(--label-size);padding-bottom:10px}
   .noteToggle {grid-column:3;grid-row:1;display:grid;place-items:center;height:var(--control);border-radius:5px}
   .noteToggle:hover {background:var(--wash)}
 
@@ -157,7 +165,6 @@
   .viewActions {gap:4px}
   .viewAction {min-width:44px}
   .viewActions .viewAction:only-child {padding-inline:6px}
-  .tabItem input {width:19px;height:19px}
 }
 @media screen and (max-width:680px) {
   :root {--gutter:12px;--title-size:18px}
@@ -197,8 +204,6 @@
   .timeTools .periodNav {flex:1;min-width:0;gap:2px}
   .timeTools .periodNav strong {min-width:0}
   .timeTools .step {width:28px}
-  .timeTools .timeOptions {order:2;flex-basis:100%}
-  .timeTools .timeCustom {order:3}
   .workActions {gap:0}
   .timeTools .workActions button {width:44px;padding:0}
   #schedule:has(.listing) .matchCount {min-height:44px}

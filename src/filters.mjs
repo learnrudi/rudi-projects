@@ -23,6 +23,43 @@ function taskFilters(tools){
   workFilters.count=add(tools,"small","matchCount");
   workFilters.count.setAttribute("aria-live","polite");
 }
+// Keep a single instance of every control, including each host's permission
+// and filter handlers, when rotating a phone or resizing a connected pane.
+function scheduleOptions(tools){
+  const sheet=add(tools,"dialog","scheduleSheet");
+  sheet.setAttribute("aria-label","View options");
+  sheet.addEventListener("click",event=>{
+    if(event.target!==sheet)return;
+    const box=sheet.getBoundingClientRect();
+    if(event.clientY<box.top||event.clientX<box.left||event.clientX>box.right)sheet.close();
+  });
+  const heading=add(sheet,"div","sheetTitle");
+  add(heading,"h2","","View options");
+  action(heading,"Done",()=>sheet.close());
+  add(sheet,"h3","","Filters");
+  const filters=add(sheet,"div","sheetFilters");
+  const timeline=add(sheet,"div","sheetTimeline");
+  add(timeline,"h3","","Timeline");
+  const trigger=viewAction(tools,"View options",()=>sheet.showModal(),"filters");
+  trigger.id="viewOptions";
+  tools.querySelector(".periodNav").after(trigger);
+  const slots=[get("filter"),tools.querySelector(".taskFilters"),get("foldActions"),
+    tools.querySelector(".timeOptions"),tools.querySelector(".timeCustom")].map(control=>{
+    const marker=document.createComment("schedule control");
+    control.before(marker);
+    return {marker,control,target:control.matches(".timeOptions,.timeCustom")?timeline:filters};
+  });
+  const phone=matchMedia("(max-width:680px)");
+  function arrange(){
+    if(!phone.matches&&sheet.open)sheet.close();
+    for(const {marker,control,target} of slots){
+      if(phone.matches)target.append(control);
+      else marker.after(control);
+    }
+  }
+  phone.addEventListener("change",arrange);
+  arrange();
+}
 function filterByPerson(name){
   workFilters.Assignee.value=name;
   workFilters.Role.value=workFilters.Status.value="";

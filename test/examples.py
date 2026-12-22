@@ -87,11 +87,19 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     for width in [1000, 920, 768, 390, 320]:
         page.set_viewport_size({"width": width, "height": 833})
         assert find("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth"), width
-        if width == 390:
+        if width <= 390:
             row = find(".job").first
             sources = row.locator(".sourceCell").bounding_box()
-            assert sources["y"] + sources["height"] <= row.locator(".fromCell").bounding_box()["y"] + 1
-            snap("tasks390")
+            dates = row.locator(".compactRange").bounding_box()
+            assert dates["y"] + dates["height"] <= sources["y"] + 1
+            assert row.locator(".fromCell,.endCell").evaluate_all("cells=>cells.every(c=>!c.clientWidth)")
+            assert find("header").evaluate("el=>el.scrollWidth<=el.clientWidth")
+            assert row.locator(".assigneeLabel").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            find("#viewOptions").click()
+            assert find(".sheetTimeline").is_hidden()
+            assert find(".taskFilters").is_visible()
+            find(".sheetTitle button").click()
+            snap("tasks"+str(width))
     page.set_viewport_size({"width": 1320, "height": 816})
     find('[data-task="refund"] .name').click()
     assert page.get_by_label("Data sources", exact=True).input_value() == "T-43, order 1843"

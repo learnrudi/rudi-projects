@@ -35,7 +35,13 @@ function documentTable(root,items,lib){
   for(const doc of items){
     const row=add(body,"tr");
     add(row,"th","",doc.title).scope="row";
-    add(row,"td","",documentKind(doc));
+    const type=add(row,"td","docType",documentKind(doc));
+    if(lib||doc.folder||doc.section){
+      const toggle=button(type,"noteToggle docOptions","Options for "+doc.title,()=>{
+        toggle.setAttribute("aria-expanded",String(row.classList.toggle("docExpanded")));
+      });
+      toggle.setAttribute("aria-expanded","false");
+    }
     const location=add(row,"td","filing");
     if(lib){
       const select=add(location,"select");
@@ -50,14 +56,20 @@ function documentTable(root,items,lib){
       link.href=doc.url;
       link.target="_blank";
       link.rel="noopener noreferrer";
-      link.title=doc.url;
     }else if(doc.filename){
-      const download=action(cell,doc.filename,()=>downloadFile(doc));
-      download.title=doc.filename;
-      download.setAttribute("aria-label","Download "+doc.title);
+      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
     }else cell.textContent="—";
+    const target=cell.firstElementChild;
+    if(target){
+      const label=target.textContent;
+      target.textContent="";
+      add(target,"span","docTarget",label);
+      add(target,"span","docName",doc.title);
+      target.title=label;
+      row.classList.add("hasTarget");
+    }
     if(!lib)continue;
-    const actions=add(row,"td");
+    const actions=add(row,"td","docActions");
     action(actions,"Edit",()=>documentForm(!doc.url,doc));
     action(actions,"Remove",()=>{
       if(confirm("Remove “"+doc.title+"” from this workspace?"))

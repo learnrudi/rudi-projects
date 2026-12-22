@@ -91,35 +91,46 @@ def check_tree(page):
         page.set_viewport_size({"width":width,"height":720})
         for key in ("gantt","list"):
             page.locator("#"+key+"Tab").click()
+            if width<=680:
+                page.locator("#viewOptions").click()
             assert expand.is_visible() and collapse.is_visible() and picker.is_visible()
             assert picker.bounding_box()["width"] >= 72
-            assert picker.bounding_box()["y"] < page.locator("#rows").bounding_box()["y"]
+            if width>680:
+                assert picker.bounding_box()["y"] < page.locator("#rows").bounding_box()["y"]
+            else:
+                assert picker.evaluate("e=>e.closest('dialog').open")
             assert page.locator("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth")
-            assert page.locator("#chart button:visible").first.is_enabled()
             collapse.click()
             assert not visible.count()
             expand.click()
+            if width<=680:
+                page.locator(".sheetTitle button").click()
+            assert page.locator("#chart button:visible").first.is_enabled()
             assert page.locator(".subtask:visible").count()==4
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.locator("#chart").evaluate("el => getComputedStyle(el).scrollbarWidth==='none'")
             assert page.locator("footer").bounding_box()["y"] < 720
 
+    page.locator("#viewOptions").click()
     picker.select_option(label="Phase 2")
+    page.locator(".sheetTitle button").click()
     page.locator("#addTask").click()
     assert page.get_by_role("combobox", name="Phase", exact=True).locator("option:checked").inner_text() == "Phase 2"
     page.locator("#panel .cancel").click()
     page.locator(".group:visible .phaseRename").click()
     page.get_by_label("Section name").fill("Release")
     page.locator("#panel .saveEdit").click()
-    assert picker.locator("option:checked").inner_text() == "Release"
+    assert page.locator("#filter option:checked").text_content() == "Release"
     assert page.locator(".group:visible").count() == 1
     page.locator(".group:visible .subtask .job .name").click()
     assert page.locator("#panel").evaluate("e=>e.scrollWidth<=e.clientWidth")
     assert page.locator("#panel .taskEditor").bounding_box()["height"] <= 575
     assert page.locator("#panel .saveEdit").bounding_box()["y"] < 680
     page.locator("#panel .saveEdit").click()
+    page.locator("#viewOptions").click()
     assert picker.locator("option:checked").inner_text() == "Release"
     picker.select_option(label="All sections")
+    page.locator(".sheetTitle button").click()
 
 
 def check_links(page, requests):

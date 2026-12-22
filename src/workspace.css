@@ -223,11 +223,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   header .identity .period {font-size:12px}
   header .identity .project {gap:2px}
   header:has(#workspaceTabs:not([hidden])) {column-gap:4px;margin-bottom:2px;grid-template-rows:50px auto}
-  #workspaceTabs:not([hidden]) {min-height:44px}
-  #workspaceTabs:not([hidden]):has(> button:nth-child(5 of :not([hidden]))):not(:has(> button:nth-child(9 of :not([hidden])))) {
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:36px;gap:0
-  }
-  header #workspaceTabs:not([hidden]) button {font-size:12.5px;padding-inline:2px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   header #workspaceTabs:not([hidden]) button:focus-visible {outline-offset:-2px}
   .briefEditor .editField:has(input:is([type=date],[type=month])) {grid-column:1/-1}
   .briefEditor .editField input:is([type=date],[type=month]) {min-width:0;text-align:left;font-size:16px}
@@ -235,7 +230,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 }
 @media screen and (max-width:360px) {
   header .identity h1 {font-size:13px}
-  header #workspaceTabs:not([hidden]) button {font-size:12px;padding-inline:0;letter-spacing:-.02em}
 }
 @media screen and (min-width:511px) and (max-width:680px) {
   .timeTools .periodNav,.timeTools .timeOptions {width:auto}

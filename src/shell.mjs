@@ -22,7 +22,7 @@ export function page({reviewed,theme="",connected=false}={}){
   const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
     editing||connected?read("insights.css"):"",read("design-system.css"),
-    editing?read("role.css")+"\n"+read("manager.css"):"",theme].join("\n");
+    editing?read("role.css")+"\n"+read("manager.css"):"",read("phone.css"),theme].join("\n");
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
   const access=connected?`<button id="projectAccess" type="button" title="Task access" aria-label="Access" aria-haspopup="dialog" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>

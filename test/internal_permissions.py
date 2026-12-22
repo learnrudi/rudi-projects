@@ -126,7 +126,11 @@ def run_internal(info, owner, session, api, control, button, field, details, pro
     assert control()["document"]["tasks"][1]["ownerId"]==ids["viewer"]
     viewer.reload()
     viewer.locator("#ganttTab").click()
+    if viewer.locator("#viewOptions").is_visible():
+        viewer.locator("#viewOptions").click()
     viewer.locator("#expandAll").click()
+    if viewer.locator(".scheduleSheet").is_visible():
+        viewer.locator(".sheetTitle button").click()
     assert viewer.locator(child+" .assigneeLabel").is_disabled()
     assert viewer.locator(child+" .assigneeLabel").inner_text()=="Maya Park"
     proof("inline assignment persisted to PostgreSQL, revoked member absent and fresh viewer cannot edit")

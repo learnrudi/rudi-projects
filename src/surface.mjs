@@ -106,6 +106,8 @@ function render() {
   if(allowed.includes("team"))drawTeam();
   selectSection(section);
 }
+get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
+new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
 for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
 get("closeDetails").onclick=()=>panel.close();
 panel.addEventListener("click",event=>{
@@ -170,6 +172,7 @@ function selectSection(name){
   }
   if(editing)editorControls(start);
   get("period").hidden=start;
+  if(!start)revealSelectedTab();
 }
 let rosterFilter="all";
 function rosterTools(root){
@@ -202,7 +205,12 @@ function memberProgress(parent,items){
   const done=items.filter(t=>t.status==="Done").length;
   const blocked=items.filter(t=>t.status==="Blocked").length;
   const box=add(parent,"div","memberLoad");
-  add(box,"small","",items.length?done+" / "+items.length+" done"+(blocked?" · "+blocked+" blocked":""):"No tasks");
+  const label=add(box,"small","loadLabel",items.length?done+" / "+items.length:"No tasks");
+  if(items.length)add(label,"span","loadUnit"," done");
+  if(blocked){
+    const detail=add(label,"span","loadDetail",blocked+" blocked");
+    detail.title=blocked+" blocked";
+  }
   if(!items.length)return;
   const meter=add(box,"progress");
   meter.max=items.length;
@@ -268,6 +276,7 @@ function drawOverview(){
       add(dates,"time","",shortDate(value)).dateTime=value;
     }
   }
+  if(hosted)add(intro,"div","briefDates mobileDates",get("period").textContent);
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
   if(editing&&tabLevel("overview")==="edit")viewAction(controls,"Edit brief",()=>showProject(),"edit");
   if(editing&&!previewSession&&plan.type==="project")viewAction(controls,"Task Manager",openManager,"manager");

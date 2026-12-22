@@ -550,7 +550,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .tabMove:enabled:hover {background:var(--wash);color:var(--deep-teal)}
 .tabAdd {grid-column:1/-1;justify-self:start;margin-block:0;min-height:40px}
 .tabAdd::before {content:"+ ";font-size:16px}
-.tabItem input:checked + button b {text-decoration:line-through;color:var(--sub)}
 @media (max-width:520px) {
   .tabOption {gap:4px}
   .tabName {font-size:16px}
@@ -885,7 +884,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 @media screen and (pointer:fine) {
   #chart .job:is(:hover,.dragging,:focus-within) .grip::after {opacity:.9}
 }
-@media screen and (pointer:coarse) {
+@media screen and (min-width:681px) and (pointer:coarse) {
   #chart .grip::after {opacity:.85}
 }
 @media screen and (max-width:680px) {
@@ -898,7 +897,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .timeCustom {flex-wrap:wrap}
   .timeCustom input {width:calc(50% - 12px)}
   .timeCustom .applyTime {width:100%}
-  #chart .grip::after {opacity:.85}
   #chart:not(.listing) #months span b {margin-inline:0;left:8px}
 }
 @media print {.timeTools {display:none}}
@@ -1129,11 +1127,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   header .identity .period {font-size:12px}
   header .identity .project {gap:2px}
   header:has(#workspaceTabs:not([hidden])) {column-gap:4px;margin-bottom:2px;grid-template-rows:50px auto}
-  #workspaceTabs:not([hidden]) {min-height:44px}
-  #workspaceTabs:not([hidden]):has(> button:nth-child(5 of :not([hidden]))):not(:has(> button:nth-child(9 of :not([hidden])))) {
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:36px;gap:0
-  }
-  header #workspaceTabs:not([hidden]) button {font-size:12.5px;padding-inline:2px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   header #workspaceTabs:not([hidden]) button:focus-visible {outline-offset:-2px}
   .briefEditor .editField:has(input:is([type=date],[type=month])) {grid-column:1/-1}
   .briefEditor .editField input:is([type=date],[type=month]) {min-width:0;text-align:left;font-size:16px}
@@ -1141,7 +1134,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 }
 @media screen and (max-width:360px) {
   header .identity h1 {font-size:13px}
-  header #workspaceTabs:not([hidden]) button {font-size:12px;padding-inline:0;letter-spacing:-.02em}
 }
 @media screen and (min-width:511px) and (max-width:680px) {
   .timeTools .periodNav,.timeTools .timeOptions {width:auto}
@@ -1468,11 +1460,19 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #team .memberInfo .helper {margin:0 0 6px}
   #team .member summary::after,.noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
   #team .member[open] summary::after,.noteToggle[aria-expanded=true]::after {transform:rotate(225deg);margin-block:3px 0}
-  .tabItem {display:grid;grid-template-columns:20px minmax(0,1fr) var(--control);gap:0 8px;align-items:center;min-height:var(--row);border-bottom:1px solid var(--line)}
-  .tabItem input {width:16px;height:16px;accent-color:var(--action);margin:0;cursor:pointer}
+  .tabItem {display:grid;grid-template-columns:minmax(0,1fr) 80px var(--control);gap:0 6px;align-items:center;min-height:var(--row);border-bottom:1px solid var(--line)}
+  .tabItem:hover {background:var(--active-wash)}
+  .decisionState {grid-area:1/2;display:flex;align-items:center;gap:10px;font-size:var(--label-size);min-height:var(--control)}
+  .decisionState:has(:enabled) {cursor:pointer}
+  .decisionState input {appearance:none;flex:none;width:7px;height:7px;background:var(--sub);border-radius:50%;margin:0;cursor:inherit}
+  .decisionState input:checked {background:var(--action)}
+  .decisionState:has(:focus-visible) {outline:2px solid var(--action)}
+  .decisionState:has(:enabled):hover span {text-decoration:underline}
+  #team .memberHeading .loadLabel span {font:inherit}
+  #team .loadDetail::before {content:" · "}
   .tabItem .workLink {font-size:var(--value-size);padding:8px 0;text-align:left;min-height:var(--control)}
   .tabItem .workLink:disabled {cursor:default;opacity:1;color:inherit}
-  .tabItem .itemNotes {grid-column:2;grid-row:2;white-space:pre-wrap;color:var(--sub);font-size:var(--label-size);padding-bottom:10px}
+  .tabItem .itemNotes {grid-column:1/-1;grid-row:2;white-space:pre-wrap;color:var(--sub);font-size:var(--label-size);padding-bottom:10px}
   .noteToggle {grid-column:3;grid-row:1;display:grid;place-items:center;height:var(--control);border-radius:5px}
   .noteToggle:hover {background:var(--wash)}
 
@@ -1517,7 +1517,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .viewActions {gap:4px}
   .viewAction {min-width:44px}
   .viewActions .viewAction:only-child {padding-inline:6px}
-  .tabItem input {width:19px;height:19px}
 }
 @media screen and (max-width:680px) {
   :root {--gutter:12px;--title-size:18px}
@@ -1557,8 +1556,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .timeTools .periodNav {flex:1;min-width:0;gap:2px}
   .timeTools .periodNav strong {min-width:0}
   .timeTools .step {width:28px}
-  .timeTools .timeOptions {order:2;flex-basis:100%}
-  .timeTools .timeCustom {order:3}
   .workActions {gap:0}
   .timeTools .workActions button {width:44px;padding:0}
   #schedule:has(.listing) .matchCount {min-height:44px}
@@ -1616,7 +1613,12 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   header:has(#weekPicker){grid-auto-rows:auto}
 }
 @media (pointer:coarse){.weekStep,.weekPicker select{height:44px}.weekStep{width:44px}}
-@media(max-width:680px){.sectionTotal{display:none}}
+@media(max-width:680px){
+  .sectionTotal{display:none}
+  header .weekPicker {width:100%;max-width:390px;justify-self:start}
+  header .weekPicker select {flex:1;min-width:0;padding-inline:3px;text-overflow:ellipsis}
+  header .weekPicker .weekStep {display:grid;place-items:center}
+}
 @media print{.weekPicker{display:none}}
 
 .listing .listOnly.sourceCell {display:none}
@@ -1630,9 +1632,7 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}
   #chart.listing.rolePlan .axis .sourceCell {display:none}
   #chart.listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:3;padding:1px 0 3px var(--indent)}
-  #chart.listing.rolePlan .job :is(.fromCell,.endCell) {grid-row:4}
   #chart.listing.rolePlan .taskLine .job {padding-block:6px}
-  #chart.listing.rolePlan .axis::after {height:28px;content:"Role · Assigned to · Sources · Dates · Status"}
   .listing.rolePlan .job .sourceCell::before {content:"Sources · ";font-weight:600;white-space:pre}
   #empty #startRole {margin:12px 0 0}
 }
@@ -1665,6 +1665,142 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .managerControls :is(button,select) {min-height:44px}
   .managerStats span {font-size:11px}
   .managerRow {display:grid}
+}
+
+/* One project identity, then a single horizontal navigation strip. */
+.compactRange,.docOptions,.docName,.mobileDates,#viewOptions {display:none}
+@media screen {
+  header .identity {gap:14px}
+  header .identity .project {position:relative;padding-left:15px}
+  header .identity .project::before {content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:18px;width:1px;background:currentColor;opacity:.18}
+  header #projectSettings {gap:8px}
+  header #projectSettings svg {color:inherit;opacity:.7}
+  header #workspaceTabs:not([hidden]) {flex-flow:row nowrap;justify-content:start;scroll-padding-inline:18px}
+  header #workspaceTabs button {flex:none;white-space:nowrap}
+}
+@media screen and (max-width:680px) {
+  header .identity {gap:clamp(8px,2.8vw,14px)}
+  header .identity .project {padding-left:clamp(9px,3vw,15px);justify-content:center}
+  header:has(#workspaceTabs:not([hidden])) #period {display:none}
+  header .identity .project h1 {line-height:1.3}
+  header #projectSettings {min-height:44px;gap:5px}
+  header #projectSettings #title {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mobileDates {display:block}
+  header #workspaceTabs:not([hidden]) {gap:4px;min-height:44px;scrollbar-width:none}
+  #workspaceTabs.earlierTabs {--fade-start:16px}
+  #workspaceTabs.laterTabs {--fade-end:16px}
+  #workspaceTabs:is(.earlierTabs,.laterTabs) {
+    mask-image:linear-gradient(to right,transparent,#000 var(--fade-start,0px),#000 calc(100% - var(--fade-end,0px)),transparent)
+  }
+  header #workspaceTabs button {font-size:14px;min-height:44px;padding:0 12px}
+  header #workspaceTabs button[aria-pressed=true]::after {inset-inline:9px}
+
+  /* Work controls stay on one line. The dialog owns the existing controls at this width. */
+  #schedule .timeTools {flex-wrap:nowrap;gap:0;padding:5px 0}
+  .timeTools .periodNav {flex:1;gap:0;max-width:none}
+  .timeTools .periodNav strong {line-height:1.25}
+  .timeTools .periodNav .step {min-height:44px;flex:0 0 clamp(24px,8vw,44px);padding:0}
+  #schedule .timeTools .workActions {margin:0}
+  #schedule:has(.listing,.rolePlan) .matchCount {display:flex;align-items:center;flex:1;min-width:0}
+  #viewOptions {display:flex;justify-content:center;position:relative;min-height:44px;width:44px;min-width:44px;color:var(--sub)}
+  #viewOptions span,.timeTools .filterCaption,#schedule:has(.listing,.rolePlan) .sheetTimeline {display:none}
+  .timeTools:has(.taskFilters button:not([hidden])) #viewOptions::after {content:"";position:absolute;right:8px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--action)}
+  .scheduleSheet {width:min(100%,460px);max-width:100%;max-height:92dvh;overflow-y:auto;margin:auto auto 0;
+    border-radius:16px 16px 0 0;padding:12px 20px max(20px,env(safe-area-inset-bottom));font-size:15px}
+  .scheduleSheet .sheetTitle {position:sticky;top:0;z-index:1;background:var(--paper);display:flex;align-items:center;justify-content:space-between}
+  .scheduleSheet h2 {font-size:18px;margin:0}
+  .scheduleSheet h3 {font-size:13px;color:var(--sub);margin:12px 0 4px}
+  .scheduleSheet .taskFilters {display:block}
+  .scheduleSheet :is(select,input,button),.scheduleSheet #filter,.scheduleSheet #foldActions button {
+    min-height:44px;font-size:15px;padding-inline:6px
+  }
+  .scheduleSheet button,.scheduleSheet #foldActions button {color:var(--action);font-weight:550}
+  .scheduleSheet #foldActions {justify-content:space-between;margin:4px 0}
+  .scheduleSheet select,.scheduleSheet #filter {display:block;width:100%;max-width:none;border-radius:0;border-bottom:1px solid var(--line)}
+  .scheduleSheet .timeOptions {display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+  .scheduleSheet .timeCustom {padding-top:8px}
+  .scheduleSheet .timeCustom input {background:var(--wash);font-size:14px}
+  .scheduleSheet .fitTime {grid-column:1/-1}
+  .timeTools .scheduleSheet [hidden] {display:none!important}
+  .page:not(:has(#details)) #chart .axisname {display:none}
+  .page:not(:has(#details)) #chart.listing .sticky {display:block}
+  #chart.listing .job :is(.fromCell,.endCell) {display:none}
+  #chart.listing .taskLine:not(.contextOnly) .compactRange {display:block;grid-area:2/3;text-align:right;color:var(--sub);font-size:12px}
+  #chart.listing .taskLine .job .lead {grid-column:1/3}
+  /* Both views reserve the same title, assignment and timeline height. */
+  #chart {--lane-height:26px}
+  #chart:not(:has(.taskFold)) {--indent:8px}
+  #chart .taskLine .job {min-height:calc(51px + var(--lane-height))}
+  #chart.listing .taskLine .job {grid-template-columns:minmax(0,1fr) 0 minmax(0,max-content);grid-template-rows:auto auto;row-gap:0;padding:4px 6px}
+  #chart.listing .job .compactRange {max-width:31vw;line-height:1.4}
+  .page:not(:has(#details)) #chart.listing .axis {display:flex;align-items:center;justify-content:space-between;padding-inline:12px;min-height:54px;color:var(--sub)}
+  .page:not(:has(#details)) #chart.listing .axis::before {content:"Work item"}
+  .page:not(:has(#details)) #chart.listing .axis::after {content:"Status";border:none;height:auto}
+
+  /* A clean bar at rest, with independent hit areas and feedback while resizing. */
+  #chart:not(.listing) .taskLine .job .track {height:var(--lane-height);--date-gap:18px}
+  #chart .mark.work {min-width:12px;height:12px;border-radius:4px}
+  #chart .subtask .mark.work {height:10px}
+  #chart .mark.work:is(.atStart,.atEnd) {min-width:20px}
+  #chart .mark .grip {width:18px;top:-9px;bottom:-9px}
+  #chart .mark:not(.atStart) .grip[data-edge=start] {left:-16px}
+  #chart .mark:not(.atEnd) .grip[data-edge=end] {right:-16px}
+  #chart .mark.atStart .grip[data-edge=start],#chart .mark.atEnd .grip[data-edge=end] {width:9px}
+  #chart .job:not(.dragging) .mark .grip::after {opacity:0}
+  #chart .job.dragging .grip::after {opacity:1;background:var(--ink);box-shadow:0 0 0 1px var(--paper);height:16px;width:3px}
+  #chart .job.dragging .grip[data-edge=start]::after {left:90%}
+  #chart .job.dragging .grip[data-edge=end]::after {left:10%}
+  #chart .job.dragging .when {color:var(--ink);font-weight:600}
+
+  /* A document has one visible name. Tapping it follows the original target. */
+  #records .documentTable tbody tr {grid-template-columns:minmax(0,1fr) minmax(98px,30%);gap:0 8px;min-height:48px;padding:2px 0}
+  #records .documentTable tbody :is(td,th) {padding:0}
+  #records .documentTable .docType {display:flex;align-items:center;justify-content:space-between;color:var(--sub);grid-area:1/2}
+  #records .docOptions {display:grid;flex:none;width:44px}
+  #records .documentTable tbody :is(th,td:nth-child(4)) {grid-area:1/1}
+  #records .documentTable tbody tr:not(.hasTarget) td:nth-child(4),
+  #records .documentTable .hasTarget th,#records .docTarget,
+  #records .documentTable tr:not(.docExpanded) :is(.filing,.docActions) {display:none}
+  #records .documentTable .filing {grid-area:2/1;min-width:0;color:var(--sub)}
+  #records .documentTable .filing select {min-height:44px}
+  #records .documentTable .docActions {grid-area:2/2;display:flex;justify-content:space-between}
+  #records .documentTable tbody td :is(a,button.textAction) {display:flex;align-items:center;min-height:44px;text-decoration:none;white-space:normal;line-height:1.4}
+  #records .documentTable .docName {display:block;font-size:var(--value-size);font-weight:550;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
+  #records .documentTable a .docName::after {content:" ↗";font-size:12px;color:var(--action);font-weight:400}
+  #records .documentTable :is(a,button):is(:focus-visible,:hover) .docName {color:var(--action);text-decoration:underline}
+  #records .tabItem {grid-template-columns:minmax(0,1fr) 64px 44px;gap:0 2px;min-height:49px}
+  #records .decisionState {gap:8px}
+  #records .tabItem .workLink {padding-right:10px}
+
+  /* People and agents share a name/role column and one progress indicator. */
+  #team.permissionsTeam .member .teamLine {display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding-block:9px}
+  #team.permissionsTeam .teamLine>.caption {grid-area:1/1;width:auto}
+  #team.permissionsTeam .teamLine>span {grid-area:1/2;overflow-wrap:anywhere}
+  #team.permissionsTeam .teamLine>.memberLoad {grid-area:1/3;max-width:88px;text-align:end}
+  #team.permissionsTeam .teamLine .teamBadges {display:none}
+  #team.permissionsTeam .teamLine button.textAction {grid-area:2/2;justify-self:start}
+  #team.permissionsTeam .teamLine button.secondary {grid-area:2/3;justify-self:end}
+  #team .member .memberHeading:not(.teamLine) {grid-template-columns:46px minmax(0,1fr) 64px 16px;gap:4px 8px}
+  #team .member .memberHeading:not(.teamLine) .caption {width:auto;grid-area:1/1;font-size:10px}
+  #team .member .memberHeading:not(.teamLine)>span {grid-area:1/2}
+  #team .member .memberHeading:not(.teamLine) .memberLoad {grid-area:1/3;align-self:center}
+  #team .member summary.memberHeading::after {grid-area:1/4}
+  #team .member summary .memberAccess {grid-area:2/2/3/-1;text-align:left}
+  #team details:not([open]) .memberAccess,#team .memberHeading:not(.teamLine) .loadUnit {display:none}
+  #team .memberHeading:not(.teamLine) .loadDetail {display:block}
+  #team .memberHeading:not(.teamLine) .loadDetail::before {content:none}
+  #team details:not([open]) .loadLabel {display:flex;align-items:center;justify-content:end;gap:5px;white-space:nowrap}
+  #team details:not([open]) .loadLabel .loadDetail {flex:none;order:-1;width:6px;height:6px;border-radius:50%;background:#ca5639;overflow:hidden;text-indent:10px;white-space:nowrap}
+}
+@media screen and (max-width:360px) {
+  header .identity {gap:7px}
+  header .identity .project {padding-left:8px}
+  header #projectSettings {gap:3px;letter-spacing:-.015em}
+  .timeTools .periodNav strong {font-size:11.5px}
+}
+@media screen and (max-width:680px) and (max-height:500px) {
+  .page:not(:has(#details)) #chart.listing .axis {min-height:40px}
+  #schedule .timeTools {padding:0}
 }
 
 @media screen {
@@ -2047,7 +2183,13 @@ function documentTable(root,items,lib){
   for(const doc of items){
     const row=add(body,"tr");
     add(row,"th","",doc.title).scope="row";
-    add(row,"td","",documentKind(doc));
+    const type=add(row,"td","docType",documentKind(doc));
+    if(lib||doc.folder||doc.section){
+      const toggle=button(type,"noteToggle docOptions","Options for "+doc.title,()=>{
+        toggle.setAttribute("aria-expanded",String(row.classList.toggle("docExpanded")));
+      });
+      toggle.setAttribute("aria-expanded","false");
+    }
     const location=add(row,"td","filing");
     if(lib){
       const select=add(location,"select");
@@ -2062,14 +2204,20 @@ function documentTable(root,items,lib){
       link.href=doc.url;
       link.target="_blank";
       link.rel="noopener noreferrer";
-      link.title=doc.url;
     }else if(doc.filename){
-      const download=action(cell,doc.filename,()=>downloadFile(doc));
-      download.title=doc.filename;
-      download.setAttribute("aria-label","Download "+doc.title);
+      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
     }else cell.textContent="—";
+    const target=cell.firstElementChild;
+    if(target){
+      const label=target.textContent;
+      target.textContent="";
+      add(target,"span","docTarget",label);
+      add(target,"span","docName",doc.title);
+      target.title=label;
+      row.classList.add("hasTarget");
+    }
     if(!lib)continue;
-    const actions=add(row,"td");
+    const actions=add(row,"td","docActions");
     action(actions,"Edit",()=>documentForm(!doc.url,doc));
     action(actions,"Remove",()=>{
       if(confirm("Remove “"+doc.title+"” from this workspace?"))
@@ -2088,6 +2236,7 @@ function viewHeading(root,title){
 
 function viewAction(controls,label,run,icon="plus",short=label){
   const paths={
+    filters:"M3 5h18M6 12h12M10 19h4",
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",
     link:"m9 15 6-6m-5-1 3.2-3.2a4.25 4.25 0 1 1 6 6L16 14m-2 2-3.2 3.2a4.25 4.25 0 1 1-6-6L8 10",
@@ -2108,6 +2257,26 @@ function viewAction(controls,label,run,icon="plus",short=label){
   control.append(svg);
   add(control,"span","",short);
   return control;
+}
+
+function tabEdges(strip){
+  strip.classList.toggle("earlierTabs",strip.scrollLeft>1);
+  strip.classList.toggle("laterTabs",strip.scrollWidth-strip.clientWidth-strip.scrollLeft>1);
+}
+
+// Reveal only the clipped side, without scrolling the page or other panes.
+function revealSelectedTab(){
+  const strip=get("workspaceTabs");
+  // Cloud removes the entire workspace on access changes.
+  if(!strip)return;
+  tabEdges(strip);
+  if(strip.scrollWidth<=strip.clientWidth)return;
+  const selected=strip.querySelector('button[aria-pressed="true"]:not([hidden])');
+  if(!selected)return;
+  const {left,right}=strip.getBoundingClientRect();
+  const tab=selected.getBoundingClientRect();
+  if(tab.left<left)strip.scrollLeft+=tab.left-left-20;
+  else if(tab.right>right)strip.scrollLeft+=tab.right-right+20;
 }
 
 // The host supplies counts for the loaded tasks only. The legend is the text alternative.
@@ -2250,6 +2419,8 @@ function render() {
   if(allowed.includes("team"))drawTeam();
   selectSection(section);
 }
+get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
+new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
 for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
 get("closeDetails").onclick=()=>panel.close();
 panel.addEventListener("click",event=>{
@@ -2314,6 +2485,7 @@ function selectSection(name){
   }
   if(editing)editorControls(start);
   get("period").hidden=start;
+  if(!start)revealSelectedTab();
 }
 let rosterFilter="all";
 function rosterTools(root){
@@ -2346,7 +2518,12 @@ function memberProgress(parent,items){
   const done=items.filter(t=>t.status==="Done").length;
   const blocked=items.filter(t=>t.status==="Blocked").length;
   const box=add(parent,"div","memberLoad");
-  add(box,"small","",items.length?done+" / "+items.length+" done"+(blocked?" · "+blocked+" blocked":""):"No tasks");
+  const label=add(box,"small","loadLabel",items.length?done+" / "+items.length:"No tasks");
+  if(items.length)add(label,"span","loadUnit"," done");
+  if(blocked){
+    const detail=add(label,"span","loadDetail",blocked+" blocked");
+    detail.title=blocked+" blocked";
+  }
   if(!items.length)return;
   const meter=add(box,"progress");
   meter.max=items.length;
@@ -2412,6 +2589,7 @@ function drawOverview(){
       add(dates,"time","",shortDate(value)).dateTime=value;
     }
   }
+  if(hosted)add(intro,"div","briefDates mobileDates",get("period").textContent);
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
   if(editing&&tabLevel("overview")==="edit")viewAction(controls,"Edit brief",()=>showProject(),"edit");
   if(editing&&!previewSession&&plan.type==="project")viewAction(controls,"Task Manager",openManager,"manager");
@@ -2586,6 +2764,43 @@ function taskFilters(tools){
   workFilters.count=add(tools,"small","matchCount");
   workFilters.count.setAttribute("aria-live","polite");
 }
+// Keep a single instance of every control, including each host's permission
+// and filter handlers, when rotating a phone or resizing a connected pane.
+function scheduleOptions(tools){
+  const sheet=add(tools,"dialog","scheduleSheet");
+  sheet.setAttribute("aria-label","View options");
+  sheet.addEventListener("click",event=>{
+    if(event.target!==sheet)return;
+    const box=sheet.getBoundingClientRect();
+    if(event.clientY<box.top||event.clientX<box.left||event.clientX>box.right)sheet.close();
+  });
+  const heading=add(sheet,"div","sheetTitle");
+  add(heading,"h2","","View options");
+  action(heading,"Done",()=>sheet.close());
+  add(sheet,"h3","","Filters");
+  const filters=add(sheet,"div","sheetFilters");
+  const timeline=add(sheet,"div","sheetTimeline");
+  add(timeline,"h3","","Timeline");
+  const trigger=viewAction(tools,"View options",()=>sheet.showModal(),"filters");
+  trigger.id="viewOptions";
+  tools.querySelector(".periodNav").after(trigger);
+  const slots=[get("filter"),tools.querySelector(".taskFilters"),get("foldActions"),
+    tools.querySelector(".timeOptions"),tools.querySelector(".timeCustom")].map(control=>{
+    const marker=document.createComment("schedule control");
+    control.before(marker);
+    return {marker,control,target:control.matches(".timeOptions,.timeCustom")?timeline:filters};
+  });
+  const phone=matchMedia("(max-width:680px)");
+  function arrange(){
+    if(!phone.matches&&sheet.open)sheet.close();
+    for(const {marker,control,target} of slots){
+      if(phone.matches)target.append(control);
+      else marker.after(control);
+    }
+  }
+  phone.addEventListener("change",arrange);
+  arrange();
+}
 function filterByPerson(name){
   workFilters.Assignee.value=name;
   workFilters.Role.value=workFilters.Status.value="";
@@ -2731,6 +2946,7 @@ function updateRow(t) {
   owner.classList.toggle("muted",!t.assignee);
   owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
   owner.title=owner.textContent;
+  parts.compactRange.textContent=cloudRange(t);
   from.textContent=shortDate(t.start);
   to.textContent=shortDate(t.end);
   badge.textContent=t.status;
@@ -2856,10 +3072,11 @@ function renderTask(line,t) {
     }
   }
   const when=add(lane,"span","when");
+  const compactRange=add(row,"span","compactRange");
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
-  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
+  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
   rows.set(t.id,parts);
   updateRow(t);
   if(editing)enableDragging(t,parts);
@@ -3038,6 +3255,7 @@ function timeControls(){
     timeView.scale=scale.value;
     redrawTime(center);
   };
+  if(!get("details"))scheduleOptions(tools);
   return (start,end)=>{
     range.value=timeView.mode;
     scale.value=timeView.scale;
@@ -3199,8 +3417,8 @@ function placeSchedule(parts,t){
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;
   when.classList.toggle("inside",inside);
-  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + 10px)":"8px";
-  when.style.right=before&&!inside?"calc("+percent(days-left)+" + 10px)":"";
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + var(--date-gap,10px))":"8px";
+  when.style.right=before&&!inside?"calc("+percent(days-left)+" + var(--date-gap,10px))":"";
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
 }
 
@@ -4107,7 +4325,9 @@ function drawTabItems(root,top,tab){
   tab.items.forEach((item,index)=>{
     if(!visible(item))return;
     const row=add(root,"div","tabItem");
-    const check=add(row,"input");
+    const state=add(row,"label","decisionState");
+    const check=add(state,"input");
+    add(state,"span","",item.done?"Done":"Open");
     check.type="checkbox";
     check.disabled=!writable;
     check.checked=item.done;

@@ -48,7 +48,7 @@ def check_schedule_surface(page):
     assert page.locator("#chart").evaluate("el => el.scrollWidth <= el.clientWidth"), (
         "The last day's resize handle must not scroll the calendar sideways"
     )
-    framed = page.locator("#chart, #chart .axis, #chart .fold, #chart .job, #filter").evaluate_all("""
+    framed = page.locator("#chart, #chart .axis, #chart .fold, #chart .job, #chart #filter").evaluate_all("""
         nodes => nodes.filter(el => {
           const css = getComputedStyle(el);
           return css.boxShadow !== "none" || css.borderRadius !== "0px" ||
@@ -95,7 +95,11 @@ def check_sections(page):
     group.locator(".phaseAdd").click()
     form.get_by_label("Work item name").fill("Publish")
     submit.click()
+    if page.locator("#viewOptions").is_visible():
+        page.locator("#viewOptions").click()
     assert page.locator("#expandAll").is_visible() == (page.locator(".group").count() > 1)
+    if page.locator(".scheduleSheet").is_visible():
+        page.keyboard.press("Escape")
     assert group.locator(".taskFold").count() == 0
     group.get_by_text("Publish", exact=True).click()
     form.get_by_role("button", name="Add subtask", exact=True).click()
@@ -256,8 +260,8 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
             page.locator("#overviewTab").click()
             assert page.get_by_text("Design and engineering · quarterly plan", exact=True).filter(visible=True).count() == 1, "Overview repeats the project title"
             assert page.locator("#overview").get_by_role("button", name="Edit brief").is_visible()
-            if width == 390 and kind == "project":
-                assert page.locator("#workspaceTabs").evaluate("el => el.scrollWidth <= el.clientWidth"), "Last project tab clipped"
+            if width <= 390 and kind == "project":
+                assert page.locator("#workspaceTabs").evaluate("el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX==='auto'")
             if width >= 1024:
                 assert page.locator("#overview").evaluate("el => el.scrollHeight <= el.clientHeight"), (kind,width,page.locator("#overview").evaluate("el=>[el.scrollHeight,el.clientHeight]"))
             if count:
@@ -295,9 +299,11 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                 check_scroll(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)
-                # Five to eight views use two rows on compact phones.
-                rows = 72 if width <= 510 and kind == "project" else 44
-                assert actual["tabs"][3] == (36 if width > 680 else rows)
+                assert actual["tabs"][3] == (36 if width > 680 else 44)
+                assert tab.evaluate("""el=>{
+                    const t=el.getBoundingClientRect(), s=el.parentElement.getBoundingClientRect()
+                    return t.left>=s.left-1 && t.right<=s.right+1 && t.bottom<=s.bottom+1
+                }"""), "Selected tab is clipped"
                 assert initial["logo"][2] <= (36 if width <= 680 else 46)
                 work = tab.get_attribute("id") in ("ganttTab","listTab")
                 for control in ("#addTask","#addSection"):

@@ -111,6 +111,7 @@ function timeControls(){
     timeView.scale=scale.value;
     redrawTime(center);
   };
+  if(!get("details"))scheduleOptions(tools);
   return (start,end)=>{
     range.value=timeView.mode;
     scale.value=timeView.scale;
@@ -272,7 +273,7 @@ function placeSchedule(parts,t){
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;
   when.classList.toggle("inside",inside);
-  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + 10px)":"8px";
-  when.style.right=before&&!inside?"calc("+percent(days-left)+" + 10px)":"";
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + var(--date-gap,10px))":"8px";
+  when.style.right=before&&!inside?"calc("+percent(days-left)+" + var(--date-gap,10px))":"";
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
 }

@@ -8,6 +8,7 @@ function viewHeading(root,title){
 
 function viewAction(controls,label,run,icon="plus",short=label){
   const paths={
+    filters:"M3 5h18M6 12h12M10 19h4",
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",
     link:"m9 15 6-6m-5-1 3.2-3.2a4.25 4.25 0 1 1 6 6L16 14m-2 2-3.2 3.2a4.25 4.25 0 1 1-6-6L8 10",
@@ -28,6 +29,26 @@ function viewAction(controls,label,run,icon="plus",short=label){
   control.append(svg);
   add(control,"span","",short);
   return control;
+}
+
+function tabEdges(strip){
+  strip.classList.toggle("earlierTabs",strip.scrollLeft>1);
+  strip.classList.toggle("laterTabs",strip.scrollWidth-strip.clientWidth-strip.scrollLeft>1);
+}
+
+// Reveal only the clipped side, without scrolling the page or other panes.
+function revealSelectedTab(){
+  const strip=get("workspaceTabs");
+  // Cloud removes the entire workspace on access changes.
+  if(!strip)return;
+  tabEdges(strip);
+  if(strip.scrollWidth<=strip.clientWidth)return;
+  const selected=strip.querySelector('button[aria-pressed="true"]:not([hidden])');
+  if(!selected)return;
+  const {left,right}=strip.getBoundingClientRect();
+  const tab=selected.getBoundingClientRect();
+  if(tab.left<left)strip.scrollLeft+=tab.left-left-20;
+  else if(tab.right>right)strip.scrollLeft+=tab.right-right+20;
 }
 
 // The host supplies counts for the loaded tasks only. The legend is the text alternative.
