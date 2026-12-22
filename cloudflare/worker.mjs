@@ -1,4 +1,6 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
+import {scheduled} from "./github.mjs";
+import {connection,history,recordSave} from "./activity.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -57,10 +59,12 @@ async function save(request,env,actor,project){
   }else await storeFiles(env.FILES,next.files);
   // The membership and revision must still match after the R2 writes.
   const revision=crypto.randomUUID();
-  const result=await env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
+  const update=env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
     WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
     (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role=? AND enabled=1) RETURNING revision`)
-    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email,project.role).first();
+    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email,project.role);
+  const result=connection(env,project.slug)
+    ?await recordSave(env.DB,update,project,next.document,revision):await update.first();
   return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
 }
 
@@ -84,8 +88,11 @@ async function serve(request,env){
   const url=new URL(request.url);
   if(url.origin!=="https://"+env.HOST||url.search)return reply(404);
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
-  const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(url.pathname):
-    /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(url.pathname);
+  const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
+  const path=feed?feed[1]:url.pathname;
+  const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
+    /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path);
+  if(feed&&(!match||request.method!=="GET"))return reply(404);
   if(online){
     if(!env.WORKSPACE_AUD||env.WORKSPACE_AUD===env.ACCESS_AUD||!env.WORKSPACE_OWNER||!env.WORKSPACE_DOMAIN)return reply(404);
     env={...env,ACCESS_AUD:env.WORKSPACE_AUD};
@@ -97,6 +104,12 @@ async function serve(request,env){
   const actor=await identify(request,env).catch(()=>null);
   if(!actor)return reply(401);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
+  const target=connection(env,match[1]);
+  if(feed){
+    if(!target||actor.email!==env.WORKSPACE_OWNER)return reply(403);
+    const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
+    return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
+  }
   // A portable Team profile is never a live grant. The original pilot remains owner-only.
   const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role FROM projects p JOIN members m
     ON m.project=p.slug WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
@@ -111,13 +124,15 @@ async function serve(request,env){
       .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision).first();
     if(!active)return reply(403);
   }
+  const activity=target&&project.role==="owner"&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
   const html=PROJECTS_EDITOR.replace('data-project-host="cloudflare"',
-    'data-project-host="cloudflare" data-project-role="'+project.role+'"').replace('id="baseline">null</script>',()=>
+    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+activity).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
   return reply(200,html,"text/html");
 }
 
 export default {
+  scheduled,
   async fetch(request,env){
     try{return await serve(request,env)}catch{return reply(503,"Project temporarily unavailable.")}
   }

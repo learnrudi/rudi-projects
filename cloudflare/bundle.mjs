@@ -12,7 +12,10 @@ export async function workerBundle(){
   const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css"))
     .replace("PORTAL_SCRIPT",()=>portalScript)
     .replace("WORDMARK",Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64"));
-  const template=page().replace("<body>",'<body data-project-host="cloudflare">');
+  const activity=read("activity-panel.mjs");
+  if(/<\/script/i.test(activity))throw Error("Unsafe activity script");
+  const template=page().replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
+    '<script type="module">'+script+"\n"+activity+"</script>").replace("<body>",'<body data-project-host="cloudflare">');
   const source=template.split('<script type="module">')[1].split("</script>")[0];
   const scriptHash=createHash("sha256").update(source).digest("base64");
   const result=await bundle({

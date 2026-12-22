@@ -9,7 +9,7 @@ export const origin="https://"+host;
 export const owner="owner@example.org";
 const issuer="https://example.cloudflareaccess.com";
 
-export async function fixture(){
+export async function fixture(github){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
   const mf=new Miniflare(convertV4MiniflareOptions({
@@ -18,12 +18,13 @@ export async function fixture(){
     bindings:{HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
       WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
     outboundService(request){
+      if(github&&request.url.startsWith("https://api.github.com/"))return Response.json(github(request.url));
       if(request.url!==issuer+"/cdn-cgi/access/certs")throw Error("Unexpected remote request");
       return Response.json({keys:[jwk]});
     }
   }));
   const db=await mf.getD1Database("DB");
-  for(const file of ["schema","workspace"]){
+  for(const file of ["schema","workspace","activity"]){
     const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
     for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
   }
@@ -35,5 +36,5 @@ export async function fixture(){
     return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,"Content-Type":"application/json"},
       body:JSON.stringify(body)});
   }
-  return {db,send,dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
+  return {db,send,tick:async cron=>(await mf.getWorker()).scheduled({cron}),dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
 }
