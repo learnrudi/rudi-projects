@@ -54,11 +54,14 @@ def library(page):
     page.locator("#libraryTab").click()
     assert "Reviews" in page.locator("#records").inner_text()
     assert page.locator("#records a").get_attribute("href").endswith("/d/sample")
+    page.get_by_role("button",name="Preview example.txt").click()
+    assert page.locator(".previewText").inner_text()=="sample"
     with page.expect_download() as download:
-        page.get_by_role("button",name="Download example.txt").click()
+        page.locator(".previewDownload").click()
+    page.keyboard.press("Escape")
     assert download.value.path().read_bytes()==b"sample"
     page.get_by_label("Search library").fill("Deck")
-    assert not page.get_by_role("button",name="Download example.txt").count()
+    assert not page.get_by_role("button",name="Preview example.txt").count()
     print("PASS file and document library, search and saved downloads")
 
 
@@ -96,8 +99,10 @@ def viewer(browser,folder):
         assert "Pilot lead" in page.locator(".member").inner_text()
         page.locator("#libraryTab").click()
         assert page.locator("#records a").get_attribute("href")=="https://example.org/book"
+        page.get_by_role("button",name="Preview Activity schedule").click()
         with page.expect_download() as doc:
-            page.get_by_role("button",name="Download Activity schedule").click()
+            page.locator(".previewDownload").click()
+        page.locator(".previewClose").click()
         text=doc.value.path().read_text()
         assert "Private task" not in text and "Review" in text
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")

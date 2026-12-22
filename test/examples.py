@@ -123,8 +123,10 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert rows.count() == 2
     location.select_option(label="Triage the inbox")
     assert rows.count() == 2
+    page.get_by_role("button", name="Preview Wednesday inbox").click()
     with page.expect_download() as inbox:
-        page.get_by_role("button", name="Download Wednesday inbox").click()
+        page.locator(".previewDownload").click()
+    page.locator(".previewClose").click()
     assert "T-43" in inbox.value.path().read_text()
     find("#deliverablesTab").click()
     assert find(".recordLine").count() == 4

@@ -132,8 +132,10 @@ def check_phone(page, url):
     brief = find(".documentTable tbody tr").first
     assert brief.locator(".docName").inner_text()=="Project brief"
     assert brief.locator(".docTarget").is_hidden() and brief.bounding_box()["height"]<54
+    brief.get_by_role("button", name="Preview Project brief").click()
     with page.expect_download() as download:
-        brief.get_by_role("button", name="Download Project brief").click()
+        page.locator(".previewDownload").click()
+    page.locator(".previewClose").click()
     assert download.value.suggested_filename.endswith(".md")
     brief.locator(".docOptions").click()
     assert brief.locator(".filing select").is_visible() and brief.locator(".docActions").is_visible()
