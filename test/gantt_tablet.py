@@ -64,8 +64,17 @@ def check_layout(page, kind):
         if action == "collapseAll":
             for tab in ("listTab", "ganttTab"):
                 find("#"+tab).tap()
-                for width in (320, 390, 507, 820, 1180, 1440):
+                for width in (320, 390, 507, 820, 1180, 1376, 340, 1440):
                     page.set_viewport_size({"width": width, "height": 900})
+                    if width in (320, 340):
+                        # Look for a transient horizontal scrollbar during a split-view resize.
+                        assert page.evaluate("""async () => {
+                            for (let i=0; i<3; i++) {
+                                await new Promise(requestAnimationFrame)
+                                if (document.documentElement.scrollWidth>innerWidth+1) return false
+                            }
+                            return true
+                        }"""), (kind, tab, width, "resize overflow")
                     assert not find(".job:visible").count()
                     check_counts(page)
     print("PASS", kind, "toolbar, dates, bars and section counts at", len(sizes), "touch sizes")

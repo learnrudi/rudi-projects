@@ -66,6 +66,11 @@
   .scheduleSheet .fitTime {grid-column:1/-1}
   .timeTools .scheduleSheet [hidden] {display:none!important}
 }
+/* Hide inline date controls as soon as the viewport narrows, before the
+   media query listener moves them into View options. */
+@media screen and (max-width:759px) {
+  #schedule .compactTools > :is(.timeOptions,.timeCustom) {display:none}
+}
 @media screen and (min-width:681px) {
   .scheduleSheet {margin:auto;border-radius:12px;padding:16px 22px}
   .compactTools #viewOptions {padding-inline:10px;font-size:13px}
