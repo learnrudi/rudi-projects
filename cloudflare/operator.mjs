@@ -1,4 +1,6 @@
 import {activateWorkspace} from "./workspace-deploy.mjs";
+import {publish} from "./publish.mjs";
+import {enableSchedule} from "./activity-operator.mjs";
 import {serve} from "./server.mjs";
 import {launch} from "./launch.mjs";
 import {readFileSync} from "node:fs";
@@ -11,8 +13,12 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
-  else if(mode==="--deploy-activity")await activateWorkspace(connect(),true);
-  else if(mode==="--deploy-workspace")await activateWorkspace(connect());
+  else if(mode==="--setup-workspace")await activateWorkspace(connect());
+  else if(["--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode)){
+    const operator=connect();
+    await publish(operator,mode!=="--plan-release");
+    if(mode==="--deploy-activity")await enableSchedule(operator.api);
+  }
   else if(mode==="--check-design"||mode==="--deploy-design")await refreshDesign(connect(),mode==="--deploy-design");
   else if(mode==="--test-rudi")await testRudi(connect());
   else if(mode==="--serve")await serve(connect());

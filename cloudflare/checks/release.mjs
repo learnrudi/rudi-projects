@@ -1,0 +1,238 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {realpathSync,mkdirSync,mkdtempSync,writeFileSync,symlinkSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {fleet} from "../release-fixture.mjs";
+import {registeredClients} from "../journal.mjs";
+import {effectiveTabs} from "../permissions.mjs";
+import {signature} from "../client-access.mjs";
+import {reviewedSnapshot,prepareReviewed,applyReviewed} from "../reviewed-release.mjs";
+import {checkRecipe} from "../reviewed-build.mjs";
+import {createHash} from "node:crypto";
+
+// Avoid printing simulated publication messages in release logs.
+test.beforeEach(t=>t.mock.method(console,"log",()=>{}));
+
+test("discover standard journals only, rejecting missing or ambiguous records",t=>{
+  const root=mkdtempSync(join(tmpdir(),"projects-registry-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const file=name=>join(root,name);
+  writeFileSync(file("one.json"),"{}");
+  assert.throws(()=>registeredClients(root),/Missing RUDI/);
+  for(const name of ["rudi.json","two.json","ignored.tmp","rudi.lock"])writeFileSync(file(name),"{}");
+  assert.deepEqual(registeredClients(root),["rudi","one","two"]);
+  symlinkSync(file("one.json"),file("other.json"));
+  assert.throws(()=>registeredClients(root),/Unexpected launch/);
+});
+
+const records=({db})=>["projects","members","project_tab_access"].map(table=>db.prepare("SELECT * FROM "+table).all());
+test("publish once, update every registered Worker, preserve branding and grants, retry without writing",async t=>{
+  const {run,writes,clients,one}=fleet(t);
+  const before=clients.map(records);
+  assert.deepEqual((await run(false)).map(e=>e.status),["planned","planned","planned"]);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual((await run()).map(e=>e.status),["published","published","published"]);
+  assert.deepEqual(clients.map(records),before);
+  assert.equal(clients[0].db.prepare("SELECT count(*) AS n FROM plan_sources").get().n,0);
+  assert.equal(clients[0].db.prepare("SELECT count(*) AS n FROM plan_github").get().n,0);
+  for(const client of clients){
+    assert.deepEqual(client.config,client.candidate);
+    assert.equal(client.version,"v1");
+    assert.equal(client.data.resources.workerTag,"v1");
+    assert.equal(client.data.previousEditor.version,"before");
+  }
+  const count=writes.length;
+  assert.deepEqual((await run()).map(e=>e.status),["current","current","current"]);
+  assert.equal(writes.length,count);
+  const layout=()=>one.db.prepare("SELECT layout FROM original_tab_layouts").get().layout;
+  const first=layout();
+  const keys=["overview","tasks","custom-original","custom-new"];
+  assert.deepEqual(effectiveTabs(keys,null,first),keys.slice(0,3));
+  assert.deepEqual(effectiveTabs(keys,'["tasks"]',first),["tasks"]);
+  assert.deepEqual(effectiveTabs(keys,"[]",first),[]);
+  one.db.exec(`UPDATE projects SET document=json_insert(document,'$.tabs[#]',
+    json('{"id":"custom-new","visible":true,"items":[],"name":"New"}'))`);
+  await run(true,"next version");
+  assert.equal(layout(),first);
+  assert.ok(clients.every(client=>client.version==="v2"));
+});
+
+test("database-only releases rerun the schema without switching versions",async t=>{
+  const {run,one}=fleet(t);
+  await run();
+  one.data.resources.releaseSchema="older";
+  assert.deepEqual((await run()).map(e=>e.status),["current","published","current"]);
+  assert.equal(one.switches,1);
+  assert.equal(one.staged,1);
+  assert.deepEqual((await run()).map(e=>e.status),["current","current","current"]);
+});
+
+test("a client from before tab controls upgrades without replacing members",async t=>{
+  const {run,two}=fleet(t);
+  two.db.exec("DROP TABLE project_tab_access");
+  const before=two.db.prepare("SELECT * FROM members").all();
+  await run();
+  assert.deepEqual(two.db.prepare("SELECT * FROM members").all(),before);
+  assert.deepEqual(two.db.prepare("SELECT * FROM project_tab_access").all(),[]);
+});
+
+test("all targets pass preflight before any changes, including custom deployments and drift",async t=>{
+  for(const change of [
+    f=>f.domains.push({hostname:"missing-projects.learnrudi.com"}),
+    f=>f.two.config.bindings.push({type:"plain_text",name:"CUSTOM_VIEWER",text:"1"}),
+    f=>f.two.policy.include.pop(),
+    f=>f.two.data.projects[0].live=false,
+    f=>f.two.version="foreign",
+    f=>f.two.data.projects.push({slug:"missing",live:true,seeded:true}),
+    f=>f.one.data.resources.db="two",
+    f=>f.two.db.exec("UPDATE projects SET client='other'")
+  ]){
+    const f=fleet(t);
+    change(f);
+    await assert.rejects(f.run());
+    assert.deepEqual(f.writes,[]);
+  }
+});
+
+test("failed verification restores only that Worker, leaves later clients untouched and supports retry",async t=>{
+  const {run,one,two,base}=fleet(t);
+  one.wrongCode=true;
+  await assert.rejects(run(),/Previous Worker confirmed/);
+  assert.equal(base.version,"v1");
+  assert.equal(one.version,"before");
+  assert.equal(one.data.resources.build,"old");
+  assert.equal(two.staged,0);
+  one.wrongCode=false;
+  assert.deepEqual((await run()).map(e=>e.status),["current","published","published"]);
+  assert.equal(base.switches,1);
+});
+
+test("concurrent revocation pauses rollout and rollback never re-enables access",async t=>{
+  const {run,one,two}=fleet(t);
+  one.onSwitch=()=>one.db.exec("UPDATE members SET enabled=0 WHERE email='limited@example.org'");
+  await assert.rejects(run(),/tab access changed/);
+  assert.equal(one.version,"before");
+  assert.equal(one.db.prepare("SELECT enabled FROM members WHERE email='limited@example.org'").get().enabled,0);
+  assert.equal(two.staged,0);
+});
+
+test("refuse a staged build with additional bindings before changing traffic",async t=>{
+  const {run,one,two}=fleet(t);
+  one.extraBinding=true;
+  await assert.rejects(run(),/Unrecognized Worker bindings/);
+  assert.equal(one.version,"before");
+  assert.equal(two.staged,0);
+});
+
+test("a missing permissions table after upgrade blocks the entire next release",async t=>{
+  const {run,clients,two,writes}=fleet(t);
+  await run();
+  const count=writes.length;
+  two.db.exec("DROP TABLE project_tab_access");
+  await assert.rejects(run(true,"upgrade"),/permission tables are missing/);
+  assert.equal(writes.length,count);
+  assert.ok(clients.every(c=>c.version==="v1"));
+});
+
+test("changed implicit access is caught even if memberships and explicit choices match",async t=>{
+  const {run,one}=fleet(t);
+  one.onSwitch=()=>one.db.exec("UPDATE original_tab_layouts SET layout='[]'");
+  await assert.rejects(run(),/tab access changed/);
+  assert.equal(one.version,"before");
+});
+
+test("only a pinned private build recipe can join the shared release",t=>{
+  const root=mkdtempSync(join(realpathSync(tmpdir()),"reviewed-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const file="live/test.mjs";
+  const files={[file]:createHash("sha256").update("approved").digest("hex")};
+  const site={directory:root,files};
+  assert.throws(()=>checkRecipe(site));
+  mkdirSync(join(root,"live"));
+  writeFileSync(join(root,file),"approved");
+  checkRecipe(site);
+  writeFileSync(join(root,file),"changed");
+  assert.throws(()=>checkRecipe(site),/recipe changed/);
+});
+
+test("reviewed site keeps separate identities, custom bindings, files and all saved viewer choices",async()=>{
+  const email="owner@example.org",client="studio",slug="sample",host="studio.learnrudi.com";
+  const target={host,client,slug,worker:client,database:client,bucket:client,zone:"learnrudi.com"};
+  const viewers=["default","hidden","tasks"].map((name,i)=>({project:slug,email:name+"@example.org",
+    member:i?"Alias":null,tabs:[null,"[]",'["tasks"]'][i],revision:i+1}));
+  const records={projects:[{slug,client,revision:"r",active:1}],members:[{project:slug,email,enabled:1,role:"owner"}],
+    plan_ids:[{project:slug,plan_id:1}],viewer_access:viewers};
+  const run=sql=>records[sql.match(/FROM (\w+)/)[1]];
+  const rule=(id,list)=>({id,decision:"allow",include:list.map(email=>({email:{email}}))});
+  const app=(id,domain)=>({id,domain,aud:id,type:"self_hosted",app_launcher_visible:false,policies:[{id}]});
+  const main=app("view",host),editor=app("owner",host+"/projects");
+  const emails=viewers.map(row=>row.email);
+  const issuer="https://test.cloudflareaccess.com";
+  const receipt={key:signature(["test",email,"domain",target,"initial"]),previous:"initial",issuer,editorApp:"owner",
+    ownerPolicy:"owner",viewerAud:"view",editorAud:"owner",viewerRoster:signature(emails),db:"db",bucketCreated:"date",
+    viewerFingerprint:signature(["view","view",null,null,"view",emails])};
+  const digest=createHash("sha256").update("pdf").digest("hex");
+  let version="old",saved;
+  const site={target,receipt,prior:{deployed:"old",build:"old"},defaults:["overview","tasks","library"],
+    pdf:{"/sample/library/guide.pdf":digest},source:"branded",build:"new",save:changes=>{saved=changes}};
+  const bindings=[{type:"d1",name:"DB",id:"db"},{type:"r2_bucket",name:"FILES",bucket_name:client},
+    ...Object.entries({ACCESS_ISSUER:issuer,ACCESS_AUD:"owner",VIEW_AUD:"view",WORKSPACE_OWNER:email})
+      .map(([name,text])=>({name,text,type:"plain_text"}))];
+  const api=async(path,{body,method,binary}={})=>{
+    if(path.endsWith("/query")){
+      assert.match(body.sql,/^SELECT /);
+      return [{success:true,results:run(body.sql)}];
+    }
+    if(path.endsWith("/versions")){
+      assert.equal(await body.get("worker.mjs").text(),"branded");
+      return {id:"new"};
+    }
+    if(path.endsWith("/deployments")){version=body.versions[0].version_id;return {}}
+    assert.equal(method,undefined);
+    if(binary)return Buffer.from(path.includes("/objects/")?"pdf":"branded");
+    if(path.startsWith("/zones?"))return [{id:"zone",name:target.zone,status:"active",account:{id:"test"}}];
+    if(path.endsWith("/routes"))return [];
+    if(path.startsWith("/access/apps?"))return [main,editor];
+    if(path==="/access/apps/view")return main;
+    if(path==="/access/apps/owner")return editor;
+    if(path.startsWith("/access/apps/view/policies"))return [rule("view",emails)];
+    if(path.startsWith("/access/policies/"))return rule("owner",[email]);
+    if(path==="/workers/scripts")return [{id:client,etag:version}];
+    if(path==="/workers/domains")return [{id:"domain",hostname:host,service:client}];
+    if(path.endsWith("/schedules"))return {schedules:[]};
+    if(path.endsWith("/settings"))return {bindings};
+    if(path.endsWith("/subdomain"))return {enabled:false,previews_enabled:false};
+    if(path.endsWith("/versions/new"))return {id:"new",resources:{bindings,script_runtime:{compatibility_date:"2026-08-01"}}};
+    if(path.includes("deployments?"))return {deployments:[{versions:[{version_id:version,percentage:100}]}]};
+    if(path.startsWith("/d1/database?"))return [{name:client,uuid:"db"}];
+    if(path==="/r2/buckets")return {buckets:[{name:client,creation_date:"date"}]};
+    if(path.endsWith("/managed"))return {enabled:false};
+    if(path.endsWith("/custom"))return {domains:[]};
+    throw Error(path);
+  };
+  const request=url=>Response.redirect(issuer+"/login?kid="+(url.includes("/projects/")?"owner":"view"),302);
+  const prepare=()=>prepareReviewed({api,email,account:"test"},site,issuer,request);
+  const original=structuredClone(records);
+  const entry=await prepare();
+  assert.equal(entry.before.configured,2);
+  assert.equal(version,"old");
+  await applyReviewed(entry);
+  assert.equal(saved.releaseVersion,"new");
+  assert.deepEqual(records,original);
+  site.prior={deployed:"new",workerTag:"new",build:"new"};
+  assert.equal((await prepare()).change,false);
+  viewers[0].tabs='["private"]';
+  await assert.rejects(reviewedSnapshot(run,site,email),/Unverified/);
+  viewers.pop();
+  await assert.rejects(prepare(),/sign-ins differ/);
+});
+
+test("never roll back over a concurrent deployment",async t=>{
+  const {run,one,two}=fleet(t);
+  one.onSwitch=()=>{one.version="unrelated"};
+  await assert.rejects(run(),/Could not confirm recovery/);
+  assert.equal(one.switches,1);
+  assert.equal(one.version,"unrelated");
+  assert.equal(two.staged,0);
+});

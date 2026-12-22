@@ -120,7 +120,7 @@ function showLink(parent,code){
 
 async function members(slug){
   const data=await request("members",{slug});
-  heading("Invite team","Only the invited email can accept. New sign-ins start with all available tabs and files. Contributors can edit the schedule. Choose tabs before sending the link.");
+  heading("Invite team","Only the invited email can accept. New tabs stay owner-only until shared. Check tabs and files before sharing the link. Contributors can edit a shared schedule.");
   link(root,"← "+data.name,destination(slug));
   link(root,"Manage tab access",destination(slug)+"#permissions");
   const form=node(root,"form");

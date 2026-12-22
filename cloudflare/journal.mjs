@@ -1,9 +1,22 @@
-import {mkdirSync,readFileSync,renameSync,writeFileSync,unlinkSync} from "node:fs";
+import {readdirSync,mkdirSync,readFileSync,renameSync,writeFileSync,unlinkSync} from "node:fs";
 import {signature} from "./client-access.mjs";
 import {pilot} from "./account.mjs";
 
 const directory=new URL("../private/launch/",import.meta.url);
 const path=file=>new URL(file,directory);
+
+// The launch journals, never a hostname alone, enroll standard deployments.
+export function registeredClients(root=directory){
+  const clients=[];
+  for(const entry of readdirSync(root,{withFileTypes:true})){
+    if(!entry.name.endsWith(".json"))continue;
+    if(!entry.isFile()||!/^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]\.json$/.test(entry.name))
+      throw Error("Unexpected launch record. Check the registry before publishing.");
+    clients.push(entry.name.slice(0,-5));
+  }
+  if(!clients.includes(pilot.client))throw Error("Missing RUDI launch record");
+  return [pilot.client,...clients.filter(client=>client!==pilot.client).sort()];
+}
 
 export async function exclusive(client,work){
   mkdirSync(directory,{recursive:true,mode:0o700});

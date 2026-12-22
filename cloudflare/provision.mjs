@@ -12,7 +12,7 @@ function coversHost(app,host){
   });
 }
 
-export async function inspect({api,account,target=pilot},{state}){
+export async function inspect({api,account,target=pilot},{state},editorApp){
   const [zones,db,buckets,workers,domains]=await Promise.all([
     api("/zones?account.id="+account+"&name="+target.zone),
     api("/d1/database?per_page=100"),api("/r2/buckets"),api("/workers/scripts"),api("/workers/domains")
@@ -38,7 +38,8 @@ export async function inspect({api,account,target=pilot},{state}){
   if(state.app&&!existing.some(app=>app.id===state.app))throw Error("The recorded Access app is missing");
   const approvedWorkspace=app=>target.host===pilot.host&&state.workspaceApp&&app.id===state.workspaceApp&&
     app.domain===pilot.host+"/workspace"&&app.id!==state.app;
-  if(existing.some(app=>app.id!==state.app&&!approvedWorkspace(app)&&coversHost(app,target.host)))
+  const approvedEditor=app=>editorApp&&app.id===editorApp&&app.domain===target.host+"/projects";
+  if(existing.some(app=>app.id!==state.app&&!approvedWorkspace(app)&&!approvedEditor(app)&&coversHost(app,target.host)))
     throw Error("An Access policy already covers this host");
   console.log("Verified RUDI account, zone and resource ownership.");
   return zone;

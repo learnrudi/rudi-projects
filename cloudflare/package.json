@@ -8,7 +8,9 @@
     "build": "node bundle.mjs",
     "activate": "node activate.mjs",
     "launch": "node keychain.mjs --serve",
-    "verify": "node keychain.mjs --verify"
+    "verify": "node keychain.mjs --verify",
+    "release:plan": "node keychain.mjs --plan-release",
+    "release": "node keychain.mjs --publish"
   },
   "dependencies": {"jose": "6.3.1"},
   "devDependencies": {"esbuild": "0.28.2", "miniflare": "5.20261217.1"}

@@ -27,7 +27,7 @@ export async function activateProject(operator,request,anchor,store,probe=fetch)
   const root=await ensureStorage(connection,receipt);
   if(!rudi&&!state.schema){
     await initialize(run);
-    save({schema:true});
+    save({schema:true,tabDefaults:true});
   }
   // The seed stays inactive. Stage a closed Worker to preview DNS before changing Access.
   if(!state.domain&&rudi)throw Error("Missing RUDI binding");
@@ -52,8 +52,8 @@ export async function activateProject(operator,request,anchor,store,probe=fetch)
 export async function launch(operator,input){
   const request=prepare(input,operator.email);
   const {client}=request.target;
-  return exclusive(client,async()=>{
+  return exclusive(".publish",()=>exclusive(client,async()=>{
     const anchor=await verifyPilot(operator);
     return activateProject(operator,request,anchor,journal(client));
-  });
+  }));
 }

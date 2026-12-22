@@ -1,0 +1,56 @@
+import {signature} from "./client-access.mjs";
+import {availableTabs,effectiveTabs,originalTabs} from "./permissions.mjs";
+import {pilot} from "./account.mjs";
+
+// Compare what members and pending invitations can actually open, including
+// people without an explicit selection. Never fetch files, invite codes or plan text.
+export async function accessSnapshot(run,target,owner,{requireSchema=false,reference=false}={}){
+  const tables=await run("SELECT name FROM sqlite_master WHERE type='table'");
+  const has=name=>tables.some(row=>row.name===name);
+  const rudi=target.client===pilot.client;
+  if(rudi&&!has("workspace_invites"))throw Error("Expected an initialized workspace");
+  const migrated=has("original_tab_layouts");
+  if((requireSchema&&!migrated)||((migrated||requireSchema)&&!has("project_tab_access")))
+    throw Error("Expected permission tables are missing. Review the database before releasing.");
+  const plans=await run(`SELECT p.slug,p.client,p.revision,p.active,coalesce(p.document->>'$.type','project') AS type,
+    CASE WHEN json_type(p.document,'$.tabs')='array' THEN
+      (SELECT json_group_array(json_object('id',value->>'$.id','visible',value->>'$.visible',
+       'name',CASE WHEN lower(value->>'$.name')='library' THEN 'library' END))
+       FROM json_each(p.document,'$.tabs')) END AS layout,
+    ${migrated?"l.layout":"NULL"} AS originalLayout
+    FROM projects p ${migrated?"LEFT JOIN original_tab_layouts l ON l.project=p.slug":""}
+    ORDER BY p.slug`);
+  const bySlug=new Map(plans.map(p=>[p.slug,p]));
+  if(!bySlug.has(target.slug)||plans.some(p=>p.client!==target.client&&!(rudi&&p.client==="rudi-online")))
+    throw Error("Unexpected project partition");
+  const members=await run("SELECT project,email,role,enabled FROM members ORDER BY project,email");
+  if(rudi&&(!bySlug.get(target.slug).active||!members.some(m=>m.project===target.slug&&m.role==="owner"&&m.enabled&&m.email===owner)))
+    throw Error("Original RUDI owner not verified");
+  const invites=rudi?await run("SELECT project,email,role,state,expires FROM workspace_invites ORDER BY project,email"):[];
+  const grants=has("project_tab_access")?await run("SELECT * FROM project_tab_access ORDER BY project,email"):[];
+  const choices=new Map(grants.map(row=>[JSON.stringify([row.project,row.email]),row.tabs]));
+  const people=[...members,...invites.filter(i=>i.state==="pending")];
+  const views=people.map(({project,email,role})=>{
+    const plan=bySlug.get(project);
+    if(!plan)throw Error("Orphan project membership");
+    if(role==="owner")return "owner";
+    const stored=choices.get(JSON.stringify([project,email]))??null;
+    const allowed=availableTabs({type:plan.type,tabs:JSON.parse(plan.layout)});
+    if(reference||!migrated){
+      // The preflight contract is independent of the candidate's grant filtering.
+      const original=stored===null?originalTabs(migrated?plan.originalLayout:plan.layout):JSON.parse(stored);
+      return allowed.filter(id=>original.includes(id));
+    }
+    return effectiveTabs(allowed,stored,plan.originalLayout);
+  });
+  // Existing revisions cover organization branding and document references.
+  const revisions=plans.map(({originalLayout,...plan})=>plan);
+  const slugs=plans.filter(p=>p.client===target.client).map(p=>p.slug).sort();
+  return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,views])};
+}
+
+export async function checkSnapshot(entry,requireSchema){
+  const {run,target,operator,before}=entry;
+  const current=await accessSnapshot(run,target,operator.email,{requireSchema});
+  if(current.access!==before.access)throw Error("Project revisions, invitations, memberships or tab access changed");
+}

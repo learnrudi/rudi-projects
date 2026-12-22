@@ -1,0 +1,130 @@
+import {pilot} from "./account.mjs";
+import {signature} from "./client-access.mjs";
+import {ensureStorage,inspect,query} from "./provision.mjs";
+import {livePilotVersion,verifyBindings} from "./deploy.mjs";
+import {checksum} from "./storage.mjs";
+import {stageVersion,promote,requireVersion} from "./release-version.mjs";
+
+function metadata(receipt,email,target){
+  const vars={ACCESS_ISSUER:receipt.issuer,ACCESS_AUD:receipt.editorAud,VIEW_AUD:receipt.viewerAud,WORKSPACE_OWNER:email};
+  return {main_module:"worker.mjs",compatibility_date:"2026-08-01",bindings:[
+    {type:"d1",name:"DB",id:receipt.db},{type:"r2_bucket",name:"FILES",bucket_name:target.bucket},
+    ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))]};
+}
+
+async function policies({operator:{api,email},target:{host},receipt}){
+  const apps=await api("/access/apps?per_page=100");
+  const main=apps.find(a=>a.domain===host);
+  if(!main||!receipt.editorApp||!receipt.ownerPolicy)throw Error("Missing reviewed site Access application");
+  const app=await api("/access/apps/"+main.id);
+  const editor=await api("/access/apps/"+receipt.editorApp);
+  const rules=await api("/access/apps/"+main.id+"/policies?per_page=100");
+  const owner=await api("/access/policies/"+receipt.ownerPolicy);
+  const valid=(item,domain,rule,aud)=>item.type==="self_hosted"&&item.domain===domain&&item.aud===aud&&aud&&
+    item.policies.length===1&&item.policies[0].id===rule.id&&rule.decision==="allow"&&
+    !rule.require?.length&&!rule.exclude?.length&&rule.include.length&&
+    rule.include.every(r=>Object.keys(r).length===1&&r.email?.email)&&
+    !item.destinations?.some(d=>d.uri!==domain)&&!item.self_hosted_domains?.some(d=>d!==domain);
+  if(rules.length!==1||!valid(app,host,rules[0],receipt.viewerAud)||receipt.viewerAud===receipt.editorAud||
+    !valid(editor,host+"/projects",owner,receipt.editorAud)||owner.include.length!==1||
+    owner.include[0].email.email.toLowerCase()!==email||editor.app_launcher_visible!==false)
+    throw Error("Reviewed site sign-in boundaries changed");
+  const emails=rules[0].include.map(r=>r.email.email.toLowerCase()).sort();
+  if(emails.includes(email)||signature(emails)!==receipt.viewerRoster||
+    signature([app.id,app.aud,app.allowed_idps,app.session_duration,rules[0].id,emails])!==receipt.viewerFingerprint)
+    throw Error("Reviewed audience changed");
+  return app.id;
+}
+
+export async function reviewedSnapshot(run,{target,receipt,defaults},email){
+  const plans=await run("SELECT slug,client,active,revision FROM projects");
+  const members=await run("SELECT * FROM members ORDER BY project,email");
+  const ids=await run("SELECT plan_id,project FROM plan_ids ORDER BY project");
+  const [plan]=plans,[owner]=members;
+  if(plans.length!==1||!plan.active||plan.slug!==target.slug||plan.client!==target.client||
+    members.length!==1||owner.project!==target.slug||owner.email!==email||owner.role!=="owner"||!owner.enabled||
+    ids.length!==1||ids[0].project!==target.slug||!(ids[0].plan_id>0))throw Error("Unexpected reviewed project or owner");
+  const viewers=await run("SELECT * FROM viewer_access ORDER BY email");
+  if(signature(viewers.map(row=>row.email))!==receipt.viewerRoster)throw Error("Approved sign-ins differ");
+  const access=viewers.map(row=>{
+    const tabs=row.tabs===null?defaults:JSON.parse(row.tabs);
+    if(row.project!==target.slug||!Array.isArray(tabs)||tabs.some(tab=>!defaults.includes(tab))||
+       new Set(tabs).size!==tabs.length||(row.member===null)!==(row.tabs===null))throw Error("Unverified viewer selection");
+    return tabs;
+  });
+  return {hash:signature([plans,members,ids,viewers,access]),viewers:viewers.length,
+    configured:viewers.filter(v=>v.tabs!==null).length};
+}
+
+async function challenges({target,receipt,pdf,request,defaults}){
+  const view="/"+target.slug+"/",editor="/projects/"+target.slug;
+  const paths=["/",view,view+"index.html",view.slice(0,-1),editor,editor+"/permissions",editor+"/activity",
+    editor+"/preview",editor+"/preview/1",editor+"/preview/1/draft/"+"0".repeat(defaults.length),
+    "/projects/task-manager/1",...Object.keys(pdf).flatMap(p=>[p,"/projects"+p])];
+  await Promise.all(paths.map(async path=>{
+    const res=await request("https://"+target.host+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});
+    const url=new URL(res.headers.get("location"));
+    if(res.status!==302||url.origin!==receipt.issuer||
+       url.searchParams.get("kid")!==(path.startsWith("/projects/")?receipt.editorAud:receipt.viewerAud))
+      throw Error("Incorrect sign-in challenge on reviewed route");
+  }));
+}
+
+async function verify(entry,workerTag){
+  const {operator,target,receipt,root,config,pdf}=entry;
+  const {api,account,email}=operator;
+  const hosts=(await api("/workers/domains")).filter(d=>d.service===target.worker);
+  if(hosts.length!==1||hosts[0].hostname!==target.host||
+     signature([account,email,hosts[0].id,target,receipt.previous])!==receipt.key)
+    throw Error("Reviewed deployment identity changed");
+  const app=await policies(entry);
+  const state={...receipt,app,domain:hosts[0].id,workerTag};
+  const connection={...operator,target,api(path,opts){
+    if(opts?.method)throw Error("Unexpected reviewed resource write");
+    return api(path,opts);
+  }};
+  await inspect(connection,{state},receipt.editorApp);
+  await ensureStorage(connection,{state});
+  verifyBindings((await api(root+"/settings")).bindings,config.bindings);
+  const flags=await api(root+"/subdomain");
+  if(flags.enabled!==false||flags.previews_enabled!==false||(await api(root+"/schedules")).schedules.length)
+    throw Error("Reviewed site routes or schedules changed");
+  await challenges(entry);
+  await Promise.all(Object.values(pdf).map(async digest=>{
+    if(!/^[a-f0-9]{64}$/.test(digest))throw Error("Invalid document reference");
+    const path="/r2/buckets/"+target.bucket+"/objects/projects/"+target.slug+"/files/"+digest;
+    if(await checksum(await api(path,{binary:true}))!==digest)throw Error("Reviewed file changed");
+  }));
+  const snapshot=await reviewedSnapshot((sql,params)=>query(api,state.db,sql,params),entry,email);
+  if(entry.before&&snapshot.hash!==entry.before.hash)throw Error("Reviewed access or project changed");
+  return snapshot;
+}
+
+export async function prepareReviewed(operator,site,issuer,request){
+  const {target,receipt,prior,build}=site;
+  if(!target.host.endsWith("."+pilot.zone)||receipt.issuer!==issuer||!receipt.db||!receipt.bucketCreated)
+    throw Error("Check reviewed site ownership");
+  const root="/workers/scripts/"+target.worker;
+  const previous=await livePilotVersion(operator.api,target);
+  const workerTag=(await operator.api("/workers/scripts")).find(w=>w.id===target.worker)?.etag;
+  if(previous!==prior.deployed||!workerTag||prior.workerTag&&prior.workerTag!==workerTag)
+    throw Error("Unexpected reviewed site revision");
+  const entry={...site,operator,request,root,previous,state:{workerTag},config:metadata(receipt,operator.email,target)};
+  entry.before=await verify(entry,workerTag);
+  console.log(target.worker,"reviewed viewer checks passed",entry.before.viewers,"approved",entry.before.configured,
+    "customized",Object.keys(entry.pdf).length,"documents",entry.before.hash.slice(0,16));
+  console.log(target.worker,build===prior.build?"current":"update");
+  return {...entry,change:build!==prior.build,reviewed:true};
+}
+
+export async function applyReviewed(entry){
+  const {previous,state,source}=entry;
+  await requireVersion(entry,previous);
+  if(entry.change){
+    const version=await stageVersion(entry,source);
+    await verify(entry,state.workerTag);
+    await promote(entry,source,version,tag=>verify(entry,tag));
+  }else await verify(entry,state.workerTag);
+  console.log(entry.target.worker,"verified version",await livePilotVersion(entry.operator.api,entry.target),
+    "preserved",entry.before.hash.slice(0,16));
+}
