@@ -10,6 +10,24 @@ sizes = [(320, 740), (375, 812), (459, 910), (460, 910), (507, 1024), (656, 944)
          (1133, 744), (1180, 710), (1194, 834), (1366, 1024), (1376, 1032), (1440, 900)]
 
 
+def check_counts(page):
+    # Read every row, including work hidden by a filter or a collapsed section.
+    assert page.locator("#rows .group:visible").evaluate_all("""groups => groups.length && groups.every(group => {
+        const states = [...group.querySelectorAll(".job .badge")]
+        const done = states.filter(s => s.textContent === "Done").length
+        const total = states.length
+        const fold = group.querySelector(".fold")
+        const count = fold.querySelector(".sectionTotal")
+        const expected = done+"/"+total+(innerWidth<=680?"":" done")+(total && total===done?"✓":"")
+        const r = count.getBoundingClientRect()
+        return fold.querySelectorAll(".sectionTotal").length===1 && count.innerText===expected &&
+            fold.getAttribute("aria-description")===done+" of "+total+" tasks complete" &&
+            r.width>0 && r.height<22 && r.left>=fold.querySelector(".sectionName").getBoundingClientRect().right &&
+            r.right<=fold.querySelector("svg").getBoundingClientRect().left+1 &&
+            fold.scrollWidth<=fold.clientWidth+1 && r.right<=innerWidth
+    })"""), page.viewport_size
+
+
 def check_layout(page, kind):
     page.goto(starter + "?example=" + kind)
     find = page.locator
@@ -19,6 +37,7 @@ def check_layout(page, kind):
         page.set_viewport_size({"width": width, "height": height})
         # Let matchMedia and the virtualized date axis settle after rotation.
         page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+        check_counts(page)
         assert tools.evaluate("""e=>{
             const box=e.getBoundingClientRect()
             const controls=[...e.querySelectorAll("select,button")].filter(c=>c.offsetWidth)
@@ -38,7 +57,18 @@ def check_layout(page, kind):
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         if kind == "role":
             assert tools.locator("#weekStart").is_visible()
-    print("PASS", kind, "one toolbar row, names, dates and bars at", len(sizes), "touch sizes")
+    for action in ("collapseAll", "expandAll"):
+        find("#viewOptions").tap()
+        find("#"+action).tap()
+        find(".sheetTitle button").tap()
+        if action == "collapseAll":
+            for tab in ("listTab", "ganttTab"):
+                find("#"+tab).tap()
+                for width in (320, 390, 507, 820, 1180, 1440):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    assert not find(".job:visible").count()
+                    check_counts(page)
+    print("PASS", kind, "toolbar, dates, bars and section counts at", len(sizes), "touch sizes")
 
 
 def rotate_with_filters(page):
@@ -49,6 +79,7 @@ def rotate_with_filters(page):
     assert sheet.locator(".timeOptions").is_visible()
     status = page.get_by_label("Filter by status", exact=True)
     status.select_option(label="Done")
+    check_counts(page)
     page.set_viewport_size({"width": 1180, "height": 820})
     sheet.wait_for(state="hidden")
     assert find(".timeTools>.timeOptions").is_visible()
@@ -71,8 +102,11 @@ def narrow_week(page):
     find = page.locator
     picker = find("#weekStart")
     before = picker.input_value()
+    counts = find(".sectionTotal").all_inner_texts()
     find("#nextWeek").tap()
     assert picker.input_value() != before
+    check_counts(page)
+    assert find(".sectionTotal").all_inner_texts() != counts
     page.get_by_label("Previous week", exact=True).tap()
     picker.select_option("date")
     assert find("#panel").is_visible() and picker.input_value() == before
@@ -87,6 +121,7 @@ def narrow_week(page):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     page = browser.new_page(has_touch=True, is_mobile=True)
+    page.clock.set_fixed_time("2027-01-13T18:00:00Z")
     page.set_default_timeout(4000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

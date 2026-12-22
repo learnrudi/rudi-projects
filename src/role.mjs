@@ -43,14 +43,8 @@ function drawRoleBrief(){
 
 // The shared timeline creates fresh rows on each render. Only a role has this extra column.
 function drawRoleSources(){
-  for(const [name,{fold,body}] of phaseRows){
-    const list=tasks.filter(t=>t.group===name);
-    if(list.length){
-      const done=list.filter(t=>t.status==="Done").length;
-      const count=add(fold,"small","sectionTotal",done+" / "+list.length+" done");
-      fold.querySelector("svg").before(count);
-    }else if(chosenWeek)body.querySelector(".emptySection").textContent="No tasks scheduled this week.";
-  }
+  if(chosenWeek)for(const empty of get("rows").querySelectorAll(".emptySection"))
+    empty.textContent="No tasks scheduled this week.";
   for(const t of tasks){
     const {row,from,title}=rows.get(t.id);
     let label=cadences.get(t.cadence);
@@ -150,13 +144,12 @@ function makeWeekPicker(){
   return group;
 }
 
-// Keep the week controls available on every tab. In the compact Gantt
-// toolbar they take the place of the project's period navigator.
+// Share one row with the schedule actions in both compact views.
 function placeWeekPicker(){
   const picker=get("weekPicker");
   if(!picker)return;
   const tools=get("schedule").querySelector(".compactTools");
-  const inline=tools&&section==="gantt"&&get("empty").hidden;
+  const inline=tools&&(section==="gantt"||section==="list")&&get("empty").hidden;
   const parent=inline?tools:get("workspaceTabs").parentElement;
   if(picker.parentElement!==parent){
     if(inline)parent.prepend(picker);

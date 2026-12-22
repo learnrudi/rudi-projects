@@ -12,8 +12,8 @@ demo="https://rudi-projects-demo.pages.dev"
 host="https://rudi-projects.learnrudi.com"
 def exercise(browser,pipe,folder):
     issues=[]
-    def session(email):
-        ctx=browser.new_context(viewport={"width":390,"height":820},service_workers="block")
+    def session(email, touch=False):
+        ctx=browser.new_context(viewport={"width":390,"height":820},service_workers="block",has_touch=touch,is_mobile=touch)
         ctx.set_default_timeout(7000)
         def handle(route):
             req=route.request
@@ -93,6 +93,37 @@ def exercise(browser,pipe,folder):
     def switch(tab,name):
         tab.locator("nav").get_by_role("link",name=name,exact=True).click()
         tab.get_by_role("heading",name=name,exact=True).wait_for()
+    def check_tablet(email, can_create):
+        tablet=session(email,touch=True)
+        page=tablet.new_page()
+        page.goto(host+"/workspace")
+        page.locator(".planRow").first.wait_for()
+        for title in ("Overview","Projects","Campaigns","Roles","Team","Settings"):
+            switch(page,title)
+            for width,height in [(320,740),(507,1024),(650,980),(744,1133),(800,1080),(801,1080),(834,1194),(1194,834),(1376,1032)]:
+                page.set_viewport_size({"width":width,"height":height})
+                assert page.evaluate("""() => document.documentElement.scrollWidth<=innerWidth &&
+                    [...document.querySelectorAll("main, .pageHeading, .planGrid, .teamGrid, .accessGrid, .dueGrid")]
+                      .every(e=>e.scrollWidth<=e.clientWidth+1)"""), (title,width)
+                assert page.locator(".planSearch,.createActions>a,.createActions summary,.accessLinks a").evaluate_all(
+                    "els=>els.every(e=>e.offsetHeight>=44)"),(title,width)
+                if title in ("Team","Settings"):
+                    continue
+                assert bool(page.locator(".createActions").count())==can_create
+                if page.locator(".planRow").count():
+                    plan_columns(page,width,category=title!="Overview")
+                    if 650<=width<=800:
+                        assert page.locator(".planRow").first.evaluate("""row=>{
+                            const fields=row.querySelectorAll('.planMeta>span,.planDates>span')
+                            const starts=Array.from(fields,e=>e.getBoundingClientRect().top)
+                            return Math.max(...starts)-Math.min(...starts)<2
+                        }"""),(title,width)
+                    if not can_create and title!="Overview":
+                        assert page.locator(".planSearch").evaluate(
+                            "e=>e.getBoundingClientRect().top<document.querySelector('h1').getBoundingClientRect().bottom")
+        tablet.close()
+        print("PASS touch workspace for", "owner" if can_create else "viewer")
+
     def account_checks(page):
         toggle=page.locator("#accountMenu summary")
         signout=page.get_by_role("button",name="Sign out",exact=True)
@@ -158,6 +189,20 @@ def exercise(browser,pipe,folder):
     workspace.value.locator(".planRow").first.wait_for()
     assert workspace.value.url==host+"/workspace"
     workspace.value.close()
+    home.goto(host+"/projects/building-rudi-projects")
+    home.locator("#moreActions summary").click()
+    click(home,"Activity log")
+    home.get_by_text("No saved changes yet.").wait_for()
+    home.keyboard.press("Escape")
+    home.locator("#projectSettings").click()
+    home.get_by_label("Project name",exact=True).fill("Pilot history check")
+    home.locator("#panel .saveEdit").click()
+    home.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
+    home.goto(host+"/projects/building-rudi-projects#activity")
+    home.reload()
+    home.get_by_text("Plan saved by owner").wait_for()
+    screenshot(home,"private-activity")
+    print("PASS owner activity log, save and direct link after reload")
     home.goto(host+"/workspace")
     home.locator(".dueRow").first.click()
     home.locator("#panel .taskEditor").wait_for()
@@ -219,6 +264,7 @@ def exercise(browser,pipe,folder):
         viewer_home.goto(host+"/workspace")
         viewer_home.locator(".planRow").first.wait_for()
         assert viewer_home.locator(".planRow").count()==1
+        check_tablet("friend@example.org",False)
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Projects")
         assert viewer_home.get_by_label("Search projects").is_visible()
@@ -239,6 +285,7 @@ def exercise(browser,pipe,folder):
     rows=home.locator(".planRow")
     rows.first.wait_for()
     assert rows.count()==5
+    check_tablet("owner@example.org",True)
     screenshot(home,"all-plans")
     home.set_viewport_size({"width":1280,"height":850})
     screenshot(home,"all-plans-wide")

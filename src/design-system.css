@@ -236,6 +236,24 @@
   #overview .metrics small {font-size:11.5px}
   #overview .metrics b {font-size:20px}
 }
+/* Keep touch controls on the same rhythm as the schedule toolbar. */
+@media screen and (any-pointer:coarse) {
+  .page>.screen {padding-top:6px}
+  .viewHeading,.viewFilters,.rosterBar {margin-bottom:6px}
+  .viewFilters.libraryFilters {padding-block:0}
+  #records .libraryList {margin-top:0}
+  .viewFilters :is(input,select),.breakdown select {height:44px;font-size:16px}
+  .screen .documentTable :is(.filingChoice,.textAction,a) {min-height:44px}
+  .screen .documentTable a {display:flex;align-items:center}
+  .screen .documentTable tbody :is(th,td) {padding-block:2px}
+  .screen .documentTable .docActions button {min-width:44px}
+  .screen .reviewList summary {min-height:44px;align-content:center}
+}
+@media screen and (any-pointer:coarse) and (min-width:560px) and (max-width:680px) {
+  .viewFilters {display:flex}
+  .viewFilters input {min-width:0}
+  .viewFilters select {max-width:26%;width:auto}
+}
 @media screen and (max-height:500px){
   .timeTools {padding:1px 0;row-gap:0}
   .timeTools .workActions button {height:32px;min-height:32px}

@@ -59,6 +59,7 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .monthline {width:1px;background:var(--line)}
 .group {--tone:var(--ink);--edge:color-mix(in srgb,var(--tone) 68%,var(--ink))}
 .phaseHeading {display:flex;background:color-mix(in srgb,var(--tone) 5%,var(--page));border-top:1px solid var(--line)}
+.phaseHeading :is(.phaseAdd,.phaseRename) svg {display:none}
 .phaseAdd {flex:none;font-size:12px;font-weight:550;padding:0 12px;white-space:nowrap}
 .phaseAdd:hover {background:color-mix(in srgb, var(--tone) 12%, transparent)}
 .fold {background:inherit;color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
@@ -66,6 +67,8 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .fold svg {margin-left:auto;transition:transform .16s ease}
 .fold[aria-expanded=false] svg {transform:rotate(-90deg)}
 .fold:hover {filter:brightness(.97)}
+.sectionTotal {flex:none;white-space:nowrap;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--sub)}
+.sectionCheck {margin-inline-start:4px;color:var(--deep-teal);font-weight:650}
 .seq {font-size:11px;font-variant-numeric:tabular-nums;font-weight:650;letter-spacing:.04em;padding:0 3px}
 .job {min-height:34px;position:relative;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.25}
 .job:is(:hover,:focus-visible) {background:var(--tint)}
@@ -127,7 +130,7 @@ body:has(dialog[open]) {overflow:hidden}
 }
 @media(max-width:680px) {
   :root {--axis:1fr}
-  .axisname,.axislead,.hint,.weekend {display:none}
+  .axisname,.axislead,.hint,.weekend,.sectionTotal .doneLabel {display:none}
   .page {padding-inline:8px}
   header {gap:3px;padding-block:2px}
   .identity {gap:8px}
@@ -155,6 +158,11 @@ body:has(dialog[open]) {overflow:hidden}
   .panelhead,.panelbody {padding:15px}
   .panelbody h2 {font-size:21px}
   .actions button,.panelhead button {min-height:42px}
+}
+@media screen and (max-width:480px) {
+  .phaseHeading :is(.phaseAdd,.phaseRename) {flex:0 0 44px;min-height:44px}
+  .phaseHeading :is(.phaseAdd,.phaseRename) svg {display:block;margin:auto}
+  .phaseHeading :is(.phaseAdd,.phaseRename) span {display:none}
 }
 @media screen and (max-width:355px) {
   .wordmark {width:32px}
@@ -193,7 +201,7 @@ body:has(dialog[open]) {overflow:hidden}
   .mark {height:9px}
   .mark.decision {width:10px;height:10px}
   .fold {min-height:0;height:18px;font-size:9.5px;padding:1px 6px;gap:7px}
-  .seq {font-size:8px}
+  .seq,.sectionTotal {font-size:8px}
   .group > div[hidden] {display:block!important}
   .guidance {font-size:9px;padding:6px 0 0}
 }
@@ -526,8 +534,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .recordLine .textAction{margin:0;font-size:14px}
 .controls button:disabled{opacity:.45;cursor:default}
 .editField textarea[rows]{height:110px;resize:vertical}
-@media(max-width:740px){
+@media(max-width:680px){
   .metrics{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:740px){
   #workspaceTabs:not([hidden]) {gap:2px}
   #workspaceTabs button{font-size:13px;line-height:1.4;padding:6px 3px;min-width:44px}
   .recordLine{gap:6px;flex-wrap:wrap}
@@ -717,7 +727,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 /* Keep the task and its context together in a narrow side pane. */
 @media screen and (max-width:890px) {
   .taskLine .job {row-gap:0}
-  .listing .taskLine .job {padding-block:4px}
   .listing .badge {padding-block:0}
   .childCount {padding:0 3px;line-height:1.35}
   dialog:has(.taskEditor) {max-height:96dvh}

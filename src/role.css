@@ -17,10 +17,8 @@
   .weekStep:hover:enabled{background:var(--wash);color:var(--deep-teal)}
   .weekStep:disabled{opacity:.36;cursor:default}
   header:has(#weekPicker) #workspaceTabs{grid-column:1/-1;margin-right:304px}
-  .sectionTotal{font-size:11px;font-weight:500;color:var(--sub);white-space:nowrap}
   .repeatNote{font-size:12px;margin:0 0 8px;color:var(--sub)}
   .repeatHint{font-size:11px;color:var(--deep-teal);display:block;line-height:1.25}
-  .rolePlan.listing .job .name{flex-wrap:wrap;align-content:center}
   .rolePlan .job .taskTitle{min-width:0}
   .rolePlan .job .taskTitle:has(.repeatHint){white-space:normal}
 }
@@ -31,12 +29,11 @@
 }
 @media (pointer:coarse){.weekStep,.weekPicker select{height:44px}.weekStep{width:44px}}
 @media(max-width:680px){
-  .sectionTotal{display:none}
   header .weekPicker {width:100%;max-width:390px;justify-self:start}
   header .weekPicker select {flex:1;min-width:0;padding-inline:3px;text-overflow:ellipsis}
   header .weekPicker .weekStep {display:grid;place-items:center}
 }
-/* Replace the period controls with the role's week picker in compact Gantt. */
+/* The compact schedule toolbar includes the role's week picker. */
 @media screen {
   .compactTools .weekPicker {flex:0 1 324px;gap:2px;padding:0}
   .compactTools .weekPicker select,.compactTools .weekStep {
@@ -56,7 +53,7 @@
     content:attr(data-week) " ⌄";grid-area:1/2;justify-self:center;pointer-events:none;
     font-size:12px;font-weight:550;white-space:nowrap
   }
-  .compactTools .weekPicker select {grid-area:1/2;width:100%;appearance:none;opacity:0}
+  .compactTools .weekPicker select {grid-area:1/2;width:100%;appearance:none;padding:0;border:0;overflow:hidden;opacity:0}
   .compactTools .weekPicker:has(select:focus-visible)::before {outline:2px solid var(--action);outline-offset:3px}
   .compactTools .weekStep:last-child {display:none}
 }
@@ -67,7 +64,9 @@
 #chart.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
 #chart.listing.rolePlan .job .sourceCell {color:var(--sub)}
 @media (min-width:681px) {
-  #chart.listing.rolePlan .columns {grid-template-columns:minmax(160px,2fr) var(--people) minmax(92px,1.2fr) repeat(2,minmax(65px,.72fr)) minmax(85px,.88fr)}
+  #chart.listing.rolePlan .columns {
+    grid-template-columns:minmax(0,2fr) var(--people) minmax(0,1.2fr) repeat(2,minmax(62px,.78fr)) minmax(80px,.9fr)
+  }
 }
 @media (max-width:680px) {
   .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}

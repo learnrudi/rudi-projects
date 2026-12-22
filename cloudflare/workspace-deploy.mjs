@@ -1,3 +1,4 @@
+import {enableSchedule,prepareLog,verifySchedule} from "./activity-operator.mjs";
 import {readFileSync} from "node:fs";
 import {isDeepStrictEqual as same} from "node:util";
 import {pilot,checkpoint} from "./account.mjs";
@@ -48,7 +49,7 @@ async function probe(issuer){
   }
 }
 
-async function deploy(operator){
+async function deploy(operator,schedule){
   const {api}=operator;
   const {access}=await verifyPilot(operator);
   const receipt=await checkpoint(operator,true);
@@ -59,6 +60,7 @@ async function deploy(operator){
   await inspect(operator,receipt);
   await ensureStorage(operator,receipt);
   await checkWorker(operator,state,access);
+  if(schedule)await verifySchedule(api);
   const versions=(await api("/workers/scripts/"+pilot.worker+"/deployments")).deployments?.[0]?.versions;
   if(versions?.length!==1||!versions[0].version_id)throw Error("Expected one live Worker version");
   const run=(sql,params)=>query(api,state.db,sql,params);
@@ -78,6 +80,7 @@ async function deploy(operator){
   const sql=readFileSync(new URL("./workspace.sql",import.meta.url),"utf8");
   for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
   await probe(access.issuer);
+  await prepareLog(run,operator.email);
   const previousTag=state.workerTag;
   await updatePilotEditor(operator,{state,save(changes){
     data.previousEditor={version:versions[0].version_id,workerTag:previousTag};
@@ -90,9 +93,10 @@ async function deploy(operator){
   if(!same(before,await existing()))throw Error("Original projects changed during verification");
   await release(operator,{state,save(){}},access);
   await probe(access.issuer);
+  if(schedule)await enableSchedule(api);
   console.log("Verified workspace deployment and sign-in gate. Original project revisions and memberships preserved.");
 }
 
-export function activateWorkspace(operator){
-  return exclusive(pilot.client,()=>deploy(operator));
+export function activateWorkspace(operator,schedule=false){
+  return exclusive(pilot.client,()=>deploy(operator,schedule));
 }

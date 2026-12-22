@@ -38,6 +38,10 @@ body.dashboard{max-width:1112px;--rule:#e6e4de;--muted:#50575c;--teal:#196f65;--
 .planGrid{grid-template-columns:minmax(0,1fr) 80px 92px minmax(140px,17%) 100px 100px 18px}
 .category .planGrid{grid-template-columns:minmax(0,1fr) 92px minmax(140px,17%) 100px 100px 18px}
 .planMeta,.planDates{display:contents}
+@media(min-width:801px) and (max-width:1000px){
+ .planGrid{column-gap:8px;grid-template-columns:minmax(0,1fr) 70px 76px minmax(120px,17%) 94px 94px 16px}
+ .category .planGrid{grid-template-columns:minmax(0,1fr) 76px minmax(120px,17%) 94px 94px 16px}
+}
 .planName,.profile strong,.dueRow strong{font-weight:600}
 .arrow{color:var(--teal);font-size:18px;text-align:right}
 .planRow:hover,.dueRow:hover{background:#196f6510;text-decoration:none}
@@ -67,6 +71,14 @@ progress::-webkit-progress-value{background:var(--teal);border-radius:8px}
  .planMeta,.planDates,.completion{font-size:12px}
  .dueGrid{grid-template-columns:minmax(0,1fr) 30% minmax(94px,24%)}
  .dueGrid .phoneLabel,.profile .phoneLabel{display:none}
+}
+/* A single labeled line fits below the name and progress in wide split views. */
+@media(min-width:650px) and (max-width:800px){
+ .planGrid,.category .planGrid{grid-template-columns:1fr 1.1fr 1.2fr 146px;column-gap:8px}
+ .category .planGrid{grid-template-columns:1fr 1fr 146px}
+ .planName,.planGrid.listLabels>span:first-child{grid-column:1/-2}
+ .planMeta,.planDates{display:contents}
+ .completion{grid-area:1/-2/2/-1}
 }
 @media(max-width:600px){
  .dashboard header{padding:6px 0 0}
@@ -115,6 +127,7 @@ progress::-webkit-progress-value{background:var(--teal);border-radius:8px}
  .dashboard h1{font-size:21px}
  .category .createActions{grid-area:1/2;justify-self:end}
  .category .planSearch{grid-area:2/2;justify-self:end;width:clamp(102px,31vw,185px);height:38px;font-size:16px}
+ .category .pageHeading:not(:has(.createActions)) .planSearch{grid-row:1/3}
  .category .planList{margin-top:8px}
  .category .summaryLine span{white-space:nowrap}
  .category .summaryLine:has(.blocked){flex-direction:column;align-items:start}
@@ -124,4 +137,17 @@ progress::-webkit-progress-value{background:var(--teal);border-radius:8px}
  .dashboard .category .createActions{gap:9px}
  .dashboard .category .createActions>a:last-child{padding:0 9px}
  .dashboard h1{font-size:20px}
+}
+@media screen and (any-pointer:coarse){
+ .dashboard main{padding-top:10px}
+ .dashboard :is(.listTools,.nextTasks,.groupTitle){margin-top:14px}
+ .dashboard .summaryLine{margin-top:4px}
+ .dashboard .category .summaryLine{margin:0}
+ .dashboard .planList{margin-top:8px}
+ .dashboard .planSearch,.dashboard .listTools input{height:44px;font-size:16px}
+ .dashboard .createActions>a,.dashboard .createActions>a:last-child,
+ .dashboard .accessLinks a,.dashboard .createMenu summary{line-height:44px}
+ .dashboard #accountMenu summary{min-height:44px}
+ .dashboard .createMenu a,.dashboard .accountOptions>*{min-height:44px}
+ .accessRow:has(.accessLinks){padding-block:3px}
 }

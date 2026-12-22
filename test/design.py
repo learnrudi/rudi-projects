@@ -265,12 +265,25 @@ try:
         touch.set_default_timeout(4000)
         touch.on("pageerror",lambda error:errors.append(str(error)))
         touch.goto(url)
-        for width in (320,390,768):
+        for width in (320,390,507,560,680,681,768,820,1180,1366):
             touch.set_viewport_size({"width":width,"height":844})
             for tab in ("overview","team","library","custom-decisions","deliverables","analytics","gantt","list"):
                 touch.locator("#"+tab+"Tab").tap()
                 area=touch.locator(".screen:visible,#schedule:visible")
                 assert area.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),("touch",tab,width)
+                assert area.locator(".viewFilters :is(input,select):visible").evaluate_all(
+                    "els=>els.every(e=>e.offsetHeight>=44)"), (tab,width,"filter height")
+                assert area.locator(".job .lead>*,.docTarget,.filingChoice,.memberHeading,.tabItem,td,th").evaluate_all(
+                    "els=>els.every(e=>!e.clientWidth || e.scrollWidth<=e.clientWidth+2)"), (tab,width,"clipped column")
+                if tab=="overview":
+                    assert area.locator(".metrics").evaluate("""strip=>{
+                        const tops=Array.from(strip.children,e=>e.getBoundingClientRect().top)
+                        return Math.max(...tops)-Math.min(...tops)<2
+                    }"""),(width,"overview totals")
+                if tab=="library" and width>680:
+                    link=area.locator(".documentTable a").first
+                    assert link.evaluate("""a=>a.title===a.getAttribute('href') &&
+                        a.innerText.includes(a.host) && a.scrollWidth<=a.clientWidth+1""")
                 for target in touch.locator(".viewActions:visible button,#workActions:visible button,header #accessSettings,#moreActions summary").all():
                     rect=target.bounding_box()
                     assert min(rect["height"],rect["width"])>=44,(tab,width,rect)
@@ -293,6 +306,13 @@ try:
             assert touch.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if os.getenv("PROJECTS_SHOTS"):
                 touch.screenshot(path=str(Path(os.environ["PROJECTS_SHOTS"])/(kind+"-demo.png")))
+            if kind=="role":
+                for width in (507,681,701,744,834,1024,1194):
+                    touch.set_viewport_size({"width":width,"height":950})
+                    touch.locator(".timeTools #weekStart").wait_for()
+                    assert touch.locator(".timeTools").evaluate("e=>e.offsetHeight<=55 && e.scrollWidth<=e.clientWidth+1"),width
+                    assert touch.locator("#chart,.listing .columns,.job .lead>*").evaluate_all(
+                        "els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)"),width
             touch.locator("#backToExamples").tap()
             touch.locator(".exampleGrid").wait_for(state="visible")
         print("PASS loopback demo gallery and phone navigation across Project, Campaign and Role")

@@ -126,7 +126,7 @@
   #records .documentTable .hasTarget th,#records .docTarget,
   #records .documentTable tr:not(.docExpanded) :is(.filing,.docActions) {display:none}
   #records .documentTable .filing {grid-area:2/1;min-width:0;color:var(--sub)}
-  #records .documentTable .filing select {min-height:44px}
+  #records .documentTable .filingChoice {min-height:44px}
   #records .documentTable .docActions {grid-area:2/2;display:flex;justify-content:space-between}
   #records .documentTable tbody td :is(a,button.textAction) {display:flex;align-items:center;min-height:44px;text-decoration:none;white-space:normal;line-height:1.4}
   #records .documentTable .docName {display:block;font-size:var(--value-size);font-weight:550;text-align:left;overflow-wrap:anywhere;color:var(--ink)}

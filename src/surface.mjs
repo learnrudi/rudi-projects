@@ -342,7 +342,7 @@ function drawScheduleSummary(root){
     add(root,"h3","","Workstreams");
     groups.forEach((name,i)=>{
       const row=add(root,"div","workstream");
-      action(row,name+" →",()=>{
+      action(row,name+"\u00a0→",()=>{
         const tab=viewKeys().includes("gantt")?"gantt":"list";
         selectSection(tab);
         get("filter").value=String(i);
@@ -350,13 +350,12 @@ function drawScheduleSummary(root){
         get(tab+"Tab").focus();
       },"workLink");
       if(editing||hosted){
-        const items=tasks.filter(t=>t.group===name);
-        const done=items.filter(t=>t.status==="Done").length;
+        const {done,total}=phaseRows.get(name);
         const meter=add(row,"progress");
-        meter.max=items.length||1;
+        meter.max=total||1;
         meter.value=done;
         meter.setAttribute("aria-label",name+" completion");
-        add(row,"small","",done+" / "+items.length+" done");
+        add(row,"small","",done+" / "+total+" done");
       }
     });
   }
