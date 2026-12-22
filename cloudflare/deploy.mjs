@@ -6,6 +6,15 @@ import {query} from "./provision.mjs";
 const projectURL=target=>"https://"+target.host+"/projects/"+target.slug;
 export const address=projectURL(pilot);
 
+// The default response covers just ten deployments. Ask for the complete
+// retained history and keep the account client's partial-list rejection.
+export async function livePilotVersion(api){
+  const path="/workers/scripts/"+pilot.worker+"/deployments?per_page=100";
+  const versions=(await api(path)).deployments?.[0]?.versions;
+  if(versions?.length!==1||!versions[0].version_id)throw Error("Expected one live Worker version");
+  return versions[0].version_id;
+}
+
 function metadata(db,access,target,workspace){
   const vars={CLIENT:target.client,HOST:target.host};
   if(workspace){

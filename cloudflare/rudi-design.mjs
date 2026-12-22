@@ -1,7 +1,7 @@
 import {isDeepStrictEqual as same} from "node:util";
 import {checkpoint,pilot} from "./account.mjs";
 import {signature} from "./client-access.mjs";
-import {checkWorker,release,updatePilotEditor} from "./deploy.mjs";
+import {livePilotVersion,checkWorker,release,updatePilotEditor} from "./deploy.mjs";
 import {exclusive,journal} from "./journal.mjs";
 import {inspect,query} from "./provision.mjs";
 import {prepare} from "./request.mjs";
@@ -35,9 +35,7 @@ async function refresh(operator,apply){
   if(!data||!same(state,data.resources))throw Error("Unexpected RUDI infrastructure receipt");
   await inspect(operator,receipt);
   await checkWorker(operator,state,access);
-  const root="/workers/scripts/"+pilot.worker;
-  const current=(await api(root+"/deployments")).deployments?.[0]?.versions;
-  if(current?.length!==1||!current[0].version_id)throw Error("Expected one active Worker version");
+  const previousVersion=await livePilotVersion(api);
   const run=(sql,params)=>query(api,state.db,sql,params);
   const original=async()=>(await run("SELECT revision FROM projects WHERE client=? AND slug=? AND active=1",
     [pilot.client,pilot.slug]))[0]?.revision;
@@ -56,7 +54,7 @@ async function refresh(operator,apply){
   await updatePilotEditor(operator,{state,save(changes){
     receipt.save(changes);
     data.resources={...state};
-    data.previousEditor={version:current[0].version_id,workerTag:previousTag};
+    data.previousEditor={version:previousVersion,workerTag:previousTag};
     store.write(data);
   }},access);
   await inspect(operator,receipt);

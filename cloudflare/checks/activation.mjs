@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {pilot} from "../account.mjs";
 import {setupAccess,verifyPolicy} from "../access.mjs";
-import {attach,release} from "../deploy.mjs";
+import {attach,release,livePilotVersion} from "../deploy.mjs";
 import {inspect} from "../provision.mjs";
 
 const email="owner@example.org";
@@ -87,4 +87,16 @@ test("a verified redirect permits only the original owner and project to activat
   await release({api,email},saved,access,signIn);
   assert.equal(updates,1);
   assert.equal(saved.state.live,true);
+});
+
+test("deployment checks cover more than ten releases and reject split or partial results",async()=>{
+  const deployments=Array.from({length:12},(_,i)=>({versions:[{version_id:"v"+(12-i)}]}));
+  const api=async path=>{
+    assert.equal(path,"/workers/scripts/rudi-projects/deployments?per_page=100");
+    return {deployments};
+  };
+  assert.equal(await livePilotVersion(api),"v12");
+  deployments[0].versions.push({version_id:"split"});
+  await assert.rejects(livePilotVersion(api),/one live/);
+  await assert.rejects(livePilotVersion(async()=>{throw Error("partial resource listing")}),/partial/);
 });
