@@ -140,6 +140,9 @@ def check_tree(page):
 def check_links(page, requests):
     page.locator("#overviewTab").click()
     dialog=page.locator("#panel")
+    resources=page.locator("#overview .detailToggle").filter(has_text="Resources")
+    if resources.count():
+        resources.click()
     rows=page.locator(".projectLink")
     url="https://docs.google.com/spreadsheets/d/sample?a=1&b=2#sheet"
     for i,title in enumerate(["Tracker","Research","Budget","Brief"]):
@@ -155,6 +158,8 @@ def check_links(page, requests):
         dialog.locator(".saveEdit").click()
     assert rows.count()==4
     page.reload()
+    if resources.count():
+        resources.click()
     assert rows.filter(visible=True).count()==3
     page.locator(".toggleLinks").click()
     assert rows.filter(visible=True).count()==4
@@ -175,6 +180,8 @@ def check_links(page, requests):
     dialog.get_by_text("Remove link",exact=True).click()
     dialog.get_by_text("Confirm removal",exact=True).click()
     page.reload()
+    if resources.count():
+        resources.click()
     assert rows.count()==3 and "Tracker" in rows.first.inner_text()
     assert not requests, requests
     with page.expect_popup() as opened:

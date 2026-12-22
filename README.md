@@ -8,7 +8,7 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 | Plan | What to try |
 | --- | --- |
-| **Project** · Build RUDI Projects | Open Gantt to follow the sample release. In Library, choose **Pull request** to see the first 17 merged changes on GitHub. |
+| **Project** · Build RUDI Projects | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
 | **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
 | **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 
@@ -50,13 +50,15 @@ Run `node scripts/demo.mjs` and open the printed root address (`/`) for the comp
 
 Choose **Preview Cloudflare setup** under Project links or open the printed `/launch` address to compare new and existing clients, preview branding and access, and download a planning summary. This local preview makes no Cloudflare requests. To create a branded client page with a separate owner editor, choose [New branded client portal](CLOUDFLARE.md#branded-client-portals) in the live launcher. For an authorized live launch on the configured RUDI Mac, open **Launch Project.command** and follow the [Cloudflare operator guide](CLOUDFLARE.md). Its link expires when the demo stops. The other examples show a fellowship and an eight-year roadmap. Browser edits stay on that origin. Use **More → Save copy** to keep an editable file.
 
-The sliders open project settings. The **⋯** menu opens More, including **Save copy**. Tab actions sit beside their headings. In Gantt and Tasks, use the schedule toolbar to add sections or work items. Narrow screens use icons with the same accessible names. Expand a decision to read its notes or tap its title to edit. Overview previews five members and links to the full team.
+The sliders open project settings. The **⋯** menu opens More, including **Save copy**. Tab actions sit beside their headings. In Gantt and Tasks, use the schedule toolbar to add sections or work items. Narrow screens use icons with the same accessible names. Expand a decision to read its notes or tap its title to edit. In a project, select a team member’s initials on Overview to open their profile. Circles represent people and rounded squares represent agents. Select the extra member count to see the full team.
 
 New projects start with the light RUDI header and the same navigation as Building RUDI Projects. Library, Decisions, Deliverables and Analytics follow the schedule. Change the logo and colors under Branding. Older saved layouts and campaign tabs keep their existing order.
 
 Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. Analytics groups work by assignee, role, section or people and agents. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
 
-Overview shows the project brief and exact start and finish dates. Select **Edit brief** or the project title to change the dates. The default finish follows the starting month and covers three calendar months. Choosing **Project finish** saves a fixed date (the optional `endDate` in a brief). Select **Use three months** to return to the default. All existing work must fit. Use **Fit project**, a preset, or a custom window to change the visible dates without moving work. Filter by section, assignee, role and status in either schedule view. Matching subtasks keep their parent for context. Select **Clear** to restore the original tree.
+On a project Overview, select the completion percentage to see task counts by status. Select a count to filter the schedule. **Up next** shows available work and handoffs. Blockers and deliverables awaiting review appear first under **Needs attention**. Select any row to open the item, or select a workstream to open its schedule.
+
+Open **Project brief** for the objective, exact dates, scope and success measure. **Resources** holds project links and a shortcut to project documents. Select **Edit brief** or the project title to change the dates. The default finish follows the starting month and covers three calendar months. Choosing **Project finish** saves a fixed date (the optional `endDate` in a brief). Select **Use three months** to return to the default. All existing work must fit. Use **Fit project**, a preset, or a custom window to change the visible dates without moving work. Filter by section, assignee, role and status in either schedule view. Matching subtasks keep their parent for context. Select **Clear** to restore the original tree.
 
 Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent completes when all its subtasks are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
 
@@ -156,7 +158,7 @@ The default viewer excludes these fields. For a reviewed workspace, add a `works
 
 ## Shared interface in Projects 0.9.0
 
-Editor and reviewed exports use the same template, CSS, tabs, Overview, Team, schedule and Library components. Editors include the local forms, storage and save logic. A reviewed export receives only the approved projection and has no writer. Regenerate older HTML files to adopt the shared layout.
+Editor and reviewed exports share the template, tabs, Team, schedule and Library. Reviewed exports keep their read-only Overview. Editors include the local forms, storage and save logic. A reviewed export receives only the approved projection and has no writer. Regenerate older HTML files to adopt the shared layout.
 
 In a private export profile, `workspace.tabs` can narrow the read-only audience. If supplied, every omitted tab is hidden. For example, `{"overview":"view","team":"view","gantt":"view","tasks":"view","library":"view"}` enables the five reviewed areas. Use `"hidden"` to omit an area explicitly. Gantt and Tasks share the same approved schedule fields. Hide both to omit the schedule. Deliverables and Analytics remain private. The profile rejects write access and unknown areas. Everyone with a copy receives the same snapshot.
 
@@ -190,7 +192,7 @@ Private editable copies include links. Reviewed schedule exports omit them. Upda
 
 ## Customize a plan
 
-Open **Customize tabs** on Overview or choose **More → Customize tabs**.
+Choose **More → Customize tabs**. Campaigns and roles also offer **Customize tabs** on Overview.
 Overview, Team, Gantt and Tasks stay in place. Check the other views you
 want, use the arrows to order them, then choose **Save tabs**. If you
 hide the active tab the editor returns to Overview. Show it again to
@@ -268,7 +270,7 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 
 Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
 
-Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, role weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, role weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
 For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a fresh output path. The folder contains only the example gallery, its response headers and a 404 page. Keep private exports, access settings and launch files out of this folder. Run `python3 -B test/public_demo.py` to exercise the packaged gallery locally or append `https://rudi-projects-demo.pages.dev` to test the published version in fresh browser sessions.
 

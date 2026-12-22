@@ -269,7 +269,7 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
             if width >= 1024:
                 assert page.locator("#overview").evaluate("el => el.scrollHeight <= el.clientHeight"), (kind,width,page.locator("#overview").evaluate("el=>[el.scrollHeight,el.clientHeight]"))
             if count:
-                page.locator("#overview").get_by_text("View all 16 members",exact=False).click()
+                page.locator("#overview").get_by_role("button",name="View all 16 members",exact=False).click()
                 assert page.locator("#team .member:visible").count()==16
                 page.locator("#overviewTab").click()
             initial = measure(page)
