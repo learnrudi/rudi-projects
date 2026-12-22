@@ -58,6 +58,16 @@ test("publish once, update every registered Worker, preserve branding and grants
   assert.ok(clients.every(client=>client.version==="v2"));
 });
 
+test("a staged upload can differ from live traffic but cannot mask an unexpected active version",async t=>{
+  const {run,one,writes}=fleet(t);
+  one.latest="unpublished";
+  assert.equal((await run(false))[1].status,"planned");
+  one.latest="before";
+  one.version="unknown";
+  await assert.rejects(run(),/Recorded Worker version changed/);
+  assert.deepEqual(writes,[]);
+});
+
 test("database-only releases rerun the schema without switching versions",async t=>{
   const {run,one}=fleet(t);
   await run();
@@ -101,6 +111,8 @@ test("failed verification restores only that Worker, leaves later clients untouc
   await assert.rejects(run(),/Previous Worker confirmed/);
   assert.equal(base.version,"v1");
   assert.equal(one.version,"before");
+  assert.equal(one.latest,"v1");
+  assert.equal(one.data.resources.workerTag,"before");
   assert.equal(one.data.resources.build,"old");
   assert.equal(two.staged,0);
   one.wrongCode=false;
@@ -158,7 +170,7 @@ test("only a pinned private build recipe can join the shared release",t=>{
 
 test("reviewed site keeps separate identities, custom bindings, files and all saved viewer choices",async()=>{
   const email="owner@example.org",client="studio",slug="sample",host="studio.learnrudi.com";
-  const target={host,client,slug,worker:client,database:client,bucket:client,zone:"learnrudi.com"};
+  const target={host,client,slug,worker:client,database:client,bucket:client};
   const viewers=["default","hidden","tasks"].map((name,i)=>({project:slug,email:name+"@example.org",
     member:i?"Alias":null,tabs:[null,"[]",'["tasks"]'][i],revision:i+1}));
   const records={projects:[{slug,client,revision:"r",active:1}],members:[{project:slug,email,enabled:1,role:"owner"}],
@@ -191,7 +203,7 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
     if(path.endsWith("/deployments")){version=body.versions[0].version_id;return {}}
     assert.equal(method,undefined);
     if(binary)return Buffer.from(path.includes("/objects/")?"pdf":"branded");
-    if(path.startsWith("/zones?"))return [{id:"zone",name:target.zone,status:"active",account:{id:"test"}}];
+    if(path.startsWith("/zones?")&&path.endsWith("&name=learnrudi.com"))return [{id:"zone",name:"learnrudi.com",status:"active",account:{id:"test"}}];
     if(path.endsWith("/routes"))return [];
     if(path.startsWith("/access/apps?"))return [main,editor];
     if(path==="/access/apps/view")return main;
@@ -203,7 +215,10 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
     if(path.endsWith("/schedules"))return {schedules:[]};
     if(path.endsWith("/settings"))return {bindings};
     if(path.endsWith("/subdomain"))return {enabled:false,previews_enabled:false};
-    if(path.endsWith("/versions/new"))return {id:"new",resources:{bindings,script_runtime:{compatibility_date:"2026-08-01"}}};
+    if(path.includes("/versions/")){
+      const id=path.split("/").pop();
+      return {id,resources:{script:{etag:id},bindings,script_runtime:{compatibility_date:"2026-08-01"}}};
+    }
     if(path.includes("deployments?"))return {deployments:[{versions:[{version_id:version,percentage:100}]}]};
     if(path.startsWith("/d1/database?"))return [{name:client,uuid:"db"}];
     if(path==="/r2/buckets")return {buckets:[{name:client,creation_date:"date"}]};

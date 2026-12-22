@@ -1,4 +1,5 @@
 import {livePilotVersion,workerBody,verifyBindings} from "./deploy.mjs";
+import {deployedWorker} from "./provision.mjs";
 
 export async function stageVersion({operator:{api},root,config},source){
   const body=workerBody(config,source);
@@ -26,10 +27,11 @@ async function switchVersion(entry,from,to){
   await requireVersion(entry,to);
 }
 
-async function workerTag({operator:{api},target}){
-  const worker=(await api("/workers/scripts")).find(w=>w.id===target.worker);
-  if(!worker?.etag)throw Error("Missing Worker tag");
-  return worker.etag;
+async function workerTag({operator:{api},target,config},expected){
+  const live=await deployedWorker(api,target);
+  if(live.id!==expected)throw Error("Worker changed during verification");
+  verifyBindings(live.bindings,config.bindings);
+  return live.tag;
 }
 
 // Never replay a database snapshot during rollback. A user might have revoked
@@ -41,7 +43,7 @@ export async function promote(entry,source,version,verify){
     await switchVersion(entry,previous,version);
     const code=await api(root,{binary:true});
     if(!Buffer.from(code).includes(Buffer.from(source)))throw Error("Released Worker source differs");
-    const tag=await workerTag(entry);
+    const tag=await workerTag(entry,version);
     await verify(tag);
     await requireVersion(entry,version);
     save({build,workerTag:tag,releaseVersion:version,releaseSchema:entry.schema},previous);
@@ -51,8 +53,8 @@ export async function promote(entry,source,version,verify){
       if(active===version)await switchVersion(entry,version,previous);
       else if(active!==previous)throw Error("Unrecognized deployment");
       await requireVersion(entry,previous);
-      const tag=await workerTag(entry);
-      if(tag!==entry.state.workerTag)save({workerTag:tag,releaseVersion:previous});
+      const tag=await workerTag(entry,previous);
+      if(tag!==entry.state.workerTag)throw Error("Previous version differs from its receipt");
     }catch{
       throw Error("Release stopped. Could not confirm recovery. Inspect current traffic and receipts before retrying.",{cause:error});
     }

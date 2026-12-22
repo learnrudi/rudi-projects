@@ -3,9 +3,9 @@ import {readFileSync} from "node:fs";
 import {checkpoint,pilot} from "./account.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {clientAccess,signature} from "./client-access.mjs";
-import {checkWorker,livePilotVersion,metadata,verifyGate} from "./deploy.mjs";
+import {checkWorker,metadata,verifyBindings,verifyGate} from "./deploy.mjs";
 import {exclusive,journal,registeredClients} from "./journal.mjs";
-import {ensureStorage,initialize,inspect,query} from "./provision.mjs";
+import {deployedWorker,ensureStorage,initialize,inspect,query} from "./provision.mjs";
 import {accessSnapshot,checkSnapshot} from "./release-access.mjs";
 import {promote,requireVersion,stageVersion} from "./release-version.mjs";
 import {clientTarget} from "./request.mjs";
@@ -72,8 +72,9 @@ async function configuration(entry,workerTag){
 async function prepareEntry(entry,source){
   const {operator,target,state}=entry;
   const {config,schedule}=await configuration(entry,state.workerTag);
-  const previous=await livePilotVersion(operator.api,target);
-  if(state.releaseVersion&&state.releaseVersion!==previous)throw Error("Recorded Worker version changed");
+  const {id:previous,tag,bindings}=await deployedWorker(operator.api,target);
+  if(tag!==state.workerTag||state.releaseVersion&&state.releaseVersion!==previous)throw Error("Recorded Worker version changed");
+  verifyBindings(bindings,config.bindings);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
   const files=target.client===pilot.client?["schema","workspace","activity","manager"]:["schema"];

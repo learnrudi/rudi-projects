@@ -12,6 +12,23 @@ function coversHost(app,host){
   });
 }
 
+// The scripts catalog reports the latest upload, even when that version has
+// zero traffic. Only the deployment and its exact version identify live code.
+export async function deployedVersion(api,target=pilot){
+  const root="/workers/scripts/"+target.worker;
+  const versions=(await api(root+"/deployments?per_page=100")).deployments?.[0]?.versions;
+  if(versions?.length!==1||!versions[0].version_id||(versions[0].percentage??100)!==100)
+    throw Error("Expected one live Worker version");
+  return versions[0].version_id;
+}
+
+export async function deployedWorker(api,target){
+  const id=await deployedVersion(api,target);
+  const version=await api("/workers/scripts/"+target.worker+"/versions/"+id);
+  if(version.id!==id||!version.resources?.script?.etag)throw Error("Missing live Worker metadata");
+  return {id,tag:version.resources.script.etag,bindings:version.resources.bindings};
+}
+
 export async function inspect({api,account,target=pilot},{state},editorApp){
   const [zones,db,buckets,workers,domains]=await Promise.all([
     api("/zones?account.id="+account+"&name="+target.zone),
@@ -25,8 +42,13 @@ export async function inspect({api,account,target=pilot},{state},editorApp){
   const domain=domains.find(item=>item.hostname===target.host);
   if(database?.uuid!==state.db||bucket?.creation_date!==state.bucketCreated||Boolean(bucket)!==Boolean(state.bucketCreated))
     throw Error("D1 or R2 ownership mismatch. No existing resources will be adopted.");
-  if(worker?.etag!==state.workerTag||Boolean(worker)!==Boolean(state.workerTag))
-    throw Error("Worker ownership or version changed");
+  if(Boolean(worker)!==Boolean(state.workerTag))throw Error("Worker ownership or version changed");
+  if(worker&&worker.etag!==state.workerTag){
+    if(!state.domain)throw Error("Worker ownership or version changed");
+    const live=await deployedWorker(api,target).catch(()=>null);
+    if(live?.tag!==state.workerTag||state.releaseVersion&&live.id!==state.releaseVersion)
+      throw Error("Worker ownership or version changed");
+  }
   if(domain&&(domain.service!==target.worker||domain.id!==state.domain))throw Error("Hostname already in use");
   if(state.domain&&!domain)throw Error("Approved domain binding is missing");
   const routes=await api("/zones/"+zone.id+"/workers/routes");

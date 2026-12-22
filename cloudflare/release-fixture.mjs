@@ -76,7 +76,7 @@ export function fleet(t){
     if(path.endsWith("/domains/managed"))return {enabled:false};
     if(path.endsWith("/domains/custom"))return {domains:[]};
     if(path==="/workers/domains")return domains;
-    if(path==="/workers/scripts")return clients.map(c=>({id:c.target.worker,etag:c.version}));
+    if(path==="/workers/scripts")return clients.map(c=>({id:c.target.worker,etag:c.latest??c.version}));
     if(path.startsWith("/access/apps?"))return [...clients.map(c=>c.app),workApp];
     if(path==="/access/apps/workspace")return workApp;
     if(path==="/access/policies/workspace")return workPolicy;
@@ -90,14 +90,16 @@ export function fleet(t){
     if(path.endsWith("/deployments?per_page=100"))return {deployments:[{versions:[{version_id:client.version,percentage:100}]}]};
     if(path.endsWith("/versions")&&method==="POST"){
       client.staged++;
+      client.latest="v"+client.staged;
       client.candidate=JSON.parse(body.get("metadata"));
       client.code=await body.get("worker.mjs").text();
       return {id:"v"+client.staged};
     }
     if(path.includes("/versions/")){
-      const {bindings,compatibility_date}=client.candidate;
-      if(client.extraBinding)bindings.push({name:"unexpected",type:"plain_text",text:"test"});
-      return {id:path.split("/").pop(),resources:{bindings,script_runtime:{compatibility_date}}};
+      const id=path.split("/").pop();
+      const {bindings,compatibility_date}=id===client.version?client.config:client.candidate;
+      if(client.extraBinding&&id!==client.version)bindings.push({name:"unexpected",type:"plain_text",text:"test"});
+      return {id,resources:{script:{etag:id},bindings,script_runtime:{compatibility_date}}};
     }
     if(path.endsWith("/deployments")&&method==="POST"){
       client.version=body.versions[0].version_id;
