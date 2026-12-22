@@ -1,5 +1,5 @@
 import {baseWorkspace,fileHost,tokenHash} from "./library-shares.mjs";
-import {readFileBytes} from "./storage.mjs";
+import {attachment,downloadBody} from "./online-files.mjs";
 
 const headers={
   "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",
@@ -37,9 +37,7 @@ export async function deliverFiles(request,env,url,changeBody){
   const {index}=input;
   if(!Number.isSafeInteger(index)||index<0||index>=files.length)return missing();
   const file=files[index];
-  const bytes=await readFileBytes(env.FILES,share.project,file.digest).catch(()=>null);
+  const bytes=await downloadBody(env.FILES,share.project,file).catch(()=>null);
   if(!bytes||!await lookup("1"))return missing();
-  const name=encodeURIComponent(file.filename).replace(/['()*]/g,c=>"%"+c.charCodeAt(0).toString(16));
-  return new Response(bytes,{headers:{...headers,"Content-Type":"application/octet-stream",
-    "Content-Disposition":"attachment; filename*=UTF-8''"+name}});
+  return attachment(bytes,file.filename,headers);
 }

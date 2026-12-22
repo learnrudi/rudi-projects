@@ -51,7 +51,7 @@ Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` fro
 
 Use one **online workspace plan per small client or demo**. Give each plan a searchable name. Library folders group the documents for each handoff. The online copy puts the bytes in the existing private R2 bucket under `projects/<plan slug>/files/<digest>`. Two projects with the same folder or file name remain separate. The owner can create as many project folders as needed without a Cloudflare launch. Use a signed-in project for ongoing collaboration or a separate organization for its own site, storage and access policies.
 
-1. Open the saved online copy as the designated workspace owner. In **Library**, create a folder if useful, upload the files and wait for the save. The existing file limits are 1 MiB each and 2 MiB per plan.
+1. Open the saved online copy as the designated workspace owner. In **Library**, create a folder if useful, upload the files and wait for the save. The online Library accepts up to 50 MiB each and 500 MiB per plan. Files beyond the embedded limits (1 MiB each, 2 MiB total) upload directly to the Worker as a separate binary request. R2 verifies the checksum and stores the private object. A revision-checked save links the object to the plan. Downloads recheck Library access or the anonymous grant.
 2. Choose **Share**, select a document or folder, check the names in the preview and pick 24 hours, 7 days (default) or 30 days. The folder preview lists every included upload regardless of the Library search filter. Web links and later uploads stay out.
 3. Choose **Create link** and **Copy link** before closing. The link is shown once. Anyone who receives or forwards the complete URL can download those files. Keep it out of plans, tickets and logs. Use a verified sign-in when you need to know who can open a file.
 4. Reopen **Library → Share** to revoke a link. Moving, renaming, replacing or removing any included file also ends the link. A change to an unrelated file preserves it. Revocation blocks new downloads. It cannot recall previously downloaded copies.
@@ -64,7 +64,7 @@ Publishing the base installs the additive workspace schema. Link creation stays 
 
 The setup checks the public page and requires 404 responses for workspace and project routes on the file host before recording activation. If certificate or DNS propagation delays verification, check the destination and rerun the same command. A different Worker, hostname identity, route conflict or login redirect stops setup. Subsequent releases verify the registered hostname. Verify one disposable, approved file in a signed-out browser, then revoke the link and retry. Do not put the link in the verification report.
 
-For local verification run `node --test cloudflare/checks/library-shares.mjs cloudflare/checks/file-domain.mjs` and `python3 -B test/library_sharing.py`. These use synthetic data, isolated storage and intercepted Chrome requests. The 250-plan check tests organization and file separation. It does not measure production capacity.
+For local verification run `node --test cloudflare/checks/library-shares.mjs cloudflare/checks/online-files.mjs cloudflare/checks/file-domain.mjs` and `python3 -B test/library_sharing.py`. These use synthetic data, isolated storage and intercepted Chrome requests. The 250-plan check tests organization and file separation. It does not measure production capacity.
 
 ## Publish a hosted release
 
@@ -176,9 +176,9 @@ The launcher verifies account and resource ownership, checks private storage and
 
 If DNS or TLS is pending, retry with the identical inputs, including the original workspace choice and month. Keep the ignored `private/cloudflare-rudi.local.json` and `private/launch/` in this checkout. Receipts record resource IDs, fingerprints and progress. The launcher refuses changes to an existing request, unrecognized infrastructure, partial listings or modified grants. An interrupted or uncertain write may require manual reconciliation. Verify the provider state and any active process before resolving a lock. No automatic deletion occurs.
 
-The Worker [validates Access signatures, issuer, audience and expiry](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/). Saves require an allowed role, same origin, JSON and a current revision. The database rechecks membership before recording the edit. Save an offline copy before reloading after a conflict. Any exported editable copy includes all project contents.
+The Worker [validates Access signatures, issuer, audience and expiry](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/). Saves require an allowed role, same origin, JSON and a current revision. The database rechecks membership before recording the edit. Save an offline copy before reloading after a conflict. Editable copies include embedded files and authenticated links to larger online files. Download these separately for offline access.
 
-The existing plan size limits apply. D1 metadata is capped at 1.8 MB and the request at 4.1 MB. File bytes use content-addressed R2 keys. Removing a document drops the current reference. Superseded or unreferenced objects remain private pending a retention policy. This pilot has no automatic deletion, campaign route or live synchronization with RUDI Cloud.
+D1 metadata is capped at 1.8 MB and the JSON request at 4.1 MB. Separate online file uploads can be up to 50 MiB. File bytes use content-addressed R2 keys. Removing a document drops the current reference. Superseded or unreferenced objects remain private pending a retention policy. This pilot has no automatic deletion, campaign route or live synchronization with RUDI Cloud.
 
 ## Task Manager
 

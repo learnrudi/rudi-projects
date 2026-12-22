@@ -22,7 +22,7 @@ def exercise(browser, pipe):
 
     def session(domain):
         ctx = browser.new_context(viewport={"width": 390, "height": 820}, service_workers="block")
-        ctx.set_default_timeout(6000)
+        ctx.set_default_timeout(15000)
 
         def handle(route):
             req = route.request
@@ -32,7 +32,10 @@ def exercise(browser, pipe):
                 return route.abort()
             info = dict(path=path, email=owner if domain == host else "", public=domain == files,
                         origin=req.headers.get("origin"))
-            if req.method == "POST":
+            if req.headers.get("content-type") == "application/octet-stream":
+                info["body"] = base64.b64encode(req.post_data_buffer).decode()
+                info["upload"] = dict(digest=req.headers["x-file-sha256"], revision=req.headers["x-plan-revision"])
+            elif req.method == "POST":
                 info["body"] = req.post_data_json
             result = send(info)
             if "binary" in result:
@@ -75,12 +78,20 @@ def exercise(browser, pipe):
     click(page, "New folder")
     page.get_by_label("Folder name").fill("Demo materials")
     click(page, "Create folder")
-    sample = b"%PDF-1.4\n\x80\xff demonstration"
+    sample = b"%PDF-1.4\n\x80\xff demonstration" + bytes(3 * 1024 * 1024)
     for name in ("Overview.pdf", "Next steps.pdf"):
         click(page, "Upload file")
         page.get_by_label("Choose file").set_input_files(dict(name=name, mimeType="application/pdf", buffer=sample))
         click(page, "Save file")
+        page.locator("#panel").wait_for(state="hidden")
+        page.get_by_role("button", name="Download " + name).wait_for()
     page.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
+    page.reload()
+    click(page, "Library")
+    page.get_by_label("Filter by folder or section").select_option("f:Demo materials")
+    with page.expect_download() as private:
+        click(page, "Download Overview.pdf")
+    assert private.value.path().read_bytes() == sample
     check_size(page, "library")
     click(page, "Share files")
     page.get_by_text("2 files included", exact=True).wait_for()

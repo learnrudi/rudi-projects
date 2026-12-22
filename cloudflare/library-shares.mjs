@@ -18,7 +18,7 @@ function selectFiles(document,{folder,file}){
   }else if(typeof file!=="string")return [];
   return library.items.filter(item=>item.filename&&!item.url&&item.digest&&
     (folder!==undefined?item.folder===folder:item.id===file))
-    .map(({id,digest,title,filename,folder,section})=>({id,digest,title,filename,folder,section}));
+    .map(({id,digest,title,filename,folder,section,storedBytes})=>({id,digest,title,filename,folder,section,storedBytes}));
 }
 
 async function change(db,statement,slug,actor,event,id){

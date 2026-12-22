@@ -190,13 +190,15 @@ export function documentLink(input) {
   if(!url.toLowerCase().startsWith("https://"))throw Error("Use an HTTPS document link.");
   return url;
 }
+export const onlineFileLimit=50*1024*1024;
+export const onlinePlanLimit=500*1024*1024;
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
 function validateLibrary(library,sections) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
   const ids=new Set();
-  let bytes=0;
+  let bytes=0,stored=0;
   const items=library.items.map(item=>{
     const {id,folder=""}=item;
     if(typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)||ids.has(id))throw Error("Invalid document ID.");
@@ -207,17 +209,26 @@ function validateLibrary(library,sections) {
     const title=clean(item.title,"document title",120);
     const type=item.type===undefined||item.type===""?{}:{type:clean(item.type,"document type",36)};
     if(item.url!==undefined){
-      if(item.filename!==undefined||item.data!==undefined)throw Error("Choose a file or link.");
+      if(item.filename!==undefined||item.data!==undefined||item.storedBytes!==undefined)throw Error("Choose a file or link.");
       return {id,title,...placement,...type,url:documentLink(item.url)};
     }
     const filename=clean(item.filename,"filename",180);
     if(/[\\/:*?"<>|\u202a-\u202e\u2066-\u2069]/u.test(filename)||filename.startsWith(".")||
        !filename.includes(".")||!documentTypes.includes(filename.split(".").pop().toLowerCase()))
       throw Error("Use a PDF, text, Markdown, CSV, PNG, JPEG or modern Office document.");
+    if(item.storedBytes!==undefined){
+      const {digest,storedBytes}=item;
+      if(item.data!==undefined||typeof digest!=="string"||!/^[0-9a-f]{64}$/.test(digest)||
+        !Number.isSafeInteger(storedBytes)||storedBytes<=0||storedBytes>onlineFileLimit)
+        throw Error("Invalid online document.");
+      stored+=storedBytes;
+      return {id,title,...placement,...type,filename,storedBytes,digest};
+    }
     bytes+=binaryData(item.data,1048576,"document").length;
     if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
     return {id,title,...placement,...type,filename,data:item.data};
   });
+  if(bytes+stored>onlinePlanLimit)throw Error("The online Library holds up to 500 MiB of files.");
   return {folders,items};
 }
 

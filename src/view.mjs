@@ -84,9 +84,19 @@ function openPlan() {
   }
   return true;
 }
+// Portable copies use authenticated links for files too large to embed.
+function portableSnapshot(){
+  if(!plan.library?.items.some(item=>item.storedBytes))return plan;
+  const items=plan.library.items.map(item=>{
+    if(!item.storedBytes)return item;
+    const {storedBytes,filename,digest,...fields}=item;
+    return {...fields,url:onlineFileURL(item)};
+  });
+  return {...plan,library:{...plan.library,items}};
+}
 function saveCopy() {
   try {
-    const snapshot=encodePlan(plan,crypto.randomUUID());
+    const snapshot=encodePlan(portableSnapshot(),crypto.randomUUID());
     delete template.querySelector("body").dataset.projectHost;
     delete template.querySelector("body").dataset.projectRole;
     delete template.querySelector("body").dataset.permissions;
@@ -158,11 +168,12 @@ function editor() {
     const actions=add(form,"div","editActions");
     button(actions,"cancel","Cancel",()=>panel.close()).textContent="Cancel";
     add(actions,"button","saveEdit",text).type="submit";
-    form.addEventListener("submit",event=>{
+    form.addEventListener("submit",async event=>{
       event.preventDefault();
       try {
-        save(event.submitter);
-        panel.close();
+        const saving=save(event.submitter);
+        if(saving instanceof Promise)await saving;
+        if(form.isConnected)panel.close();
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
@@ -569,7 +580,7 @@ function showMember(member,type){
 function exportPlan(){
   const id=plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,64).replace(/^-|-$/g,"")||"plan";
   const link=add(document.body,"a");
-  link.href=URL.createObjectURL(new Blob([encodePlan(plan,id)],{type:"application/json"}));
+  link.href=URL.createObjectURL(new Blob([encodePlan(portableSnapshot(),id)],{type:"application/json"}));
   link.download=id+".rudi.json";
   link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
 }
