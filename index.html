@@ -1041,6 +1041,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .permissionsEditor .editActions {flex-wrap:wrap;border-top:1px solid var(--line)}
 .permissionsEditor .editInfo {flex:1 0 100%;color:var(--ink);line-height:1.45}
 .permissionsEditor [hidden] {display:none!important}
+.permissionsEditor .accessSummary strong {display:block;margin-top:10px}
+.permissionsEditor>.textAction {grid-column:1/-1;justify-self:start}
+[data-permissions] :is(.memberAccess .fieldValue,.memberFacts dd,.accessRow small) {white-space:pre-line;overflow-wrap:anywhere}
+[data-permissions] #team .teamGrid:has(.memberAccess) {--access-track:minmax(0,1.35fr)}
 .tabVisibility {display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--line);font-size:13px}
 .tabVisibility span {color:var(--sub);margin-right:auto;font-variant-numeric:tabular-nums}
 .tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}
@@ -5035,7 +5039,7 @@ const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
   previewSession?.hosted?"Team profile":projectRoles[member.access?.role]??"No profile";
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
-  const hint=viewerPermissions?"Manage this plan’s approved sign-ins and preview their saved tabs.":accessHint;
+  const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
   showPanel(plan.name,"Project settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
@@ -6073,6 +6077,11 @@ function showMember(member,type){
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
+  if(viewerPermissions&&member&&!agent){
+    const note=add(content,"div","editInfo");
+    inputs.name.oninput=()=>{note.textContent=inputs.name.value.trim()!==member.name?
+      "Renaming clears this profile’s sign-in link. The email keeps its access. Link it again under Permissions.":""};
+  }
   if(agent){
     for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Data sources and context"],["permissions","Permissions and approval rules"]])
       inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
@@ -6086,6 +6095,7 @@ function showMember(member,type){
     if(!member&&rosterFilter!=="all")rosterFilter=type;
     if(memberView)memberView.name=next.name.trim();
     commit(updated);
+    if(member&&!agent&&next.name.trim()!==member.name)viewerPermissions?.refresh();
   },agent?"Reference connector names only. Never enter credentials.":"");
   inputs.name.focus();
 }

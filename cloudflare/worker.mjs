@@ -186,7 +186,10 @@ async function serve(request,env){
 }
 
 async function permissions(request,env,actor,project,allowed){
-  if(request.method==="GET")return reply(200,JSON.stringify(await readPermissions(env.DB,env.CLIENT,project,allowed)),"application/json");
+  if(request.method==="GET"){
+    const data=await readPermissions(env.DB,env.CLIENT,project,allowed);
+    return reply(200,JSON.stringify({...data,owner:actor.email}),"application/json");
+  }
   if(Number(request.headers.get("content-length"))>65536)return reply(413);
   let input;
   try{input=await changeBody(request)}catch{return reply(400)}

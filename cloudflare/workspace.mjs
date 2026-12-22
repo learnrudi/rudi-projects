@@ -108,6 +108,7 @@ async function manage(env,actor,input){
     db.prepare(`UPDATE workspace_invites SET state='revoked' WHERE project=? AND email=? AND code=?
       AND state!='revoked' AND EXISTS (${owner})`).bind(slug,email,input.code,...keys),
     audit(db,slug,actor,"revoke",email),
+    db.prepare("DELETE FROM project_signin_links WHERE project=? AND email=? AND changes()=1").bind(slug,email),
     db.prepare(`UPDATE members SET enabled=0 WHERE project=? AND email=? AND role!='owner'
       AND EXISTS (SELECT 1 FROM workspace_invites WHERE code=? AND project=? AND email=? AND state='revoked')
       AND EXISTS (${owner})`).bind(slug,email,input.code,slug,email,...keys)
