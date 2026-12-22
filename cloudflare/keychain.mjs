@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 
 const mode=process.argv[2]??"--verify";
-if(process.argv.length>3||!["--verify","--test-rudi","--launch","--serve","--check-design","--deploy-design"].includes(mode))throw Error("Use --verify, --test-rudi, --launch or --serve");
+if(process.argv.length>3||!["--verify","--test-rudi","--launch","--serve","--check-design","--deploy-design","--deploy-workspace"].includes(mode))throw Error("Use --verify, --test-rudi, --launch, --serve or --deploy-workspace");
 const script=fileURLToPath(new URL("./operator.mjs",import.meta.url));
 const file=new URL("../private/cloudflare-operator.local.json",import.meta.url);
 const {vault}=JSON.parse(readFileSync(file,"utf8"));

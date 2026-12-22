@@ -1,4 +1,5 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
+import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
 
@@ -41,7 +42,8 @@ async function save(request,env,actor,project){
     const input=await changeBody(request);
     if(!input)return reply(413);
     if(input.revision!==project.revision)return reply(409);
-    next=await decompose(input.plan,project.slug);
+    const expectedType=env.CLIENT==="rudi-online"?JSON.parse(project.document).type:"project";
+    next=await decompose(input.plan,project.slug,expectedType);
   }catch{return reply(400)}
   if(project.role==="contributor"){
     // Compare the normalized stored records before allowing any object write.
@@ -62,23 +64,53 @@ async function save(request,env,actor,project){
   return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
 }
 
+function portal(){
+  const csp=security["Content-Security-Policy"].replace(PROJECTS_SCRIPT_HASH,PORTAL_HASH);
+  return new Response(PORTAL_HTML,{headers:{...security,"Content-Security-Policy":csp,"Content-Type":"text/html; charset=utf-8"}});
+}
+
+async function workspace(request,env,actor,path){
+  if(request.method==="GET"&&/^\/workspace(?:\/(?:save|import|members\/w-[a-f0-9]{64}|join\/[a-f0-9-]{36}))?$/.test(path))
+    return portal();
+  if(request.method!=="POST"||path!=="/workspace/api")return reply(404);
+  let input;
+  try{input=await changeBody(request)}catch{return reply(400)}
+  if(!input)return reply(413);
+  const {status,data}=await workspaceAction(env,actor,input);
+  return reply(status,JSON.stringify(data),"application/json");
+}
+
 async function serve(request,env){
   const url=new URL(request.url);
-  const match=/^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(url.pathname);
-  if(!match||url.origin!=="https://"+env.HOST||url.search)return reply(404);
+  if(url.origin!=="https://"+env.HOST||url.search)return reply(404);
+  const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
+  const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(url.pathname):
+    /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(url.pathname);
+  if(online){
+    if(!env.WORKSPACE_AUD||env.WORKSPACE_AUD===env.ACCESS_AUD||!env.WORKSPACE_OWNER||!env.WORKSPACE_DOMAIN)return reply(404);
+    env={...env,ACCESS_AUD:env.WORKSPACE_AUD};
+    if(match)env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
+  }else if(!match)return reply(404);
   if(!["GET","POST"].includes(request.method))return reply(405);
   if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
     request.headers.get("Content-Type")!=="application/json"))return reply(403);
   const actor=await identify(request,env).catch(()=>null);
   if(!actor)return reply(401);
+  if(online&&!match)return workspace(request,env,actor,url.pathname);
   // A portable Team profile is never a live grant. The original pilot remains owner-only.
   const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role FROM projects p JOIN members m
     ON m.project=p.slug WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
     AND m.email=?`).bind(env.CLIENT,match[1],actor.email).first();
   const roles=env.PROJECT_ROLES==="v1"?["owner","contributor","viewer"]:["owner"];
-  if(!project||!roles.includes(project.role))return reply(403);
+  if(!project||!roles.includes(project.role))return reply(403,online?"This plan is unavailable for the current account.":null);
   if(request.method==="POST")return save(request,env,actor,project);
   const plan=await hydrate(env.FILES,project.slug,project.document);
+  if(online){
+    const active=await env.DB.prepare(`SELECT 1 FROM members m JOIN projects p ON p.slug=m.project
+      WHERE m.project=? AND m.email=? AND m.enabled=1 AND m.role=? AND p.active=1 AND p.client=? AND p.revision=?`)
+      .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision).first();
+    if(!active)return reply(403);
+  }
   const html=PROJECTS_EDITOR.replace('data-project-host="cloudflare"',
     'data-project-host="cloudflare" data-project-role="'+project.role+'"').replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision)+'</script>');

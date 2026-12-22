@@ -1,3 +1,4 @@
+import {activateWorkspace} from "./workspace-deploy.mjs";
 import {serve} from "./server.mjs";
 import {launch} from "./launch.mjs";
 import {readFileSync} from "node:fs";
@@ -10,6 +11,7 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
+  else if(mode==="--deploy-workspace")await activateWorkspace(connect());
   else if(mode==="--check-design"||mode==="--deploy-design")await refreshDesign(connect(),mode==="--deploy-design");
   else if(mode==="--test-rudi")await testRudi(connect());
   else if(mode==="--serve")await serve(connect());

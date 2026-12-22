@@ -1,0 +1,39 @@
+// Isolated Worker tests only. The keys, D1 and R2 live for one test process.
+import {readFileSync} from "node:fs";
+import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
+import {generateKeyPair,exportJWK,SignJWT} from "jose";
+import {workerBundle} from "./bundle.mjs";
+
+export const host="rudi-projects.learnrudi.com";
+export const origin="https://"+host;
+export const owner="owner@example.org";
+const issuer="https://example.cloudflareaccess.com";
+
+export async function fixture(){
+  const {privateKey,publicKey}=await generateKeyPair("RS256");
+  const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
+  const mf=new Miniflare(convertV4MiniflareOptions({
+    modules:true,script:await workerBundle(),compatibilityDate:"2026-08-01",
+    d1Databases:["DB"],r2Buckets:["FILES"],
+    bindings:{HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
+      WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
+    outboundService(request){
+      if(request.url!==issuer+"/cdn-cgi/access/certs")throw Error("Unexpected remote request");
+      return Response.json({keys:[jwk]});
+    }
+  }));
+  const db=await mf.getD1Database("DB");
+  for(const file of ["schema","workspace"]){
+    const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
+    for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
+  }
+  async function send(path,email=owner,body,from=origin,aud="online"){
+    const token=email?await new SignJWT({sub:email,type:"app",iss:issuer,aud:[aud],email})
+      .setIssuedAt().setExpirationTime("10m").setProtectedHeader({kid:"test",alg:"RS256"}).sign(privateKey):"";
+    const headers={"Cf-Access-Jwt-Assertion":token};
+    if(body===undefined)return mf.dispatchFetch(origin+path,{headers});
+    return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,"Content-Type":"application/json"},
+      body:JSON.stringify(body)});
+  }
+  return {db,send,dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
+}

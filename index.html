@@ -217,6 +217,11 @@ body:has(dialog[open]) {overflow:hidden}
 #notice:not([hidden]) {display:flex;align-items:center;gap:18px}
 #undo {color:var(--teal);font-weight:650;padding:3px}
 #storageNote {max-width:640px}
+header .actions #onlineAction {width:auto;flex:none;color:var(--action);font-size:13px;font-weight:600;padding:5px 9px;min-height:34px;white-space:nowrap;border:0;background:transparent;border-radius:6px}
+header .actions #onlineAction:hover {background:var(--active-wash)}
+.branded header .actions #onlineAction {color:var(--brand-foreground)}
+@media(max-width:680px){header .actions #onlineAction {font-size:12px;min-height:42px;padding:0 5px}}
+@media print {#onlineAction {display:none}}
 .assigneeLabel {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statusMark {margin-right:6px;font-size:13px;font-weight:650}
 .statusMark:empty,.clash[hidden] {display:none}
@@ -2593,6 +2598,7 @@ function drawTeam(){
   const controls=viewHeading(root,"Team");
   const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
+    if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
     viewAction(controls,"Add human",()=>showMember(null,"human"),"plus","Human");
     viewAction(controls,"Add agent",()=>showMember(null,"agent"),"plus","Agent");
   }
@@ -5523,6 +5529,7 @@ function editorControls(start){
   get("exportPlan").hidden=start;
   get("saveCopy").hidden=start;
   get("print").hidden=start;
+  onlineControls(start);
 }
 get("projectSettings").onclick=()=>showProject();
 get("startCampaign").onclick=()=>showProject("campaign");
@@ -6290,7 +6297,65 @@ function openManager(){
   check();
 }
 
-const cloudflareProject=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
+// A direct window handshake keeps the plan out of URLs and the public site's network requests.
+const workspaceHost="https://rudi-projects.learnrudi.com";
+const onlineHome=workspaceHost+"/workspace";
+const publicStarter=gallery&&location.origin==="https://rudi-projects-demo.pages.dev";
+let handoff,onlineCopy;
+function beginTransfer(){
+  const child=window.open(onlineHome+"/save","_blank");
+  if(!child){
+    storageMessage("Allow the sign-in window or use More → Export JSON and import it in your workspace.",true);
+    return;
+  }
+  handoff={child,draft:JSON.stringify(plan)};
+  storageMessage("Finish saving in the sign-in tab. This browser keeps its own copy.");
+}
+if(publicStarter)window.addEventListener("message",event=>{
+  if(!handoff||event.origin!==workspaceHost||event.source!==handoff.child)return;
+  const {child,draft}=handoff;
+  if(event.data?.kind==="rudi.ready"){
+    child.postMessage({kind:"rudi.draft",plan:JSON.parse(draft)},workspaceHost);
+  }else if(event.data?.kind==="rudi.saved"&&/^w-[a-f0-9]{64}$/.test(event.data.slug)){
+    onlineCopy={draft,url:onlineHome+"/plans/"+event.data.slug};
+    handoff=null;
+    const changed=draft!==JSON.stringify(plan);
+    storageMessage(changed?"Earlier copy saved. More recent edits are still local.":"Saved online. This tab is your separate browser copy.");
+    onlineControls(false);
+  }
+});
+function myPlans(){
+  window.open(onlineHome,"_blank","noopener");
+}
+function inviteTeam(){
+  window.open(location.pathname.replace("/plans/","/members/"),"_blank","noopener");
+}
+function onlineControls(start){
+  const hosted=cloudflareProject&&location.origin===workspaceHost;
+  if(!publicStarter&&!hosted)return;
+  const accountLabel=publicStarter?"Sign in":"Workspace";
+  let control=get("onlineAction");
+  if(!control){
+    control=button(get("moreActions").parentNode,"",accountLabel,()=>control.run());
+    control.id="onlineAction";
+    get("accessSettings").before(control);
+    const menu=get("moreActions").querySelector(".commands");
+    const entry=action(menu,accountLabel,myPlans);
+    menu.prepend(entry);
+  }
+  const saved=onlineCopy&&onlineCopy.draft===JSON.stringify(plan);
+  const owner=onlinePlan&&document.body.dataset.projectRole==="owner";
+  const home=start||hosted&&!owner;
+  const label=home?accountLabel:owner?"Invite team":saved?"Open online":"Save online";
+  control.textContent=label;
+  control.hidden=!!previewSession&&!previewSession.hosted;
+  control.title=publicStarter&&!home&&!saved?"RUDI pilot · Sign in to save a private copy":label;
+  control.setAttribute("aria-label",label);
+  control.run=home?myPlans:owner?inviteTeam:saved?()=>window.open(onlineCopy.url,"_blank","noopener"):beginTransfer;
+}
+
+const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
+const cloudflareProject=onlinePlan||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
 const shared=cloudflareProject||location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
 let revision,failed=false,pending=Promise.resolve();
 function saveShared(snapshot){
@@ -6298,7 +6363,7 @@ function saveShared(snapshot){
   storageMessage("Saving shared plan…");
   pending=pending.then(async()=>{
     if(failed)return;
-    const res=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
+    const res=await fetch(location.pathname,{method:"POST",redirect:"error",mode:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
     if(!res.ok)throw Error("Not saved");
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");
@@ -6311,7 +6376,16 @@ function saveShared(snapshot){
   });
 }
 if(openPlan()){
+  const linkedTask=cloudflareProject&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
+  if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
+  if(cloudflareProject&&location.hash==="#team")section="team";
   render();
+  if(publicStarter&&pristinePlan()){
+    const kind=new URLSearchParams(location.search).get("new");
+    if(planTypes.includes(kind))showProject(kind);
+  }
+  if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
+  if(linkedTask)showTask(linkedTask);
   if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&plan.type==="project"&&!pristinePlan())openManager();
 }
 </script>

@@ -1,0 +1,98 @@
+import {readFileSync} from "node:fs";
+import {isDeepStrictEqual as same} from "node:util";
+import {pilot,checkpoint} from "./account.mjs";
+import {exclusive,journal} from "./journal.mjs";
+import {checkWorker,updatePilotEditor,release} from "./deploy.mjs";
+import {inspect,query,ensureStorage} from "./provision.mjs";
+import {verifyPilot} from "./verify.mjs";
+
+const name="RUDI Projects online workspace";
+const domain=pilot.host+"/workspace";
+
+export async function workspaceAccess({api,email},{state,save},write){
+  const include=[{email_domain:{domain:pilot.zone}}];
+  if(!email.endsWith("@"+pilot.zone))include.push({email:{email}});
+  if(!state.workspacePolicy){
+    if(!write)throw Error("Missing workspace policy");
+    const policies=await api("/access/policies?per_page=100");
+    if(policies.some(item=>item.name===name))throw Error("Workspace policy already exists");
+    const created=await api("/access/policies",{method:"POST",body:{name,decision:"allow",include,require:[],exclude:[]}});
+    if(!created.id)throw Error("Workspace policy not confirmed");
+    save({workspacePolicy:created.id});
+  }
+  const policy=await api("/access/policies/"+state.workspacePolicy);
+  if(policy.name!==name||policy.decision!=="allow"||!same(policy.include,include)||policy.require?.length||policy.exclude?.length)
+    throw Error("Unexpected workspace policy");
+  if(!state.workspaceApp){
+    if(!write)throw Error("Missing workspace application");
+    const app=await api("/access/apps",{method:"POST",body:{type:"self_hosted",domain,name,session_duration:"8h",
+      app_launcher_visible:false,policies:[{id:state.workspacePolicy,precedence:1}]}});
+    if(!app.id)throw Error("Workspace application not confirmed");
+    save({workspaceApp:app.id});
+  }
+  const app=await api("/access/apps/"+state.workspaceApp);
+  if(!app.aud||app.name!==name||app.domain!==domain||app.type!=="self_hosted"||app.app_launcher_visible!==false||
+    app.policies?.length!==1||app.policies[0].id!==state.workspacePolicy||app.session_duration!=="8h"||
+    app.destinations?.some(d=>d.uri!==domain)||app.self_hosted_domains?.some(d=>d!==domain))
+    throw Error("Unexpected workspace application");
+  return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone};
+}
+
+async function probe(issuer){
+  for(const path of ["","/save","/api","/plans/w-"+("0".repeat(64))]){
+    const response=await fetch("https://"+domain+path,{redirect:"manual",signal:AbortSignal.timeout(10000)});
+    const location=response.headers.get("location");
+    if(![302,303,307].includes(response.status)||!location||new URL(location).origin!==issuer||
+        new URL(location).pathname!=="/cdn-cgi/access/login/"+pilot.host)
+      throw Error("Workspace sign-in redirect not verified");
+  }
+}
+
+async function deploy(operator){
+  const {api}=operator;
+  const {access}=await verifyPilot(operator);
+  const receipt=await checkpoint(operator,true);
+  const {state}=receipt;
+  const store=journal(pilot.client);
+  const data=store.read();
+  if(!data||!same(data.resources,state))throw Error("RUDI receipts disagree");
+  await inspect(operator,receipt);
+  await ensureStorage(operator,receipt);
+  await checkWorker(operator,state,access);
+  const versions=(await api("/workers/scripts/"+pilot.worker+"/deployments")).deployments?.[0]?.versions;
+  if(versions?.length!==1||!versions[0].version_id)throw Error("Expected one live Worker version");
+  const run=(sql,params)=>query(api,state.db,sql,params);
+  const existing=()=>run(`SELECT p.slug,p.active,p.revision,m.email,m.role,m.enabled FROM projects p
+    LEFT JOIN members m ON p.slug=m.project WHERE p.client=? ORDER BY p.slug,m.email`,[pilot.client]);
+  const before=await existing();
+  if(!before.some(row=>row.active&&row.slug===pilot.slug&&row.role==="owner"&&row.enabled&&row.email===operator.email))
+    throw Error("The original project owner was not verified");
+  const save=changes=>{
+    receipt.save(changes);
+    data.resources={...state};
+    store.write(data);
+  };
+  const workspace=await workspaceAccess(operator,{state,save},true);
+  if(workspace.WORKSPACE_AUD===access.audience)throw Error("A separate audience is required");
+  await inspect(operator,receipt);
+  const sql=readFileSync(new URL("./workspace.sql",import.meta.url),"utf8");
+  for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
+  await probe(access.issuer);
+  const previousTag=state.workerTag;
+  await updatePilotEditor(operator,{state,save(changes){
+    data.previousEditor={version:versions[0].version_id,workerTag:previousTag};
+    save({...changes,workspaceActive:true});
+  }},access,workspace);
+  await inspect(operator,receipt);
+  const verified=await verifyPilot(operator);
+  if(!same(verified.access,access)||!same(await workspaceAccess(operator,receipt,false),workspace))
+    throw Error("Unexpected Access change");
+  if(!same(before,await existing()))throw Error("Original projects changed during verification");
+  await release(operator,{state,save(){}},access);
+  await probe(access.issuer);
+  console.log("Verified workspace deployment and sign-in gate. Original project revisions and memberships preserved.");
+}
+
+export function activateWorkspace(operator){
+  return exclusive(pilot.client,()=>deploy(operator));
+}

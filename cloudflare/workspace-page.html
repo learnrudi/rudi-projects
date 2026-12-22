@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private workspace · RUDI Projects</title>
+<style>
+*{box-sizing:border-box}
+body{background:#fbf8f1;color:#15181f;font:15px/1.52 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0 auto;padding:0 clamp(16px,4vw,40px) 36px;max-width:828px}
+header,.row,.actions,form,.share{display:flex;gap:10px;align-items:center}
+header,.row{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid #dedbd3}
+.workspaceLink{color:#15181f;letter-spacing:-.02em;font-size:17px;white-space:nowrap}
+header img{height:16px;vertical-align:-1px;margin-right:10px}
+#accountMenu{position:relative;min-width:0;max-width:56%;margin:0;border:none;padding:0}
+#accountMenu summary{display:flex;align-items:center;gap:9px;min-height:36px;font-size:13px;color:#50585d;margin:0;list-style:none}
+#accountMenu summary::-webkit-details-marker{display:none}
+#accountMenu summary::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 0}
+#accountMenu[open] summary::after{transform:rotate(225deg);margin-top:4px}
+#accountMenu[open] summary,#accountMenu summary:hover{color:#116d62}
+#account{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.accountOptions{position:absolute;right:0;top:calc(100% + 4px);width:min(218px,88vw);z-index:4;padding:5px;background:#fffefa;border:1px solid #dedbd3;box-shadow:0 6px 22px #132a2314;border-radius:9px}
+.accountOptions>*{display:flex;align-items:center;width:100%;padding:0 12px;min-height:40px;font-size:14px;font-weight:500;color:#202827;border-radius:5px}
+.accountOptions>*:is(:hover,:focus-visible){background:#e9efea;text-decoration:none}
+#signOut{color:#963e27;margin-top:5px;position:relative}
+#signOut::before{content:"";position:absolute;left:8px;right:8px;top:-3px;border-top:1px solid #e0ded7}
+#profileDialog{width:min(368px,90vw);border:none;border-radius:12px;background:#fffefa;color:inherit;padding:24px;box-shadow:0 10px 50px #122a261c;overflow-wrap:anywhere}
+#profileDialog::backdrop{background:#11232040}
+#profileEmail{color:inherit}
+#profileDialog button{display:block;margin-left:auto;min-height:36px}
+@media(max-width:600px){
+ #accountMenu summary{min-height:44px;font-size:12px}
+ .accountOptions>*{min-height:44px}
+}
+main{padding:clamp(24px,6vw,56px) 0 10px}
+main:empty{padding-top:10px}
+h1{font-size:clamp(27px,5vw,36px);letter-spacing:-.045em;margin:0;line-height:1.15}
+h2,.name{font-size:19px;letter-spacing:-.025em;margin:4px 0;line-height:1.3;overflow-wrap:anywhere}
+p{color:#555e67;margin:5px 0 15px}
+small{display:block;text-transform:uppercase;color:#596266;font-size:11px;letter-spacing:.08em;font-weight:600}
+a,button{font:inherit;font-weight:600;color:#12695f;cursor:pointer;text-decoration:none;border:0;background:none;padding:0}
+button:disabled{opacity:.55}
+a:hover,button:hover{text-decoration:underline}
+.primary{background:#116d62;color:#fff;display:inline-block;min-height:42px;border-radius:7px;padding:10px 15px;font-size:14px}
+section,details{border-top:1px solid #dedbd3;margin-top:18px;padding-top:18px}
+summary{color:#12695f;cursor:pointer;margin-bottom:10px}
+input,select{border:1px solid #cdcbc4;border-radius:6px;background:#fffefb;font:inherit;color:inherit;height:43px;padding:6px 9px;min-width:0;max-width:100%}
+input{flex:1}
+.row>div{min-width:0;overflow-wrap:anywhere}
+.row>:last-child,.share button{flex:none;font-size:14px}
+.row p{margin:0;font-size:13px}
+.actions,form{flex-wrap:wrap;gap:16px;margin:24px 0}
+.share{margin-top:12px}
+.share input{font-size:13px}
+#message{color:#116d62;font-weight:500}
+#message.warning{color:#983822}
+@media(max-width:590px){form{gap:10px}form input{flex:1 1 100%}form select{flex:auto}.row{flex-wrap:wrap}.row>div{max-width:100%}.workspaceLink{font-size:14px}header img{height:13px}}
+DASHBOARD_CSS
+</style>
+<header>
+  <a class="workspaceLink" href="/workspace"><img alt="RUDI" src="data:image/svg+xml;base64,WORDMARK">Workspace</a>
+  <details id="accountMenu" hidden>
+    <summary><span id="account"></span></summary>
+    <div class="accountOptions">
+      <button id="openProfile" type="button" aria-haspopup="dialog">My profile</button>
+      <a href="/workspace#settings">Workspace settings</a>
+      <button id="signOut" type="button">Sign out</button>
+    </div>
+  </details>
+</header>
+<dialog id="profileDialog" aria-labelledby="profileTitle">
+  <h2 id="profileTitle">My profile</h2>
+  <p id="profileEmail"></p>
+  <span id="profileRole"></span>
+  <p>Signed in through Cloudflare Access</p>
+  <button type="button" autofocus>Close</button>
+</dialog>
+<main></main><p id="message" role="status"></p>
+<script type="module">PORTAL_SCRIPT</script>
+</html>

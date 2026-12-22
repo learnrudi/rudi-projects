@@ -1,5 +1,19 @@
 # Private client projects on Cloudflare
 
+## RUDI online pilot
+
+The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI workspace](https://rudi-projects.learnrudi.com/workspace) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.
+
+The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical submissions find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
+
+Select **Invite team** on the online copy, enter a verified RUDI teammate's `@learnrudi.com` address and create a link. Deliver the link separately. It is valid for seven days, requires the matching signed-in email and can be accepted once. Viewers can read the entire plan and files. Contributors can also change tasks and sections. A team profile or an agent assignment grants no login. Revoking a link or removing a member blocks subsequent requests. It cannot recall copies already downloaded.
+
+The workspace account menu sends a confirmed sign-out to the application domain’s `/cdn-cgi/access/logout` endpoint. [Cloudflare Access sign-out](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user) ends the user’s session across applications on the same Access account. The local browser test intercepts this request so it can check the destination without ending a real session.
+
+The Worker uses the existing RUDI D1 and R2 bindings. The `/workspace` Access application has a separate audience from the original `/projects` pilot. The Worker checks the destination, identity, project partition and membership. The dashboard lists active plans with an enabled membership for the signed-in email. Only the designated RUDI owner with an enabled owner grant can also see an original RUDI project. Its link opens the original /projects path under its existing Access policy. Other clients, disabled plans and pending invitations stay out of the list. The original plans remain owner-only. Dashboard summaries include saved task counts, the earliest open task per plan and team profile names, types and roles. They omit file contents, notes and invitation codes.
+
+Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. For authorized RUDI deployments, `node cloudflare/keychain.mjs --deploy-workspace` uses the existing provisioner and checks the original receipts, app, hostname, private storage and version. It provisions the path-specific policy, applies the additive schema in `cloudflare/workspace.sql`, updates the Worker and checks the original project revisions and memberships. Publish the gallery separately using the three-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
+
 ## Launch a project
 
 On the configured RUDI Mac, double-click **Launch Project.command** or run `npm run launch --prefix cloudflare` from this checkout. Approve 1Password locally if prompted. Only the operator launches projects. The standalone editor and the demo’s `/launch` page remain offline previews.
@@ -17,7 +31,7 @@ Use `<company>-projects.learnrudi.com/projects/<slug>`. The first project for ea
 
 For new clients the launcher can [extend the managed policy](https://developers.cloudflare.com/api/resources/zero_trust/subresources/access/subresources/policies/methods/update/) with the emails required by another project. It checks the existing policy, app and attachment first. The Worker still requires an enabled grant for the exact project on every request. Membership changes and revocation for existing projects require separate administration. Disable the project membership immediately for a revocation, then reconcile Access and the operator receipt before further launches.
 
-The original RUDI deployment remains owner-only. Its Worker, Access policy and activation receipt stay in place when adding a project. Building RUDI Projects is protected against accidental reseeding. The new launcher requires an existing verified RUDI pilot as its account and Access check.
+The original RUDI `/projects` routes remain owner-only. Its Worker, Access policy and activation receipt stay in place when adding a project. Building RUDI Projects is protected against accidental reseeding. The new launcher requires an existing verified RUDI pilot as its account and Access check.
 
 | Pilot resource | Purpose |
 | --- | --- |

@@ -15,9 +15,9 @@ function fileKey(slug,digest){
 }
 
 // The editable snapshot contains bytes. D1 stores metadata and immutable object references.
-export async function decompose(input,slug){
+export async function decompose(input,slug,expectedType="project"){
   const plan=validatePlan(input);
-  if(plan.type!=="project"||encoder.encode(JSON.stringify(plan)).length>maxBody-256)
+  if(plan.type!==expectedType||encoder.encode(JSON.stringify(plan)).length>maxBody-256)
     throw Error("Unsupported project or size");
   const files=new Map();
   for(const item of plan.library?.items??[]){
