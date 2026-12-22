@@ -8,12 +8,7 @@ export const address=projectURL(pilot);
 
 // The default response covers just ten deployments. Ask for the complete
 // retained history and keep the account client's partial-list rejection.
-export async function livePilotVersion(api,target=pilot){
-  const path="/workers/scripts/"+target.worker+"/deployments?per_page=100";
-  const versions=(await api(path)).deployments?.[0]?.versions;
-  if(versions?.length!==1||!versions[0].version_id||(versions[0].percentage??100)!==100)throw Error("Expected one live Worker version");
-  return versions[0].version_id;
-}
+export {deployedVersion as livePilotVersion} from "./provision.mjs";
 
 export function metadata(db,access,target,workspace){
   const vars={CLIENT:target.client,HOST:target.host};

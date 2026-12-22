@@ -1,6 +1,6 @@
 import {pilot} from "./account.mjs";
 import {signature} from "./client-access.mjs";
-import {ensureStorage,inspect,query} from "./provision.mjs";
+import {deployedWorker,ensureStorage,inspect,query} from "./provision.mjs";
 import {livePilotVersion,verifyBindings} from "./deploy.mjs";
 import {checksum} from "./storage.mjs";
 import {stageVersion,promote,requireVersion} from "./release-version.mjs";
@@ -79,7 +79,7 @@ async function verify(entry,workerTag){
     throw Error("Reviewed deployment identity changed");
   const app=await policies(entry);
   const state={...receipt,app,domain:hosts[0].id,workerTag};
-  const connection={...operator,target,api(path,opts){
+  const connection={...operator,target:{...target,zone:pilot.zone},api(path,opts){
     if(opts?.method)throw Error("Unexpected reviewed resource write");
     return api(path,opts);
   }};
@@ -105,11 +105,11 @@ export async function prepareReviewed(operator,site,issuer,request){
   if(!target.host.endsWith("."+pilot.zone)||receipt.issuer!==issuer||!receipt.db||!receipt.bucketCreated)
     throw Error("Check reviewed site ownership");
   const root="/workers/scripts/"+target.worker;
-  const previous=await livePilotVersion(operator.api,target);
-  const workerTag=(await operator.api("/workers/scripts")).find(w=>w.id===target.worker)?.etag;
+  const {id:previous,tag:workerTag,bindings}=await deployedWorker(operator.api,target);
   if(previous!==prior.deployed||!workerTag||prior.workerTag&&prior.workerTag!==workerTag)
     throw Error("Unexpected reviewed site revision");
   const entry={...site,operator,request,root,previous,state:{workerTag},config:metadata(receipt,operator.email,target)};
+  verifyBindings(bindings,entry.config.bindings);
   entry.before=await verify(entry,workerTag);
   console.log(target.worker,"reviewed viewer checks passed",entry.before.viewers,"approved",entry.before.configured,
     "customized",Object.keys(entry.pdf).length,"documents",entry.before.hash.slice(0,16));
