@@ -5,6 +5,7 @@ import {once} from "node:events";
 import {mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {examplePlans} from "../scripts/examples.mjs";
 import {projectsExample} from "../scripts/projects-example.mjs";
 import {monitor} from "../scripts/monitor.mjs";
 import {pilotReport} from "../scripts/task-manager-pilot.mjs";
@@ -12,7 +13,7 @@ import {page} from "../src/shell.mjs";
 import {serve} from "../src/serve.mjs";
 import {workspace} from "../src/workspace.mjs";
 import {execute,tools} from "../src/mcp.mjs";
-import {createPlan,encodePlan,planStore} from "../src/plan.mjs";
+import {encodePlan,planStore} from "../src/plan.mjs";
 import {taskReport,reportChanges} from "../src/task-manager.mjs";
 
 const id="building-rudi-projects";
@@ -54,6 +55,23 @@ test("pilot separates reported status from local evidence, including missing Git
   assert.equal(pilotReport(()=>{throw Error("Unavailable")}).evidence.available,false);
 });
 
+test("campaigns and roles use the same scoped report without private records",()=>{
+  const [,campaign,role]=examplePlans();
+  for(const plan of [campaign,role]){
+    const report=taskReport(plan);
+    assert.equal(report.type,plan.type);
+    assert.equal(report.total,plan.tasks.length);
+    assert.equal(report.deliverables.length,plan.deliverables?.length??0);
+    assert.doesNotMatch(JSON.stringify(report),/"(prospects|sequences|email|sources|comments|notes|skills)":/);
+    assert.throws(()=>reportChanges(report,{...report,type:"project"}),/changed/);
+  }
+});
+
+test("do not compare reports from different workspaces sharing a plan number",()=>{
+  const report={...taskReport(projectsExample()),planId:3,planUuid:"original"};
+  assert.throws(()=>reportChanges(report,{...report,planUuid:"other"}),/selection/);
+});
+
 test("an inherited dependency cannot make a blocked subtask eligible",()=>{
   const plan=projectsExample();
   plan.tasks.find(t=>t.id==="data").needs=[];
@@ -71,7 +89,7 @@ test("direct reports use only the selected validated file and fail without creat
   assert.doesNotMatch(JSON.stringify(result),/private-marker|https:|"(library|permissions|comments|notes)":/);
   assert.throws(()=>execute(run,"report",{id,task:{}}),/Unknown field/);
   for(const other of ["../bad","missing"])assert.throws(()=>run("report",{id:other}));
-  assert.throws(()=>taskReport(createPlan("Campaign","2027-01","campaign")),/requires a project/);
+  assert.throws(()=>taskReport({type:"unknown"}),/Unknown plan type/);
   assert.equal(tools.find(t=>t.name==="projects_report").annotations.readOnlyHint,true);
   const manifest=JSON.parse(readFileSync("manifest.json","utf8"));
   assert.ok(manifest.provides.tools.includes("projects_report"));

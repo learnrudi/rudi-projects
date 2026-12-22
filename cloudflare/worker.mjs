@@ -1,4 +1,5 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
+import {managePlan} from "./manager.mjs";
 import {scheduled} from "./github.mjs";
 import {connection,history,recordSave} from "./activity.mjs";
 import {workspaceAction} from "./workspace.mjs";
@@ -63,7 +64,8 @@ async function save(request,env,actor,project){
     WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
     (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role=? AND enabled=1) RETURNING revision`)
     .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email,project.role);
-  const result=connection(env,project.slug)
+  const audit=env.TASK_MANAGER==="1"||connection(env,project.slug);
+  const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision):await update.first();
   return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
 }
@@ -84,6 +86,18 @@ async function workspace(request,env,actor,path){
   return reply(status,JSON.stringify(data),"application/json");
 }
 
+async function managerRequest(request,env,actor,id){
+  const planId=Number(id);
+  if(!Number.isSafeInteger(planId))return reply(400);
+  let input;
+  if(request.method==="POST"){
+    try{input=await changeBody(request)}catch{return reply(400)}
+    if(!input)return reply(400);
+  }
+  const {status,data}=await managePlan(env,actor,planId,input);
+  return reply(status,data?JSON.stringify(data):null,"application/json");
+}
+
 async function serve(request,env){
   const url=new URL(request.url);
   if(url.origin!=="https://"+env.HOST)return reply(404);
@@ -91,6 +105,7 @@ async function serve(request,env){
   // Access can keep this marker on the return URL after a successful email login.
   if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
+  const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const path=feed?feed[1]:url.pathname;
   const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
@@ -99,22 +114,26 @@ async function serve(request,env){
   if(online){
     if(!env.WORKSPACE_AUD||env.WORKSPACE_AUD===env.ACCESS_AUD||!env.WORKSPACE_OWNER||!env.WORKSPACE_DOMAIN)return reply(404);
     env={...env,ACCESS_AUD:env.WORKSPACE_AUD};
-    if(match)env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
-  }else if(!match)return reply(404);
+    if(match||manager)env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
+  }else if(!match&&!manager)return reply(404);
   if(!["GET","POST"].includes(request.method))return reply(405);
   if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
     request.headers.get("Content-Type")!=="application/json"))return reply(403);
   const actor=await identify(request,env).catch(()=>null);
   if(!actor)return workspaceHome?reply(401,WORKSPACE_SIGN_IN,"text/html"):reply(401);
+  if(manager)return managerRequest(request,env,actor,manager[1]);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
-  const target=connection(env,match[1]);
+  const target=connection(env,match[1])||(env.TASK_MANAGER==="1"&&{slug:match[1],client:env.CLIENT});
   if(feed){
     if(!target||actor.email!==env.WORKSPACE_OWNER)return reply(403);
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
   // A portable Team profile is never a live grant. The original pilot remains owner-only.
-  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role FROM projects p JOIN members m
+  const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
+  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role
+    ${withId?",(SELECT plan_id FROM plan_ids WHERE project=p.slug) AS planId":""}
+    FROM projects p JOIN members m
     ON m.project=p.slug WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
     AND m.email=?`).bind(env.CLIENT,match[1],actor.email).first();
   const roles=env.PROJECT_ROLES==="v1"?["owner","contributor","viewer"]:["owner"];
@@ -128,8 +147,9 @@ async function serve(request,env){
     if(!active)return reply(403);
   }
   const activity=target&&project.role==="owner"&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
+  const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const html=PROJECTS_EDITOR.replace('data-project-host="cloudflare"',
-    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+activity).replace('id="baseline">null</script>',()=>
+    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+activity+managerId).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
   return reply(200,html,"text/html");
 }

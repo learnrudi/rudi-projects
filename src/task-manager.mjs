@@ -1,12 +1,12 @@
-// Only project facts appropriate for a progress report cross this boundary.
+// Only plan facts appropriate for a progress report cross this boundary.
 // The input is a validated plan. Never pass through notes, files or agent prompts.
 export function taskReport(plan,now=new Date()){
-  if(plan.type!=="project")throw Error("Task Manager requires a project.");
+  if(!["project","campaign","role"].includes(plan.type))throw Error("Unknown plan type.");
   const owners=plan.team.filter(m=>m.type==="human"&&m.access?.role==="owner");
   const supervisor=owners.length===1?owners[0].name:null;
   const index=new Map(plan.tasks.map(t=>[t.id,t]));
   const counts={Done:0,"In progress":0,Blocked:0,Planned:0};
-  const tasks=plan.tasks.map(({id,name,status,assignee,kind,start,end,needs,parentId})=>{
+  const tasks=plan.tasks.map(({id,name,status,assignee,kind,start,end,needs,parentId,comments})=>{
     counts[status]++;
     const parent=index.get(parentId);
     // A child inherits the parent's external prerequisites. The parent can
@@ -16,10 +16,10 @@ export function taskReport(plan,now=new Date()){
     if(parent?.status==="Blocked")dependencies.add(parentId);
     const waitingFor=[...dependencies].filter(key=>index.get(key).status!=="Done");
     return {id,name,status,assignee,kind,start,end,parentId,needs:[...needs],waitingFor,
-      ready:status==="Planned"&&!waitingFor.length};
+      commentCount:comments?.length??0,ready:status==="Planned"&&!waitingFor.length};
   });
   const team=plan.team.map(({name,type,role,supervisor})=>({name,type,role,supervisor}));
-  const deliverables=plan.deliverables.map(({id,name,owner,due,status})=>({id,name,owner,due,status}));
+  const deliverables=(plan.deliverables??[]).map(({id,name,owner,due,status})=>({id,name,owner,due,status}));
   const unresolved=tasks.filter(t=>t.status!=="Done");
   const attention={
     blockers:tasks.filter(t=>t.status==="Blocked").map(t=>t.id),
@@ -29,14 +29,15 @@ export function taskReport(plan,now=new Date()){
     unsupervised:team.filter(m=>m.type==="agent"&&!m.supervisor).map(m=>m.name),
     reviews:deliverables.filter(d=>d.status==="In review"||d.status==="Blocked").map(d=>d.id)
   };
-  return {project:plan.name,source:"project snapshot",checkedAt:now.toISOString(),supervisor,
+  return {project:plan.name,type:plan.type,source:plan.type+" snapshot",checkedAt:now.toISOString(),supervisor,
     counts,total:tasks.length,attention,tasks,team,deliverables};
 }
 
 // Compare only the reported fields. An edit to a private note can change the
 // revision without producing any activity that belongs in a report.
 export function reportChanges(before,after){
-  if(before.id!==after.id||before.project!==after.project||before.supervisor!==after.supervisor){
+  if(before.id!==after.id||before.planId!==after.planId||before.planUuid!==after.planUuid||
+     before.type!==after.type||before.project!==after.project||before.supervisor!==after.supervisor){
     throw Error("Project or supervisor changed. Confirm the selection before checking again.");
   }
   const changes=[];
@@ -47,7 +48,8 @@ export function reportChanges(before,after){
       const old=previous.get(row[key]);
       if(!old)changes.push({section,id:row[key],name:row.name,change:"added"});
       else if(JSON.stringify(old)!==JSON.stringify(row)){
-        const change=old.status!==row.status?old.status+" → "+row.status:"updated";
+        const change=old.status!==row.status?old.status+" → "+row.status:
+          row.commentCount>old.commentCount?"new comment":"updated";
         changes.push({section,id:row[key],name:row.name,change});
       }
       previous.delete(row[key]);

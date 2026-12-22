@@ -82,6 +82,50 @@ The Worker [validates Access signatures, issuer, audience and expiry](https://de
 
 The existing plan size limits apply. D1 metadata is capped at 1.8 MB and the request at 4.1 MB. File bytes use content-addressed R2 keys. Removing a document drops the current reference. Superseded or unreferenced objects remain private pending a retention policy. This pilot has no automatic deletion, campaign route or live synchronization with RUDI Cloud.
 
+## Task Manager
+
+The [migration](cloudflare/manager.sql) adds two tables alongside the existing plan document, membership checks, edit receipts and activity log. Projects, campaigns and roles use the same API. A plan’s type comes from its saved document. Its approved sources are independent of that type.
+
+- `plan_ids` assigns a permanent number within this database and a UUID for cross-database references. Existing links and file keys keep using the slug. Numbers can repeat in another database. Always select the correct workspace first.
+- `plan_sources` binds an operator-approved source key to one plan. A row permits comments. Set `allow_status` to 1 only for a source authorized to change work status. A source key labels the input. It does not authenticate a producer or grant access to a chat, repository or service.
+
+**Local verification** uses temporary Miniflare databases with synthetic identities. Run from the repository root after installing the locked Cloudflare dependencies.
+
+```sh
+node --test cloudflare/checks/manager-schema.mjs
+node --test cloudflare/checks/manager.mjs
+python3 -B test/online_workspace.py
+```
+
+The schema test repeats the migration on existing data with the feature off. The Worker tests exercise a synthetic owner and per-plan source grants.
+
+For an authorized RUDI workspace release, run `node cloudflare/keychain.mjs --deploy-workspace`. The operator verifies the existing account and resources, applies `manager.sql` after the activity schema, checks the plan IDs and enables `TASK_MANAGER=1` on the private Worker. It compares saved revisions and memberships before and after release. The migration creates no source grants and changes no schedules. A rollback to the previous Worker can leave both tables in place. The trigger also assigns IDs to plans created by older writers.
+
+### One task update
+
+The designated workspace owner must have an active owner grant on the selected plan. The owner’s workspace list includes `planId` and `planUuid`. In **Overview → Task Manager**, the saved plan number identifies the target. **Check now** reads the saved report without replacing an open draft.
+
+| Plan location | GET report and POST update |
+| --- | --- |
+| Online workspace | `/workspace/task-manager/<planId>` |
+| Original pilot | `/projects/task-manager/<planId>` |
+
+Use the matching Access audience for each route. GET returns the revision, saved task IDs, report and approved sources. The caller matches evidence to an existing task, including the exact saved occurrence for a recurring role. Leave uncertain matches for human review. POST one same-origin JSON object with the current revision. For example, the local campaign test grants `chat:review` to the selected plan.
+
+```json
+{
+  "revision": "revision-from-get",
+  "source": "chat:review",
+  "eventId": "draft-review-42",
+  "taskId": "review",
+  "summary": "Reviewed the draft and flagged two claims for verification."
+}
+```
+
+Use short opaque keys and a single-line summary of up to 500 characters suitable for **everyone with plan access**. The source and summary become a task comment. Keep credentials, transcripts and confidential details out. The private activity log stores a receipt without the comment text. A successful write returns the new revision. Repeat the same event ID and content to retry without duplicating it. Use the same logical event ID across feeds for the same work. A changed payload or a stale edit returns 409. Read again and reconcile before another write.
+
+Optional `status` accepts `In progress`, `Blocked` or `Done` on open work items without subtasks. Unmet dependencies allow only a blocked status. Normal parent completion rules still apply. The engine never approves decisions, moves prospects, sends messages or discovers sources on its own. The existing GitHub schedule is separate.
+
 ## Activity log and GitHub sync
 
 The owner of the private Building RUDI Projects plan can open **More → Activity log** or use the [direct link](https://rudi-projects.learnrudi.com/projects/building-rudi-projects#activity). Refresh an open plan after an external change. A competing save keeps its local draft so you can download it and reconcile it with the current revision.

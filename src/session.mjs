@@ -30,5 +30,5 @@ if(openPlan()){
   }
   if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
   if(linkedTask)showTask(linkedTask);
-  if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&plan.type==="project"&&!pristinePlan())openManager();
+  if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&!pristinePlan())openManager();
 }

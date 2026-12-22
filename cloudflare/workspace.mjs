@@ -115,7 +115,9 @@ async function manage(env,actor,input){
 // Original projects still open under their own Access audience and require the pilot owner.
 async function listPlans(env,actor,creator){
   const includeOriginals=creator&&env.CLIENT==="rudi";
+  const ids=env.TASK_MANAGER==="1"&&creator;
   const {results}=await env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,
+    ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
     json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
     (SELECT json_group_array(json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'))
@@ -126,6 +128,7 @@ async function listPlans(env,actor,creator){
       FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.status'!='Done'
       ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask
     FROM projects p JOIN members m ON m.project=p.slug
+    ${ids?"JOIN plan_ids i ON i.project=p.slug":""}
     WHERE p.active=1 AND m.email=? AND m.enabled=1 AND
       (p.client=? OR (?=1 AND p.client='rudi' AND m.role='owner'))
     ORDER BY p.edited_at DESC,p.slug`).bind(actor.email,client,Number(includeOriginals)).all();
@@ -135,7 +138,8 @@ async function listPlans(env,actor,creator){
     if(!valid.test(row.slug))return [];
     const {slug,name,role,type,month,endDate,edited_at}=row;
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
-    return [{slug,name,role,type,finish,edited_at,original,team:JSON.parse(row.team),
+    const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
+    return [{...identity,slug,name,role,type,finish,edited_at,original,team:JSON.parse(row.team),
       ...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}];
   });
 }

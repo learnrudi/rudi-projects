@@ -66,16 +66,16 @@ Save comments from the work item drawer. Deleting a task removes its comments an
 
 ## RUDI Task Manager
 
-Open **Overview → Task Manager** or **Project settings → Task Manager** in a project.
-The panel reads the current browser copy or the saved loopback plan. It reports
+Open **Overview → Task Manager** or **Project settings → Task Manager** in a project, campaign or role.
+The panel reads the browser copy, a saved loopback plan or the saved owner report when [Task Manager](CLOUDFLARE.md#task-manager) is enabled. It reports
 recorded progress, dependencies, decisions, deliverables and supervision.
 It never updates the editor, saves reports or contacts an agent. A completed
 task is a recorded status. Acceptance and deployment require separate evidence.
 
-**Check now** compares with the prior check in this panel. With one human
-project owner, choose an interval from one minute to one week. Polling
+**Check now** compares with the prior check in this panel. For saved online reports, browser and loopback copies with one human
+owner, choose an interval from one minute to one week. Polling
 starts only on selection. It stops on close, loss of access or a change of
-project name or owner. Sleeping devices and background tabs can delay checks.
+plan identity, name or owner. Sleeping devices and background tabs can delay checks.
 The report stays separate from unsaved edits. Refresh the editor after
 preserving drafts to see other workers' changes. Reviewed exports, permission
 previews and the connected Cloud editor do not expose the manager.

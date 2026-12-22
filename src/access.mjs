@@ -7,7 +7,7 @@ function projectAccessSettings(){
   action(links,"Dates & brief",()=>showProject());
   action(links,"Customize tabs",customizeTabs);
   action(links,"Branding",workspaceSettings);
-  if(plan.type==="project")action(links,"Task Manager",openManager);
+  action(links,"Task Manager",openManager);
   add(content,"h3","","Team access");
   const people=plan.team.filter(m=>m.type==="human");
   if(!people.length)add(content,"p","helper","Add a human to configure project access.");

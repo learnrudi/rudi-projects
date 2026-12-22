@@ -20,6 +20,7 @@ function activityItem(root,{saved_at,details,revision}){
     add(row,"span","",details.repo+" · "+details.branch+" · "+details.commit.slice(0,8)+
       " · Merged "+new Date(details.merged).toLocaleString());
   }else if(details.kind==="edit"){
+    if(details.source&&details.taskId)add(row,"span","",[details.source,details.taskId,details.eventId].filter(Boolean).join(" · "));
     if(details.fields.length)add(row,"span","",details.fields.join(", "));
     for(const change of details.changes)add(row,"span","",change);
   }

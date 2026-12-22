@@ -49,6 +49,19 @@ async function probe(issuer){
   }
 }
 
+// Enable saved reports only after existing and future plans have stable IDs.
+// Neither this migration nor a later workspace release grants source access.
+export async function prepareManager(run){
+  const schema=readFileSync(new URL("./manager.sql",import.meta.url),"utf8");
+  for(const statement of schema.trim().split(/;\n\n/))await run(statement);
+  const [row]=await run(`SELECT
+    (SELECT count(*) FROM projects p LEFT JOIN plan_ids i ON p.slug=i.project
+      WHERE i.plan_id IS NULL OR i.plan_id<=0 OR length(i.plan_uuid)<>36) AS missing,
+    (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name='assign_plan_id' AND tbl_name='projects') AS ready`);
+  if(row?.missing!==0||row.ready!==1)throw Error("Task Manager plan identities were not verified");
+  return {TASK_MANAGER:"1"};
+}
+
 async function deploy(operator,schedule){
   const {api}=operator;
   const {access}=await verifyPilot(operator);
@@ -63,10 +76,10 @@ async function deploy(operator,schedule){
   if(schedule)await verifySchedule(api);
   const previousVersion=await livePilotVersion(api);
   const run=(sql,params)=>query(api,state.db,sql,params);
-  const existing=()=>run(`SELECT p.slug,p.active,p.revision,m.email,m.role,m.enabled FROM projects p
-    LEFT JOIN members m ON p.slug=m.project WHERE p.client=? ORDER BY p.slug,m.email`,[pilot.client]);
+  const existing=()=>run(`SELECT p.client,p.slug,p.active,p.revision,m.email,m.role,m.enabled FROM projects p
+    LEFT JOIN members m ON p.slug=m.project ORDER BY p.slug,m.email`);
   const before=await existing();
-  if(!before.some(row=>row.active&&row.slug===pilot.slug&&row.role==="owner"&&row.enabled&&row.email===operator.email))
+  if(!before.some(row=>row.client===pilot.client&&row.active&&row.slug===pilot.slug&&row.role==="owner"&&row.enabled&&row.email===operator.email))
     throw Error("The original project owner was not verified");
   const save=changes=>{
     receipt.save(changes);
@@ -80,20 +93,21 @@ async function deploy(operator,schedule){
   for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
   await probe(access.issuer);
   await prepareLog(run,operator.email);
+  const manager=await prepareManager(run);
   const previousTag=state.workerTag;
   await updatePilotEditor(operator,{state,save(changes){
     data.previousEditor={version:previousVersion,workerTag:previousTag};
     save({...changes,workspaceActive:true});
-  }},access,workspace);
+  }},access,{...workspace,...manager});
   await inspect(operator,receipt);
   const verified=await verifyPilot(operator);
   if(!same(verified.access,access)||!same(await workspaceAccess(operator,receipt,false),workspace))
     throw Error("Unexpected Access change");
-  if(!same(before,await existing()))throw Error("Original projects changed during verification");
+  if(!same(before,await existing()))throw Error("Plan revisions or memberships changed during verification");
   await release(operator,{state,save(){}},access);
   await probe(access.issuer);
   if(schedule)await enableSchedule(api);
-  console.log("Verified workspace deployment and sign-in gate. Original project revisions and memberships preserved.");
+  console.log("Verified workspace deployment and sign-in gate. Task Manager enabled. Plan revisions and memberships preserved.");
 }
 
 export function activateWorkspace(operator,schedule=false){
