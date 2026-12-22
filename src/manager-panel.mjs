@@ -2,9 +2,10 @@
 // snapshot must not advance the editor's revision or replace its draft.
 // Downloaded edits must not inherit the original evidence or auto-open state.
 template.querySelector("body").removeAttribute("data-manager-baseline");
-async function currentReport(loopback,signal){
-  if(loopback){
-    const response=await fetch(location.pathname+"/task-manager",{
+template.querySelector("body").removeAttribute("data-manager-id");
+async function currentReport(path,signal){
+  if(path){
+    const response=await fetch(path,{
       method:"GET",cache:"no-store",redirect:"error",signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])
     });
     if(!response.ok)throw Error("Unavailable project");
@@ -81,10 +82,13 @@ function drawReport(root,report,changes){
 }
 
 function openManager(){
-  if(previewSession||plan.type!=="project")return;
+  if(previewSession)return;
   const loopback=shared&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
-  const canPoll=loopback||(!shared&&!!storeForPage&&!unsaved);
-  const source=loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
+  const id=cloudflareProject&&document.body.dataset.managerId;
+  const path=id?(onlinePlan?"/workspace":"/projects")+"/task-manager/"+id:
+    loopback?location.pathname+"/task-manager":null;
+  const canPoll=!!id||loopback||(!shared&&!!storeForPage&&!unsaved);
+  const source=id?"Saved plan #"+id:loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
   showPanel(plan.name,"RUDI Task Manager","Read only · "+source,palette[0][0]);
   const controls=add(content,"div","managerControls");
   const refresh=action(controls,"Check now",check,"saveEdit");
@@ -95,6 +99,7 @@ function openManager(){
     const label=({1:"Every minute",60:"Hourly",1440:"Daily",10080:"Weekly"})[minutes]||"Every "+minutes+" minutes";
     add(cadence,"option","",label).value=minutes;
   }
+  if(!canPoll)cadence.hidden=true;
   const status=add(content,"div","managerStatus");
   status.setAttribute("role","status");
   const output=add(content,"div","managerReport");
@@ -105,7 +110,7 @@ function openManager(){
     clearTimeout(timer);
     if(!previous||controller.signal.aborted)return;
     const time=new Date(previous.checkedAt).toLocaleString();
-    const interval=Number(cadence.value);
+    const interval=canPoll&&previous.supervisor?Number(cadence.value):0;
     const next=new Date(Date.now()+interval*60000).toLocaleString();
     status.textContent="Checked "+time+(interval?" · Next "+next+" · Close to stop polling":"");
     if(interval)timer=setTimeout(check,interval*60000);
@@ -115,10 +120,11 @@ function openManager(){
     refresh.disabled=cadence.disabled=true;
     status.textContent="Checking…";
     try{
-      const report=await currentReport(loopback,controller.signal);
+      const report=await currentReport(path,controller.signal);
       if(controller.signal.aborted||!output.isConnected)return;
+      if(id&&report.planId!==Number(id))throw Error("Plan changed");
       if(previous?.fromStorage&&!report.fromStorage)throw Error("Missing saved copy");
-      if(report.project!==initial.project||report.supervisor!==initial.supervisor)throw Error("Selection changed");
+      if(report.type!==initial.type||report.project!==initial.project||report.supervisor!==initial.supervisor)throw Error("Selection changed");
       drawReport(output,report,previous?reportChanges(previous,report):null);
       previous=report;
       cadence.disabled=!canPoll||!report.supervisor;
@@ -127,7 +133,7 @@ function openManager(){
       if(controller.signal.aborted)return;
       cadence.value="0";
       output.replaceChildren();
-      status.textContent="Check stopped. Verify the project, owner and connection before retrying.";
+      status.textContent="Check stopped. Verify the plan, owner and connection before retrying.";
     }finally{refresh.disabled=false}
   }
   cadence.onchange=schedule;

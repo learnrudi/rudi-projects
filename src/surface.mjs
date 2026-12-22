@@ -282,7 +282,7 @@ function drawOverview(){
   if(hosted)add(intro,"div","briefDates mobileDates",get("period").textContent);
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
   if(editing&&tabLevel("overview")==="edit")viewAction(controls,"Edit brief",()=>showProject(),"edit");
-  if(editing&&!previewSession&&plan.type==="project")viewAction(controls,"Task Manager",openManager,"manager");
+  if(editing&&!previewSession)viewAction(controls,"Task Manager",openManager,"manager");
   if(editing&&!previewSession)viewAction(controls,"Customize tabs",customizeTabs,"tabs");
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;

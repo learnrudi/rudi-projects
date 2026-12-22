@@ -22,6 +22,7 @@ function metadata(db,access,target,workspace){
       workspace.WORKSPACE_DOMAIN!==pilot.zone||!workspace.WORKSPACE_OWNER)throw Error("Expected dedicated workspace settings");
     const {WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN}=workspace;
     Object.assign(vars,{WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN});
+    if(workspace.TASK_MANAGER==="1")vars.TASK_MANAGER="1";
   }
   if(target.client!==pilot.client)vars.PROJECT_ROLES="v1";
   if(access)Object.assign(vars,{ACCESS_ISSUER:access.issuer,ACCESS_AUD:access.audience});

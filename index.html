@@ -2913,7 +2913,7 @@ function drawOverview(){
   if(hosted)add(intro,"div","briefDates mobileDates",get("period").textContent);
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
   if(editing&&tabLevel("overview")==="edit")viewAction(controls,"Edit brief",()=>showProject(),"edit");
-  if(editing&&!previewSession&&plan.type==="project")viewAction(controls,"Task Manager",openManager,"manager");
+  if(editing&&!previewSession)viewAction(controls,"Task Manager",openManager,"manager");
   if(editing&&!previewSession)viewAction(controls,"Customize tabs",customizeTabs,"tabs");
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
@@ -4993,7 +4993,7 @@ function projectAccessSettings(){
   action(links,"Dates & brief",()=>showProject());
   action(links,"Customize tabs",customizeTabs);
   action(links,"Branding",workspaceSettings);
-  if(plan.type==="project")action(links,"Task Manager",openManager);
+  action(links,"Task Manager",openManager);
   add(content,"h3","","Team access");
   const people=plan.team.filter(m=>m.type==="human");
   if(!people.length)add(content,"p","helper","Add a human to configure project access.");
@@ -6542,15 +6542,15 @@ function campaignTable(list,items,key,people,writable){
   }
 }
 
-// Only project facts appropriate for a progress report cross this boundary.
+// Only plan facts appropriate for a progress report cross this boundary.
 // The input is a validated plan. Never pass through notes, files or agent prompts.
 export function taskReport(plan,now=new Date()){
-  if(plan.type!=="project")throw Error("Task Manager requires a project.");
+  if(!["project","campaign","role"].includes(plan.type))throw Error("Unknown plan type.");
   const owners=plan.team.filter(m=>m.type==="human"&&m.access?.role==="owner");
   const supervisor=owners.length===1?owners[0].name:null;
   const index=new Map(plan.tasks.map(t=>[t.id,t]));
   const counts={Done:0,"In progress":0,Blocked:0,Planned:0};
-  const tasks=plan.tasks.map(({id,name,status,assignee,kind,start,end,needs,parentId})=>{
+  const tasks=plan.tasks.map(({id,name,status,assignee,kind,start,end,needs,parentId,comments})=>{
     counts[status]++;
     const parent=index.get(parentId);
     // A child inherits the parent's external prerequisites. The parent can
@@ -6560,10 +6560,10 @@ export function taskReport(plan,now=new Date()){
     if(parent?.status==="Blocked")dependencies.add(parentId);
     const waitingFor=[...dependencies].filter(key=>index.get(key).status!=="Done");
     return {id,name,status,assignee,kind,start,end,parentId,needs:[...needs],waitingFor,
-      ready:status==="Planned"&&!waitingFor.length};
+      commentCount:comments?.length??0,ready:status==="Planned"&&!waitingFor.length};
   });
   const team=plan.team.map(({name,type,role,supervisor})=>({name,type,role,supervisor}));
-  const deliverables=plan.deliverables.map(({id,name,owner,due,status})=>({id,name,owner,due,status}));
+  const deliverables=(plan.deliverables??[]).map(({id,name,owner,due,status})=>({id,name,owner,due,status}));
   const unresolved=tasks.filter(t=>t.status!=="Done");
   const attention={
     blockers:tasks.filter(t=>t.status==="Blocked").map(t=>t.id),
@@ -6573,14 +6573,15 @@ export function taskReport(plan,now=new Date()){
     unsupervised:team.filter(m=>m.type==="agent"&&!m.supervisor).map(m=>m.name),
     reviews:deliverables.filter(d=>d.status==="In review"||d.status==="Blocked").map(d=>d.id)
   };
-  return {project:plan.name,source:"project snapshot",checkedAt:now.toISOString(),supervisor,
+  return {project:plan.name,type:plan.type,source:plan.type+" snapshot",checkedAt:now.toISOString(),supervisor,
     counts,total:tasks.length,attention,tasks,team,deliverables};
 }
 
 // Compare only the reported fields. An edit to a private note can change the
 // revision without producing any activity that belongs in a report.
 export function reportChanges(before,after){
-  if(before.id!==after.id||before.project!==after.project||before.supervisor!==after.supervisor){
+  if(before.id!==after.id||before.planId!==after.planId||before.planUuid!==after.planUuid||
+     before.type!==after.type||before.project!==after.project||before.supervisor!==after.supervisor){
     throw Error("Project or supervisor changed. Confirm the selection before checking again.");
   }
   const changes=[];
@@ -6591,7 +6592,8 @@ export function reportChanges(before,after){
       const old=previous.get(row[key]);
       if(!old)changes.push({section,id:row[key],name:row.name,change:"added"});
       else if(JSON.stringify(old)!==JSON.stringify(row)){
-        const change=old.status!==row.status?old.status+" → "+row.status:"updated";
+        const change=old.status!==row.status?old.status+" → "+row.status:
+          row.commentCount>old.commentCount?"new comment":"updated";
         changes.push({section,id:row[key],name:row.name,change});
       }
       previous.delete(row[key]);
@@ -6607,9 +6609,10 @@ export const checkMinutes=[1,5,10,15,30,60,1440,10080];
 // snapshot must not advance the editor's revision or replace its draft.
 // Downloaded edits must not inherit the original evidence or auto-open state.
 template.querySelector("body").removeAttribute("data-manager-baseline");
-async function currentReport(loopback,signal){
-  if(loopback){
-    const response=await fetch(location.pathname+"/task-manager",{
+template.querySelector("body").removeAttribute("data-manager-id");
+async function currentReport(path,signal){
+  if(path){
+    const response=await fetch(path,{
       method:"GET",cache:"no-store",redirect:"error",signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])
     });
     if(!response.ok)throw Error("Unavailable project");
@@ -6686,10 +6689,13 @@ function drawReport(root,report,changes){
 }
 
 function openManager(){
-  if(previewSession||plan.type!=="project")return;
+  if(previewSession)return;
   const loopback=shared&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
-  const canPoll=loopback||(!shared&&!!storeForPage&&!unsaved);
-  const source=loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
+  const id=cloudflareProject&&document.body.dataset.managerId;
+  const path=id?(onlinePlan?"/workspace":"/projects")+"/task-manager/"+id:
+    loopback?location.pathname+"/task-manager":null;
+  const canPoll=!!id||loopback||(!shared&&!!storeForPage&&!unsaved);
+  const source=id?"Saved plan #"+id:loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
   showPanel(plan.name,"RUDI Task Manager","Read only · "+source,palette[0][0]);
   const controls=add(content,"div","managerControls");
   const refresh=action(controls,"Check now",check,"saveEdit");
@@ -6700,6 +6706,7 @@ function openManager(){
     const label=({1:"Every minute",60:"Hourly",1440:"Daily",10080:"Weekly"})[minutes]||"Every "+minutes+" minutes";
     add(cadence,"option","",label).value=minutes;
   }
+  if(!canPoll)cadence.hidden=true;
   const status=add(content,"div","managerStatus");
   status.setAttribute("role","status");
   const output=add(content,"div","managerReport");
@@ -6710,7 +6717,7 @@ function openManager(){
     clearTimeout(timer);
     if(!previous||controller.signal.aborted)return;
     const time=new Date(previous.checkedAt).toLocaleString();
-    const interval=Number(cadence.value);
+    const interval=canPoll&&previous.supervisor?Number(cadence.value):0;
     const next=new Date(Date.now()+interval*60000).toLocaleString();
     status.textContent="Checked "+time+(interval?" · Next "+next+" · Close to stop polling":"");
     if(interval)timer=setTimeout(check,interval*60000);
@@ -6720,10 +6727,11 @@ function openManager(){
     refresh.disabled=cadence.disabled=true;
     status.textContent="Checking…";
     try{
-      const report=await currentReport(loopback,controller.signal);
+      const report=await currentReport(path,controller.signal);
       if(controller.signal.aborted||!output.isConnected)return;
+      if(id&&report.planId!==Number(id))throw Error("Plan changed");
       if(previous?.fromStorage&&!report.fromStorage)throw Error("Missing saved copy");
-      if(report.project!==initial.project||report.supervisor!==initial.supervisor)throw Error("Selection changed");
+      if(report.type!==initial.type||report.project!==initial.project||report.supervisor!==initial.supervisor)throw Error("Selection changed");
       drawReport(output,report,previous?reportChanges(previous,report):null);
       previous=report;
       cadence.disabled=!canPoll||!report.supervisor;
@@ -6732,7 +6740,7 @@ function openManager(){
       if(controller.signal.aborted)return;
       cadence.value="0";
       output.replaceChildren();
-      status.textContent="Check stopped. Verify the project, owner and connection before retrying.";
+      status.textContent="Check stopped. Verify the plan, owner and connection before retrying.";
     }finally{refresh.disabled=false}
   }
   cadence.onchange=schedule;
@@ -6834,7 +6842,7 @@ if(openPlan()){
   }
   if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
   if(linkedTask)showTask(linkedTask);
-  if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&plan.type==="project"&&!pristinePlan())openManager();
+  if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&!pristinePlan())openManager();
 }
 </script>
 </body>

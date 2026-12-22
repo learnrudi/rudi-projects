@@ -34,7 +34,7 @@ export const tools=[
   tool("deliverable","Create a project or role deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
-  tool("report","RUDI Task Manager. Check recorded project progress, blockers, handoffs and human oversight once. No edits or external checks.",{id:str}),
+  tool("report","RUDI Task Manager. Check recorded project, campaign or role progress, blockers, handoffs and human oversight once. No edits or external checks.",{id:str}),
   tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month with optional YYYY-MM-DD endDate. Roles use strategy for the job description and continue indefinitely.",{id:str,type:{type:"string",enum:planTypes},...brief},["id","type","name","month"]),
   tool("brief","Update the brief, starting month or finish date using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
