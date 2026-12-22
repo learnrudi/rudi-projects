@@ -219,6 +219,12 @@
       "title": "Link approved sign-ins and set tab access in Add human",
       "merged_at": "2026-12-22T18:09:21Z",
       "merge_commit_sha": "7e888566b12947d9473cc842e78a84ab136664af"
+    },
+    {
+      "number": 37,
+      "title": "Handle interrupted read-only checks during guest sign-in deployment",
+      "merged_at": "2026-12-22T18:35:16Z",
+      "merge_commit_sha": "9086f4c680341b28baf616568d929ccd613cb636"
     }
   ]
 }
