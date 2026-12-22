@@ -1,62 +1,11 @@
 const percent = n => (n * 100 / days) + "%";
-function guide(container, cls, left, width) {
-  const el = add(container,"i",cls);
-  el.setAttribute("aria-hidden","true");
-  el.style.left = percent(left);
-  if (width) el.style.width = percent(width);
-}
-
 const folded=new Set();
 let first, days, grid, tasks;
-const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"});
 const monthShort=new Intl.DateTimeFormat("en-US",{month:"short",timeZone:"UTC"});
-function shortDate(date) {
-  if(date&&typeof cloudDate==="function")return cloudDate(date);
-  if(!date)return "—";
-  return monthShort.format(Date.parse(date))+" "+Number(date.slice(-2));
-}
-function rangeLabel(t) {
-  if(typeof cloudRange==="function")return cloudRange(t);
-  if(!t.start||!t.end)return t.start?"From "+shortDate(t.start):t.end?"Due "+shortDate(t.end):"Unscheduled";
-  if(t.start===t.end) return shortDate(t.start);
-  if(t.start.slice(0,7)===t.end.slice(0,7)) return shortDate(t.start)+"–"+Number(t.end.slice(-2));
-  return shortDate(t.start)+" – "+shortDate(t.end);
-}
+const shortDate=date=>date?cloudDate(date):"—";
+const rangeLabel=t=>cloudRange(t);
 function span(start,end) {
   return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
-}
-function calendarGrid() {
-  if(typeof cloudGrid==="function")return cloudGrid();
-  const [begin,end]=bounds(plan);
-  first=Date.parse(begin);
-  days=(Date.parse(end)-first)/DAY+1;
-  const months=get("months"),weeks=get("weeks");
-  months.replaceChildren();
-  weeks.replaceChildren();
-  const fragment=document.createDocumentFragment();
-  const widths=[];
-  for (let d=0;d<days;d++) {
-    const date=new Date(first+d*DAY);
-    const n=date.getUTCDate();
-    const weekday=date.getUTCDay();
-    if (n===1) {
-      add(months,"span","",monthLabel.format(date));
-      widths.push(new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()+"fr");
-      guide(fragment,"monthline",d);
-      guide(weeks,"monthline",d);
-    }
-    if (weekday===0 || weekday===6) guide(fragment,"weekend",d,1);
-    if (weekday===1) {
-      const tick=add(weeks,"span","",n);
-      tick.style.left=percent(Math.min(days-2,Math.max(2,d+.5)));
-      if (n!==1) guide(fragment,"monday",d);
-    }
-  }
-  months.style.gridTemplateColumns=widths.join(" ");
-  const crosses=begin.slice(0,4)!==end.slice(0,4);
-  get("period").textContent=monthShort.format(first)+(crosses?" "+begin.slice(0,4):"")+" – "+
-    monthShort.format(Date.parse(end))+" "+end.slice(0,4);
-  return fragment;
 }
 const rows=new Map();
 function scheduleIssues(task) {
@@ -69,6 +18,15 @@ function setView(isList) {
   get("chart").setAttribute("aria-label",isList?"Task list":"Gantt chart");
   get("ganttTab").setAttribute("aria-pressed",String(!isList));
   get("listTab").setAttribute("aria-pressed",String(isList));
+  if(editing||hosted)for(const {owner,lead,badge} of rows.values()){
+    const key=isList?"list":"gantt";
+    const disabled=editing?tabLevel(key)!=="edit":current.tabs[isList?"tasks":"gantt"]!=="edit"||current.tabs.team==="hidden";
+    for(const button of editing?[owner,lead,badge]:[owner]){
+      button.disabled=disabled;
+      if(button.disabled)button.removeAttribute("aria-haspopup");
+      else button.setAttribute("aria-haspopup","dialog");
+    }
+  }
   if(!isList&&typeof cloudBar==="function"&&tasks.some(t=>t.schedule?.length)){
     get("hint").textContent="Drag a bar to move it or pull an edge to change dates.";
     return;
@@ -78,32 +36,7 @@ function setView(isList) {
 }
 function positionBar(parts,t) {
   if(typeof cloudBar==="function")return cloudBar(parts,t);
-  if(!t.start||!t.end){
-    parts.bar.hidden=true;
-    parts.when.textContent=rangeLabel(t);
-    parts.when.style.left="6px";
-    return;
-  }
-  const [raw,length]=span(t.start,t.end);
-  // A reviewed estimate can start before the visible quarter.
-  const start=Math.max(0,raw);
-  const width=Math.max(0,raw+length-start);
-  const milestone=singleDay(t);
-  const {bar,when}=parts;
-  bar.style.left=percent(start+(milestone ? .5 : 0));
-  if (!milestone) bar.style.width=percent(width);
-  const right=start+width;
-  const before=start>days-right;
-  const space=before?days-start:right;
-  when.textContent=rangeLabel(t);
-  when.style.left="";
-  when.style.right="";
-  when.classList.toggle("inside",width>=days*.5);
-  if (width>=days*.5) {
-    when.style.left=percent(start+width/2);
-  } else {
-    when.style[before?"right":"left"]="calc("+percent(space)+" + "+(milestone?12:8)+"px)";
-  }
+  placeSchedule(parts,t);
 }
 function updateRow(t) {
   const parts=rows.get(t.id);
@@ -111,13 +44,18 @@ function updateRow(t) {
   parts.title.textContent=t.name;
   const issues=scheduleIssues(t);
   const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
-  const label=t.assignee||t.lead||"Unassigned";
-  lead.textContent=label;
-  lead.title=t.assignee?[label,t.lead].filter(Boolean).join(" · "):label;
+  const role=taskRoles(t).join(", ");
+  lead.textContent=role||(editing?"No role":"—");
+  lead.classList.toggle("muted",!role);
+  lead.title=lead.textContent;
+  if(editing)lead.setAttribute("aria-label","Role for "+t.name+" · "+lead.textContent);
+  if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+(t.assignee||"Unassigned"));
+  if(editing)badge.setAttribute("aria-label","Status for "+t.name+" · "+t.status);
   flag.hidden=!issueLabel;
   flag.title=issueLabel;
   owner.textContent=t.assignee||"Unassigned";
   owner.classList.toggle("muted",!t.assignee);
+  owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
   owner.title=owner.textContent;
   from.textContent=shortDate(t.start);
   to.textContent=shortDate(t.end);
@@ -125,7 +63,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  row.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.lead,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
   positionBar(parts,t);
 }
 // View choices are shared by Gantt and Tasks for this page only.
@@ -136,7 +74,7 @@ const branches=new Map();
 
 function syncFolds() {
   for(const [id,{list,control,task}] of branches){
-    const closed=!expandedTasks.has(id);
+    const closed=!openBranches().has(id);
     list.hidden=closed;
     control.setAttribute("aria-expanded",String(!closed));
     const label=(closed?"Expand":"Collapse")+" subtasks for "+task.name;
@@ -147,7 +85,7 @@ function syncFolds() {
 
 function foldSection(name,closed){
   const {body,fold}=phaseRows.get(name);
-  if(closed)folded.add(name);else folded.delete(name);
+  if(closed)closedSections().add(name);else closedSections().delete(name);
   body.hidden=closed;
   fold.setAttribute("aria-expanded",String(!closed));
 }
@@ -158,7 +96,7 @@ function setExpansion(open){
   }
   for(const [id,{task}] of branches){
     if(activePhase&&task.group!==activePhase)continue;
-    if(open)expandedTasks.add(id);else expandedTasks.delete(id);
+    if(open)openBranches().add(id);else openBranches().delete(id);
   }
   syncFolds();
   get("chart").scrollTop=0;
@@ -178,7 +116,7 @@ function addChevron(fold) {
 function renderBranch(body,task,children) {
   const line=add(body,"div","taskLine parentTask");
   const control=button(line,"taskFold","Subtasks for "+task.name,()=>{
-    if(expandedTasks.has(task.id))expandedTasks.delete(task.id);else expandedTasks.add(task.id);
+    if(openBranches().has(task.id))openBranches().delete(task.id);else openBranches().add(task.id);
     syncFolds();
   });
   addChevron(control);
@@ -203,16 +141,35 @@ function renderBranch(body,task,children) {
 function renderTask(line,t) {
   const milestone=singleDay(t);
   const css={work:"",decision:"gate",estimate:"ship",meeting:"session"}[t.kind];
-  const row=add(line,"button","columns job "+css);
-  row.type="button";
+  const row=add(line,"div","columns job "+css);
+  row.tabIndex=-1;
+  row.onkeydown=event=>{
+    if(event.target===row&&["Enter"," "].includes(event.key)){
+      event.preventDefault();
+      row.click();
+    }
+  };
   row.dataset.task=t.id;
-  const name=add(row,"span","name");
+  const name=add(row,"button","name");
+  name.type="button";
+  name.setAttribute("aria-haspopup","dialog");
   const flag=add(name,"span","clash","!");
+  const contextLabel=add(name,"small","parentContext","Parent");
+  contextLabel.hidden=true;
   const statusMark=add(name,"span","statusMark");
   if (milestone) add(name,"i","symbol");
   const title=add(name,"span","taskTitle");
-  const slot=add(row,"span","lead");
-  const lead=add(slot,"span","assigneeLabel");
+  function cell(parent,cls,field,enabled){
+    if(!enabled)return add(parent,"span",cls);
+    const trigger=button(parent,cls,"",event=>{
+      event.stopPropagation();
+      openAssignment(t,trigger,field);
+    });
+    return trigger;
+  }
+  const responsibility=add(row,"span","lead");
+  const lead=cell(responsibility,"roleLabel","lead",editing);
+  const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
   const bar=add(lane,"i","mark "+t.kind+(milestone?" symbol":""));
@@ -225,17 +182,14 @@ function renderTask(line,t) {
     }
   }
   const when=add(lane,"span","when");
-  add(row,"span","listOnly teamCell",t.lead);
-  const owner=add(row,"span","listOnly personCell");
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
-  const badge=add(add(row,"span","listOnly statusCell"),"span","badge");
-  const parts={row,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
+  const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
+  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
   rows.set(t.id,parts);
   updateRow(t);
   if(editing)enableDragging(t,parts);
   else{
-    row.setAttribute("aria-haspopup","dialog");
     row.onclick=()=>showTask(t);
   }
 }
@@ -249,7 +203,7 @@ function renderGroup(g,index,children) {
   const body=add(section,"div");
   body.id="phase-"+index;
   phaseRows.set(g.name,{section,body,fold});
-  foldSection(g.name,folded.has(g.name));
+  foldSection(g.name,closedSections().has(g.name));
   fold.setAttribute("aria-controls",body.id);
   // Keep an explicit phase number, including zero, instead of adding a second one.
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
@@ -283,16 +237,16 @@ function bindFilter(phases){
   if(!editing)filter.setAttribute("aria-label","Workstream");
   if(filter.hidden||!phaseRows.has(activePhase))activePhase="";
   filter.value=activePhase?String(phases.indexOf(activePhase)):"all";
-  function apply(){
+  populateFilters();
+  function apply(reset=false){
     filter.title=activePhase||"All sections";
-    for(const [name,{section}] of phaseRows)section.hidden=!!activePhase&&name!==activePhase;
+    applyFilters(reset);
   }
   filter.onchange=()=>{
     const name=phases[filter.value];
     if(name)foldSection(name,false);
     activePhase=filter.hidden?"":name||"";
-    apply();
-    get("chart").scrollTop=0;
+    apply(true);
   };
   apply();
 }

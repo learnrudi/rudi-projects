@@ -1,0 +1,110 @@
+import {pilot} from "./account.mjs";
+import {workerBundle} from "./bundle.mjs";
+import {checksum} from "./storage.mjs";
+import {query} from "./provision.mjs";
+
+const projectURL=target=>"https://"+target.host+"/projects/"+target.slug;
+export const address=projectURL(pilot);
+
+function metadata(db,access,target){
+  const vars={CLIENT:target.client,HOST:target.host};
+  if(target.client!==pilot.client)vars.PROJECT_ROLES="v1";
+  if(access)Object.assign(vars,{ACCESS_ISSUER:access.issuer,ACCESS_AUD:access.audience});
+  return {
+    main_module:"worker.mjs",compatibility_date:"2026-08-01",
+    bindings:[
+      {type:"d1",name:"DB",id:db},{type:"r2_bucket",name:"FILES",bucket_name:target.bucket},
+      ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))
+    ]
+  };
+}
+
+export function upload(connection,receipt,access){
+  return publishWorker(connection,receipt,access,false);
+}
+
+// The original pilot has its own explicit operator action. Launch never redeploys a live Worker.
+export async function updatePilotEditor(connection,receipt,access){
+  const {state}=receipt;
+  if(connection.target||!state.live||!state.configured||!state.domain||!state.workerTag||!access?.audience)
+    throw Error("Expected the attached RUDI pilot");
+  await checkWorker(connection,state,access);
+  await publishWorker(connection,receipt,access,true);
+}
+
+async function publishWorker({api,target=pilot},{state,save},access,approvedPilotUpdate){
+  const root="/workers/scripts/"+target.worker;
+  if(!state.seeded||!state.db||!state.bucketCreated)throw Error("Storage verification required");
+  if(!access&&(state.domain||state.live||state.configured))throw Error("Cannot stage over an activated Worker");
+  const source=await workerBundle();
+  const config=metadata(state.db,access,target);
+  const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
+  if(state.build!==build){
+    if(state.domain&&!approvedPilotUpdate)throw Error("An attached Worker requires separate update approval");
+    const current=(await api("/workers/scripts")).find(w=>w.id===target.worker);
+    if(current?.etag!==state.workerTag||Boolean(current)!==Boolean(state.workerTag))throw Error("Worker changed during activation");
+    const body=new FormData();
+    body.set("metadata",JSON.stringify(config));
+    body.set("worker.mjs",new Blob([source],{type:"application/javascript+module"}),"worker.mjs");
+    const deployed=await api(root,{method:"PUT",body});
+    if(!deployed.etag||deployed.id!==target.worker)throw Error("Unexpected Worker receipt");
+    save({workerTag:deployed.etag,build,configured:Boolean(access)});
+    if(!approvedPilotUpdate)await api(root+"/subdomain",{method:"POST",body:{enabled:false,previews_enabled:false}});
+  }
+  await checkWorker({api,target},state,access);
+}
+
+export async function checkWorker({api,target=pilot},state,access){
+  const root="/workers/scripts/"+target.worker;
+  const config=metadata(state.db,access,target);
+  const flags=await api(root+"/subdomain");
+  if(flags.enabled!==false||flags.previews_enabled!==false)throw Error("Alternate Worker routes must be disabled");
+  const settings=await api(root+"/settings");
+  for(const expect of config.bindings){
+    const item=settings.bindings.find(row=>row.name===expect.name);
+    if(!item||Object.keys(expect).some(key=>item[key]!==expect[key]))throw Error("Binding mismatch for "+expect.name);
+  }
+  console.log("Worker verified with D1 and R2. Public development and version URLs disabled.");
+}
+
+export async function previewDomain({api,target=pilot},zone){
+  const root="/workers/scripts/"+target.worker;
+  const origins=[{hostname:target.host,zone_id:zone.id,enabled:true,previews_enabled:false}];
+  const change=await api(root+"/domains/changeset?replace_state=true",{method:"POST",body:origins});
+  if(change.conflicting.length||change.removed.length||change.updated.length||
+     change.added.length!==1||change.added[0].hostname!==target.host)
+    throw Error("Unsafe hostname change. Check DNS, existing routes and domain ownership.");
+  return origins;
+}
+
+export async function attach({api,target=pilot},{state,save},zone){
+  const root="/workers/scripts/"+target.worker;
+  if(!state.configured||!state.app||!state.policy)throw Error("Access verification required");
+  if(state.domain)return;
+  const origins=await previewDomain({api,target},zone);
+  await api(root+"/domains/records",{method:"PUT",body:{origins,override_scope:false,
+    override_existing_origin:false,override_existing_dns_record:false}});
+  const bound=(await api("/workers/domains")).find(d=>d.hostname===target.host);
+  if(!bound?.id||bound.service!==target.worker||bound.zone_id!==zone.id)throw Error("Could not confirm the hostname");
+  save({domain:bound.id});
+}
+
+export async function release({api,email,target=pilot},{state,save},access,probe=fetch){
+  const address=projectURL(target);
+  if(!state.configured||!state.domain||!state.policy||!state.app)throw Error("Private route verification required");
+  const result=await probe(address,{redirect:"manual",signal:AbortSignal.timeout(12000)});
+  const to=result.headers.get("location");
+  if(![302,303,307].includes(result.status)||!to||new URL(to).origin!==access.issuer||
+     new URL(to).pathname!=="/cdn-cgi/access/login/"+target.host)
+    throw Error("Owner sign-in redirect has not been verified");
+  const sql=(statement,params)=>query(api,state.db,statement,params);
+  if(!state.live){
+    await sql(`UPDATE projects SET active=1 WHERE slug=? AND client=? AND active=0 AND revision=?
+      AND EXISTS (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role='owner' AND enabled=1)`,
+      [target.slug,target.client,state.initial,email]);
+  }
+  const [row]=await sql("SELECT active FROM projects WHERE slug=? AND client=?",[target.slug,target.client]);
+  if(row?.active!==1)throw Error("Project is disabled");
+  save({live:true});
+  console.log("Sign-in required at",address);
+}

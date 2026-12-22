@@ -75,14 +75,15 @@ function action(parent,label,fn,cls="textAction"){
 function render() {
   paintBrand();
   tasks=plan.tasks;
+  if(editing)tasks=editorWindow().tasks;
   rows.clear();
   branches.clear();
   phaseRows.clear();
   get("rows").replaceChildren();
-  grid=calendarGrid();
+  grid=cloudGrid();
   const pristine=pristinePlan();
   get("title").textContent=pristine?"Projects":plan.name;
-  if(editing)get("projectSettings").title=plan.name+" · Edit project name and timeline";
+  get("projectSettings").title=editing&&!previewSession?plan.name+" · Edit "+plan.type+" brief and dates":plan.name;
   document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
   const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
@@ -96,7 +97,6 @@ function render() {
     const [ink,tint]=palette[i%palette.length];
     renderGroup({name,ink,tint},i,children);
   });
-  syncFolds();
   bindFilter(phases);
   if(editing)renderEditorControls(pristine,phases);
   else get("progress").textContent=plan.caveat;
@@ -114,7 +114,7 @@ panel.addEventListener("click",event=>{
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
 });
 
-let section="overview";
+let section="overview",ganttScroll=0;
 const pristinePlan=()=>editing&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
@@ -125,10 +125,26 @@ function selectSection(name){
   }
   if(!allowed.includes(name))name=allowed[0];
   const switching=section!==name;
+  const chart=get("chart");
+  const y=chart.scrollTop;
+  // Keep a visible task anchored even when wrapped text changes its row height.
+  let anchor,top;
+  if(switching&&y&&["gantt","list"].includes(name)&&!get("schedule").hidden){
+    const edge=chart.querySelector(".sticky").getBoundingClientRect().bottom;
+    for(const {row} of rows.values()){
+      const box=row.getBoundingClientRect();
+      if(box.bottom>edge){
+        anchor=row;
+        top=box.top;
+        break;
+      }
+    }
+  }
+  if(section==="gantt"&&switching)ganttScroll=chart.scrollLeft;
   section=name;
   const start=pristinePlan();
   get("workspaceTabs").hidden=start;
-  if(editing)more.hidden=start;
+
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
   get("schedule").hidden=!start&&!["gantt","list"].includes(name);
@@ -146,10 +162,52 @@ function selectSection(name){
   }
   if(!start&&["list","gantt"].includes(name)){
     setView(name==="list");
-    if(switching)get("chart").scrollTop=0;
+    if(switching){
+      chart.scrollTop=anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
+      if(name==="gantt")chart.scrollLeft=ganttScroll;
+    }
+    refreshViewport();
   }
   if(editing)editorControls(start);
   get("period").hidden=start;
+}
+let rosterFilter="all";
+function rosterTools(root){
+  const bar=add(root,"div","rosterBar");
+  const options=add(bar,"div","teamFilter");
+  options.setAttribute("role","group");
+  options.setAttribute("aria-label","Team type");
+  const buttons=[];
+  for(const [value,label] of [["all","All"],["human","Humans"],["agent","Agents"]]){
+    const control=action(options,label,()=>{rosterFilter=value;refresh()},"teamChoice");
+    control.value=value;
+    buttons.push(control);
+  }
+  const empty=add(root,"p","helper");
+  function refresh(){
+    const members=[...root.querySelectorAll(".member[data-type]")];
+    for(const button of buttons){
+      button.setAttribute("aria-pressed",String(button.value===rosterFilter));
+      const count=members.filter(row=>button.value==="all"||button.value===row.dataset.type).length;
+      button.dataset.count=count;
+    }
+    for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
+    empty.hidden=members.some(row=>!row.hidden);
+    empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
+  }
+  return {bar,refresh};
+}
+function memberProgress(parent,items){
+  if(!viewKeys().some(key=>key==="gantt"||key==="list"))return;
+  const done=items.filter(t=>t.status==="Done").length;
+  const blocked=items.filter(t=>t.status==="Blocked").length;
+  const box=add(parent,"div","memberLoad");
+  add(box,"small","",items.length?done+" / "+items.length+" done"+(blocked?" · "+blocked+" blocked":""):"No tasks");
+  if(!items.length)return;
+  const meter=add(box,"progress");
+  meter.max=items.length;
+  meter.value=done;
+  meter.setAttribute("aria-label","Completed assignments");
 }
 function drawTeam(){
   const root=get("team");
@@ -157,57 +215,72 @@ function drawTeam(){
   root.replaceChildren();
   add(root,"div","caption",plan.name);
   add(root,"h2","","Team");
-  if(editing){
-    const controls=add(root,"div","controls");
+  const roster=editing||hosted?rosterTools(root):null;
+  if(editing&&tabLevel("team")==="edit"){
+    const controls=add(roster.bar,"div","controls");
     action(controls,"Add human",()=>showMember(null,"human"),"primary");
     action(controls,"Add agent",()=>showMember(null,"agent"),"secondary");
     add(root,"p","helper","Assignments describe responsibility. Agents need a connected host to run.");
   }
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
-    if(!members.has(name))members.set(name,{name,type:"unlinked"});
+    if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
   for(const m of members.values()){
-    const list=memberTasks(plan,m.name);
+    const list=memberTasks(editing?scopedPlan:plan,m.name);
     const row=add(root,editing?"details":"div","member");
     row.dataset.name=m.name;
+    row.dataset.type=m.type;
     row.open=expanded.has(m.name);
     const head=add(row,editing?"summary":"div","memberHeading");
-    add(head,"small","caption",m.type==="unlinked"?"Task":m.type);
+    add(head,"small","caption",m.type==="unlinked"?"Guest":m.type);
     const title=add(head,"span");
     add(title,"b","",m.name||"Unassigned");
     if(m.role)add(title,"small","",m.role);
+    if(m.type==="agent")add(title,"small","","Supervisor · "+(m.supervisor||"Unassigned"));
+    if(editing&&m.type==="human")add(head,"small","memberAccess",accessLabel(m));
+    if(roster)memberProgress(head,list);
     if(!editing)continue;
-    const active=list.filter(t=>t.status==="In progress").length;
-    const blocked=list.filter(t=>t.status==="Blocked").length;
-    add(head,"small","memberStatus",[list.length+(list.length===1?" task":" tasks"),
-      active?active+" in progress":"",blocked?blocked+" blocked":""].filter(Boolean).join(" · "));
     const info=add(row,"div","memberInfo");
     if(m.type==="agent"){
-      for(const key of ["skills","connectors","context","permissions","supervisor"]){
+      for(const key of ["skills","connectors","context","permissions"]){
         const line=add(info,"p");
         add(line,"b","",key[0].toUpperCase()+key.slice(1)+" · ");
         line.append(m[key]||"Not specified");
       }
     }
-    if(m.type!=="unlinked")action(info,"Edit profile",()=>showMember(m,m.type));
-    action(info,"Add task",()=>showTask(null,m.name));
+    if(m.type!=="unlinked"&&tabLevel("team")==="edit")action(info,"Edit profile",()=>showMember(m,m.type));
+    if(m.type==="human"&&!previewSession)action(info,"Permissions",()=>memberSettings(m));
+    if(!viewKeys().some(key=>key==="gantt"||key==="list"))continue;
+    if(list.length)action(info,"View assigned work",()=>filterByPerson(m.name));
     for(const t of list)action(info,t.name+" · "+t.status,()=>showTask(t),"workLink");
   }
+  roster?.refresh();
 }
 function drawOverview(){
   const root=get("overview");
   root.replaceChildren();
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
+  const heading=add(intro,"div","briefHeading");
+  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
+  if(!hosted&&plan.type!=="role"){
+    const [start,end]=bounds(plan);
+    const dates=add(heading,"span","briefDates");
+    for(const value of [start,end]){
+      if(dates.children.length)dates.append(" – ");
+      add(dates,"time","",shortDate(value)).dateTime=value;
+    }
+  }
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
-  if(editing)action(intro,"Edit brief",()=>showProject(),"textAction");
-  if(editing)action(intro,"Customize tabs",customizeTabs);
+  if(editing&&tabLevel("overview")==="edit")action(intro,"Edit brief",()=>showProject(),"textAction");
+  if(editing&&!previewSession)action(intro,"Customize tabs",customizeTabs);
+  if(editing&&!previewSession&&plan.type==="project")action(intro,"Task Manager",openManager);
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
-  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>plan.tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
   if(editing&&(plan.type==="campaign"||plan.deliverables?.length))drawMetrics(root);
@@ -232,7 +305,7 @@ function drawOverview(){
   if(plan.strategy||editing)add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   if(plan.strategy||editing)add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
-  if(editing)drawLinks(details);
+  if(editing&&tabLevel("overview")==="edit")drawLinks(details);
   if(viewKeys().includes("library")&&plan.library?.items?.length)
     action(details,"View project documents →",()=>selectSection("library"),"workLink");
   drawScheduleSummary(details);
@@ -252,15 +325,27 @@ function drawScheduleSummary(root){
     add(root,"p","reviewText",item.body);
   }
   const groups=sectionNames(plan);
-  if(groups.length){
+  if(groups.length&&viewKeys().some(key=>key==="gantt"||key==="list")){
     add(root,"h3","","Workstreams");
-    groups.forEach((name,i)=>action(root,name+" →",()=>{
-      const tab=viewKeys().includes("gantt")?"gantt":"list";
-      selectSection(tab);
-      get("filter").value=String(i);
-      get("filter").onchange();
-      get(tab+"Tab").focus();
-    },"workLink"));
+    groups.forEach((name,i)=>{
+      const row=add(root,"div","workstream");
+      action(row,name+" →",()=>{
+        const tab=viewKeys().includes("gantt")?"gantt":"list";
+        selectSection(tab);
+        get("filter").value=String(i);
+        get("filter").onchange();
+        get(tab+"Tab").focus();
+      },"workLink");
+      if(editing||hosted){
+        const items=tasks.filter(t=>t.group===name);
+        const done=items.filter(t=>t.status==="Done").length;
+        const meter=add(row,"progress");
+        meter.max=items.length||1;
+        meter.value=done;
+        meter.setAttribute("aria-label",name+" completion");
+        add(row,"small","",done+" / "+items.length);
+      }
+    });
   }
   const meetings=plan.reviews??tasks.filter(t=>t.kind==="meeting").map(t=>({date:t.start,name:t.name}));
   if(meetings.length){
@@ -268,7 +353,7 @@ function drawScheduleSummary(root){
     const dates=add(root,"div","reviewDates");
     dates.id="dates";
     for(const {date,name} of meetings){
-      const time=add(dates,"time","",shortDate(date)+", "+date.slice(0,4));
+      const time=add(dates,"time","",shortDate(date));
       time.dateTime=date;
       if(name)add(time,"span","",name);
     }
@@ -292,7 +377,7 @@ function recordView(key){
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
-const libraryState={folder:"",query:""};
+const libraryState={folder:"",query:"",type:""};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function downloadFile(item){
   const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
@@ -302,49 +387,35 @@ function downloadFile(item){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-function drawLibrary(root,top){
-  const lib=currentLibrary();
-  if(!lib.folders.includes(libraryState.folder))libraryState.folder="";
-  if(editing)libraryActions(top);
-  const filters=add(root,"div","libraryActions");
+function drawLibrary(root,top,lib=currentLibrary()){
+  const writable=editing&&tabLevel("library")==="edit";
+  if(writable)libraryActions(top);
+  const filters=add(root,"div","libraryActions libraryFilters");
   const search=add(filters,"input");
   search.type="search";
   search.placeholder="Search library";
   search.setAttribute("aria-label",search.placeholder);
   search.value=libraryState.query;
   const folder=add(filters,"select");
-  folder.setAttribute("aria-label","Filter by folder");
-  add(folder,"option","","All folders").value="";
-  for(const f of lib.folders)add(folder,"option","",f).value=f;
-  folder.value=libraryState.folder;
-  folder.hidden=!lib.folders.length;
+  folder.setAttribute("aria-label","Filter by folder or section");
+  filingOptions(folder,lib,libraryState.folder,true);
+  folder.hidden=hosted&&!lib.items.some(doc=>doc.folder||doc.section);
+  const types=[...new Set(lib.items.map(documentKind))].sort();
+  const kind=timeSelect(filters,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
+  if(types.includes(libraryState.type))kind.value=libraryState.type;
   const list=add(root,"div","libraryList");
   function display(){
     libraryState.folder=folder.value;
+    libraryState.type=kind.value;
     libraryState.query=search.value;
     const query=search.value.trim().toLowerCase();
     list.replaceChildren();
-    for(const doc of lib.items){
-      if(folder.value&&folder.value!==doc.folder)continue;
-      if(![doc.title,doc.filename,doc.folder,doc.url].join(" ").toLowerCase().includes(query))continue;
-      const row=add(list,"div","docRow");
-      const line=add(row,"div");
-      if(doc.url){
-        const link=add(line,"a","",doc.title);
-        link.href=doc.url;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
-      }else action(line,doc.title,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
-      add(line,"small","",(doc.folder||"Unfiled")+" · "+(doc.url?new URL(doc.url).hostname:doc.filename));
-      if(!editing)continue;
-      action(row,"Edit",()=>documentForm(!doc.url,doc));
-      action(row,"Remove",()=>{
-        if(confirm("Remove “"+doc.title+"” from this workspace?"))
-          saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
-      });
-    }
+    const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
+      (!kind.value||kind.value===documentKind(doc))&&
+      [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
+    if(matches.length)documentTable(list,matches,writable?lib:null);
     if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }
-  search.oninput=folder.onchange=display;
+  search.oninput=folder.onchange=kind.onchange=display;
   display();
 }

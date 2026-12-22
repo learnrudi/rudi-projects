@@ -1,0 +1,59 @@
+import {pilot} from "./account.mjs";
+import {verifyPilot} from "./verify.mjs";
+import {prepare} from "./request.mjs";
+import {clientAccess} from "./client-access.mjs";
+import {journal,openLaunch,exclusive} from "./journal.mjs";
+import {inspect,ensureStorage,initialize,query,seedProject} from "./provision.mjs";
+import {checkWorker,upload,previewDomain,attach,release} from "./deploy.mjs";
+
+export async function activateProject(operator,request,anchor,store,probe=fetch){
+  const {target,owner,members,plan,url}=request;
+  const connection={...operator,target,email:owner};
+  const {api}=connection;
+  const rudi=target.client===pilot.client;
+  const receipt=openLaunch(operator,request,anchor.receipt.state,store);
+  const {state,save}=receipt;
+  const zone=await inspect(connection,receipt);
+  const existing=!!state.live;
+  const run=(sql,params)=>query(api,state.db,sql,params);
+  if(state.domain){
+    if(!state.configured||!state.app||!state.policy||!state.db||!state.bucketCreated)
+      throw Error("Incomplete workspace receipt");
+    const [row]=await run("SELECT active FROM projects WHERE slug=?",[target.slug]);
+    if(row&&!state.initial)throw Error("Project URL already exists outside this launch");
+    if(!row&&state.seeded)throw Error("Project data is missing");
+  }
+  if(!existing)receipt.begin();
+  const root=await ensureStorage(connection,receipt);
+  if(!rudi&&!state.schema){
+    await initialize(run);
+    save({schema:true});
+  }
+  // The seed stays inactive. Stage a closed Worker to preview DNS before changing Access.
+  if(!state.domain&&rudi)throw Error("Missing RUDI binding");
+  await seedProject(connection,receipt,root,plan,members);
+  if(!state.domain){
+    if(!state.configured)await upload(connection,receipt);
+    await previewDomain(connection,zone);
+  }
+  const access=rudi?anchor.access:await clientAccess(connection,receipt,members,anchor.access.issuer,!existing);
+  if(state.domain)await checkWorker(connection,state,access);
+  else{
+    await upload(connection,receipt,access);
+    await attach(connection,receipt,zone);
+  }
+  const verified=rudi?(await verifyPilot(operator)).access:
+    await clientAccess(connection,receipt,members,anchor.access.issuer,false);
+  if(verified.audience!==access.audience||verified.issuer!==access.issuer)throw Error("Access target changed");
+  await release(connection,receipt,access,probe);
+  return {url,existing};
+}
+
+export async function launch(operator,input){
+  const request=prepare(input,operator.email);
+  const {client}=request.target;
+  return exclusive(client,async()=>{
+    const anchor=await verifyPilot(operator);
+    return activateProject(operator,request,anchor,journal(client));
+  });
+}

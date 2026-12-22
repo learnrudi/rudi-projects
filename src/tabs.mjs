@@ -1,12 +1,12 @@
 // The packager places these helpers in the editor's module scope.
 const coreViews=["overview","team","gantt","list"];
 function optionalTabs(){
-  const tabs=plan.tabs??defaultTabs(plan.type);
+  const tabs=plan.tabs??builtInTabs(plan.type);
   if(tabs.some(t=>t.id==="library"||t.name?.toLowerCase()==="library"))return tabs;
   return [...tabs,{id:"library",visible:true}];
 }
 function viewKeys(){
-  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)];
+  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
 }
 function arrangeTabs(){
   const nav=get("workspaceTabs");
@@ -104,21 +104,26 @@ function editTabItem(tab,index){
   const {field,finish}=editor();
   const name=field("Item title","text",item?.name??"",{max:120,wide:true,required:true});
   const notes=field("Notes","textarea",item?.notes??"",{max:5000,wide:true});
+  const date=plan.type==="role"?field("Item date","date",item?.date??(item?"":chosenWeek||""),{wide:true}):null;
   notes.rows=5;
   finish("Save item",()=>{
     const items=tab.items.slice();
-    items[index]={name:name.value,notes:notes.value,done:item?.done??false};
+    items[index]={name:name.value,notes:notes.value,done:item?.done??false,...(date?.value?{date:date.value}:{})};
     saveTabItems(tab,items);
   });
   name.focus();
 }
 function drawTabItems(root,top,tab){
-  action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
-  if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
+  const writable=tabLevel(tab.id)==="edit";
+  if(writable)action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
+  const visible=item=>!chosenWeek||!item.date||monday(item.date)===chosenWeek;
+  if(!tab.items.some(visible))add(root,"p","helper",chosenWeek?"No items this week.":"Add your first item, then select its title to edit the details.");
   tab.items.forEach((item,index)=>{
+    if(!visible(item))return;
     const row=add(root,"div","tabItem");
     const check=add(row,"input");
     check.type="checkbox";
+    check.disabled=!writable;
     check.checked=item.done;
     check.setAttribute("aria-label","Complete "+item.name);
     check.onchange=()=>{
@@ -127,6 +132,7 @@ function drawTabItems(root,top,tab){
       saveTabItems(tab,items);
     };
     const open=button(row,"workLink","Edit "+item.name,()=>editTabItem(tab,index));
+    open.disabled=!writable;
     add(open,"b","",item.name);
     if(item.notes)add(open,"small","",item.notes);
   });

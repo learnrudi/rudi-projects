@@ -37,7 +37,7 @@ def measure(page):
         const {x,y,width,height} = document.querySelector(selector).getBoundingClientRect();
         return [x,y,width,height].map(Math.round);
       };
-      return {logo:box('.wordmark'), tabs:box('#workspaceTabs'), actions:box('.actions'),
+      return {logo:box('.wordmark'), tabs:box('#workspaceTabs'), actions:box('#moreActions'),
               bar:box('header'), overflow:document.documentElement.scrollWidth > innerWidth};
     }""")
 
@@ -290,8 +290,15 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                 check_scroll(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)
-                assert actual["tabs"][3] == (36 if width > 680 else 44)
-                assert page.locator("#addTask").bounding_box()["height"] == (32 if width > 680 else 44)
+                # Five to eight views use two rows on compact phones.
+                rows = 72 if width <= 510 and kind == "project" else 44
+                assert actual["tabs"][3] == (36 if width > 680 else rows)
+                assert initial["logo"][2] <= (36 if width <= 680 else 46)
+                work = tab.get_attribute("id") in ("ganttTab","listTab")
+                for control in ("#addTask","#addSection"):
+                    assert page.locator(control).is_visible() == work
+                if work:
+                    assert page.locator("#addTask").bounding_box()["height"] == (32 if width > 680 else 44)
                 assert not actual["overflow"], (kind, width, actual)
                 assert tab.get_attribute("aria-pressed") == "true"
                 assert actual["tabs"][1] >= actual["actions"][1] + actual["actions"][3]

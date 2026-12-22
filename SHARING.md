@@ -1,6 +1,14 @@
 ## Projects, campaigns and agent tools
 
-Choose **New project** or **New campaign** on the start screen. Overview tracks the brief, next available task and progress. In Team, add a human first, then add an agent with a supervisor. Expand any member and choose Add task. Profile fields are instructions for a host, not credentials or access grants. The host decides what to run. This application never invokes a model or sends outreach.
+Choose **New project**, **New campaign** or **New role** on the start screen. Overview tracks the brief, next available task and progress. In Team, add a human first, then add an agent with a supervisor. Expand any member and choose Add task. Profile fields are instructions for a host, not credentials or access grants. The host decides what to run. This application never invokes a model or sends outreach.
+
+### Role plans
+
+Use this checkout’s local CLI or MCP with `type: "role"`. The brief’s `strategy` field stores the job description, up to 5,000 characters with line breaks. Task `group` names the responsibility, `lead` describes the role, `assignee` names the person or agent, and optional `sources` describes the inputs in up to 600 characters. Use references only. Roles support the same deliverable and analytics operations as projects.
+
+Roles keep their original start month. Recurring tasks and deliverables continue beyond the initial timeline. The current week is available to local workspace reads. The editor can open any week back to the role’s starting month. Week navigation alone never writes to the workspace. When you save edits, dated records take precedence over generated occurrences.
+
+Use a role-aware editor and tools to open these files. Earlier builds reject the new plan type. The gallery belongs to the standalone starter. The local shared editor can create and edit role plans independently. Reviewed schedule exports remain project-only.
 
 ### Sections and subtasks
 
@@ -92,7 +100,7 @@ The CLI uses the same operations as MCP. Prefix the names below with projects_ f
 - sequences accepts query, prospectId or recordId. sequence takes a sequence object with name, optional prospectId and at least one of connection, followup or email. Subject and notes are optional. Leave prospectId empty for a reusable draft.
 - pipeline lists contacts and counts by current stage. move takes prospectId and stage. Optional followUp (YYYY-MM-DD) and nextAction fields record a reminder. Changes append a timestamped stage transition. Do not contact is a suppression label. No messages are sent.
 - deliverables lists project outputs. deliverable takes an object with name and optional owner, due date (due), status, criteria, link and notes. Supply deliverable.id for edits.
-- analytics calculates current contact or deliverable counts and task statuses.
+- analytics calculates current contact or deliverable counts, task statuses and quality over the full schedule. The editor can narrow the view to a single week. For completed tasks, use optional `completedOn` (YYYY-MM-DD) and `review` (`correct`, `error` or an empty string to clear). The `quality` result lists completed, reviewed, errors and a percentage rate. With no reviews the rate is null.
 
 Every operation takes the plan id. Reads use numeric offset and limit (default 10, maximum 50) for record lists. All writes need the current revision from the latest read or successful edit. Read returns the brief, team and tasks plus record counts. Use the paginated tools for individual records. Reload an open editor after an external edit.
 

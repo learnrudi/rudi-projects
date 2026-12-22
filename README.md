@@ -1,6 +1,90 @@
 # RUDI Projects
 
-Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a three-month timeline. There are no accounts or server dependencies.
+Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
+
+## Explore the examples
+
+Open the standalone `index.html` and select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
+
+| Plan | What to try |
+| --- | --- |
+| **Project** · Build RUDI Projects | Open Gantt to follow the sample release. In Library, choose **Pull request** to see the first 17 merged changes on GitHub. |
+| **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
+| **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
+
+The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. They have separate browser storage. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
+
+Choose **New role** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the role began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the role.
+
+Use **Repeat** on a standalone one-day task or dated deliverable for weekdays, weekly work or the last weekday of each month. Each occurrence is independently editable. Repeats have no quarterly end date. Opening a week reads the saved schedule and fills in any missing occurrences without duplicating edits. New copies keep assignments and sources or acceptance criteria. Notes, links, review results and approvals start empty. Existing one-off work and started exceptions carry forward until resolved. Untouched planned repeats stay in their scheduled weeks. Use **More → Save copy** for a portable backup of local work.
+
+**Analytics** shows task status, completions by day or week (grouped into longer periods for multi-year histories), work by assignee, responsibility or team type, and deliverable outcomes. When marking work Done, check **Completed on** and choose a **Review outcome** if a review took place. **Review completed tasks** also lets you record or correct a review later. Error rate is the percentage of explicitly reviewed completed tasks marked **Error found**. An unreviewed queue displays a dash. Reopening a task clears its outcome. Older completions without a recorded date use the planned finish, identified under the chart.
+
+## Try the editor
+
+Run `node scripts/demo.mjs` and open the printed `/projects` address for **Building RUDI Projects**. This editable snapshot tracks [merged pull requests](https://github.com/learnrudi/rudi-projects/pulls?q=is%3Apr+is%3Amerged) #1–17 by their Eastern US merge dates. Filter Library by **Pull request** for the evidence. Brandon Z. Hoff is the sole human lead. Agent profiles illustrate responsibility for each area. They do not establish commit authorship or grant access. Branch checks, proposed review dates and pilot work are tracked separately. There is no automatic GitHub sync.
+
+Choose **Preview Cloudflare setup** under Project links or open the printed `/launch` address to compare new and existing clients, preview branding and access, and download a planning summary. This local preview makes no Cloudflare requests. For an authorized live launch on the configured RUDI Mac, open **Launch Project.command** and follow the [Cloudflare operator guide](CLOUDFLARE.md). Its link expires when the demo stops. The other examples show a fellowship and an eight-year roadmap. Browser edits stay on that origin. Use **More → Save copy** to keep an editable file.
+
+New projects start with the light RUDI header and the same navigation as Building RUDI Projects. Library, Decisions, Deliverables and Analytics follow the schedule. Change the logo and colors under Branding. Older saved layouts and campaign tabs keep their existing order.
+
+Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. Analytics groups work by assignee, role, section or people and agents. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
+
+Overview shows the project brief and exact start and finish dates. Select **Edit brief** or the project title to change the dates. The default finish follows the starting month and covers three calendar months. Choosing **Project finish** saves a fixed date (the optional `endDate` in a brief). Select **Use three months** to return to the default. All existing work must fit. Use **Fit project**, a preset, or a custom window to change the visible dates without moving work. Filter by section, assignee, role and status in either schedule view. Matching subtasks keep their parent for context. Select **Clear** to restore the original tree.
+
+Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent completes when all its subtasks are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
+
+The filter bar only changes the rows in view. **All statuses** removes the status filter. Rows marked **Parent** show where a matching subtask belongs. The role filter uses the work item's role and excludes account permissions.
+
+In **Team**, switch between **All**, **Humans** and **Agents**. Check progress and the supervising human for an agent. Expand a member to see assignments, open a task or filter the schedule.
+
+Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
+
+**Project settings** stores an access profile per human. Choose Project owner, Contributor or View only and configure each tab. **Preview** simulates those choices on a temporary copy. Exit to discard preview changes. Anyone with the standalone file has its entire contents, including profiles, comments and hidden tabs. Use an authenticated host or a reviewed export for sharing.
+
+## RUDI Task Manager
+
+Open **Overview → Task Manager** or **Project settings → Task Manager** in a project.
+The panel reads the current browser copy or the saved loopback plan. It reports
+recorded progress, dependencies, decisions, deliverables and supervision.
+It never updates the editor, saves reports or contacts an agent. A completed
+task is a recorded status. Acceptance and deployment require separate evidence.
+
+**Check now** compares with the prior check in this panel. With one human
+project owner, choose an interval from one minute to one week. Polling
+starts only on selection. It stops on close, loss of access or a change of
+project name or owner. Sleeping devices and background tabs can delay checks.
+The report stays separate from unsaved edits. Refresh the editor after
+preserving drafts to see other workers' changes. Reviewed exports, permission
+previews and the connected Cloud editor do not expose the manager.
+
+Try the [built-in skill](.agents/skills/rudi-task-manager/SKILL.md) from this
+checkout with Node 24. The pilot reads the bundled **Building RUDI Projects**
+example and compares completed PR tasks with local first-parent Git merges.
+It never fetches or reads a live workspace. Use `--html` to print the editable
+demo with its read-only report open. Git evidence is fixed at generation time.
+
+```sh
+node scripts/task-manager-pilot.mjs
+node scripts/task-manager-pilot.mjs --html > output-preview.private.html
+```
+
+For an authorized saved project, substitute its verified folder and ID.
+
+```sh
+node scripts/projects.mjs report '{"id":"sample"}' --direct --dir /work/plans
+node scripts/projects.mjs report '{"id":"sample"}' --direct --dir /work/plans --every 15 --checks 4
+node scripts/projects.mjs mcp --report-only sample --direct --dir /work/plans
+```
+
+The second command checks immediately and three more times, fifteen minutes
+apart. It prints a baseline followed by change reports in the foreground.
+Control-C ends the session. No schedule is installed. The third command
+exposes only `projects_report` for `sample`. It denies writes, discovery and
+other projects. The ordinary MCP session still includes editing tools.
+
+Run `python3 test/task_manager.py` with Python Playwright and Chrome to check
+two browser tabs, mobile layouts, read-only polling and disconnects.
 
 ## Shared plans and MCP
 
@@ -18,7 +102,7 @@ Use **0.8.0 or later** on every writer and reopen older editors before saving br
 
 Open **More → Workspace settings**. Choose the name, header and accent colors. The editor picks a contrasting header text color. Upload a PNG, JPEG or WebP up to 4 MiB. The editor fits it into 480 × 180 pixels and stores a PNG up to 256 KiB. Remove the logo to display the name, or restore the original branding.
 
-Use **Library** to create folders, search, upload, move, rename, download or remove documents. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX, up to 1 MiB each and 2 MiB total per plan. The shared editor also limits the entire save request to 4,100,000 bytes. Files are embedded in the plan and its editable copies. Treat downloads as untrusted. Keep private copies in the owning workspace.
+Use **Library** to create folders, search, upload, move, rename, download or remove documents. File an item directly in the **Section / folder** column. Filter by location and type or search by name, filename or link. Renaming a section updates its documents. Set a custom document type when adding or editing an item to override the inferred type. Use this build for all editors of a plan with section filing or custom types. Older editors can discard those fields. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX, up to 1 MiB each and 2 MiB total per plan. The shared editor also limits the entire save request to 4,100,000 bytes. Files are embedded in the plan and its editable copies. Treat downloads as untrusted. Keep private copies in the owning workspace.
 
 The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
 
@@ -36,7 +120,7 @@ The seven project tab names follow the v1 authorization contract. A hosted front
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
 2. Open the duplicate. Choose **New project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
-3. Choose **Add section**, name the phase and save it. You can lay out all the sections first. In Gantt or Tasks, choose **+ Add task** on a heading, or use **Add work item** to pick a phase. Assign people, set dates and choose prerequisites under **Depends on**.
+3. In **Gantt** or **Tasks**, choose **Add section**, name the phase and save it. You can lay out all the sections first. In Gantt or Tasks, choose **+ Add task** on a heading, or use **Add work item** to pick a phase. Assign people, set dates and choose prerequisites under **Depends on**.
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
 5. Switch to **Tasks** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
 
@@ -132,6 +216,8 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
+
+Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
 
 Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 

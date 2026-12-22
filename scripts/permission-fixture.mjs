@@ -72,7 +72,7 @@ async function details(q,who=db.actor){
     for(const toId of ["owner","viewer","editor","designated","agent","second"]){
       if(db.owners.includes(toId))continue;
       const decision=await decide(q,"task.reassign",{taskRevision,assignment:{fromId,toId}},who);
-      if(ok(decision))item.targets.push({fromId,toId,name:names[toId],decision});
+      if(ok(decision))item.targets.push({fromId,toId,name:names[toId],type:["agent","second"].includes(toId)?"agent":"human",decision});
     }
   }
   return item;

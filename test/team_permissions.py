@@ -50,6 +50,7 @@ def run_team(info, owner, session, api, control, button, field, details, proof, 
         direct=cloud(editor,tab)
         assert direct["policyRevision"]==3 and direct["items"],tab
         assert "Hidden draft" not in str(direct) and "Restricted.pdf" not in str(direct)
+    assert initial["records"]["library"][0]["section"]=="Launch preparation"
     assert "example.org" not in str(initial["records"])
     assert "Restricted.pdf" not in str(initial)
     assert not cloud(partner,"library")["items"]
@@ -62,6 +63,9 @@ def run_team(info, owner, session, api, control, button, field, details, proof, 
     for tab,text in [("deliverables","Launch brief"),("analytics","Weekly progress"),("library","Brief.pdf")]:
         editor.locator("#"+tab+"Tab").click()
         assert text in editor.locator("#records").inner_text()
+    editor.get_by_label("Filter by folder or section").select_option(label="Launch preparation")
+    assert editor.locator(".documentTable tbody tr").count()==1
+    assert not editor.locator(".documentTable a,.documentTable select").count()
     details(partner)
     assert not partner.locator(".discussion").count() and not field(partner,"Notes").count()
     assert partner.locator("#teamTab").is_hidden()

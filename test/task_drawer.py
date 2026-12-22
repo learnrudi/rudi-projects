@@ -49,11 +49,11 @@ with sync_playwright() as pw:
                 page.keyboard.press("Escape")
                 page.wait_for_function("document.activeElement?.dataset.task==='b'")
             if editing:
-                row.click()
+                row.locator(".name").click()
                 page.get_by_label("Notes",exact=True).fill("Saved locally")
                 drawer.locator(".saveEdit").click()
                 page.wait_for_function("document.activeElement?.dataset.task==='b'")
-                row.click()
+                row.locator(".name").click()
                 assert drawer.get_by_label("Notes",exact=True).input_value()=="Saved locally"
                 page.keyboard.press("Escape")
             assert not errors, errors

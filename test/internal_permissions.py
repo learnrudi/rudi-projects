@@ -94,5 +94,25 @@ def run_internal(info, owner, session, api, control, button, field, details, pro
     else:
         assert editor.request.get(info["url"]).status==401
     proof("revoked users lose the page and both data paths, viewer retains read access and audit history remains")
+    owner.locator("#listTab").click()
+    owner.locator("#expandAll").click()
+    child='[data-task="'+info["child"]+'"]'
+    owner.locator(child+" .assigneeLabel").click()
+    picker=owner.get_by_role("dialog",name="Assign work")
+    button(picker,"Maya Park").wait_for()
+    assert not button(picker,"Alex Hill").count()
+    button(picker,"Maya Park").click()
+    with owner.expect_response(lambda r:r.request.method=="POST" and
+                               r.request.post_data_json.get("action")=="task.reassign") as response:
+        button(picker,"Confirm handoff").click()
+    assert response.value.status==200
+    picker.wait_for(state="hidden")
+    assert control()["document"]["tasks"][1]["ownerId"]==ids["viewer"]
+    viewer.reload()
+    viewer.locator("#ganttTab").click()
+    viewer.locator("#expandAll").click()
+    assert viewer.locator(child+" .assigneeLabel").is_disabled()
+    assert viewer.locator(child+" .assigneeLabel").inner_text()=="Maya Park"
+    proof("inline assignment persisted to PostgreSQL, revoked member absent and fresh viewer cannot edit")
     for page in [editor,viewer,partner,owner]:
         page.close()

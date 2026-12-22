@@ -1,5 +1,6 @@
 // The editor bundles this view with the plan model, just like the tab helpers.
 let linksExpanded=false;
+const linkHeading=()=>plan.type[0].toUpperCase()+plan.type.slice(1)+" links";
 const linkIcons={
   "Google Docs":["#2566b7","M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"],
   "Google Sheets":["#168458","M4 3h16v18H4zM4 9h16M4 15h16M11 9v12"],
@@ -16,7 +17,7 @@ const linkIcons={
 };
 
 function showLink(item) {
-  showPanel(plan.name,item?"Edit link":"Add link","Project links",palette[0][0]);
+  showPanel(plan.name,item?"Edit link":"Add link",linkHeading(),palette[0][0]);
   const {form,field,finish}=editor();
   const title=field("Link title","text",item?.title??"",{required:true,max:120,wide:true});
   const url=field("URL","url",item?.url??"",{required:true,max:4096,wide:true});
@@ -90,7 +91,7 @@ function linkRow(item,index,links) {
 function drawLinks(parent) {
   const items=plan.links??[];
   const top=add(parent,"div","linksHead");
-  add(top,"h3","","Project links");
+  add(top,"h3","",linkHeading());
   const create=action(top,"Add link",()=>showLink(),"textAction");
   create.setAttribute("aria-haspopup","dialog");
   if(!items.length){

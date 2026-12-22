@@ -1,7 +1,11 @@
 ---
 name: rudi-projects
-description: Manage shared RUDI project and campaign briefs, people, agent profiles, schedules and assignments through RUDI Projects.
+description: Manage shared RUDI projects and campaigns, including read-only progress checks with RUDI Task Manager.
 ---
+
+For read-only project monitoring and reports use the built-in
+[RUDI Task Manager](.agents/skills/rudi-task-manager/SKILL.md) and
+`projects_report` (CLI `report`). Keep monitoring separate from editing.
 
 Resolve ownership and verify the current directory before opening plans. For an isolated owner such as a client, use the scoped CLI with --direct and --dir pointing to the selected folder for every operation. Never use an internal router for client work. A plan ID is unique within its workspace only. Read before opening an editor because an unknown direct ID can start a blank plan.
 

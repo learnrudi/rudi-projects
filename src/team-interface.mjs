@@ -4,6 +4,11 @@ const tabNames={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",
   deliverables:"Deliverables",analytics:"Analytics",library:"Library"};
 function managedRecords(root,key){
   const items=current.records?.[key]??[];
+  if(key==="library"){
+    const docs=items.map(({name,section})=>({title:name,section}));
+    return drawLibrary(root,null,{folders:[],items:docs});
+  }
+  if(key==="analytics"&&tasks.length)metricStrip(root,statuses.map(state=>[state,tasks.filter(t=>t.status===state).length]));
   for(const item of items){
     const row=add(root,"article","member");
     add(row,"h3","",item.title??item.name??item.settings);
@@ -18,16 +23,22 @@ function manageMembers(list){
   add(team,"h2","","Team");
   add(team,"p","helper","Set access for each member of this project. View a task as someone else to check what they can see.");
   team.classList.add("permissionsTeam");
+  const roster=rosterTools(team);
   const message=add(team,"div","teamNotice");
   message.setAttribute("role","status");
   for(const person of list){
     const row=add(team,"div","member");
+    const profile=plan.team.find(m=>m.id===person.id);
+    row.dataset.type=profile?.type??"human";
     const line=add(row,"div","memberHeading teamLine");
+    add(line,"small","caption",row.dataset.type);
     const label=add(line,"span");
     add(label,"b","",person.name);
-    const role=person.internal?person.role[0].toUpperCase()+person.role.slice(1):"Restricted partner";
+    const role=person.internal?hostRole(person.role):"Restricted partner";
     const tabs=person.visibleTabs===1?"1 tab":person.visibleTabs+" tabs";
     add(label,"small","",person.enabled?role+" · "+tabs:role+" · Access revoked");
+    if(profile?.supervisor)add(label,"small","","Supervisor · "+profile.supervisor);
+    memberProgress(line,memberTasks(plan,person.name));
     if(person.enabled){
       const rights=add(line,"div","teamBadges");
       if(person.edits)add(rights,"small","","Task editing");
@@ -42,6 +53,7 @@ function manageMembers(list){
     btn.setAttribute("aria-label","Permissions for "+person.name);
     btn.dataset.memberId=person.id;
   }
+  roster.refresh();
 }
 
 async function editPermissions(person){
@@ -57,7 +69,7 @@ async function editPermissions(person){
     const {grant,limits,role,internal,projectRevision}=policy;
     const base={memberId,policyRevision,projectRevision};
     const sub=content.querySelector(".subhead");
-    sub.textContent=(internal?role==="viewer"?"Viewer":"Editor":"Restricted partner")+
+    sub.textContent=(internal?hostRole(role):"Restricted partner")+
       (grant?" · This project only":" · Access revoked");
     const form=add(content,"div","permissionForm");
     const group=(label)=>{
@@ -171,3 +183,17 @@ async function checkSession(){
 window.addEventListener("focus",checkSession);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSession()});
 setInterval(checkSession,5000);
+
+function hostRole(role){
+  return {owner:"Project owner",editor:"Contributor",viewer:"View only"}[role]??"Member";
+}
+function hostSettings(list){
+  showPanel(plan.name,"Project settings","Select a member to manage tab access and task permissions.",palette[0][0]);
+  for(const person of list){
+    const row=add(content,"div","accessRow");
+    const label=add(row,"span");
+    add(label,"b","",person.name);
+    add(label,"small","",person.internal?hostRole(person.role):"Restricted partner");
+    if(person.role!=="owner")action(row,"Permissions",()=>editPermissions(person));
+  }
+}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Cloudflare setup preview · RUDI Projects</title>
+<style>
+:root {font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#171a1d;background:#fbf8f1;--accent:#116c62;--line:#deddd5}
+* {box-sizing:border-box}
+body {max-width:1030px;padding:0 clamp(18px,5vw,60px) 40px;margin:auto}
+header,section,footer,.identity {display:flex;align-items:center;gap:14px}
+header {min-height:72px;justify-content:space-between;border-bottom:1px solid var(--line)}
+header img {width:44px}
+header span {font-size:13px;color:#525951}
+h1,h2,p,dl,dd {margin:0}
+h1 {font-size:clamp(26px,4vw,36px);letter-spacing:-.035em;line-height:1.2;margin:35px 0 8px}
+h2 {font-size:18px;letter-spacing:-.02em}
+p,dt,small {color:#535959}
+form {display:grid;grid-template-columns:1fr 1.14fr;gap:clamp(24px,5vw,68px);margin:30px 0}
+label {display:block;font-size:14px;font-weight:560;margin:0 0 18px}
+input,select,button {font:inherit;border-radius:7px;padding:10px 12px}
+input,select {display:block;margin-top:5px;background:#fffdf8;color:inherit;border:1px solid #c6c8c3;width:100%;min-height:44px;font-weight:400}
+button {cursor:pointer;background:var(--accent);color:white;border:0;font-weight:600}
+button:disabled {background:#636865;cursor:default}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+form>div,aside {min-width:0;overflow-wrap:anywhere}
+section {background:var(--accent);padding:16px;color:white;border-radius:9px 9px 0 0}
+section small {color:white}
+section.standard {background:#faf8f3;color:#171a1d;border-bottom:1px solid var(--line)}
+section.standard small {color:#535959}
+section strong {font-size:21px;padding-right:16px;border-right:1px solid #ffffff66}
+aside>p {font:13px/1.6 ui-monospace,monospace;background:#eeece5;padding:12px 16px;color:#252c29;border-radius:0 0 9px 9px}
+dl {margin:14px 0}
+dl>div {display:grid;grid-template-columns:31% 1fr;gap:8px;border-bottom:1px solid var(--line);padding:12px 0;font-size:14px}
+dd small {display:block;font-size:13px;margin-top:2px}
+footer {flex-wrap:wrap;justify-content:space-between;margin-top:24px}
+footer small {font-size:13px}
+#warning {color:#95371b}
+@media(max-width:720px){form {grid-template-columns:1fr;gap:6px}header{min-height:56px}h1{margin-top:24px}button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="identity"><img alt="RUDI" src="data:image/svg+xml;base64,__WORDMARK__">Projects</div><span>Local preview</span></header>
+<main>
+<h1>Set up a client project</h1>
+<p>Preview a private Cloudflare workspace. This preview does not provision resources or grant access.</p>
+<form id="setup">
+<div>
+<label>Client<input id="client" value="RUDI" required maxlength="48" autocomplete="off"></label>
+<label>Project<input id="project" value="Building RUDI Projects" required maxlength="80" autocomplete="off"></label>
+<label>Workspace<select id="mode"><option value="create">New client</option><option value="reuse">Another project for this client</option></select></label>
+<label>Branding<select id="accent"><option value="">RUDI default</option><option value="#116c62">Teal</option><option value="#30569a">Blue</option><option value="#453567">Plum</option><option value="#212529">Charcoal</option></select></label>
+<label>Access for invited members<select id="role"><option value="none">Owner only</option><option value="viewer">View only</option><option value="contributor">Contributor</option></select></label>
+<p id="warning" role="alert"></p>
+</div>
+<aside aria-label="Proposed workspace" aria-live="polite">
+<section id="sample"><img id="wordmark" alt="RUDI" width="42"><strong id="brand"></strong><div><h2 id="title"></h2><small>Private project</small></div></section>
+<p id="address"></p>
+<dl>
+<div><dt>Worker</dt><dd id="worker"></dd></div>
+<div><dt>D1 · SQLite</dt><dd><span id="db"></span><small>Project records, grants and history</small></dd></div>
+<div><dt>R2 · Private</dt><dd><span id="bucket"></span><small id="prefix"></small></dd></div>
+<div><dt>Sign-in</dt><dd>Cloudflare Access<small>Check project membership on every request.</small></dd></div>
+<div><dt>Owner</dt><dd>Brandon Z. Hoff<small>Verify identity before activation.</small></dd></div>
+<div><dt>Members</dt><dd id="rights"></dd></div>
+<div><dt>Agents</dt><dd>No sign-in or automatic grants</dd></div>
+</dl>
+<footer><button id="save" type="submit">Download plan</button><small>JSON · Planning only</small></footer>
+</aside>
+</form>
+</main>
+<script type="module">__PREVIEW__</script>
+</body>
+</html>

@@ -48,7 +48,12 @@ function displayWorkspace(data){
   const manage=get("projectAccess");
   manage.hidden=!data.accessList?.length||!tasks.length;
   manage.onclick=()=>accessPanel();
-  if(data.teamPermissions&&data.accessList)return manageMembers(data.accessList);
+  const settings=get("accessSettings");
+  settings.hidden=!data.teamPermissions||!data.accessList||!viewKeys().includes("team");
+  if(!settings.hidden){
+    settings.onclick=()=>hostSettings(data.accessList);
+    return manageMembers(data.accessList);
+  }
   if(!manage.hidden&&viewKeys().includes("team")){
     const members=get("team").querySelectorAll(".member");
     for(const [i,member] of members.entries()){
@@ -278,3 +283,32 @@ window.addEventListener("rudi-task-invalidated",blockView);
 window.addEventListener("pagehide",blockView);
 try{displayWorkspace(await service({action:"workspace"}))}
 catch{blockView()}
+
+// The same fresh, scoped decisions and revision checks as the full drawer.
+async function hostedOptions(task,active){
+  const token=++serial;
+  const via=section==="gantt"?"gantt":"tasks";
+  const base={id:task.id,via,policyRevision:current.policyRevision};
+  const detail=await service({...base,action:"details"});
+  if(!active()||token!==serial)return null;
+  const read=detail?.["resource.read"];
+  if(!allowed(read)||!read.access?.actions.includes("resource.read")||detail.id!==task.id||
+    !Number.isSafeInteger(detail.taskRevision)||detail.taskRevision<1)throw Error("Unavailable");
+  const pairs=(detail.targets??[]).filter(pair=>allowed(pair.decision));
+  return {
+    assigned:detail.assignees,
+    options:from=>pairs.filter(p=>p.fromId===from).map(p=>{
+      const member=plan.team.find(m=>m.id===p.toId);
+      return {id:p.toId,name:p.name,type:member?.type??p.type};
+    }),
+    async save(fromId,toId){
+      if(token!==serial||!pairs.some(p=>p.fromId===fromId&&p.toId===toId))throw Error("Unavailable");
+      const saved=await service({...base,action:"task.reassign",taskRevision:detail.taskRevision,
+        assignment:{fromId,toId},changes:{}});
+      if(token!==serial)return;
+      if(!saved?.saved)throw Error("Unavailable");
+      displayWorkspace(saved.workspace);
+      get("storageNote").textContent="Assignment saved.";
+    }
+  };
+}

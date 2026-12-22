@@ -1,0 +1,140 @@
+// This panel has no reference to a project writer. Reading another tab's
+// snapshot must not advance the editor's revision or replace its draft.
+// Downloaded edits must not inherit the original evidence or auto-open state.
+template.querySelector("body").removeAttribute("data-manager-baseline");
+async function currentReport(loopback,signal){
+  if(loopback){
+    const response=await fetch(location.pathname+"/task-manager",{
+      method:"GET",cache:"no-store",redirect:"error",signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])
+    });
+    if(!response.ok)throw Error("Unavailable project");
+    return response.json();
+  }
+  if(shared||unsaved||!storeForPage)return taskReport(plan);
+  const latest=storeForPage.peek();
+  return {...taskReport(latest??plan),fromStorage:!!latest};
+}
+
+function managerSections(root,report){
+  const {tasks,attention,deliverables,team}=report;
+  const index=new Map(tasks.map(t=>[t.id,t]));
+  const group=(title,items,format)=>{
+    if(!items.length)return;
+    add(root,"h3","",title);
+    for(const item of items){
+      const [name,note]=format(item);
+      const row=add(root,"div","managerRow");
+      add(row,"strong","",name);
+      add(row,"span","",note);
+    }
+  };
+  const who=t=>(t.assignee||"Unassigned")+" · "+t.end;
+  group("Blocked",attention.blockers.map(id=>index.get(id)),t=>[t.name,who(t)]);
+  group("In progress",tasks.filter(t=>t.status==="In progress"),t=>[t.name,who(t)]);
+  group("Deliverables to review",deliverables.filter(d=>attention.reviews.includes(d.id)),
+    d=>[d.name,[d.status,d.owner,d.due].filter(Boolean).join(" · ")]);
+  group("Dependencies clear",attention.ready.map(id=>index.get(id)),
+    t=>[t.name,(t.assignee||"Unassigned")+" · "+t.start]);
+  group("Other open decisions",tasks.filter(t=>t.kind==="decision"&&t.status!=="Done"&&t.status!=="Blocked"&&t.status!=="In progress"),
+    t=>[t.name,t.status+" · "+who(t)]);
+  if(attention.waiting.length){
+    const fold=add(root,"details","managerFold");
+    add(fold,"summary","",attention.waiting.length+" waiting on dependencies");
+    for(const id of attention.waiting){
+      const task=index.get(id),row=add(fold,"div","managerRow");
+      add(row,"strong","",task.name);
+      add(row,"span","","Needs "+task.waitingFor.map(key=>index.get(key).name).join(", "));
+    }
+  }
+  const agents=team.filter(m=>m.type==="agent");
+  if(agents.length){
+    const fold=add(root,"details","managerFold");
+    add(fold,"summary","",agents.length+(agents.length===1?" agent profile":" agent profiles"));
+    for(const agent of agents){
+      const row=add(fold,"div","managerRow");
+      add(row,"strong","",agent.name);
+      add(row,"span","",agent.supervisor?"Supervised by "+agent.supervisor:"No human supervisor");
+    }
+  }
+}
+
+function drawReport(root,report,changes){
+  root.replaceChildren();
+  const stats=add(root,"div","managerStats");
+  for(const label of ["Done","In progress","Blocked","Planned"]){
+    const stat=add(stats,"div");
+    add(stat,"b","",report.counts[label]);
+    add(stat,"span","",label);
+  }
+  const owner=report.supervisor?"Human owner · "+report.supervisor:"One human owner is required for polling.";
+  add(root,"p","managerOwner",owner);
+  if(document.body.dataset.managerBaseline&&!shared&&!report.fromStorage&&!unsaved){
+    add(root,"p","managerEvidence",document.body.dataset.managerBaseline);
+  }
+  if(report.attention.unsupervised.length)add(root,"p","warning","Missing supervisor · "+report.attention.unsupervised.join(", "));
+  if(changes){
+    add(root,"h3","",changes.length?"Since the last check":"No reported changes since the last check");
+    for(const item of changes)add(root,"p","",item.name+" · "+item.change);
+  }
+  managerSections(root,report);
+  add(root,"p","managerScope","Based on recorded work. Agent activity, approvals and deployments are unverified.");
+}
+
+function openManager(){
+  if(previewSession||plan.type!=="project")return;
+  const loopback=shared&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
+  const canPoll=loopback||(!shared&&!!storeForPage&&!unsaved);
+  const source=loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
+  showPanel(plan.name,"RUDI Task Manager","Read only · "+source,palette[0][0]);
+  const controls=add(content,"div","managerControls");
+  const refresh=action(controls,"Check now",check,"saveEdit");
+  const cadence=add(controls,"select");
+  cadence.setAttribute("aria-label","Check frequency");
+  add(cadence,"option","","Manual").value="0";
+  for(const minutes of checkMinutes){
+    const label=({1:"Every minute",60:"Hourly",1440:"Daily",10080:"Weekly"})[minutes]||"Every "+minutes+" minutes";
+    add(cadence,"option","",label).value=minutes;
+  }
+  const status=add(content,"div","managerStatus");
+  status.setAttribute("role","status");
+  const output=add(content,"div","managerReport");
+  const controller=new AbortController();
+  let timer,previous;
+  const initial=taskReport(plan);
+  function schedule(){
+    clearTimeout(timer);
+    if(!previous||controller.signal.aborted)return;
+    const time=new Date(previous.checkedAt).toLocaleString();
+    const interval=Number(cadence.value);
+    const next=new Date(Date.now()+interval*60000).toLocaleString();
+    status.textContent="Checked "+time+(interval?" · Next "+next+" · Close to stop polling":"");
+    if(interval)timer=setTimeout(check,interval*60000);
+  }
+  async function check(){
+    clearTimeout(timer);
+    refresh.disabled=cadence.disabled=true;
+    status.textContent="Checking…";
+    try{
+      const report=await currentReport(loopback,controller.signal);
+      if(controller.signal.aborted||!output.isConnected)return;
+      if(previous?.fromStorage&&!report.fromStorage)throw Error("Missing saved copy");
+      if(report.project!==initial.project||report.supervisor!==initial.supervisor)throw Error("Selection changed");
+      drawReport(output,report,previous?reportChanges(previous,report):null);
+      previous=report;
+      cadence.disabled=!canPoll||!report.supervisor;
+      schedule();
+    }catch{
+      if(controller.signal.aborted)return;
+      cadence.value="0";
+      output.replaceChildren();
+      status.textContent="Check stopped. Verify the project, owner and connection before retrying.";
+    }finally{refresh.disabled=false}
+  }
+  cadence.onchange=schedule;
+  panel.addEventListener("close",()=>{
+    clearTimeout(timer);
+    controller.abort();
+    output.replaceChildren();
+  },{once:true});
+  check();
+}

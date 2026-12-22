@@ -12,9 +12,9 @@
   <header>
     <div class="identity">
       <strong class="brandName" id="brandName" hidden></strong>
-      <img id="companyLogo" class="wordmark" src="data:image/svg+xml;base64,__RUDI_WORDMARK__" alt="RUDI" width="64" height="29">
+      <img id="companyLogo" class="wordmark" src="data:image/svg+xml;base64,__RUDI_WORDMARK__" alt="RUDI" width="46" height="21">
       <div class="project">
-        <h1><button type="button" id="projectSettings" title="Edit project name and timeline" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
+        <h1><button type="button" id="projectSettings" title="Edit project brief and dates" aria-haspopup="dialog"><span id="title">Projects</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></svg></button></h1>
         <span id="period" class="period"></span>
       </div>
     </div>
@@ -25,6 +25,9 @@
         </button>
         <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
+        </button>
+        <button id="accessSettings" type="button" aria-label="Project settings" title="Project settings" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
         </button>
         <details id="moreActions" hidden>
           <summary>More</summary>
@@ -68,9 +71,10 @@
               <button type="button" id="collapseAll" aria-controls="rows">Collapse all</button>
             </span>
           </div>
-          <div class="axislead">Assignee / role</div>
-          <div class="listOnly">Role</div>
-          <div class="listOnly">Assignee</div>
+          <div class="axislead"><span>Role</span><span>Assigned to</span></div>
+<!-- EDIT -->
+          <div class="listOnly sourceCell">Data sources</div>
+<!-- /EDIT -->
           <div class="listOnly">Start</div>
           <div class="listOnly">Finish</div>
           <div class="listOnly">Status</div>
@@ -81,6 +85,7 @@
         </div>
       </div>
       <div id="rows"></div>
+      <p id="noMatches" class="emptySection" role="status" hidden>No work matches these filters.</p>
 <!-- EDIT -->
       <section id="empty" hidden>
         <svg class="preview" viewBox="0 0 400 190" aria-hidden="true">
@@ -95,6 +100,8 @@
         <p id="intro">Choose a name and a starting month for your timeline.</p>
         <button type="button" class="saveEdit" id="startProject">New project</button>
         <button type="button" class="secondary" id="startCampaign">New campaign</button>
+        <button type="button" class="secondary" id="startRole">New role</button>
+        <!-- EXAMPLES -->
       </section>
 <!-- /EDIT -->
       <noscript>Open this file in a browser with JavaScript enabled to view the schedule.</noscript>

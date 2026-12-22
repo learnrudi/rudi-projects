@@ -1,0 +1,111 @@
+.analyticsReport {font-variant-numeric:tabular-nums;--brand-chart:#177f74;padding-bottom:24px}
+.reportCharts,.reportDetails {display:grid;gap:0;grid-template-columns:1.1fr 1.3fr .95fr}
+.reportDetails {grid-template-columns:1.85fr 1fr;margin-top:10px;border-top:1px solid var(--line)}
+.reportCard {padding:12px 0 12px;min-width:0}
+.reportCard h3,.analyticsReport h3 {font-size:15px;font-weight:600;margin:0 0 12px;letter-spacing:-.015em}
+.reportCharts .reportCard {display:flex;flex-direction:column}
+.outputChart .dayBar:last-child small {text-align:right}
+.statusChart {display:flex;gap:clamp(10px,1.6vw,26px);align-items:center;flex:1}
+.taskPie {width:43%;max-width:121px;border-radius:50%;aspect-ratio:1;background:var(--wash);display:grid;place-items:center}
+.taskPie div {display:flex;flex-direction:column;align-items:center;justify-content:center;width:72%;aspect-ratio:1;background:var(--page);border-radius:50%;line-height:1.23}
+.taskPie b {font-size:24px;font-weight:550}
+.taskPie small,.dayBar small,.reportFoot,.reviewCoverage small,.contributions small {display:block;font-size:12px;color:var(--sub)}
+.chartKey {flex:1;min-width:0}
+.keyLine {display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:5px 0}
+.keyLine i {height:9px;border-radius:50%}
+.reportFoot {margin-top:14px}
+.doneChart {display:flex;height:129px;gap:4px;flex:1;min-height:120px;align-items:stretch}
+.dayBar {flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 19px;min-width:0;text-align:center}
+.dayBar>div {display:flex;justify-content:end;align-items:center;flex-direction:column;gap:4px;border-bottom:1px solid var(--line)}
+.dayBar i {width:64%;max-width:32px;background:var(--brand-chart);border-radius:4px 4px 0 0}
+.dayBar small {justify-self:center;padding-top:3px;font-size:11px;white-space:nowrap}
+.dayBar:last-child small {justify-self:end}
+.dayBar b {font-size:12px;font-weight:550}
+.errorRate {font-size:36px;font-weight:550;line-height:1.15;letter-spacing:-.04em}
+.errorRate[data-state=errors] {color:#ad4428}
+.rateDetail {font-size:14px;margin:4px 0 12px}
+.reviewCoverage {margin-top:auto}
+.reviewCoverage progress {accent-color:var(--brand-chart);width:100%;height:9px}
+.reviewList {margin:6px 0 0;font-size:14px}
+.reviewList summary {font-weight:550;color:var(--deep-teal);padding:6px 0}
+.breakdown {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.breakdown h3 {margin:0}
+.breakdown select {font:inherit;font-size:14px;font-weight:550;color:var(--deep-teal);padding:4px 8px;background:var(--paper);border-radius:5px;border:1px solid var(--line);max-width:100%}
+.contributions table {border-collapse:collapse;width:100%;text-align:right;font-size:13px}
+.contributions :is(td,th) {padding:6px;border-bottom:1px solid var(--line);font-weight:400}
+.contributions thead th {font-size:12px;color:var(--sub);font-weight:550}
+.contributions th:first-child {text-align:left;padding-left:0}
+.contributions tbody tr:last-child :is(th,td) {border:none}
+.contributions small {display:inline;margin-left:8px;font-size:11px;color:#556165}
+.contributions small::before {content:"· ";}
+.outcomeChart .metricRow {font-size:13px;padding:6px 0}
+.outcomeChart .metricRow b {min-width:2ch;text-align:right}
+.analyticsReport .activeWork {margin-top:12px}
+.analyticsReport .activeWork h3 {margin-top:18px;margin-bottom:4px}
+.analyticsReport .activeWork .helper {font-size:13px}
+@media(max-width:1050px) {
+  .reportCharts {grid-template-columns:1fr 1fr}
+  .reportCharts .qualityChart {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px 12px}
+  .qualityChart :is(h3,.rateDetail,.reportFoot) {margin:0}
+  .qualityChart .errorRate {grid-row:2;grid-column:1;font-size:34px}
+  .qualityChart .reviewCoverage {grid-row:2;grid-column:2}
+  .reportDetails {grid-template-columns:1fr}
+  .reportCharts {grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px}
+  .statusChart {gap:14px}
+  .taskPie {max-width:109px}
+  .taskPie b {font-size:22px}
+  .dayBar small {font-size:10px}
+  .reportCharts .qualityChart .reportFoot {grid-column:1/-1}
+  .reportCharts .qualityChart .rateDetail {grid-column:1;grid-row:3;font-size:13px}
+  .reportCharts .qualityChart .reviewCoverage {grid-column:2;grid-row:1/4;margin:auto 0}
+}
+@media(max-width:620px){
+  .reportCharts,.reportCharts .qualityChart {display:flex;flex-direction:column;align-items:stretch}
+  .reportCard {padding:12px 0}
+  .statusChart {gap:18px}
+  .taskPie {max-width:125px}
+  .contributions :is(td,th) {padding:6px 3px}
+  .contributions small {margin:0;display:block}
+  .contributions table {table-layout:fixed}
+  .contributions th:first-child {width:34%}
+  .contributions th:nth-child(3) {width:21%}
+  .contributions thead th {font-size:11px}
+  .dayBar small {font-size:10px}
+}
+
+.reportCharts,.reportDetails {column-gap:clamp(22px,3.8vw,70px)}
+.reportCard {overflow-wrap:anywhere}
+.reportCard progress {appearance:none;background:var(--line);overflow:hidden;height:5px;border-radius:5px;border:none}
+.dayBar:first-child small {justify-self:start}
+.dayBar>div {background:linear-gradient(to bottom,transparent 49%,var(--line) 50%,transparent 51%)}
+.dayBar:hover>div {background:var(--wash)}
+.outputChart .doneChart {max-height:150px}
+.reviewCoverage small {margin-top:4px}
+.analyticsReport .reviewList {border-top:1px solid var(--line);padding:6px 0 0}
+.reviewList summary {cursor:pointer;font-size:13px}
+.analyticsReport .activityRow {border-bottom:1px solid var(--line);font-size:13px;padding:7px 0}
+.analyticsReport .activityRow b {font-weight:550}
+.outcomeChart {display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:baseline}
+.outcomeChart .metricRow,.outcomeChart .reportFoot {grid-column:1/-1}
+.outcomeChart .metrics {display:inline;font-size:12px;color:var(--sub);padding:0}
+.outcomeChart .metrics b {display:inline;font-size:inherit;font-weight:550}
+.outcomeChart .metricRow progress {width:46%;height:5px;max-width:50%}
+.contributions table {overflow-wrap:anywhere}
+@media screen and (max-width:1050px){
+  .reportCharts .qualityChart {border-top:1px solid var(--line);margin-top:6px}
+}
+@media screen and (max-width:620px){
+  .reportCard+.reportCard {border-top:1px solid var(--line)}
+  .reportCharts .qualityChart {display:grid;grid-template-columns:1fr 1.2fr;align-items:center}
+  .reportCharts .qualityChart h3 {grid-column:1}
+  .reportCharts .qualityChart .rateDetail {grid-column:1/-1;grid-row:3;font-size:13px}
+  .qualityChart .reportFoot {grid-column:1/-1}
+  .outputChart .doneChart {min-height:108px;height:108px;flex:none}
+  .taskPie {max-width:106px}
+  .keyLine {padding:3px 0}
+  .reportFoot {margin-top:9px}
+  .analyticsReport .activityRow {gap:3px 8px}
+  .contributions table {font-size:12px}
+  .contributions th:nth-child(3) {width:23%}
+  .contributions th:first-child {width:30%}
+}

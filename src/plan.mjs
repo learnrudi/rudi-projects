@@ -1,17 +1,19 @@
 import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
 export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
+import {scheduleFields,reviewStats,workBounds} from "./weekly.mjs";
 
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
     throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
   return value.trim();
 }
+export const planTypes=["project","campaign","role"];
 export function createPlan(name, month, type="project") {
-  if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
+  if(!planTypes.includes(type)) throw Error("Unknown plan type.");
   bounds({month});
-  return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[]})};
+  return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[],tabs:defaultTabs(type)})};
 }
-function validateTask(task,from,to) {
+function validateTask(task,from,to,type) {
   const {id,kind,start,end,status,needs,notes} = task;
   if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) throw Error("Invalid task ID.");
   if (!kinds.has(kind) || !statuses.includes(status)) throw Error("Choose a type and status.");
@@ -24,11 +26,27 @@ function validateTask(task,from,to) {
   if (singleDay(task) && start!==end) throw Error("Meetings and milestones use one date.");
   if (!Array.isArray(needs) || new Set(needs).size!==needs.length) throw Error("Invalid dependencies.");
   if (typeof notes!=="string" || notes.length>2000) throw Error("Keep notes under 2,001 characters.");
+  const comments=task.comments===undefined?[]:task.comments;
+  if(!Array.isArray(comments)||comments.some(c=>typeof c?.text!=="string"||!c.text.trim()||
+    c.text.length>2000||typeof c.at!=="string"||!Number.isFinite(Date.parse(c.at))))
+    throw Error("Invalid task comment.");
   const parentId=task.parentId;
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
-  return {id,kind,start,end,status,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(parentId?{parentId}:{}),
+  const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
+  if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
+  const fields=scheduleFields(task,type);
+  if(status==="Done"){
+    if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
+    if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
+    if(task.review)fields.review=task.review;
+    if(task.completedOn){
+      if(typeof task.completedOn!=="string"||!dateField(task.completedOn))throw Error("Choose a valid completion date.");
+      fields.completedOn=task.completedOn;
+    }
+  }
+  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -41,7 +59,9 @@ export function editSection(plan,name,previous) {
     throw Error("That section already exists.");
   sections[index]=label;
   const tasks=plan.tasks.map(t=>t.group===previous ? {...t,group:label} : t);
-  return validatePlan({...plan,tasks,sections});
+  const library=plan.library&&previous!==undefined?{...plan.library,
+    items:plan.library.items.map(doc=>doc.section===previous?{...doc,section:label}:doc)}:plan.library;
+  return validatePlan({...plan,tasks,sections,library});
 }
 function checkHierarchy(result,plan,index) {
   if (plan.sections!==undefined) {
@@ -66,12 +86,19 @@ function syncParentCompletion(tasks) {
     if(task.parentId)complete.set(task.parentId,complete.get(task.parentId)!==false && task.status==="Done");
   }
   for(const task of tasks){
+    if(complete.has(task.id)){
+      delete task.review;
+      delete task.completedOn;
+    }
     if(complete.get(task.id)){
       if(task.status!=="Done")task.resumeStatus=task.status;
       task.status="Done";
     }else if(task.resumeStatus){
       if(task.status==="Done")task.status=task.resumeStatus;
       delete task.resumeStatus;
+      delete task.completedOn;
+      delete task.review;
+      delete task.lastOpen;
     }else if(complete.has(task.id) && task.status==="Done"){
       // A previously finished standalone task now has open work.
       task.status="In progress";
@@ -164,7 +191,7 @@ export function documentLink(input) {
   return url;
 }
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library) {
+function validateLibrary(library,sections) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -175,10 +202,13 @@ function validateLibrary(library) {
     if(typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)||ids.has(id))throw Error("Invalid document ID.");
     ids.add(id);
     if(folder!==""&&!folders.includes(folder))throw Error("Choose an existing folder.");
+    if(item.section!==undefined&&(folder||!sections.includes(item.section)))throw Error("Choose one existing section or folder.");
+    const placement=item.section?{section:item.section,folder:""}:{folder};
     const title=clean(item.title,"document title",120);
+    const type=item.type===undefined||item.type===""?{}:{type:clean(item.type,"document type",36)};
     if(item.url!==undefined){
       if(item.filename!==undefined||item.data!==undefined)throw Error("Choose a file or link.");
-      return {id,title,folder,url:documentLink(item.url)};
+      return {id,title,...placement,...type,url:documentLink(item.url)};
     }
     const filename=clean(item.filename,"filename",180);
     if(/[\\/:*?"<>|\u202a-\u202e\u2066-\u2069]/u.test(filename)||filename.startsWith(".")||
@@ -186,14 +216,30 @@ function validateLibrary(library) {
       throw Error("Use a PDF, text, Markdown, CSV, PNG, JPEG or modern Office document.");
     bytes+=binaryData(item.data,1048576,"document").length;
     if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
-    return {id,title,folder,filename,data:item.data};
+    return {id,title,...placement,...type,filename,data:item.data};
   });
   return {folders,items};
 }
 
+// Portable access profiles are planning data. A connected host uses only
+// signed-in membership and its own policy, never a downloaded profile.
+function accessProfile(input){
+  const {role,tabs}=input??{};
+  if(!["owner","contributor","viewer"].includes(role)||!tabs||typeof tabs!=="object"||Array.isArray(tabs))
+    throw Error("Invalid project access.");
+  const entries=Object.entries(tabs);
+  for(const [key,level] of entries){
+    if(!/^(overview|team|gantt|tasks|library|deliverables|analytics|prospects|sequences|pipeline|custom-[\w-]{1,80})$/.test(key)||
+       !["hidden","view","edit"].includes(level)||role==="viewer"&&level==="edit"||role==="owner"&&level!=="edit")
+      throw Error("Invalid tab permission.");
+  }
+  return {role,tabs:Object.fromEntries(entries)};
+}
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
-  for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  for(const key of ["objective","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  result.strategy=result.type==="role"?recordText(plan.strategy??"","job description"):clean(plan.strategy??"","strategy",600,false);
+  if(plan.endDate!==undefined&&result.type!=="role")result.endDate=plan.endDate;
   if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
   const names=new Set();
   for(const input of plan.team??[]){
@@ -202,6 +248,10 @@ export function validatePlan(plan) {
     names.add(name.toLowerCase());
     if(!["human","agent"].includes(input.type)) throw Error("Invalid member type.");
     const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
+    if(input.access!==undefined){
+      if(input.type!=="human")throw Error("Only people can have project access.");
+      member.access=accessProfile(input.access);
+    }
     if(input.type==="agent"){
       for(const key of ["skills","connectors","context","permissions","supervisor"])
         member[key]=clean(input[key]??"",key,600,false);
@@ -210,9 +260,9 @@ export function validatePlan(plan) {
   }
   for(const m of result.team) if(m.supervisor&&!result.team.some(h=>h.type==="human"&&h.name===m.supervisor))
     throw Error("Choose a human supervisor on this team.");
-  const [from,to] = bounds(result);
+  const [from,to] = workBounds(result);
   if (!Array.isArray(plan.tasks)) throw Error("Expected a list of tasks.");
-  result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
+  result.tasks = plan.tasks.map(t=>validateTask(t,from,to,result.type));
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
@@ -229,7 +279,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library);
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result));
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -238,6 +288,7 @@ export function validatePlan(plan) {
     if(links.length)result.links=links;
   }
   if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
+  else delete result.tabs; // Keep older saved layouts unchanged.
   return result;
 }
 export function updateTask(plan, item) {
@@ -247,6 +298,7 @@ export function updateTask(plan, item) {
     if(item.status==="Done")throw Error("Finish the remaining subtasks first.");
     if(tasks[index].status==="Done")throw Error("Reopen one of the subtasks first.");
   }
+  if(index>=0&&plan.type==="role"&&tasks[index].status!=="Done"&&item.status==="Done")item={...item,lastOpen:tasks[index].status};
   const moved=index>=0 && tasks[index].group!==item.group;
   if(moved) for(const [i,t] of tasks.entries())
     if(t.parentId===item.id) tasks[i]={...t,group:item.group};
@@ -254,8 +306,18 @@ export function updateTask(plan, item) {
   const sections=moved || item.parentId ? sectionNames(plan) : plan.sections;
   return validatePlan({...plan,tasks,sections});
 }
+export function removeTask(plan,id){
+  if(!plan.tasks.some(t=>t.id===id))throw Error("Unknown task.");
+  // Keep children as independent tasks and remove only the deleted dependency.
+  const tasks=plan.tasks.filter(t=>t.id!==id).map(t=>{
+    const next={...t,needs:t.needs.filter(key=>key!==id)};
+    if(next.parentId===id)delete next.parentId;
+    return next;
+  });
+  return validatePlan({...plan,sections:sectionNames(plan),tasks});
+}
 export function shiftDates(plan,task,mode,delta) {
-  const [first,last]=bounds(plan).map(Date.parse);
+  const [first,last]=workBounds(plan).map(Date.parse);
   const days=(last-first)/DAY+1;
   const dateAt=i=>iso(first+i*DAY);
   const offset=d=>(Date.parse(d)-first)/DAY;
@@ -283,6 +345,12 @@ export function planStore(storage,path,edition) {
   // Never overwrite a different tab's newer edits with an older snapshot.
   let lastRead;
   return {
+    // Monitoring another tab must not advance the editor's conflict guard.
+    peek(){
+      const raw=storage().getItem(key);
+      if(raw===null&&lastRead!=null)throw Error("Missing saved copy.");
+      return raw===null?null:decodePlan(raw,edition).plan;
+    },
     load(){
       const raw=storage().getItem(key);
       const restored=raw===null ? null : decodePlan(raw,edition).plan;
@@ -356,6 +424,7 @@ function validateRecord(type,item,plan){
     if(!row.connection&&!row.followup&&!row.email)throw Error("Enter at least one message.");
   }
   if(type==="deliverable"){
+    Object.assign(row,scheduleFields(item,plan.type));
     row.status ||= deliveryStates[0];
     if(!deliveryStates.includes(row.status)||!dateField(row.due))throw Error("Invalid status or due date.");
   }
@@ -390,21 +459,27 @@ function counts(items,key,labels){
 }
 export function analytics(plan){
   const tasks=counts(plan.tasks,"status",statuses);
-  if(plan.type==="project")return {tasks,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  const quality=reviewStats(plan.tasks);
+  if(plan.type!=="campaign")return {tasks,quality,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
   const people=plan.prospects;
-  return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
+  return {tasks,quality,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
     stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
 }
 
 // Core views are never part of the editable layout. Older plans omit tabs.
 export function defaultTabs(type){
+  if(type!=="project")return builtInTabs(type);
+  return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
+    {id:"deliverables",visible:true},{id:"analytics",visible:true}];
+}
+function builtInTabs(type){
   const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
   return [...ids,"library"].map(id=>({id,visible:true}));
 }
 function validateTabs(type,tabs){
   if(!Array.isArray(tabs))throw Error("Invalid tab layout.");
-  const required=new Set(defaultTabs(type).map(tab=>tab.id));
+  const required=new Set(builtInTabs(type).map(tab=>tab.id));
   const ids=new Set();
   const names=new Set(["overview","team","gantt","tasks",...required]);
   if(!tabs.some(t=>t?.id==="library"))names.delete("library");
@@ -420,7 +495,8 @@ function validateTabs(type,tabs){
     names.add(name.toLowerCase());
     const items=tab.items.map(item=>{
       if(typeof item?.done!=="boolean")throw Error("Invalid tab item.");
-      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done};
+      if(item.date&&!dateField(item.date))throw Error("Invalid item date.");
+      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done,...(item.date?{date:item.date}:{})};
     });
     return {id,name,visible,items};
   });

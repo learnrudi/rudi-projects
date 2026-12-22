@@ -1,15 +1,15 @@
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
-import {statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
+import {planTypes,statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
 
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
 const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,skills:str,context:str,
   permissions:str,supervisor:str,connectors:str},["name"]);
-const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,notes:str,status:{type:"string",enum:statuses},
+const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,sources:str,review:{type:"string",enum:["","correct","error"]},completedOn:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
-const brief={name:str,month:str,objective:str,strategy:str,target:str};
+const brief={name:str,month:str,endDate:str,objective:str,strategy:str,target:str};
 const page={id:str,query:str,recordId:str,offset:{type:"integer",minimum:0},limit:{type:"integer",minimum:1,maximum:50}};
 function schemaFor(type){
   const props=Object.fromEntries(["id",...recordFields[type]].map(k=>[k,str]));
@@ -20,7 +20,7 @@ function schemaFor(type){
 const change={id:str,revision:str};
 function tool(action,description,fields,required=["id"]){
   return {name:"projects_"+action,description,inputSchema:object(fields,required),
-    annotations:{readOnlyHint:["list","read","inbox","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
+    annotations:{readOnlyHint:["list","read","report","inbox","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
 }
 export const tools=[
   tool("prospects","List contacts. Filter by query, wave, stage or recordId. Pages default to 10 records.",{...page,wave:str,stage:str}),
@@ -29,19 +29,20 @@ export const tools=[
   tool("sequence","Create or edit by sequence.id. Provide name and at least one message. Optional prospectId links a person. Never sends.",{...change,sequence:schemaFor("sequence")},["id","revision","sequence"]),
   tool("pipeline","Get stage counts and a page of contacts, optionally filtered by wave or stage.",{...page,stage:str,wave:str}),
   tool("move","Record a stage change for a prospect. No outreach. Optional nextAction and followUp (YYYY-MM-DD).",{...change,prospectId:str,stage:{type:"string",enum:stages},nextAction:str,followUp:str},["id","revision","prospectId","stage"]),
-  tool("analytics","Get current counts from recorded campaign stages or project deliverables and tasks.",{id:str}),
+  tool("analytics","Get current counts from recorded campaign stages or project and role deliverables and tasks.",{id:str}),
   tool("deliverables","List outputs by query, status or recordId.",{...page,status:str}),
-  tool("deliverable","Create a named project deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
+  tool("deliverable","Create a project or role deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
-  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
-  tool("brief","Update the brief or starting month using a current revision.",{...change,...brief},["id","revision"]),
+  tool("report","RUDI Task Manager. Check recorded project progress, blockers, handoffs and human oversight once. No edits or external checks.",{id:str}),
+  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month with optional YYYY-MM-DD endDate. Roles use strategy for the job description and continue indefinitely.",{id:str,type:{type:"string",enum:planTypes},...brief},["id","type","name","month"]),
+  tool("brief","Update the brief, starting month or finish date using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
       position:{type:"integer",minimum:0}},["id","revision","link"]),
   tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
-  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. No agent execution.",{...change,task},["id","revision","task"]),
+  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For roles, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
   tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
 ];
 export function execute(run,action,args){
@@ -72,7 +73,17 @@ export function execute(run,action,args){
   return result;
 }
 const content=value=>[{type:"text",text:JSON.stringify(value)}];
-export async function stdio(run){
+export async function stdio(run,reportId){
+  const limited=reportId!==undefined;
+  const exposed=limited?tools.filter(tool=>tool.name==="projects_report"):tools;
+  function dispatch(action,args){
+    if(limited&&(action!=="report"||args.id!==reportId))throw Error("Outside the selected project.");
+    if(action==="report"){
+      // Filesystem and parse errors may contain private paths or source text.
+      try{return run(action,args)}catch{throw Error("Project report unavailable. Verify the source and access.")}
+    }
+    return run(action,args);
+  }
   const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
     let msg;
@@ -87,9 +98,9 @@ export async function stdio(run){
       protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
       capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version}};
     else if(method==="ping")reply.result={};
-    else if(method==="tools/list")reply.result={tools};
-    else if(method==="tools/call"&&tools.some(t=>t.name===params?.name)){
-      try{reply.result={content:content(execute(run,params.name.slice(9),params.arguments??{}))}}
+    else if(method==="tools/list")reply.result={tools:exposed};
+    else if(method==="tools/call"&&exposed.some(t=>t.name===params?.name)){
+      try{reply.result={content:content(execute(dispatch,params.name.slice(9),params.arguments??{}))}}
       catch(e){reply.result={isError:true,content:content({error:e.message})}}
     }else reply.error={code:-32601,message:"Unknown method or tool"};
     console.log(JSON.stringify(reply));

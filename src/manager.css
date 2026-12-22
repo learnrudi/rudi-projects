@@ -1,0 +1,29 @@
+#panel:has(.managerReport) {width:min(580px,95vw);overflow-wrap:anywhere}
+#panel:has(.managerReport) .panelbody {padding-top:6px}
+#panel:has(.managerReport) .subhead {color:var(--sub);margin:2px 0 16px;font-weight:500}
+.managerControls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.managerControls :is(button,select) {min-height:38px;padding:0 14px;border-radius:6px;font:inherit;font-size:14px}
+.managerControls button {font-weight:600}
+.managerControls select {background:var(--paper);color:var(--ink);border:1px solid var(--line);padding-right:5px}
+.managerStatus,.managerReport .managerScope {margin:10px 0 0;font-size:12px;color:var(--sub)}
+.managerStats {display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0 10px;
+  padding:12px 0;background:var(--wash);border-radius:8px}
+.managerStats div {text-align:center;display:grid;gap:3px}
+.managerStats div+div {border-left:1px solid var(--line)}
+.managerStats b {font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.managerStats div:first-child b {color:var(--deep-teal)}
+.managerStats div:nth-child(3) b {color:#a33a25}
+.managerStats span,.managerRow span {font-size:13px;color:var(--sub)}
+.managerReport .managerOwner {font-size:13px}
+.managerReport .managerEvidence {font-size:13px;line-height:1.4;padding-top:4px}
+.managerReport h3,.managerFold {margin:16px 0 4px;font-size:14px;font-weight:650}
+.managerRow {display:flex;align-items:baseline;justify-content:space-between;gap:3px 16px;
+  flex-wrap:wrap;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line);font-weight:400}
+.managerRow strong {font-weight:450}
+.managerReport .managerScope {margin-top:18px}
+@media(max-width:480px){
+  #panel:has(.managerReport) .panelbody {padding-inline:14px}
+  .managerControls :is(button,select) {min-height:44px}
+  .managerStats span {font-size:11px}
+  .managerRow {display:grid}
+}

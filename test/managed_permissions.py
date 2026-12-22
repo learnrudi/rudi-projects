@@ -3,7 +3,7 @@ from pathlib import Path
 from subprocess import PIPE, Popen
 import sys
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 mode = sys.argv[2:]
 timeline = mode[-1:]==["--timeline"]
@@ -56,7 +56,7 @@ def run(browser, info):
         p.locator("#"+tab+"Tab").click()
         if key=="child" and not row(p).is_visible():
             p.locator("#expandAll").click()
-        row(p, key).click()
+        row(p, key).locator(".name").click()
         p.locator(".assignedLine").wait_for()
         assert p.locator("#panel").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     def closed(p):
@@ -111,7 +111,8 @@ def run(browser, info):
     assert owner.locator("#panel").evaluate("el=>el.offsetWidth===360")
     owner.keyboard.press("Escape")
     closed(owner)
-    assert row(owner).evaluate("el=>document.activeElement===el")
+    # The dialog becomes hidden before its close event restores the row.
+    expect(row(owner)).to_be_focused()
     proof("owner access, restricted preview, desktop sidebar and focus restoration")
     details(owner,"list","empty")
     assert not field(owner,"Start date").input_value()

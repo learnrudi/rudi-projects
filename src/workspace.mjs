@@ -3,7 +3,10 @@ import {isDeepStrictEqual} from "node:util";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
+import {taskReport} from "./task-manager.mjs";
 import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
+
+import {scheduledWeek,monday,localDay} from "./weekly.mjs";
 
 const suffix=".rudi.json";
 const valid=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
@@ -23,7 +26,7 @@ function apply(action,plan,args){
   }
   if(action==="brief"){
     const patch={};
-    for(const k of ["name","objective","strategy","target","month"])if(k in args)patch[k]=args[k];
+    for(const k of ["name","objective","strategy","target","month","endDate"])if(k in args)patch[k]=args[k];
     return validatePlan({...plan,...patch});
   }
   if(action==="link")return editLink(plan,args.link,args.operation,args.position);
@@ -150,7 +153,8 @@ export function workspace(directory,locations){
     const stat=lstatSync(file);
     if(!stat.isFile()||stat.size>4000000)throw Error("Invalid plan file.");
     const raw=readFileSync(file,"utf8");
-    return {id,revision:hash(raw),plan:decodePlan(raw,id).plan};
+    const saved=decodePlan(raw,id).plan;
+    return {id,revision:hash(raw),plan:scheduledWeek(saved,monday(localDay()))};
   }
   return function execute(action,args={}){
     const current=lstatSync(checkedDirectory(root),{bigint:true});
@@ -194,6 +198,10 @@ export function workspace(directory,locations){
     }
     if(!valid(id))throw Error("Use a short lowercase plan ID with letters, digits or hyphens.");
     if(action==="read")return read(id);
+    if(action==="report"){
+      const {plan,revision}=read(id);
+      return {id,revision,...taskReport(plan)};
+    }
     if(["analytics","prospects","pipeline","sequences","deliverables"].includes(action)){
       const {plan,revision}=read(id);
       return {id,revision,...(action==="analytics"?analytics(plan):collection(plan,action,args))};
