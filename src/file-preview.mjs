@@ -11,7 +11,7 @@ function libraryFile(item){
 
 async function previewBytes(file,signal){
   if(file.data)return Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
-  const url=file.url||(file.storedBytes&&typeof onlineFileURL==="function"&&onlineFileURL(file));
+  const url=file.url||(file.storedBytes&&onlineFileURL(file));
   if(!url||new URL(url).origin!==location.origin)throw Error("Unknown file");
   const response=await fetch(url,{signal,mode:"same-origin",credentials:"same-origin",cache:"no-store",redirect:"error"});
   if(!response.ok||file.storedBytes&&!response.headers.has("content-disposition")||
@@ -19,6 +19,7 @@ async function previewBytes(file,signal){
     throw Error("File unavailable");
   const bytes=new Uint8Array(await response.arrayBuffer());
   if(file.storedBytes&&bytes.byteLength!==file.storedBytes)throw Error("Incomplete file");
+  if(file.url&&previewType(file.filename,bytes)!=="application/pdf")throw Error("Expected a PDF");
   return bytes;
 }
 
@@ -45,8 +46,7 @@ function previewFile(file){
   open.target="_blank";
   open.rel="noopener noreferrer";
   open.hidden=true;
-  const download=add(controls,"a","previewDownload","Download");
-  download.download=file.filename;
+  const download=action(controls,"Download",saveOriginal,"previewDownload");
   download.hidden=true;
   const close=button(bar,"previewClose","Close preview",()=>dialog.close());
   close.textContent="×";
@@ -74,21 +74,41 @@ function previewFile(file){
   dialog.showModal();
   close.focus({preventScroll:true});
   message("Loading preview…");
+  function unavailable(){
+    open.hidden=download.hidden=true;
+    open.removeAttribute("href");
+    message("Unable to open this file. Check your sign-in and Library access, then try again.");
+  }
+  async function saveOriginal(){
+    // Recheck online access at download time, even if the preview is still open.
+    download.disabled=true;
+    try{
+      const bytes=await previewBytes(file,controller.signal);
+      if(!dialog.open)return;
+      const link=document.createElement("a");
+      link.download=file.filename;
+      link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    }catch{
+      if(dialog.open)unavailable();
+    }finally{
+      download.disabled=false;
+    }
+  }
   async function display(){
     const bytes=await previewBytes(file,controller.signal);
     if(!dialog.open)return;
     const type=previewType(file.filename,bytes);
-    if(file.url&&!type)throw Error("Expected a PDF");
     const size=bytes.length>=1048576?(bytes.length/1048576).toFixed(1)+" MB":Math.max(1,Math.round(bytes.length/1024))+" KB";
     details.textContent=(file.filename===file.title?file.filename.split(".").pop().toUpperCase():file.filename)+" · "+size;
-    download.href=file.url||(file.storedBytes?onlineFileURL(file):localURL(bytes,"application/octet-stream"));
     download.hidden=false;
     if(!type)return message("Preview unavailable. Download the original to open it in its app.");
     const office=["docx","xlsx","pptx"].includes(type);
     const text=office?await officePreview(bytes,type):null;
     if(!dialog.open)return;
     if(office)details.textContent+=" · Text preview";
-    const src=office?localURL(text,"text/plain;charset=utf-8"):localURL(bytes,type==="text/plain"?type+";charset=utf-8":type);
+    const src=localURL(text??bytes,office||type==="text/plain"?"text/plain;charset=utf-8":type);
     open.href=file.url||src;
     open.hidden=false;
     body.replaceChildren();
@@ -96,7 +116,7 @@ function previewFile(file){
       if(navigator.pdfViewerEnabled===false)return message("Use Open in new tab or Download to view this PDF on your device.");
       const frame=add(body,"iframe","previewPDF");
       frame.title=file.title;
-      frame.src=src+"#view=FitH";
+      frame.src=src+"#toolbar=0&view=FitH";
     }else if(type.startsWith("image/")){
       const image=add(body,"img","previewImage");
       image.alt=file.title;
@@ -110,6 +130,8 @@ function previewFile(file){
     }
   }
   display().catch(()=>{
-    if(dialog.open)message(download.hidden?"Unable to open this file. Check your sign-in and Library access, then try again.":"Preview unavailable. Download the original to open it in its app.");
+    if(!dialog.open)return;
+    if(download.hidden)unavailable();
+    else message("Preview unavailable. Download the original to open it in its app.");
   });
 }

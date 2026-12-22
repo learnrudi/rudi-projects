@@ -14,7 +14,7 @@ async function officePreview(bytes,kind){
   while(end>=Math.max(0,bytes.length-65557)&&u32(end)!==0x06054b50)end--;
   if(end<0||u32(end)!==0x06054b50||u16(end+10)>4096)fail();
   const parts=new Map();
-  let budget=6*1024*1024;
+  let budget=6*1024*1024,compressed=bytes.length;
   for(let i=0,at=u32(end+16);i<u16(end+10);i++){
     if(u32(at)!==0x02014b50)fail();
     const next=at+46+u16(at+28)+u16(at+30)+u16(at+32);
@@ -26,6 +26,7 @@ async function officePreview(bytes,kind){
       const data=bytes.subarray(start,start+u32(at+20));
       if(data.length!==u32(at+20)||![0,8].includes(method))fail();
       budget-=size;
+      if((compressed-=data.length)<0)fail();
       parts.set(name,{size,method,data});
     }
     at=next;
@@ -55,7 +56,10 @@ async function officePreview(bytes,kind){
     return doc;
   }
   const elements=(parent,name)=>Array.from(parent.getElementsByTagNameNS("*",name));
-  const words=node=>elements(node,"t").map(t=>t.textContent).join("");
+  const words=node=>elements(node,"t").map(t=>{
+    if(t.childElementCount)fail();
+    return t.textContent;
+  }).join("");
   const strings=parts.get("xl/sharedStrings.xml");
   const dictionary=strings?elements(await xml(strings),"si").map(words):[];
   parts.delete("xl/sharedStrings.xml");

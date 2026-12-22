@@ -395,28 +395,6 @@ function onlineFileURL(item){
   if(!/^\/(?:workspace|shared)\/plans\/w-[a-f0-9]{64}$/.test(base))throw Error("Open the saved online plan.");
   return location.origin+base+"/files/"+item.id;
 }
-async function downloadFile(item){
-  let blob;
-  if(item.storedBytes){
-    try{
-      const response=await fetch(onlineFileURL(item),{mode:"same-origin",redirect:"error",cache:"no-store"});
-      if(!response.ok||!response.headers.has("content-disposition"))throw Error("Unavailable");
-      blob=await response.blob();
-      if(blob.size!==item.storedBytes)throw Error("Changed file");
-    }catch{
-      alert("File unavailable. Refresh the saved plan and check your access.");
-      return;
-    }
-  }else{
-    const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
-    blob=new Blob([data],{type:"application/octet-stream"});
-  }
-  const link=document.createElement("a");
-  link.href=URL.createObjectURL(blob);
-  link.download=item.filename;
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-}
 function drawLibrary(root,top,lib=currentLibrary()){
   const writable=editing&&tabLevel("library")==="edit";
   if(writable)libraryActions(top);

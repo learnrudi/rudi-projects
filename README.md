@@ -54,7 +54,7 @@ Overview shows the project brief and exact start and finish dates. Select **Edit
 
 Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent completes when all its subtasks are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
 
-On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. In narrower views, the Gantt range and scale controls also move into this panel. In a role’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a title to open or download it. Use the row chevron for filing and edit actions.
+On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. In narrower views, the Gantt range and scale controls also move into this panel. In a role’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
 
 Each section in Gantt and Tasks shows how many tasks are done, even when collapsed. The count includes subtasks, follows the selected week in a role and stays the same when you filter rows. A check appears when every task in a nonempty section is done.
 
@@ -127,6 +127,8 @@ In a Cloud host, open a task or subtask from **Tasks** or **Gantt**. The right s
 The [managed integration guide](MANAGED-TASKS.md) describes the local server adapter and the isolated browser and database tests. The standalone editor, local file server and reviewed exports remain separate.
 
 ## Workspace branding and Library
+
+Select a file title or filename to preview a PDF, PNG, JPEG, text, Markdown or CSV file. Modern Word, Excel and PowerPoint files show a text preview where supported. Choose **Open in new tab** for a separate view or **Download** for the original file. If the preview is unavailable, download the original and open it in its app. External links still open at the provider. Approved portal PDFs and online files use the same sign-in and Library permissions as before.
 
 To give a partner files without a login, open a saved plan in the RUDI workspace as its owner. After the [one-time file sharing setup](CLOUDFLARE.md#one-time-file-hostname-setup), select **Library → Share**, choose an uploaded document or a folder, review the included files and expiration, then create and copy the link. Anyone with it can download those files. Future uploads and external links stay private to their existing audience. Revoke a link from the same panel. [Sharing guide](CLOUDFLARE.md#share-files-without-a-partner-login)
 
