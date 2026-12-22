@@ -4,7 +4,7 @@ if(cloudflareProject&&document.body.dataset.activity==="enabled"&&plan){
   const command=action(more.querySelector(".commands"),"Activity log",openHistory,"");
   command.setAttribute("aria-haspopup","dialog");
   get("workspaceSettings").after(command);
-  if(plan.type==="project"){
+  if(plan.type==="project"&&!(document.body.dataset.clientPortal==="true"&&document.body.dataset.permissions==="owner-only")){
     if(document.body.dataset.clientPortal==="true"){
       const preview=action(more.querySelector(".commands"),"Preview client view",
         ()=>window.open(location.pathname+"/preview","_blank","noopener"),"");
