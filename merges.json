@@ -231,6 +231,12 @@
       "title": "Verify active Worker bindings separately from staged uploads and allow slow uploads",
       "merged_at": "2026-12-22T18:58:33Z",
       "merge_commit_sha": "0e5d92ed691c289b1eb9a10eada279357d4d7f59"
+    },
+    {
+      "number": 39,
+      "title": "Share selected Library files without sign-in and stream larger uploads to private R2",
+      "merged_at": "2026-12-22T19:41:13Z",
+      "merge_commit_sha": "4f78cd7ded9ae7dc214b99db27c837594a70e688"
     }
   ]
 }
