@@ -1,11 +1,11 @@
 import {build as bundle} from "esbuild";
-import {build} from "../scripts/package.mjs";
+import {page} from "../src/shell.mjs";
 import {createHash} from "node:crypto";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {mkdirSync,writeFileSync} from "node:fs";
 
 export async function workerBundle(){
-  const template=build().replace("<body>",'<body data-project-host="cloudflare">');
+  const template=page().replace("<body>",'<body data-project-host="cloudflare">');
   const source=template.split('<script type="module">')[1].split("</script>")[0];
   const scriptHash=createHash("sha256").update(source).digest("base64");
   const result=await bundle({

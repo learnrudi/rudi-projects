@@ -100,24 +100,6 @@
 .accessRow small {display:block;color:var(--sub)}
 .accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}
 #content .accessRow button {margin:0}
-.documentTable {table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
-.documentTable :is(td,th) {border-bottom:1px solid var(--line);padding:8px;text-align:left;overflow-wrap:anywhere}
-.documentTable thead {background:var(--wash);color:var(--sub);font-size:12px}
-.documentTable th {font-weight:550}
-.documentTable th:nth-child(2),.documentTable th:nth-child(3) {width:15%}
-.documentTable th:nth-child(5) {width:124px}
-.documentTable tbody tr:hover {background:var(--wash)}
-.documentTable :is(a,button.textAction) {margin:0;font-size:13px;padding:0;color:var(--deep-teal)}
-.documentTable td:nth-child(4) :is(a,button) {display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.documentTable button+button.textAction {margin-left:12px}
-@media screen and (max-width:680px) {
-  .documentTable thead {position:absolute;clip-path:inset(50%);width:1px}
-  .documentTable tbody,.documentTable {display:block}
-  .documentTable tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto auto;border-top:1px solid var(--line);padding-block:6px}
-  .documentTable tbody :is(td,th) {border:none;padding:4px;min-width:0}
-  .documentTable td:nth-child(4) {grid-column:1/3}
-  .documentTable td:nth-child(5) {text-align:right}
-}
 #chart.viewOnly :is(.phaseRename,.phaseAdd,.addSubtask,.grip) {display:none}
 #chart.viewOnly .mark {cursor:pointer;touch-action:pan-y}
 .actions .exitPreview {width:auto;white-space:nowrap;color:var(--deep-teal)}
@@ -198,19 +180,6 @@
   #team .memberInfo {padding-left:0}
   #team .teamLine {gap:5px}
   #team .teamLine .memberLoad {width:auto;text-align:left}
-}
-.documentTable th:nth-child(3) {width:20%}
-.documentTable .filing select {width:100%;min-width:0;font:inherit;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;padding:3px 0;cursor:pointer;text-overflow:ellipsis}
-.documentTable .filing select:is(:hover,:focus-visible) {background:var(--paper);border-color:var(--line)}
-.libraryFilters select {max-width:24%;min-width:0;text-overflow:ellipsis}
-.libraryFilters input {min-width:80px}
-.documentTable td button+button.textAction {margin-left:10px}
-@media screen and (max-width:680px) {
-  .documentTable tbody tr {grid-template-columns:minmax(0,1fr) 22% 37%}
-  .documentTable .filing {align-self:center}
-  .libraryFilters {display:grid;grid-template-columns:1fr 1fr}
-  .libraryFilters input {grid-column:1/-1}
-  .libraryFilters select {max-width:100%;width:100%}
 }
 @media screen and (max-width:680px){
   #chart .job .name {min-height:22px}

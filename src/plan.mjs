@@ -1,17 +1,19 @@
 import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
 export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
+import {scheduleFields,reviewStats,workBounds} from "./weekly.mjs";
 
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
     throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
   return value.trim();
 }
+export const planTypes=["project","campaign","role"];
 export function createPlan(name, month, type="project") {
-  if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
+  if(!planTypes.includes(type)) throw Error("Unknown plan type.");
   bounds({month});
   return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[],tabs:defaultTabs(type)})};
 }
-function validateTask(task,from,to) {
+function validateTask(task,from,to,type) {
   const {id,kind,start,end,status,needs,notes} = task;
   if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) throw Error("Invalid task ID.");
   if (!kinds.has(kind) || !statuses.includes(status)) throw Error("Choose a type and status.");
@@ -32,19 +34,19 @@ function validateTask(task,from,to) {
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
-  const outcome={};
+  const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
+  if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
+  const fields=scheduleFields(task,type);
   if(status==="Done"){
+    if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
+    if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
+    if(task.review)fields.review=task.review;
     if(task.completedOn){
       if(typeof task.completedOn!=="string"||!dateField(task.completedOn))throw Error("Choose a valid completion date.");
-      outcome.completedOn=task.completedOn;
-    }
-    if(task.review){
-      if(!["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
-      outcome.review=task.review;
+      fields.completedOn=task.completedOn;
     }
   }
-  return {id,kind,start,end,status,...outcome,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,
-    ...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
+  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -94,6 +96,9 @@ function syncParentCompletion(tasks) {
     }else if(task.resumeStatus){
       if(task.status==="Done")task.status=task.resumeStatus;
       delete task.resumeStatus;
+      delete task.completedOn;
+      delete task.review;
+      delete task.lastOpen;
     }else if(complete.has(task.id) && task.status==="Done"){
       // A previously finished standalone task now has open work.
       task.status="In progress";
@@ -232,8 +237,9 @@ function accessProfile(input){
 }
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
-  for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
-  if(plan.endDate!==undefined)result.endDate=plan.endDate;
+  for(const key of ["objective","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  result.strategy=result.type==="role"?recordText(plan.strategy??"","job description"):clean(plan.strategy??"","strategy",600,false);
+  if(plan.endDate!==undefined&&result.type!=="role")result.endDate=plan.endDate;
   if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
   const names=new Set();
   for(const input of plan.team??[]){
@@ -254,9 +260,9 @@ export function validatePlan(plan) {
   }
   for(const m of result.team) if(m.supervisor&&!result.team.some(h=>h.type==="human"&&h.name===m.supervisor))
     throw Error("Choose a human supervisor on this team.");
-  const [from,to] = bounds(result);
+  const [from,to] = workBounds(result);
   if (!Array.isArray(plan.tasks)) throw Error("Expected a list of tasks.");
-  result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
+  result.tasks = plan.tasks.map(t=>validateTask(t,from,to,result.type));
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
@@ -292,6 +298,7 @@ export function updateTask(plan, item) {
     if(item.status==="Done")throw Error("Finish the remaining subtasks first.");
     if(tasks[index].status==="Done")throw Error("Reopen one of the subtasks first.");
   }
+  if(index>=0&&plan.type==="role"&&tasks[index].status!=="Done"&&item.status==="Done")item={...item,lastOpen:tasks[index].status};
   const moved=index>=0 && tasks[index].group!==item.group;
   if(moved) for(const [i,t] of tasks.entries())
     if(t.parentId===item.id) tasks[i]={...t,group:item.group};
@@ -310,7 +317,7 @@ export function removeTask(plan,id){
   return validatePlan({...plan,sections:sectionNames(plan),tasks});
 }
 export function shiftDates(plan,task,mode,delta) {
-  const [first,last]=bounds(plan).map(Date.parse);
+  const [first,last]=workBounds(plan).map(Date.parse);
   const days=(last-first)/DAY+1;
   const dateAt=i=>iso(first+i*DAY);
   const offset=d=>(Date.parse(d)-first)/DAY;
@@ -417,6 +424,7 @@ function validateRecord(type,item,plan){
     if(!row.connection&&!row.followup&&!row.email)throw Error("Enter at least one message.");
   }
   if(type==="deliverable"){
+    Object.assign(row,scheduleFields(item,plan.type));
     row.status ||= deliveryStates[0];
     if(!deliveryStates.includes(row.status)||!dateField(row.due))throw Error("Invalid status or due date.");
   }
@@ -449,25 +457,19 @@ export function editRecord(plan,type,input){
 function counts(items,key,labels){
   return Object.fromEntries(Array.from(labels,label=>[label,items.filter(x=>x[key]===label).length]));
 }
-export function reviewStats(list){
-  const parents=new Set(list.map(t=>t.parentId).filter(Boolean));
-  const done=list.filter(t=>t.status==="Done"&&!parents.has(t.id));
-  const reviewed=done.filter(t=>t.review);
-  const errors=reviewed.filter(t=>t.review==="error").length;
-  return {completed:done.length,reviewed:reviewed.length,errors,rate:reviewed.length?100*errors/reviewed.length:null};
-}
 export function analytics(plan){
   const tasks=counts(plan.tasks,"status",statuses);
-  if(plan.type==="project")return {tasks,quality:reviewStats(plan.tasks),total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  const quality=reviewStats(plan.tasks);
+  if(plan.type!=="campaign")return {tasks,quality,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
   const people=plan.prospects;
-  return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
+  return {tasks,quality,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
     stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
 }
 
 // Core views are never part of the editable layout. Older plans omit tabs.
 export function defaultTabs(type){
-  if(type==="campaign")return builtInTabs(type);
+  if(type!=="project")return builtInTabs(type);
   return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
     {id:"deliverables",visible:true},{id:"analytics",visible:true}];
 }
@@ -493,7 +495,8 @@ function validateTabs(type,tabs){
     names.add(name.toLowerCase());
     const items=tab.items.map(item=>{
       if(typeof item?.done!=="boolean")throw Error("Invalid tab item.");
-      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done};
+      if(item.date&&!dateField(item.date))throw Error("Invalid item date.");
+      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done,...(item.date?{date:item.date}:{})};
     });
     return {id,name,visible,items};
   });

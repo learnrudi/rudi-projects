@@ -75,6 +75,7 @@ function action(parent,label,fn,cls="textAction"){
 function render() {
   paintBrand();
   tasks=plan.tasks;
+  if(editing)tasks=editorWindow().tasks;
   rows.clear();
   branches.clear();
   phaseRows.clear();
@@ -225,7 +226,7 @@ function drawTeam(){
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
     if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
   for(const m of members.values()){
-    const list=memberTasks(plan,m.name);
+    const list=memberTasks(editing?scopedPlan:plan,m.name);
     const row=add(root,editing?"details":"div","member");
     row.dataset.name=m.name;
     row.dataset.type=m.type;
@@ -261,8 +262,8 @@ function drawOverview(){
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
   const heading=add(intro,"div","briefHeading");
-  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":"Project brief");
-  if(!hosted){
+  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
+  if(!hosted&&plan.type!=="role"){
     const [start,end]=bounds(plan);
     const dates=add(heading,"span","briefDates");
     for(const value of [start,end]){
@@ -279,7 +280,7 @@ function drawOverview(){
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
-  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>plan.tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
   if(editing&&(plan.type==="campaign"||plan.deliverables?.length))drawMetrics(root);

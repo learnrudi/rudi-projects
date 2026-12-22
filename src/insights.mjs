@@ -1,23 +1,3 @@
-const reviewOptions=[["","Not reviewed"],["correct","Correct"],["error","Error found"]];
-function taskOutcomeFields(field,status,item){
-  if(tasks.some(t=>t.parentId===item.id))return ()=>({});
-  const completed=field("Completed on","date",item.completedOn||"");
-  completed.removeAttribute("min");
-  completed.removeAttribute("max");
-  const review=field("Review outcome","select",item.review??"",{choices:reviewOptions});
-  function sync(){
-    const closed=status.value==="Done";
-    if(closed&&item.status!=="Done"&&!completed.value)completed.value=todayISO;
-    for(const input of [completed,review]){
-      input.parentElement.hidden=!closed;
-      input.disabled=!closed;
-    }
-  }
-  status.addEventListener("change",sync);
-  sync();
-  return ()=>status.value==="Done"?{completedOn:completed.value,review:review.value}:{};
-}
-
 // Editor-only charts. Counts remain available as text for keyboard and screen reader users.
 const taskTones={"Done":"#177f74","In progress":"#4779bb","Blocked":"#ca5639","Planned":"#d7d3cb"};
 const rateLabel=rate=>rate===null?"—":Number(rate.toFixed(1))+"%";
@@ -53,6 +33,7 @@ function statusChart(root,data){
 
 // Keep the chart readable for both short schedules and multi-year projects.
 function completionBins(){
+  if(plan.type==="role")return roleBins();
   const range=bounds(plan);
   const done=tasks.filter(t=>t.status==="Done");
   const dates=done.map(t=>t.completedOn||t.end);
@@ -77,6 +58,27 @@ function completionBins(){
   for(const date of dates)bins[Math.round(index(Date.parse(date))-start)].count++;
   return {bins,period,fallback:done.filter(t=>!t.completedOn).length};
 }
+function roleBins(){
+  const start=chosenWeek||monday(bounds(plan)[0]);
+  const end=chosenWeek?addDays(start,6):roleHorizon(plan,localDay());
+  const span=(Date.parse(end)-Date.parse(start))/DAY+1;
+  const stride=chosenWeek?1:7*Math.ceil(span/98);
+  const bins=Array.from({length:Math.ceil(span/stride)},(_,i)=>{
+    const day=addDays(start,i*stride);
+    const label=chosenWeek?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]:
+      stride===7?monthShort.format(Date.parse(day))+" "+Number(day.slice(-2)):monthShort.format(Date.parse(day))+" ’"+day.slice(2,4);
+    return {day,label,count:0};
+  });
+  let fallback=0;
+  for(const t of tasks){
+    if(t.status!=="Done")continue;
+    const idx=Math.floor((Date.parse(t.completedOn||t.end)-Date.parse(start))/(DAY*stride));
+    if(!bins[idx])continue;
+    bins[idx].count++;
+    if(!t.completedOn)fallback++;
+  }
+  return {bins,period:chosenWeek?"day":stride===7?"week":stride/7+" weeks",fallback};
+}
 function completedChart(root){
   const card=add(root,"section","reportCard outputChart");
   const {bins,period,fallback}=completionBins();
@@ -90,9 +92,9 @@ function completedChart(root){
     bar.setAttribute("role","img");
     bar.setAttribute("aria-label",bar.title);
     const fill=add(bar,"div");
-    if(count)add(fill,"b","",count);
+    if(count||plan.type==="role")add(fill,"b","",count);
     add(fill,"i").style.height=(74*count/max)+"%";
-    const tick=i===bins.length-1||i%step===0&&i+step*.66<bins.length;
+    const tick=chosenWeek||i===bins.length-1||i%step===0&&i+step*.66<bins.length;
     add(bar,"small","",tick?label:"");
   });
   add(card,"span","reportFoot",fallback?fallback+" dated by planned finish":
@@ -126,7 +128,7 @@ function contributionTable(root){
   add(controls,"h3","","Work by");
   const picker=add(controls,"select");
   picker.setAttribute("aria-label","Group work by");
-  const groupName="Section";
+  const groupName=plan.type==="role"?"Responsibility":"Section";
   for(const name of ["Assignee",groupName,"Role","People and agents"])add(picker,"option","",name);
   picker.value=reportGroup;
   picker.onchange=()=>{
@@ -194,7 +196,7 @@ function reviewList(root){
   }
 }
 function drawAnalytics(root){
-  const data=analytics(plan);
+  const data=analytics(scopedPlan);
   const report=add(root,"div","analyticsReport");
   const charts=add(report,"div","reportCharts");
   statusChart(charts,data);

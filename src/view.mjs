@@ -1,6 +1,22 @@
 plan=createPlan("Untitled project",todayISO.slice(0,7));
 // Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
 const template=document.documentElement.cloneNode(true);
+// Only the standalone starter contains a gallery. A saved copy carries one plan.
+template.querySelector("#exampleGallery")?.remove();
+const gallery=get("exampleGallery");
+function openExample(){
+  const type=new URLSearchParams(location.search).get("example");
+  if(!planTypes.includes(type))return "base";
+  const sample=JSON.parse(get("exampleData").textContent).find(item=>item.type===type);
+  plan=validatePlan(sample);
+  if(location.hash==="#library")section="library";
+  const nav=get("exampleNav");
+  document.body.prepend(nav);
+  nav.hidden=false;
+  get("backToExamples").href="?draft="+crypto.randomUUID();
+  nav.querySelector('a[href="?example='+type+'"]').setAttribute("aria-current","page");
+  return "example-"+type+"-v1";
+}
 let storeForPage;
 let lastUndo;
 let hideNotice;
@@ -21,7 +37,7 @@ function storageMessage(message,warning=false) {
 
 function openPlan() {
   const raw=get("baseline").textContent;
-  let edition="base";
+  let edition=gallery&&!shared&&raw==="null"?openExample():"base";
   if (raw!=="null"&&(cloudflareProject||!location.search.startsWith("?draft="))) {
     try {
       ({plan,edition}=decodePlan(raw));
@@ -31,6 +47,7 @@ function openPlan() {
       return false;
     }
   }
+  if(location.hash==="#analytics"&&plan.tabs?.some(tab=>tab.id==="analytics"&&tab.visible))section="analytics";
   if(shared){
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
@@ -89,8 +106,9 @@ function commit(next,undo=false) {
   notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
 }
 function applyEdit(t,changes) {
-  if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=todayISO;
-  commit(updateTask(plan,{...t,...changes}));
+  if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=completionDate(t);
+  const base=editableWeek();
+  commit(updateTask(base,{...base.tasks.find(item=>item.id===t.id),...changes}));
 }
 // Both views and the blank canvas edit the same project object.
 function editor() {
@@ -112,7 +130,7 @@ function editor() {
     el.value=value;
     el.required=Boolean(options.required);
     if(options.max) el.maxLength=options.max;
-    if(type==="date") [el.min,el.max]=bounds(plan);
+    if(type==="date") [el.min,el.max]=workBounds(plan);
     return el;
   }
   function finish(text,save,hint="") {
@@ -163,17 +181,16 @@ function briefDates(form,month,end,automatic){
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();
-  const label=type==="campaign"?"Campaign":"Project";
-  showPanel("RUDI Projects",label+" brief","",palette[0][0]);
+  const label=type[0].toUpperCase()+type.slice(1);
+  showPanel("RUDI Projects",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
   const {form,field,finish}=editor();
   form.classList.add("briefEditor");
   const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});
   const month=field("Starting month","month",plan.month,{required:true});
-  const end=field("Project finish","date",plan.endDate??"");
-  const finishDate=briefDates(form,month,end,!plan.endDate);
+  const finishDate=type==="role"?()=>undefined:briefDates(form,month,field("Project finish","date",plan.endDate??""),!plan.endDate);
   const paragraph=(name,value)=>field(name,"textarea",value,{wide:true,max:600});
   const objective=paragraph("Objective",plan.objective);
-  const strategy=paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
+  const strategy=type==="role"?field("Job description","textarea",plan.strategy,{wide:true,max:5000}):paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
   const target=paragraph("Success measure",plan.target);
   // Project briefs store each paragraph as a single text field.
   const text=input=>input.value.replace(/[\r\n\t]+/g," ");
@@ -183,7 +200,7 @@ function showProject(type=plan.type) {
     const source=creating?createPlan(title.value,month.value,type):plan;
     commit(validatePlan({...source,type,name:title.value,month:month.value,
       endDate:finishDate(),
-      objective:text(objective),strategy:text(strategy),target:text(target)}));
+      objective:text(objective),strategy:type==="role"?strategy.value:text(strategy),target:text(target)}));
   });
   if(creating)title.focus();
 }
@@ -191,7 +208,7 @@ function showSection(previous) {
   showPanel(plan.name,previous?"Rename section":"Add section","",palette[0][0]);
   const {field,finish}=editor();
   const label=field("Section name","text",previous||"",{max:60,required:true,wide:true});
-  label.placeholder="e.g. Research";
+  label.placeholder=plan.type==="role"?"e.g. Manage the inbox":"e.g. Research";
   finish(previous?"Rename section":"Add section",()=>{
     const next=editSection(plan,label.value,previous);
     if(previous)folded.delete(previous);
@@ -209,11 +226,12 @@ function showSection(previous) {
 function phaseField(field,group,onChange) {
   const names=sectionNames(plan);
   const selected=names.indexOf(group);
-  const picker=names.length ? field("Phase","select",selected<0?"":String(selected),{
-    required:true,choices:[["","Choose a phase"],...names.map((name,i)=>[String(i),name]),["new","+ New phase"]]
+  const role=plan.type==="role";
+  const picker=names.length ? field(role?"Responsibility":"Phase","select",selected<0?"":String(selected),{
+    required:true,choices:[["",role?"Choose a responsibility":"Choose a phase"],...names.map((name,i)=>[String(i),name]),["new",role?"+ New responsibility":"+ New phase"]]
   }) : null;
-  const name=field("New phase name","text","",{max:60,wide:Boolean(picker)});
-  name.placeholder="e.g. Research";
+  const name=field(role?"New responsibility":"New phase name","text","",{max:60,wide:Boolean(picker)});
+  name.placeholder=role?"e.g. Manage the inbox":"e.g. Research";
   function syncPhase() {
     const creating=!picker || picker.value==="new";
     name.parentElement.hidden=!creating;
@@ -229,12 +247,18 @@ function phaseField(field,group,onChange) {
     if (name.disabled) return names[picker.value];
     const value=name.value.trim();
     if (names.some(n=>n.toLowerCase()===value.toLowerCase()))
-      throw Error("That phase already exists. Choose it from the Phase list.");
+      throw Error(role?"Choose the existing responsibility from the list.":"That phase already exists. Choose it from the Phase list.");
     return value;
   };
 }
 function suggestedDates(group) {
   const [from,to]=bounds(plan);
+  if(chosenWeek){
+    const today=localDay();
+    const date=today>=chosenWeek&&today<=addDays(chosenWeek,6)?today:chosenWeek;
+    const start=date<from?from:date;
+    return {start,end:start};
+  }
   const members=tasks.filter(task=>task.group===group);
   const firstDay=members.length ? members.map(task=>task.start).sort()[0] : from;
   const lastDay=members.length ? members.map(task=>task.end).sort().at(-1) : to;
@@ -244,6 +268,8 @@ function suggestedDates(group) {
 function showTask(item,owner="",group="",parent=null) {
   if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
+  const base=editableWeek();
+  if(item)item=base.tasks.find(value=>value.id===item.id);
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
     kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
   if(!item&&!parent&&isFiltered()){
@@ -261,7 +287,7 @@ function showTask(item,owner="",group="",parent=null) {
   let datesEdited=false;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
-    ...tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
+    ...base.tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
   ]}) : null;
   const readPhase=parentChoice ? ()=>t.group : phaseField(field,t.group,phase=>{
     if (item || datesEdited) return;
@@ -275,6 +301,10 @@ function showTask(item,owner="",group="",parent=null) {
   person.placeholder="Names, comma-separated";
   const lead=field("Role","text",t.lead,{max:80,suggestions:availableRoles()});
   lead.placeholder="Optional";
+  const sources=plan.type==="role"?field("Data sources","text",t.sources??"",{
+    wide:true,max:600,suggestions:tasks.map(v=>v.sources).filter(Boolean)
+  }):null;
+  if(sources)sources.placeholder="e.g. Shared inbox, order records";
   const start=field("Start date","date",t.start,{required:true});
   const end=field("Finish date","date",t.end,{required:true});
   function syncDates() {
@@ -288,16 +318,19 @@ function showTask(item,owner="",group="",parent=null) {
   });
   syncDates();
   const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
-  if(tasks.some(other=>other.parentId===t.id)){
+  const hasChildren=plan.tasks.some(other=>other.parentId===t.id);
+  if(hasChildren){
     status.disabled=t.status==="Done";
     if(!status.disabled)status.querySelector('option[value="Done"]').disabled=true;
     add(status.parentElement,"small","parentHint",status.disabled?
       "All subtasks are done. Reopen one to clear the check.":"This task completes when all its subtasks are done.");
   }
-  const outcome=taskOutcomeFields(field,status,t);
+  const readResult=hasChildren?()=>({}):completionFields(field,t,status);
+  const repeat=t.parentId||hasChildren?null:repeatPicker(field,t);
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
   const options=[];
-  const others=tasks.filter(v=>v.id!==t.id);
+  const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
+  const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
   if (others.length) {
     const area=add(form,"details","dependencies");
     const summary=add(area,"summary");
@@ -325,12 +358,14 @@ function showTask(item,owner="",group="",parent=null) {
   thread.append(comment.parentElement);
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
-    const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
+    const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
-    Object.assign(task,outcome());
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
+    if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
-    const next=updateTask(plan,task);
+    const savedPlan=updateTask(base,task);
+    const next=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
+    if(chosenWeek && task.start!==t.start && (task.start>addDays(chosenWeek,6)||task.end<chosenWeek))chosenWeek=monday(task.start);
     closedSections().delete(task.group.trim());
     if(task.parentId)openBranches().add(task.parentId);
     if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
@@ -344,7 +379,7 @@ function showTask(item,owner="",group="",parent=null) {
   if(item){
     const remove=action(form.querySelector(".editActions"),"Delete",()=>{
       if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
-      commit(removeTask(plan,t.id));
+      commit(removeTask(base,t.id));
       panel.close();
     },"deleteTask");
     remove.setAttribute("aria-label","Delete task");
@@ -422,10 +457,14 @@ function placeWorkActions(){
 phoneHeader.addEventListener("change",placeWorkActions);
 function renderEditorControls(pristine,phases){
   placeWorkActions();
+  get("chart").classList.toggle("rolePlan",plan.type==="role");
+  drawWeekPicker();
+  if(plan.type==="role")drawRoleSources();
   get("empty").hidden=Boolean(phases.length);
-  get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
+  if(gallery)gallery.hidden=!pristine||shared;
+  get("welcome").textContent=pristine?(gallery?"Plan work for people and AI agents":"What are you planning?"):"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
-    "Start with a section in the toolbar, or add your first task and name its phase.";
+    "Add a section in the toolbar or name one when you add the first task.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   const assigned=tasks.filter(t=>t.assignee).length;
@@ -434,6 +473,7 @@ function renderEditorControls(pristine,phases){
   get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
 }
 function editorControls(start){
+  if(!start&&plan.type==="role"&&section==="overview")drawRoleBrief();
   get("startCampaign").hidden=!start;
   const canWrite=tabLevel(section)==="edit";
   const work=!start&&["gantt","list"].includes(section)&&canWrite;
@@ -446,6 +486,7 @@ function editorControls(start){
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
   get("accessSettings").hidden=start||!!previewSession;
+  get("startRole").hidden=!start;
   get("progress").hidden=start;
   get("newPlan").hidden=start||!!shared;
   get("exportPlan").hidden=start;
@@ -454,6 +495,8 @@ function editorControls(start){
 }
 get("projectSettings").onclick=()=>showProject();
 get("startCampaign").onclick=()=>showProject("campaign");
+get("startRole").onclick=()=>showProject("role");
+if(gallery)get("newPlan").textContent="New or explore examples";
 get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draft="+crypto.randomUUID();window.open(link,"_blank","noopener")};
 get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
@@ -490,7 +533,7 @@ function showMember(member,type){
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
   if(agent){
-    for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Context references"],["permissions","Permissions and approval rules"]])
+    for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Data sources and context"],["permissions","Permissions and approval rules"]])
       inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
     const humans=plan.team.filter(m=>m.type==="human").map(m=>[m.name,m.name]);
     inputs.supervisor=field("Human supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});

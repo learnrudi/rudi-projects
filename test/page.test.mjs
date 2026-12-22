@@ -21,12 +21,12 @@ test("the standalone app starts blank with a project editor, add action, both vi
   assert.equal(html.includes("<!-- SCRIPTS -->"),false);
 });
 
-test("starter has both types and shared planning views",()=>{
+test("starter has all three types and shared planning views",()=>{
   const html=build();
-  for(const id of ["startProject","startCampaign","overviewTab","teamTab","overview","team","exportPlan"])
+  for(const id of ["startProject","startCampaign","startRole","overviewTab","teamTab","overview","team","exportPlan"])
     assert.ok(html.includes('id="'+id+'"'),id);
 });
-test("the reusable template ships campaign and project record views without embedded contacts",()=>{
+test("the reusable template ships campaign and project record views without live profile links",()=>{
  const html=build();
  for(const name of ["prospects","sequences","pipeline","analytics","deliverables"])
    assert.ok(html.includes('id="'+name+'Tab"'),name);

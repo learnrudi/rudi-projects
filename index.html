@@ -1033,24 +1033,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .accessRow small {display:block;color:var(--sub)}
 .accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}
 #content .accessRow button {margin:0}
-.documentTable {table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
-.documentTable :is(td,th) {border-bottom:1px solid var(--line);padding:8px;text-align:left;overflow-wrap:anywhere}
-.documentTable thead {background:var(--wash);color:var(--sub);font-size:12px}
-.documentTable th {font-weight:550}
-.documentTable th:nth-child(2),.documentTable th:nth-child(3) {width:15%}
-.documentTable th:nth-child(5) {width:124px}
-.documentTable tbody tr:hover {background:var(--wash)}
-.documentTable :is(a,button.textAction) {margin:0;font-size:13px;padding:0;color:var(--deep-teal)}
-.documentTable td:nth-child(4) :is(a,button) {display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.documentTable button+button.textAction {margin-left:12px}
-@media screen and (max-width:680px) {
-  .documentTable thead {position:absolute;clip-path:inset(50%);width:1px}
-  .documentTable tbody,.documentTable {display:block}
-  .documentTable tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto auto;border-top:1px solid var(--line);padding-block:6px}
-  .documentTable tbody :is(td,th) {border:none;padding:4px;min-width:0}
-  .documentTable td:nth-child(4) {grid-column:1/3}
-  .documentTable td:nth-child(5) {text-align:right}
-}
 #chart.viewOnly :is(.phaseRename,.phaseAdd,.addSubtask,.grip) {display:none}
 #chart.viewOnly .mark {cursor:pointer;touch-action:pan-y}
 .actions .exitPreview {width:auto;white-space:nowrap;color:var(--deep-teal)}
@@ -1131,19 +1113,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #team .memberInfo {padding-left:0}
   #team .teamLine {gap:5px}
   #team .teamLine .memberLoad {width:auto;text-align:left}
-}
-.documentTable th:nth-child(3) {width:20%}
-.documentTable .filing select {width:100%;min-width:0;font:inherit;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;padding:3px 0;cursor:pointer;text-overflow:ellipsis}
-.documentTable .filing select:is(:hover,:focus-visible) {background:var(--paper);border-color:var(--line)}
-.libraryFilters select {max-width:24%;min-width:0;text-overflow:ellipsis}
-.libraryFilters input {min-width:80px}
-.documentTable td button+button.textAction {margin-left:10px}
-@media screen and (max-width:680px) {
-  .documentTable tbody tr {grid-template-columns:minmax(0,1fr) 22% 37%}
-  .documentTable .filing {align-self:center}
-  .libraryFilters {display:grid;grid-template-columns:1fr 1fr}
-  .libraryFilters input {grid-column:1/-1}
-  .libraryFilters select {max-width:100%;width:100%}
 }
 @media screen and (max-width:680px){
   #chart .job .name {min-height:22px}
@@ -1310,6 +1279,100 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 }
 @media (pointer:coarse){.deliveryTable .itemState select,.deliveryTable .itemTitle {min-height:36px}}
 
+/* Keep location and type visible while the document list scrolls. */
+#records:has(.libraryFilters) .recordTop h2 {font-size:clamp(24px,2.2vw,32px);margin:6px 0 12px;letter-spacing:-.025em}
+.libraryFilters {position:sticky;top:0;z-index:1;background:var(--page);padding-block:4px}
+.libraryFilters :is(input,select) {font-size:14px;padding-block:6px}
+.libraryFilters select {max-width:24%;min-width:0;text-overflow:ellipsis}
+.libraryFilters input {min-width:80px}
+#records .libraryList {margin-top:8px}
+.documentTable {table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
+.documentTable :is(td,th) {border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;overflow-wrap:anywhere}
+.documentTable thead {background:var(--wash);color:var(--sub);font-size:12px}
+.documentTable th {font-weight:550}
+.documentTable thead th {padding-block:7px}
+.documentTable thead th:nth-child(2) {width:13%}
+.documentTable thead th:nth-child(3) {width:20%}
+.documentTable thead th:nth-child(5) {width:124px}
+.documentTable tbody tr:is(:hover,:focus-within) {background:var(--wash)}
+.documentTable :is(a,button.textAction) {margin:0;font-size:13px;padding:0;color:var(--deep-teal)}
+.documentTable td:nth-child(4) :is(a,button) {display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.documentTable td button+button.textAction {margin-left:10px}
+.documentTable .filing select {width:100%;min-width:0;font:inherit;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;padding:3px 0;cursor:pointer;text-overflow:ellipsis}
+.documentTable .filing select:is(:hover,:focus-visible) {background:var(--paper);border-color:var(--line)}
+@media screen and (min-width:681px) {
+  .documentTable :is(button,a,select) {scroll-margin-top:50px}
+}
+@media screen and (max-width:680px) {
+  #records:has(.libraryFilters) .recordTop {gap:2px 8px;margin-bottom:4px}
+  #records:has(.libraryFilters) .recordTop h2 {font-size:21px;margin:0}
+  .recordTop .libraryActions {gap:8px;flex-wrap:wrap}
+  .recordTop .libraryActions button {min-height:35px;padding:4px;margin:0;font-size:13px}
+  .libraryFilters {position:static;display:grid;gap:4px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .libraryFilters input {grid-column:1/-1;width:100%}
+  .libraryFilters select {max-width:100%;width:100%}
+  .documentTable thead {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  .documentTable tbody,.documentTable {display:block}
+  .documentTable tbody tr {display:grid;grid-template-columns:minmax(0,1fr) 21% 37%;border-top:1px solid var(--line);padding-block:5px;align-items:center}
+  .documentTable tbody :is(td,th) {border:none;padding:2px 4px;min-width:0}
+  .documentTable td:nth-child(4) {grid-column:1/3}
+  .documentTable td:nth-child(5) {text-align:right}
+  .documentTable td button {min-height:26px}
+}
+
+.roleMember {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 10px;line-height:1.5}
+.roleMember strong {font-weight:600}
+.roleMember span,.roleMember small {color:var(--sub);font-weight:400}
+.roleMember span {text-align:right}
+.roleMember small {grid-column:1/-1;font-size:12px}
+#overview .roleMember {padding-block:8px}
+#overview .roleMember+.roleMember {border-top:1px solid var(--line)}
+
+#startRole {margin-left:8px}
+
+@media screen {
+  .weekPicker{grid-row:2;grid-column:2;justify-self:end;display:flex;align-items:center;gap:3px;min-width:0}
+  .weekPicker select,.weekStep{color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;height:31px;font:inherit;font-size:13px;font-weight:500}
+  .weekPicker select{padding:0 8px;max-width:100%;min-width:0}
+  .weekStep{flex:none;width:32px;font-size:21px;line-height:1}
+  .weekStep svg{vertical-align:middle}
+  .weekStep:hover:enabled{background:var(--wash);color:var(--deep-teal)}
+  .weekStep:disabled{opacity:.36;cursor:default}
+  header:has(#weekPicker) #workspaceTabs{grid-column:1/-1;margin-right:304px}
+  .sectionTotal{font-size:11px;font-weight:500;color:var(--sub);white-space:nowrap}
+  .repeatNote{font-size:12px;margin:0 0 8px;color:var(--sub)}
+  .repeatHint{font-size:11px;color:var(--deep-teal);display:block;line-height:1.25}
+  .rolePlan .job .name{flex-wrap:wrap;align-content:center}
+  .rolePlan .job .taskTitle{min-width:0}
+  .rolePlan .job .taskTitle:has(.repeatHint){white-space:normal}
+}
+@media screen and (max-width:940px){
+  header:has(#weekPicker) #workspaceTabs{margin-right:0}
+  .weekPicker{grid-column:1/-1;grid-row:3;justify-self:start;padding-top:3px}
+  header:has(#weekPicker){grid-auto-rows:auto}
+}
+@media (pointer:coarse){.weekStep,.weekPicker select{height:44px}.weekStep{width:44px}}
+@media(max-width:680px){.sectionTotal{display:none}}
+@media print{.weekPicker{display:none}}
+
+.listing .listOnly.sourceCell {display:none}
+#schedule:has(.rolePlan) :is(.timeOptions,.timeCustom,.periodNav) {display:none}
+#chart.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
+#chart.listing.rolePlan .job .sourceCell {color:var(--sub)}
+@media (min-width:681px) {
+  #chart.listing.rolePlan .columns {grid-template-columns:minmax(160px,2fr) var(--people) minmax(92px,1.2fr) repeat(2,minmax(65px,.72fr)) minmax(85px,.88fr)}
+}
+@media (max-width:680px) {
+  .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}
+  #chart.listing.rolePlan .axis .sourceCell {display:none}
+  #chart.listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:3;padding:1px 0 3px var(--indent)}
+  #chart.listing.rolePlan .job :is(.fromCell,.endCell) {grid-row:4}
+  #chart.listing.rolePlan .taskLine .job {padding-block:6px}
+  #chart.listing.rolePlan .axis::after {height:28px;content:"Role · Assigned to · Sources · Dates · Status"}
+  .listing.rolePlan .job .sourceCell::before {content:"Sources · ";font-weight:600;white-space:pre}
+  #empty #startRole {margin:12px 0 0}
+}
+
 .analyticsReport {font-variant-numeric:tabular-nums;--brand-chart:#177f74;padding-bottom:24px}
 .reportCharts,.reportDetails {display:grid;gap:0;grid-template-columns:1.1fr 1.3fr .95fr}
 .reportDetails {grid-template-columns:1.85fr 1fr;margin-top:10px;border-top:1px solid var(--line)}
@@ -1452,6 +1515,73 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .managerRow {display:grid}
 }
 
+@media screen {
+  #empty:has(#exampleGallery:not([hidden])) {
+    max-width:1100px;margin:auto;padding:clamp(12px,5vh,76px) 2px 24px;
+    border:none;display:block
+  }
+  #empty:has(#exampleGallery:not([hidden])) :is(.preview,#intro) {display:none}
+  #empty:has(#exampleGallery:not([hidden])) h2 {max-width:100%;font-size:clamp(30px,4vw,48px);margin-bottom:24px}
+  #empty:has(#exampleGallery:not([hidden])) button {
+    display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;
+    padding:10px 15px;min-height:42px;margin:0 8px 8px 0
+  }
+  #empty:has(#exampleGallery:not([hidden])) button::before {content:"+";font-size:17px;line-height:1}
+  .galleryTitle {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:clamp(22px,6vh,64px) 0 14px}
+  .galleryTitle h3 {font-size:20px;font-weight:600;letter-spacing:-.025em;margin:0}
+  .galleryTitle span {color:var(--sub);font-size:13px}
+  .exampleGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .exampleGrid a {
+    --tone:#125c55;--tint:#dbf1eb;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;
+    text-decoration:none;padding:0 22px 19px
+  }
+  .exampleGrid a:nth-child(2) {--tone:#315493;--tint:#e3ebfa}
+  .exampleGrid a:nth-child(3) {--tone:#664090;--tint:#f0e6fa}
+  .exampleGrid svg {background:var(--tint);color:var(--tone);margin:0 -22px 21px;height:clamp(100px,17vh,158px)}
+  .exampleKind {color:var(--tone);font:600 12px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+  .exampleGrid strong {font-size:clamp(19px,2vw,24px);line-height:1.2;font-weight:600;letter-spacing:-.03em;margin:7px 0}
+  .exampleText {color:var(--sub);line-height:1.5;margin-bottom:20px}
+  .exampleLink {margin-top:auto;color:var(--tone);display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600}
+  .exampleLink span {font-size:21px}
+  .exampleGrid a:is(:hover,:focus-visible) {border-color:var(--tone);box-shadow:0 5px 12px #0f11150d}
+  .exampleGrid a:hover .exampleLink {text-decoration:underline;text-underline-offset:3px}
+  body:has(> #exampleNav) {height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  body:has(> #exampleNav) .page {height:100%;width:100%}
+  #exampleNav {
+    background:var(--ink);color:white;display:flex;gap:8px;align-items:center;
+    padding:4px max(12px,calc((100vw - 1664px)/2),1.65vw);font-size:13px
+  }
+  #exampleNav a {color:inherit;text-decoration:none;line-height:30px;border-radius:5px;padding:0 10px}
+  #exampleNav a:hover {text-decoration:underline}
+  #exampleNav a[aria-current] {color:var(--ink);background:#9fe2da;font-weight:600}
+  #exampleNav #backToExamples {padding-left:0;margin-right:auto}
+  #exampleNav span {color:#c1c8ce;border-right:1px solid #515863;padding-right:16px}
+}
+@media screen and (max-width:740px) {
+  #empty:has(#exampleGallery:not([hidden])) {padding-top:8px}
+  #empty:has(#exampleGallery:not([hidden])) h2 {margin-bottom:16px}
+  .galleryTitle {margin-top:24px}
+  .exampleGrid {grid-template-columns:1fr;gap:12px}
+  .exampleGrid a {display:grid;grid-template-columns:90px 1fr;column-gap:14px;padding:0 12px 0 0}
+  .exampleGrid svg {grid-row:1/5;height:100%;width:100%;margin:0}
+  .exampleKind {padding-top:12px}
+  .exampleLink {padding-bottom:12px}
+  .exampleGrid strong {margin:3px 0}
+  .exampleText {font-size:14px;margin-bottom:6px}
+  .exampleLink span {font-size:17px}
+  #empty:has(#exampleGallery:not([hidden])) button {font-size:13px;margin:0 1px 6px 0;padding:8px;gap:3px}
+  .galleryTitle h3 {font-size:17px}
+  .galleryTitle span {font-size:12px}
+  #exampleNav {gap:2px;font-size:12px;padding-inline:8px}
+  #exampleNav span {display:none}
+  #exampleNav a {padding-inline:6px;line-height:36px}
+}
+@media screen and (max-width:390px) {
+  #empty:has(#exampleGallery:not([hidden])) button::before {display:none}
+  .exampleGrid a {grid-template-columns:72px 1fr}
+}
+@media print {#exampleNav {display:none}}
 </style>
 </head>
 <body>
@@ -1519,6 +1649,9 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
             </span>
           </div>
           <div class="axislead"><span>Role</span><span>Assigned to</span></div>
+
+          <div class="listOnly sourceCell">Data sources</div>
+
           <div class="listOnly">Start</div>
           <div class="listOnly">Finish</div>
           <div class="listOnly">Status</div>
@@ -1544,6 +1677,68 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
         <p id="intro">Choose a name and a starting month for your timeline.</p>
         <button type="button" class="saveEdit" id="startProject">New project</button>
         <button type="button" class="secondary" id="startCampaign">New campaign</button>
+        <button type="button" class="secondary" id="startRole">New role</button>
+        <div id="exampleGallery" hidden>
+  <div class="galleryTitle"><h3>Explore examples</h3><span>Editable sample data</span></div>
+  <div class="exampleGrid">
+    <a href="?example=project" aria-label="Open project example">
+      <svg viewBox="0 0 320 132" aria-hidden="true">
+        <path d="M48 18v96M93 18v96M138 18v96M183 18v96M228 18v96M273 18v96" stroke="currentColor" opacity=".18"/>
+        <path d="M112 35h16v31h21m42 0h12v31h50" stroke="currentColor" fill="none" stroke-width="2"/>
+        <rect x="42" y="26" width="77" height="18" rx="4" fill="#132d30"/>
+        <rect x="102" y="57" width="87" height="18" rx="4" fill="#13766b"/>
+        <rect x="180" y="88" width="53" height="18" rx="4" fill="#24b5a2"/>
+        <path d="M268 84l13 13-13 13-13-13z" stroke="currentColor" stroke-width="3" fill="#fffdf8"/>
+      </svg>
+      <span class="exampleKind">Project</span>
+      <strong>Build RUDI Projects</strong>
+      <span class="exampleText">Follow the team from the first task editor to a release decision.</span>
+      <span class="exampleLink">Open project <span>→</span></span>
+    </a>
+    <a href="?example=campaign" aria-label="Open campaign example">
+      <svg viewBox="0 0 320 132" aria-hidden="true">
+        <path d="M84 66h42l-8-8m8 8-8 8M176 66h44l-8-8m8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="#fffdf8" stroke="currentColor" stroke-width="1.5">
+          <rect x="39" y="22" width="55" height="88" rx="6"/>
+          <rect x="132" y="35" width="55" height="62" rx="6"/>
+          <rect x="226" y="49" width="55" height="34" rx="6" fill="currentColor"/>
+        </g>
+        <path d="M61 39h21M61 66h21M61 93h21M154 52h21M154 80h21" stroke="currentColor" stroke-width="3" opacity=".5"/>
+        <g fill="currentColor"><circle cx="52" cy="39" r="4"/><circle cx="52" cy="66" r="4"/><circle cx="52" cy="93" r="4"/><circle cx="145" cy="52" r="4"/><circle cx="145" cy="80" r="4"/></g>
+        <path d="M246 66l5 5 10-11" fill="none" stroke="white" stroke-width="3"/>
+      </svg>
+      <span class="exampleKind">Campaign</span>
+      <strong>Reach hiring teams</strong>
+      <span class="exampleText">Turn job postings into tailored invitations and track demo bookings.</span>
+      <span class="exampleLink">Open campaign <span>→</span></span>
+    </a>
+    <a href="?example=role" aria-label="Open role example">
+      <svg viewBox="0 0 320 132" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="1.6" fill="#fffdf8">
+          <rect x="55" y="17" width="210" height="98" rx="7"/>
+          <path d="M55 49h210M55 82h210" opacity=".3"/>
+          <path d="M73 27h19v13H73zM73 27l9.5 7 9.5-7M73 59h19v13H73zM73 59l9.5 7 9.5-7M73 92h19v13H73zM73 92l9.5 7 9.5-7" stroke-linejoin="round"/>
+        </g>
+        <path d="M106 33h67m-67 33h92m-92 32h77" stroke="currentColor" opacity=".6" stroke-width="4"/>
+        <g fill="currentColor"><circle cx="239" cy="33" r="10"/><circle cx="239" cy="66" r="10"/><circle cx="239" cy="98" r="10" fill="#ba522b"/></g>
+        <path d="M234 33l4 4 6-8M234 66l4 4 6-8M239 92v7m0 2v2" fill="none" stroke="white" stroke-width="2"/>
+      </svg>
+      <span class="exampleKind">Role</span>
+      <strong>Inbox Coordinator</strong>
+      <span class="exampleText">See agents sort daily mail and draft replies while people handle approvals.</span>
+      <span class="exampleLink">Open role <span>→</span></span>
+    </a>
+  </div>
+  <nav id="exampleNav" aria-label="Examples" hidden>
+    <a id="backToExamples" href="?">← All examples</a>
+    <span>Sample data</span>
+    <a href="?example=project">Project</a>
+    <a href="?example=campaign">Campaign</a>
+    <a href="?example=role">Role</a>
+  </nav>
+  <script type="application/json" id="exampleData">[{"name":"Build RUDI Projects","month":"2027-01","type":"project","objective":"Give people and AI agents a shared plan where every task has an owner and every decision has a human reviewer.","strategy":"Build one editor for Tasks and Gantt. Let the team inspect an agent’s assignment, change dates and check who can edit. Test the connected version separately from the offline file.","target":"A reviewer can follow a task from assignment to approval, verify both views agree and confirm that a viewer cannot edit it.","team":[{"name":"Alex Rivera","type":"human","role":"Product lead"},{"name":"Sam Lee","type":"human","role":"Engineer"},{"name":"Build Agent","type":"agent","role":"Implementation","skills":"Implement the task drawer and reuse the same task data in both views.","connectors":"Local Git checkout","context":"Editor source, accessibility checklist, sample plans","permissions":"Prepare a local change for Sam. No publishing or merging.","supervisor":"Sam Lee"},{"name":"Test Agent","type":"agent","role":"Quality assurance","skills":"Reproduce layout problems, check permissions and compare saved dates.","connectors":"Playwright, Node.js","context":"Synthetic team, browser fixtures, acceptance checklist","permissions":"Use disposable test data only. Report failures to Sam.","supervisor":"Sam Lee"}],"tasks":[{"id":"spec","kind":"work","start":"2027-01-04","end":"2027-01-04","status":"Done","needs":[],"notes":"Agree on the supervisor, review step and evidence required for each task.","name":"Define the human and agent handoff","group":"Build the shared editor","assignee":"Alex Rivera","lead":"Product lead"},{"id":"drawer","kind":"work","start":"2027-01-05","end":"2027-01-07","status":"Done","needs":["spec"],"notes":"Reuse the drawer across the task list and timeline.","name":"Build the task details drawer","group":"Build the shared editor","assignee":"Build Agent","lead":"Implementation"},{"id":"dates","kind":"work","start":"2027-01-08","end":"2027-01-11","status":"Done","needs":["drawer"],"notes":"Open a task after moving its bar. Check the start and finish dates.","name":"Sync dates across both views","group":"Build the shared editor","assignee":"Sam Lee","lead":"Engineer"},{"id":"read","kind":"work","start":"2027-01-12","end":"2027-01-12","status":"Done","needs":["dates"],"notes":"Try editing dates as a viewer in the isolated Cloud test workspace.","name":"Test read-only access","group":"Check team permissions","assignee":"Test Agent","lead":"Quality assurance"},{"id":"revoke","kind":"work","start":"2027-01-13","end":"2027-01-14","status":"In progress","needs":["read"],"notes":"Verify that a save from a stale tab is rejected after access changes.","name":"Check a revoked editor’s access","group":"Check team permissions","assignee":"Test Agent","lead":"Quality assurance"},{"id":"review","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","needs":["revoke"],"notes":"Inspect the test report and resolve any unexpected writes.","name":"Review the permission tests","group":"Check team permissions","assignee":"Sam Lee","lead":"Engineer"},{"id":"package","kind":"work","start":"2027-01-18","end":"2027-01-19","status":"Planned","needs":["review"],"notes":"Generate one HTML file and open it offline.","name":"Package the standalone editor","group":"Review the release","assignee":"Build Agent","lead":"Implementation"},{"id":"walk","kind":"meeting","start":"2027-01-20","end":"2027-01-20","status":"Planned","needs":["package"],"notes":"Ask a teammate to find the flagged request and identify the reviewer.","name":"Walk through the inbox example","group":"Review the release","assignee":"Alex Rivera","lead":"Product lead"},{"id":"decision","kind":"decision","start":"2027-01-21","end":"2027-01-21","status":"Planned","needs":["walk"],"notes":"Review the evidence before making a release decision.","name":"Approve the release candidate","group":"Review the release","assignee":"Alex Rivera","lead":"Product lead"}],"deliverables":[{"id":"drawer","name":"Task drawer for Tasks and Gantt","owner":"Sam Lee","due":"2027-01-11","status":"Accepted","criteria":"Both views open the same task.","link":"","notes":"The reviewer can see dates, notes, owner and dependencies."},{"id":"report","name":"Permission test report","owner":"Test Agent","due":"2027-01-14","status":"In progress","criteria":"Include a denied save after revocation.","link":"","notes":"Viewer check complete. Stale editor check pending."},{"id":"bundle","name":"Offline release candidate","owner":"Build Agent","due":"2027-01-19","status":"Planned","criteria":"One self-contained HTML file passes the checklist.","link":"","notes":"Alex makes the release decision."}],"library":{"folders":["GitHub"],"items":[{"id":"file-0","title":"Release acceptance checklist","section":"Review the release","folder":"","filename":"acceptance.txt","data":"T3BlbiBhIHRhc2sgZnJvbSBib3RoIFRhc2tzIGFuZCBHYW50dC4gQ2hhbmdlIHRoZSBkYXRlcyBvbmNlIGFuZCBjb21wYXJlIGJvdGggdmlld3MuClZlcmlmeSBhIHZpZXdlciBjYW5ub3Qgc2F2ZSBhIGNoYW5nZS4gUmV2b2tlIGFuIGVkaXRvcuKAmXMgYWNjZXNzIGFuZCByZXBlYXQgdGhlIHNhdmUuClJlb3BlbiB0aGUgb2ZmbGluZSBmaWxlIHdpdGggbmV0d29ya2luZyBkaXNhYmxlZC4gVGhlIGVkaXRlZCB0YXNrIHNob3VsZCBzdGlsbCBiZSB0aGVyZS4="},{"id":"file-1","title":"Task handoff example","section":"Build the shared editor","folder":"","filename":"handoff.txt","data":"QnVpbGQgQWdlbnQgcHJlcGFyZXMgdGhlIGRyYXdlci4gU2FtIHJldmlld3MgdGhlIGNoYW5nZS4gVGVzdCBBZ2VudCBjaGVja3MgYm90aCB2aWV3cy4gQWxleCBhcHByb3ZlcyB0aGUgcmVsZWFzZS4="},{"id":"merge-1","title":"#1 · Editable plans and reviewed exports","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/1"},{"id":"merge-2","title":"#2 · Stable header and tabs","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/2"},{"id":"merge-3","title":"#3 · Compact schedule rows","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/3"},{"id":"merge-4","title":"#4 · Simpler schedule layout","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/4"},{"id":"merge-5","title":"#5 · Scoped project discovery and MCP","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/5"},{"id":"merge-6","title":"#6 · Custom tabs and lists","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/6"},{"id":"merge-7","title":"#7 · Section colors and quick add","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/7"},{"id":"merge-8","title":"#8 · Sections, subtasks and scrolling","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/8"},{"id":"merge-9","title":"#9 · Project links and parent completion","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/9"},{"id":"merge-10","title":"#10 · Branding and document library","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/10"},{"id":"merge-11","title":"#11 · Shared editor and viewer layout","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/11"},{"id":"merge-12","title":"#12 · Gantt resize boundary fix","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/12"},{"id":"merge-13","title":"#13 · Compact tasks and section filters","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/13"},{"id":"merge-14","title":"#14 · Task details sidebar","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/14"},{"id":"merge-15","title":"#15 · Connected tasks and team permissions","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/15"},{"id":"merge-16","title":"#16 · Internal Cloud editor package","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/16"},{"id":"merge-17","title":"#17 · Multi-year Gantt and date dragging","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/17"}]}},{"name":"Reach hiring teams","month":"2027-01","type":"campaign","objective":"Book two RUDI Projects demos with teams hiring for shared inbox work.","strategy":"Start with job descriptions that mention sorting mail, drafting replies and escalating exceptions. Show each manager what their posting looks like as a role shared by people and AI agents.","target":"Book two 20-minute demos and agree on one workflow to test with a hiring team.","team":[{"name":"Alex Rivera","type":"human","role":"Campaign lead"},{"name":"Jordan Park","type":"human","role":"Demo host"},{"name":"Research Agent","type":"agent","role":"Job research","skills":"Identify repeated responsibilities and quote the relevant line in the opening.","connectors":"Job board export","context":"Sample job descriptions and qualification criteria","permissions":"Read only. Flag uncertain software matches.","supervisor":"Alex Rivera"},{"name":"Outreach Agent","type":"agent","role":"Message drafting","skills":"Draft a short invitation around one responsibility.","connectors":"CRM, email drafts","context":"Qualified openings, approved wording and prior replies","permissions":"Draft only. Stop on a reply or opt-out. Alex reviews every invitation.","supervisor":"Alex Rivera"},{"name":"Demo Agent","type":"agent","role":"Demo preparation","skills":"Turn the posting into a role, sample inbox and human review queue.","connectors":"RUDI Projects","context":"Selected posting, fictional messages and review rules","permissions":"Use sample data only. Never sign in to customer systems.","supervisor":"Jordan Park"}],"tasks":[{"id":"roles","kind":"work","start":"2027-01-04","end":"2027-01-05","status":"Done","needs":[],"notes":"Look for repeatable tasks with a clear human decision.","name":"Find openings with daily inbox work","group":"Select hiring teams","assignee":"Research Agent","lead":"Job research"},{"id":"approve","kind":"decision","start":"2027-01-06","end":"2027-01-06","status":"Done","needs":["roles"],"notes":"Review job evidence and exclude anyone who opted out.","name":"Select four hiring teams","group":"Select hiring teams","assignee":"Alex Rivera","lead":"Campaign lead"},{"id":"copy","kind":"work","start":"2027-01-07","end":"2027-01-08","status":"Done","needs":["approve"],"notes":"Link each draft to its sample prospect.","name":"Draft two tailored invitations","group":"Prepare invitations","assignee":"Outreach Agent","lead":"Message drafting"},{"id":"review","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"In progress","needs":["copy"],"notes":"Check the job description against the draft in Sequences.","name":"Review Robin’s invitation","group":"Prepare invitations","assignee":"Alex Rivera","lead":"Campaign lead"},{"id":"reply","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Planned","needs":[],"notes":"Explain that the demo uses fictional records. Pause further outreach.","name":"Answer Drew’s question","group":"Prepare invitations","assignee":"Jordan Park","lead":"Demo host"},{"id":"setup","kind":"work","start":"2027-01-12","end":"2027-01-14","status":"In progress","needs":["copy"],"notes":"Open the Role example. Show how the refund request reaches a person.","name":"Build Avery’s inbox walkthrough","group":"Run the demo","assignee":"Demo Agent","lead":"Demo preparation"},{"id":"meeting","kind":"meeting","start":"2027-01-15","end":"2027-01-15","status":"Planned","needs":["setup"],"notes":"Walk through triage, draft review and escalation in 20 minutes.","name":"Show the Inbox Coordinator role","group":"Run the demo","assignee":"Jordan Park","lead":"Demo host"},{"id":"pilot","kind":"decision","start":"2027-01-18","end":"2027-01-18","status":"Planned","needs":["meeting"],"notes":"Compare feedback with the responsibilities in the posting.","name":"Choose a pilot workflow","group":"Run the demo","assignee":"Alex Rivera","lead":"Campaign lead"}],"prospects":[{"id":"avery","name":"Avery Chen","company":"Cedar Bay Supply","role":"Support manager","opening":"Inbox Coordinator","tools":"Outlook, order system","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Demo booked","nextAction":"Walk through the Role example","followUp":"2027-01-15","owner":"Jordan Park","history":[]},{"id":"drew","name":"Drew Bell","company":"Juniper Field Co.","role":"Operations lead","opening":"Service Coordinator","tools":"Shared mailbox","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Replied","nextAction":"Jordan to answer the workflow question","followUp":"2027-01-13","owner":"Jordan Park","history":[]},{"id":"robin","name":"Robin Ellis","company":"Amber Row Studio","role":"Office manager","opening":"Client Services Assistant","tools":"Gmail, Sheets","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Qualified","nextAction":"Review the proposed invitation","followUp":"2027-01-14","owner":"Jordan Park","history":[]},{"id":"sky","name":"Sky Miller","company":"Lake & Fern","role":"Customer care lead","opening":"Support Associate","tools":"Help desk","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Qualified","nextAction":"Confirm the approval process","followUp":"2027-01-14","owner":"Jordan Park","history":[]}],"sequences":[{"id":"cedar","name":"Inbox triage walkthrough","prospectId":"avery","connection":"Avery, your Inbox Coordinator opening mentions routing requests and drafting replies. Could we show you that workflow in RUDI Projects using a sample inbox?","followup":"In 20 minutes we can show a routine reply and a refund request that needs your approval. We’ll use fictional messages.","subject":"","email":"","notes":"Example of the original invitation. A demo is booked. Stop follow-ups."},{"id":"amber","name":"Client requests and follow-up","prospectId":"robin","connection":"","followup":"","subject":"A walkthrough for your client services team","email":"Hi Robin, your posting mentions tracking client requests in a shared sheet. Could we show how an agent could draft the daily follow-up list for your review? We can use sample requests and leave your accounts untouched.","notes":"Awaiting human review. No message sent."}],"library":{"folders":[],"items":[{"id":"file-0","title":"Hiring team selection criteria","section":"Select hiring teams","folder":"","filename":"criteria.txt","data":"TG9vayBmb3IgZGFpbHkgdm9sdW1lLCBuYW1lZCB0b29scyBhbmQgYW4gZXhwbGljaXQgaGFuZG9mZiB0byBhIHN1cGVydmlzb3IuIFVzZSBhIGZpY3Rpb25hbCBvcGVuaW5nIGFuZCBmaWN0aW9uYWwgY29udGFjdHMgZm9yIHByYWN0aWNlLg=="},{"id":"file-1","title":"20-minute demo agenda","section":"Run the demo","folder":"","filename":"agenda.txt","data":"NSBtaW4gwrcgUmVhZCB0aGUgam9iIGRlc2NyaXB0aW9uLgoxMCBtaW4gwrcgRm9sbG93IGEgbWVzc2FnZSBmcm9tIHRoZSBzYW1wbGUgaW5ib3ggdG8gaHVtYW4gcmV2aWV3Lgo1IG1pbiDCtyBJZGVudGlmeSBhIHdvcmtmbG93IHRvIHRlc3Qu"}]}},{"name":"Inbox Coordinator","month":"2027-01","type":"role","objective":"Give every customer request an owner by noon. Keep replies and refund decisions with the support team.","strategy":"Manage Cedar Bay Supply’s shared customer inbox every weekday. Match messages to orders, draft replies to routine questions and route refunds to the support manager. Keep a record of unresolved requests and prepare a Friday summary.","target":"Review every weekday queue by noon, send only approved replies and give each unresolved request a named owner before close.","team":[{"name":"Avery Chen","type":"human","role":"Support manager"},{"name":"Jamie Brooks","type":"human","role":"Coordinator"},{"name":"Triage Agent","type":"agent","role":"Inbox triage","skills":"Match orders, classify requests and flag refunds or missing records.","connectors":"Outlook, order system (simulated)","context":"Shared inbox, order log and routing guide","permissions":"Read only. Route refunds to Avery and unmatched orders to Jamie.","supervisor":"Jamie Brooks"},{"name":"Reply Agent","type":"agent","role":"Drafting","skills":"Draft a reply using confirmed order information and approved language.","connectors":"Outlook drafts (simulated)","context":"Matched orders, reply guide and open requests","permissions":"Draft only. Jamie reviews every reply. Never promise a refund or send a message.","supervisor":"Jamie Brooks"}],"tasks":[{"id":"triage-0","kind":"work","start":"2027-01-11","end":"2027-01-11","status":"Done","cadence":"weekly","repeatFrom":"2027-01-11","review":"correct","completedOn":"2027-01-11","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1","kind":"work","start":"2027-01-12","end":"2027-01-12","status":"Done","cadence":"weekly","repeatFrom":"2027-01-12","review":"correct","completedOn":"2027-01-12","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Done","cadence":"weekly","repeatFrom":"2027-01-13","review":"correct","completedOn":"2027-01-13","sources":"Shared inbox, order log","needs":[],"notes":"Four messages. Two routine requests, one refund for Avery and one missing order for Jamie. See Wednesday inbox in Library.","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3","kind":"work","start":"2027-01-14","end":"2027-01-14","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-14","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-15","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"draft","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Done","review":"correct","completedOn":"2027-01-13","sources":"Order log, reply guide","needs":[],"notes":"T-41 is due January 14. T-42 has a receipt on file. Draft both for Jamie.","name":"Wed · Draft two routine replies","group":"Prepare and review replies","assignee":"Reply Agent","lead":"Drafting"},{"id":"review","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"In progress","sources":"Drafts, order log","needs":[],"notes":"Read the two drafts in Deliverables. Confirm the delivery estimate and receipt before approving each reply.","name":"Wed · Review replies before sending","group":"Prepare and review replies","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"refund","kind":"decision","start":"2027-01-13","end":"2027-01-13","status":"Planned","sources":"T-43, order 1843","needs":[],"notes":"The customer asks for a refund on order 1843. The order was delivered. Review eligibility and record the decision. No credit has been issued.","name":"Decide refund request T-43","group":"Resolve exceptions","assignee":"Avery Chen","lead":"Support manager"},{"id":"lookup","kind":"work","start":"2027-01-13","end":"2027-01-14","status":"Blocked","sources":"T-44, order log","needs":[],"notes":"Tracking request has no order number. Waiting for the customer to provide it. Do not guess a match.","name":"Find the order for T-44","group":"Resolve exceptions","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-15","sources":"Triage log, approvals","needs":[],"notes":"List open tickets, next actions and owners. Include the refund outcome or mark it pending.","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"triage-0-on-2027-01-18","kind":"work","start":"2027-01-18","end":"2027-01-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-01-25","kind":"work","start":"2027-01-25","end":"2027-01-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-01","kind":"work","start":"2027-02-01","end":"2027-02-01","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-08","kind":"work","start":"2027-02-08","end":"2027-02-08","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-15","kind":"work","start":"2027-02-15","end":"2027-02-15","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-22","kind":"work","start":"2027-02-22","end":"2027-02-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-01","kind":"work","start":"2027-03-01","end":"2027-03-01","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-08","kind":"work","start":"2027-03-08","end":"2027-03-08","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-15","kind":"work","start":"2027-03-15","end":"2027-03-15","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-22","kind":"work","start":"2027-03-22","end":"2027-03-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-29","kind":"work","start":"2027-03-29","end":"2027-03-29","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-01-19","kind":"work","start":"2027-01-19","end":"2027-01-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-01-26","kind":"work","start":"2027-01-26","end":"2027-01-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-02","kind":"work","start":"2027-02-02","end":"2027-02-02","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-09","kind":"work","start":"2027-02-09","end":"2027-02-09","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-16","kind":"work","start":"2027-02-16","end":"2027-02-16","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-23","kind":"work","start":"2027-02-23","end":"2027-02-23","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-02","kind":"work","start":"2027-03-02","end":"2027-03-02","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-09","kind":"work","start":"2027-03-09","end":"2027-03-09","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-16","kind":"work","start":"2027-03-16","end":"2027-03-16","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-23","kind":"work","start":"2027-03-23","end":"2027-03-23","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-30","kind":"work","start":"2027-03-30","end":"2027-03-30","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-01-20","kind":"work","start":"2027-01-20","end":"2027-01-20","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-01-27","kind":"work","start":"2027-01-27","end":"2027-01-27","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-03","kind":"work","start":"2027-02-03","end":"2027-02-03","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-10","kind":"work","start":"2027-02-10","end":"2027-02-10","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-17","kind":"work","start":"2027-02-17","end":"2027-02-17","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-24","kind":"work","start":"2027-02-24","end":"2027-02-24","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-03","kind":"work","start":"2027-03-03","end":"2027-03-03","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-10","kind":"work","start":"2027-03-10","end":"2027-03-10","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-17","kind":"work","start":"2027-03-17","end":"2027-03-17","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-24","kind":"work","start":"2027-03-24","end":"2027-03-24","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-31","kind":"work","start":"2027-03-31","end":"2027-03-31","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-01-21","kind":"work","start":"2027-01-21","end":"2027-01-21","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-01-28","kind":"work","start":"2027-01-28","end":"2027-01-28","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-04","kind":"work","start":"2027-02-04","end":"2027-02-04","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-11","kind":"work","start":"2027-02-11","end":"2027-02-11","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-18","kind":"work","start":"2027-02-18","end":"2027-02-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-25","kind":"work","start":"2027-02-25","end":"2027-02-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-04","kind":"work","start":"2027-03-04","end":"2027-03-04","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-11","kind":"work","start":"2027-03-11","end":"2027-03-11","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-18","kind":"work","start":"2027-03-18","end":"2027-03-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-25","kind":"work","start":"2027-03-25","end":"2027-03-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-01-22","kind":"work","start":"2027-01-22","end":"2027-01-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-01-29","kind":"work","start":"2027-01-29","end":"2027-01-29","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-05","kind":"work","start":"2027-02-05","end":"2027-02-05","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-12","kind":"work","start":"2027-02-12","end":"2027-02-12","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-19","kind":"work","start":"2027-02-19","end":"2027-02-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-26","kind":"work","start":"2027-02-26","end":"2027-02-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-05","kind":"work","start":"2027-03-05","end":"2027-03-05","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-12","kind":"work","start":"2027-03-12","end":"2027-03-12","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-19","kind":"work","start":"2027-03-19","end":"2027-03-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-26","kind":"work","start":"2027-03-26","end":"2027-03-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"summary-on-2027-01-22","kind":"work","start":"2027-01-22","end":"2027-01-22","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-01-29","kind":"work","start":"2027-01-29","end":"2027-01-29","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-05","kind":"work","start":"2027-02-05","end":"2027-02-05","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-12","kind":"work","start":"2027-02-12","end":"2027-02-12","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-19","kind":"work","start":"2027-02-19","end":"2027-02-19","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-26","kind":"work","start":"2027-02-26","end":"2027-02-26","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-05","kind":"work","start":"2027-03-05","end":"2027-03-05","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-12","kind":"work","start":"2027-03-12","end":"2027-03-12","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-19","kind":"work","start":"2027-03-19","end":"2027-03-19","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-26","kind":"work","start":"2027-03-26","end":"2027-03-26","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"}],"deliverables":[{"id":"log","name":"Wednesday triage log","owner":"Triage Agent","due":"2027-01-13","status":"Accepted","criteria":"Each request has a route and owner.","link":"","notes":"T-41 and T-42 to Jamie for review. T-43 to Avery for a refund decision. T-44 to Jamie for the missing order number."},{"id":"reply","name":"Two replies for Jamie to review","owner":"Reply Agent","due":"2027-01-13","status":"In review","criteria":"Check the order details before sending.","link":"","notes":"T-41 · Your order has shipped and is expected on January 14.\n\nT-42 · We located your receipt for order 1842. We can send a copy to the address on file."},{"id":"hold","name":"T-44 tracking response","owner":"Jamie Brooks","due":"2027-01-14","status":"Blocked","criteria":"Match the request to a confirmed order number.","link":"","notes":"Waiting for order details. Do not disclose another customer’s information."},{"id":"weekly","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-15","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"Carry unresolved requests into Monday’s queue.","cadence":"weekly","repeatFrom":"2027-01-15"},{"id":"weekly-on-2027-01-22","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-22","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-01-29","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-29","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-05","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-05","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-12","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-12","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-19","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-19","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-26","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-26","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-05","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-05","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-12","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-12","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-19","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-19","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-26","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-26","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"}],"library":{"folders":[],"items":[{"id":"file-0","title":"Inbox Coordinator job description","folder":"","filename":"role.txt","data":"TWFuYWdlIENlZGFyIEJheSBTdXBwbHnigJlzIHNoYXJlZCBjdXN0b21lciBpbmJveCBldmVyeSB3ZWVrZGF5LiBNYXRjaCBtZXNzYWdlcyB0byBvcmRlcnMsIGRyYWZ0IHJlcGxpZXMgdG8gcm91dGluZSBxdWVzdGlvbnMgYW5kIHJvdXRlIHJlZnVuZHMgdG8gdGhlIHN1cHBvcnQgbWFuYWdlci4gS2VlcCBhIHJlY29yZCBvZiB1bnJlc29sdmVkIHJlcXVlc3RzIGFuZCBwcmVwYXJlIGEgRnJpZGF5IHN1bW1hcnku"},{"id":"file-1","title":"Wednesday inbox","section":"Triage the inbox","folder":"","filename":"inbox.csv","data":"VGlja2V0LFJlcXVlc3QsT3JkZXIsUm91dGUKVC00MSxXaGVyZSBpcyBteSBvcmRlcj8sMTg0MSxEcmFmdApULTQyLFBsZWFzZSBzZW5kIGEgcmVjZWlwdCwxODQyLERyYWZ0ClQtNDMsQ2FuIEkgZ2V0IGEgcmVmdW5kPywxODQzLE1hbmFnZXIKVC00NCxUcmFja2luZyByZXF1ZXN0LFVua25vd24sQ29vcmRpbmF0b3I="},{"id":"file-2","title":"Order log","section":"Triage the inbox","folder":"","filename":"orders.csv","data":"T3JkZXIsU3RhdHVzLERldGFpbHMKMTg0MSxTaGlwcGVkLEV4cGVjdGVkIEphbnVhcnkgMTQKMTg0MixEZWxpdmVyZWQsUmVjZWlwdCBhdmFpbGFibGUKMTg0MyxEZWxpdmVyZWQsUmVmdW5kIHJlcXVlc3RlZA=="},{"id":"file-3","title":"Routing and reply guide","section":"Prepare and review replies","folder":"","filename":"guide.txt","data":"TWF0Y2ggdGhlIG9yZGVyIGJlZm9yZSBkcmFmdGluZy4gSmFtaWUgcmV2aWV3cyBldmVyeSByZXBseSBiZWZvcmUgc2VuZGluZy4gQXNrIEphbWllIGZvciBtaXNzaW5nIG9yZGVyIGRldGFpbHMuIE9ubHkgQXZlcnkgY2FuIGRlY2lkZSBhIHJlZnVuZC4gUmVjb3JkIHRoZSBvdXRjb21lIGluIHRoZSBoYW5kb2ZmLg=="}]}}]</script>
+</div>
+
       </section>
 
       <noscript>Open this file in a browser with JavaScript enabled to view the schedule.</noscript>
@@ -1670,9 +1865,10 @@ function documentKind(doc){
 function filingValue(doc){
   return doc.section?"s:"+doc.section:doc.folder?"f:"+doc.folder:"project";
 }
+const wholePlanLabel=()=>plan.type==="role"?"Role-wide":plan.type==="campaign"?"Campaign-wide":"Project-wide";
 function filingOptions(menu,library,selected,filter=false){
   if(filter)add(menu,"option","","All locations").value="";
-  add(menu,"option","","Project-wide").value="project";
+  add(menu,"option","",wholePlanLabel()).value="project";
   const sections=editing?sectionNames(plan):[...new Set(library.items.map(doc=>doc.section).filter(Boolean))];
   for(const [label,prefix,names] of [["Sections","s:",sections],["Folders","f:",library.folders]]){
     if(!names.length)continue;
@@ -1700,7 +1896,7 @@ function documentTable(root,items,lib){
       filingOptions(select,lib,filingValue(doc));
       select.title=(doc.section?"Section · ":doc.folder?"Folder · ":"")+select.selectedOptions[0].textContent;
       select.onchange=()=>refileDocument(lib,doc,select.value);
-    }else location.textContent=doc.section||doc.folder||(hosted?"—":"Project-wide");
+    }else location.textContent=doc.section||doc.folder||(hosted?"—":wholePlanLabel());
     const cell=add(row,"td");
     if(doc.url){
       const link=add(cell,"a","",doc.url);
@@ -1709,7 +1905,9 @@ function documentTable(root,items,lib){
       link.rel="noopener noreferrer";
       link.title=doc.url;
     }else if(doc.filename){
-      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
+      const download=action(cell,doc.filename,()=>downloadFile(doc));
+      download.title=doc.filename;
+      download.setAttribute("aria-label","Download "+doc.title);
     }else cell.textContent="—";
     if(!lib)continue;
     const actions=add(row,"td");
@@ -1798,6 +1996,7 @@ function action(parent,label,fn,cls="textAction"){
 function render() {
   paintBrand();
   tasks=plan.tasks;
+  if(editing)tasks=editorWindow().tasks;
   rows.clear();
   branches.clear();
   phaseRows.clear();
@@ -1948,7 +2147,7 @@ function drawTeam(){
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
     if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
   for(const m of members.values()){
-    const list=memberTasks(plan,m.name);
+    const list=memberTasks(editing?scopedPlan:plan,m.name);
     const row=add(root,editing?"details":"div","member");
     row.dataset.name=m.name;
     row.dataset.type=m.type;
@@ -1984,8 +2183,8 @@ function drawOverview(){
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
   const heading=add(intro,"div","briefHeading");
-  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":"Project brief");
-  if(!hosted){
+  add(heading,"h2","",plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
+  if(!hosted&&plan.type!=="role"){
     const [start,end]=bounds(plan);
     const dates=add(heading,"span","briefDates");
     for(const value of [start,end]){
@@ -2002,7 +2201,7 @@ function drawOverview(){
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
-  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>plan.tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
   if(editing&&(plan.type==="campaign"||plan.deliverables?.length))drawMetrics(root);
@@ -2658,6 +2857,7 @@ function redrawTime(center){
 function cloudGrid(){
   const chart=get("chart");
   setTimeControls??=timeControls();
+  if(editing&&plan.type==="role")return roleGrid();
   if(!hosted&&calendarProject!==bounds(plan).join("/")){
     calendarProject=bounds(plan).join("/");
     Object.assign(timeView,{mode:null,anchor:null,scale:"auto",custom:null});
@@ -2906,17 +3106,172 @@ async function openAssignment(task,trigger,field){
 }
 
 
+export const cadences=new Map([["weekdays","Every weekday"],["weekly","Every week"],["monthly","Last weekday of the month"]]);
+export const reviewOptions=[["","Not reviewed"],["correct","Correct"],["error","Error found"]];
+
+const finalDay=Date.parse("9999-12-31");
+export const addDays=(date,n)=>iso(Math.min(finalDay,Date.parse(date)+n*DAY));
+const weekday=date=>new Date(date).getUTCDay();
+export const monday=date=>addDays(date,-((weekday(date)+6)%7));
+
+export function scheduleFields(item,type){
+  if(item.cadence===undefined)return {};
+  if(type!=="role"||!cadences.has(item.cadence))throw Error("Choose a valid role schedule.");
+  const fields={cadence:item.cadence};
+  if(item.repeatFrom!==undefined){
+    if(typeof item.repeatFrom!=="string"||!/^\d{4}-\d\d-\d\d$/.test(item.repeatFrom)||!Number.isFinite(Date.parse(item.repeatFrom))||
+      iso(Date.parse(item.repeatFrom))!==item.repeatFrom)throw Error("Choose a valid recurrence date.");
+    fields.repeatFrom=item.repeatFrom;
+  }
+  return fields;
+}
+
+function lastWeekday(date){
+  const next=addDays(date,weekday(date)===5?3:1);
+  return weekday(date)%6!==0 && next.slice(0,7)!==date.slice(0,7);
+}
+
+// A role has a start date and no project deadline. Keep project and campaign limits intact.
+export function workBounds(plan){
+  const [start,end]=bounds(plan);
+  return [start,plan.type==="role"?"9999-12-31":end];
+}
+
+export function localDay(){
+  const now=new Date();
+  return iso(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+}
+
+export function roleHorizon(plan,focus){
+  let end=bounds(plan)[1];
+  if(plan.type!=="role")return end;
+  const include=date=>{if(date&&date>end)end=date};
+  include(focus);
+  for(const t of plan.tasks){include(t.end);include(t.completedOn)}
+  for(const d of plan.deliverables)include(d.due);
+  for(const tab of plan.tabs||[])for(const item of tab.items||[])include(item.date);
+  return end;
+}
+
+function repeatDate(cadence,date,anchor){
+  if(cadence==="weekly")return weekday(date)===weekday(anchor);
+  if(cadence==="weekdays")return weekday(date)%6!==0;
+  return lastWeekday(date);
+}
+function copyFor(source,task,date){
+  const id=source.id.slice(0,65)+"-on-"+date;
+  const copy={id,name:source.name,status:"Planned",cadence:source.cadence,notes:""};
+  if(task)return {...copy,group:source.group,kind:source.kind,assignee:source.assignee,lead:source.lead,
+    ...(source.sources?{sources:source.sources}:{}),start:date,end:date,needs:[]};
+  return {...copy,due:date,owner:source.owner,criteria:source.criteria,link:""};
+}
+
+// Old saved roles have a cadence on both the original and its dated copies.
+// Use the same stable IDs so a moved, edited or completed copy always wins.
+function seriesCopies(rows,task,from,through){
+  const ids=new Set(rows.map(row=>row.id));
+  const seeds=new Set(rows.filter(row=>row.cadence).map(row=>row.id.slice(0,65)));
+  const extra=[];
+  for(const row of rows){
+    if(!row.cadence)continue;
+    const copy=/^(.+)-on-\d{4}-\d\d-\d\d$/.exec(row.id);
+    if(copy&&seeds.has(copy[1]))continue;
+    const anchor=row.repeatFrom||(task?row.start:row.due);
+    if(!anchor||anchor>=through)continue;
+    const start=anchor<from?from:addDays(anchor,1);
+    for(let date=start;date<=through;date=addDays(date,1)){
+      if(repeatDate(row.cadence,date,anchor)){
+        const next=copyFor(row,task,date);
+        if(!ids.has(next.id)){
+          extra.push(next);
+          ids.add(next.id);
+        }
+      }
+      if(date===through)break;
+    }
+  }
+  return extra.length?[...rows,...extra]:rows;
+}
+
+// Look up one week at a time. Browsing never appends unbounded future rows to storage.
+export function scheduledWeek(plan,week){
+  if(plan.type!=="role"||!week)return plan;
+  const end=addDays(week,6);
+  const tasks=seriesCopies(plan.tasks,true,week,end);
+  const deliverables=seriesCopies(plan.deliverables,false,week,end);
+  return tasks===plan.tasks&&deliverables===plan.deliverables?plan:{...plan,tasks,deliverables};
+}
+
+export function scheduleSeries(plan,key,id,cadence){
+  if(!cadence)return plan;
+  if(plan.type!=="role"||!cadences.has(cadence)||!["tasks","deliverables"].includes(key))
+    throw Error("Choose a valid role schedule.");
+  const rows=plan[key],source=rows.find(item=>item.id===id);
+  if(!source||source.cadence)throw Error("This schedule already exists or the item is missing.");
+  const task=key==="tasks";
+  if(task&&(source.start!==source.end||source.parentId||source.needs.length||rows.some(t=>t.parentId===id)))
+    throw Error("Repeat a one-day task without dependencies or subtasks.");
+  const [first,last]=workBounds(plan),start=task?source.start:source.due;
+  if(!start||start<first||start>last)throw Error("Choose a date within the role schedule.");
+  const seeded=rows.map(row=>row===source?{...row,cadence,repeatFrom:start}:row);
+  // Pre-fill the initial schedule for existing consumers. Later weeks use the same rule.
+  return {...plan,[key]:seriesCopies(seeded,task,start,bounds(plan)[1])};
+}
+
+export function weekStarts(plan,focus){
+  const weeks=[],start=monday(bounds(plan)[0]),end=roleHorizon(plan,focus);
+  for(let day=start;day<=end;day=addDays(day,7)){
+    weeks.push(day);
+    if(day>="9999-12-25")break;
+  }
+  return weeks;
+}
+
+export function roleWindow(plan,week){
+  if(plan.type!=="role"||!week)return plan;
+  plan=scheduledWeek(plan,week);
+  const last=addDays(week,6);
+  const pending=item=>!item.cadence||item.status!=="Planned";
+  // A late completion belongs to one week. Older views retain its last open status.
+  const selected=plan.tasks.filter(t=>{
+    if(t.status!=="Done")return t.start<=last&&(t.end>=week||pending(t));
+    const closed=t.completedOn||t.end;
+    if(closed<week)return false;
+    return closed<=last||t.start<=last;
+  });
+  const parents=new Set(selected.map(t=>t.parentId).filter(Boolean));
+  const tasks=[...new Set([...selected,...plan.tasks.filter(t=>parents.has(t.id))])].map(t=>{
+    if(t.status!=="Done"||(t.completedOn||t.end)<=last)return t;
+    return {...t,status:t.lastOpen||"Planned",review:undefined};
+  });
+  tasks.sort((a,b)=>a.start.localeCompare(b.start));
+  const deliverables=plan.deliverables.filter(d=>!d.due||
+    (d.due<=last&&(d.due>=week||(d.status!=="Accepted"&&pending(d)))));
+  return {...plan,tasks,deliverables};
+}
+
+export function reviewStats(tasks){
+  const parents=new Set(tasks.map(t=>t.parentId).filter(Boolean));
+  const done=tasks.filter(t=>t.status==="Done"&&!parents.has(t.id));
+  const reviewed=done.filter(t=>t.review);
+  const errors=reviewed.filter(t=>t.review==="error").length;
+  const rate=reviewed.length?100*errors/reviewed.length:null;
+  return {completed:done.length,reviewed:reviewed.length,errors,rate};
+}
+
+
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
     throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
   return value.trim();
 }
+export const planTypes=["project","campaign","role"];
 export function createPlan(name, month, type="project") {
-  if(!["project","campaign"].includes(type)) throw Error("Unknown plan type.");
+  if(!planTypes.includes(type)) throw Error("Unknown plan type.");
   bounds({month});
   return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[],tabs:defaultTabs(type)})};
 }
-function validateTask(task,from,to) {
+function validateTask(task,from,to,type) {
   const {id,kind,start,end,status,needs,notes} = task;
   if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) throw Error("Invalid task ID.");
   if (!kinds.has(kind) || !statuses.includes(status)) throw Error("Choose a type and status.");
@@ -2937,19 +3292,19 @@ function validateTask(task,from,to) {
   if(parentId!==undefined && typeof parentId!=="string")throw Error("Invalid parent ID.");
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
-  const outcome={};
+  const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
+  if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
+  const fields=scheduleFields(task,type);
   if(status==="Done"){
+    if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
+    if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
+    if(task.review)fields.review=task.review;
     if(task.completedOn){
       if(typeof task.completedOn!=="string"||!dateField(task.completedOn))throw Error("Choose a valid completion date.");
-      outcome.completedOn=task.completedOn;
-    }
-    if(task.review){
-      if(!["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
-      outcome.review=task.review;
+      fields.completedOn=task.completedOn;
     }
   }
-  return {id,kind,start,end,status,...outcome,...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,
-    ...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
+  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -2999,6 +3354,9 @@ function syncParentCompletion(tasks) {
     }else if(task.resumeStatus){
       if(task.status==="Done")task.status=task.resumeStatus;
       delete task.resumeStatus;
+      delete task.completedOn;
+      delete task.review;
+      delete task.lastOpen;
     }else if(complete.has(task.id) && task.status==="Done"){
       // A previously finished standalone task now has open work.
       task.status="In progress";
@@ -3137,8 +3495,9 @@ function accessProfile(input){
 }
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
-  for(const key of ["objective","strategy","target"]) result[key]=clean(plan[key]??"",key,600,false);
-  if(plan.endDate!==undefined)result.endDate=plan.endDate;
+  for(const key of ["objective","target"]) result[key]=clean(plan[key]??"",key,600,false);
+  result.strategy=result.type==="role"?recordText(plan.strategy??"","job description"):clean(plan.strategy??"","strategy",600,false);
+  if(plan.endDate!==undefined&&result.type!=="role")result.endDate=plan.endDate;
   if(plan.team!==undefined&&!Array.isArray(plan.team)) throw Error("Invalid team.");
   const names=new Set();
   for(const input of plan.team??[]){
@@ -3159,9 +3518,9 @@ export function validatePlan(plan) {
   }
   for(const m of result.team) if(m.supervisor&&!result.team.some(h=>h.type==="human"&&h.name===m.supervisor))
     throw Error("Choose a human supervisor on this team.");
-  const [from,to] = bounds(result);
+  const [from,to] = workBounds(result);
   if (!Array.isArray(plan.tasks)) throw Error("Expected a list of tasks.");
-  result.tasks = plan.tasks.map(t=>validateTask(t,from,to));
+  result.tasks = plan.tasks.map(t=>validateTask(t,from,to,result.type));
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
@@ -3197,6 +3556,7 @@ export function updateTask(plan, item) {
     if(item.status==="Done")throw Error("Finish the remaining subtasks first.");
     if(tasks[index].status==="Done")throw Error("Reopen one of the subtasks first.");
   }
+  if(index>=0&&plan.type==="role"&&tasks[index].status!=="Done"&&item.status==="Done")item={...item,lastOpen:tasks[index].status};
   const moved=index>=0 && tasks[index].group!==item.group;
   if(moved) for(const [i,t] of tasks.entries())
     if(t.parentId===item.id) tasks[i]={...t,group:item.group};
@@ -3215,7 +3575,7 @@ export function removeTask(plan,id){
   return validatePlan({...plan,sections:sectionNames(plan),tasks});
 }
 export function shiftDates(plan,task,mode,delta) {
-  const [first,last]=bounds(plan).map(Date.parse);
+  const [first,last]=workBounds(plan).map(Date.parse);
   const days=(last-first)/DAY+1;
   const dateAt=i=>iso(first+i*DAY);
   const offset=d=>(Date.parse(d)-first)/DAY;
@@ -3322,6 +3682,7 @@ function validateRecord(type,item,plan){
     if(!row.connection&&!row.followup&&!row.email)throw Error("Enter at least one message.");
   }
   if(type==="deliverable"){
+    Object.assign(row,scheduleFields(item,plan.type));
     row.status ||= deliveryStates[0];
     if(!deliveryStates.includes(row.status)||!dateField(row.due))throw Error("Invalid status or due date.");
   }
@@ -3354,25 +3715,19 @@ export function editRecord(plan,type,input){
 function counts(items,key,labels){
   return Object.fromEntries(Array.from(labels,label=>[label,items.filter(x=>x[key]===label).length]));
 }
-export function reviewStats(list){
-  const parents=new Set(list.map(t=>t.parentId).filter(Boolean));
-  const done=list.filter(t=>t.status==="Done"&&!parents.has(t.id));
-  const reviewed=done.filter(t=>t.review);
-  const errors=reviewed.filter(t=>t.review==="error").length;
-  return {completed:done.length,reviewed:reviewed.length,errors,rate:reviewed.length?100*errors/reviewed.length:null};
-}
 export function analytics(plan){
   const tasks=counts(plan.tasks,"status",statuses);
-  if(plan.type==="project")return {tasks,quality:reviewStats(plan.tasks),total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  const quality=reviewStats(plan.tasks);
+  if(plan.type!=="campaign")return {tasks,quality,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
   const people=plan.prospects;
-  return {tasks,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
+  return {tasks,quality,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
     stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
 }
 
 // Core views are never part of the editable layout. Older plans omit tabs.
 export function defaultTabs(type){
-  if(type==="campaign")return builtInTabs(type);
+  if(type!=="project")return builtInTabs(type);
   return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
     {id:"deliverables",visible:true},{id:"analytics",visible:true}];
 }
@@ -3398,7 +3753,8 @@ function validateTabs(type,tabs){
     names.add(name.toLowerCase());
     const items=tab.items.map(item=>{
       if(typeof item?.done!=="boolean")throw Error("Invalid tab item.");
-      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done};
+      if(item.date&&!dateField(item.date))throw Error("Invalid item date.");
+      return {name:clean(item.name,"item title",120),notes:recordText(item.notes,"notes"),done:item.done,...(item.date?{date:item.date}:{})};
     });
     return {id,name,visible,items};
   });
@@ -3513,10 +3869,11 @@ function editTabItem(tab,index){
   const {field,finish}=editor();
   const name=field("Item title","text",item?.name??"",{max:120,wide:true,required:true});
   const notes=field("Notes","textarea",item?.notes??"",{max:5000,wide:true});
+  const date=plan.type==="role"?field("Item date","date",item?.date??(item?"":chosenWeek||""),{wide:true}):null;
   notes.rows=5;
   finish("Save item",()=>{
     const items=tab.items.slice();
-    items[index]={name:name.value,notes:notes.value,done:item?.done??false};
+    items[index]={name:name.value,notes:notes.value,done:item?.done??false,...(date?.value?{date:date.value}:{})};
     saveTabItems(tab,items);
   });
   name.focus();
@@ -3524,8 +3881,10 @@ function editTabItem(tab,index){
 function drawTabItems(root,top,tab){
   const writable=tabLevel(tab.id)==="edit";
   if(writable)action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
-  if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
+  const visible=item=>!chosenWeek||!item.date||monday(item.date)===chosenWeek;
+  if(!tab.items.some(visible))add(root,"p","helper",chosenWeek?"No items this week.":"Add your first item, then select its title to edit the details.");
   tab.items.forEach((item,index)=>{
+    if(!visible(item))return;
     const row=add(root,"div","tabItem");
     const check=add(row,"input");
     check.type="checkbox";
@@ -3546,6 +3905,7 @@ function drawTabItems(root,top,tab){
 
 // The editor bundles this view with the plan model, just like the tab helpers.
 let linksExpanded=false;
+const linkHeading=()=>plan.type[0].toUpperCase()+plan.type.slice(1)+" links";
 const linkIcons={
   "Google Docs":["#2566b7","M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"],
   "Google Sheets":["#168458","M4 3h16v18H4zM4 9h16M4 15h16M11 9v12"],
@@ -3562,7 +3922,7 @@ const linkIcons={
 };
 
 function showLink(item) {
-  showPanel(plan.name,item?"Edit link":"Add link","Project links",palette[0][0]);
+  showPanel(plan.name,item?"Edit link":"Add link",linkHeading(),palette[0][0]);
   const {form,field,finish}=editor();
   const title=field("Link title","text",item?.title??"",{required:true,max:120,wide:true});
   const url=field("URL","url",item?.url??"",{required:true,max:4096,wide:true});
@@ -3636,7 +3996,7 @@ function linkRow(item,index,links) {
 function drawLinks(parent) {
   const items=plan.links??[];
   const top=add(parent,"div","linksHead");
-  add(top,"h3","","Project links");
+  add(top,"h3","",linkHeading());
   const create=action(top,"Add link",()=>showLink(),"textAction");
   create.setAttribute("aria-haspopup","dialog");
   if(!items.length){
@@ -3930,9 +4290,260 @@ function previewTask(t){
   }
 }
 
+// A role groups work by responsibility. Selecting a person opens their assignments.
+function drawRoleBrief(){
+  const body=get("overview").querySelector(".brief");
+  if(body.classList.contains("roleBrief"))return;
+  body.classList.add("roleBrief");
+  body.replaceChildren();
+  const details=add(body,"div");
+  add(details,"h3","","Job description");
+  add(details,"p","reviewText",plan.strategy||"Add the job description in the brief.");
+  const responsibilities=sectionNames(plan);
+  add(details,"h3","","Job responsibilities");
+  responsibilities.forEach((name,index)=>action(details,name+" →",()=>{
+    selectSection("list");
+    const filter=get("filter");
+    filter.value=String(index);
+    filter.onchange();
+    get("listTab").focus();
+  },"workLink"));
+  if(!responsibilities.length&&tabLevel("list")==="edit")action(details,"Add a responsibility",()=>showSection());
+  if(plan.target){
+    add(details,"h3","","Success measure");
+    add(details,"p","",plan.target);
+  }
+  if(tabLevel("overview")==="edit")drawLinks(details);
+  if(viewKeys().includes("library")&&plan.library?.items?.length)
+    action(details,"View role documents →",()=>selectSection("library"),"workLink");
+
+  if(!viewKeys().includes("team"))return;
+  const team=add(body,"div");
+  for(const [type,label] of [["human","Employees"],["agent","Proposed agents"]]){
+    add(team,"h3","",label);
+    const people=plan.team.filter(m=>m.type===type);
+    for(const member of people){
+      const link=button(team,"workLink roleMember","View "+member.name+" on Team",()=>openRoleMember(member.name));
+      add(link,"strong","",member.name);
+      add(link,"span","",member.role||type);
+      if(member.supervisor)add(link,"small","","Supervised by "+member.supervisor);
+    }
+    if(!people.length&&tabLevel("team")==="edit")action(team,type==="human"?"Add human":"Add agent",()=>showMember(null,type));
+  }
+  if(plan.team.length)action(team,"Manage team →",()=>selectSection("team"));
+}
+
+function openRoleMember(name){
+  selectSection("team");
+  const member=[...get("team").querySelectorAll(".member")].find(row=>row.dataset.name===name);
+  if(!member)return;
+  member.open=true;
+  member.querySelector("summary").focus();
+  member.scrollIntoView({block:"nearest"});
+}
+
+// The shared timeline creates fresh rows on each render. Only a role has this extra column.
+function drawRoleSources(){
+  for(const [name,{fold,body}] of phaseRows){
+    const list=tasks.filter(t=>t.group===name);
+    if(list.length){
+      const done=list.filter(t=>t.status==="Done").length;
+      const count=add(fold,"small","sectionTotal",done+" / "+list.length+" done");
+      fold.querySelector("svg").before(count);
+    }else if(chosenWeek)body.querySelector(".emptySection").textContent="No tasks scheduled this week.";
+  }
+  for(const t of tasks){
+    const {row,from,title}=rows.get(t.id);
+    let label=cadences.get(t.cadence);
+    if(chosenWeek&&t.end<chosenWeek)label="Carried over · "+shortDate(t.end);
+    if(t.completedOn&&t.status!=="Done")label="Completed later · "+shortDate(t.completedOn);
+    if(label)add(title,"small","repeatHint",label);
+    const sources=add(row,"span","listOnly sourceCell",t.sources||"—");
+    from.before(sources);
+    sources.id="sources-"+t.id;
+    if(t.sources)row.setAttribute("aria-describedby",sources.id);
+  }
+}
+
+let chosenWeek;
+let scopedPlan;
+
+// Follow local Mondays without changing a week the user explicitly selected.
+let followingWeek=monday(localDay());
+let rolloverTimer;
+function watchMonday(){
+  clearTimeout(rolloverTimer);
+  if(plan.type!=="role"||chosenWeek!==followingWeek)return;
+  const current=monday(localDay());
+  if(current!==followingWeek){
+    if(panel.open){
+      panel.addEventListener("close",watchMonday,{once:true});
+      return;
+    }
+    followingWeek=current;
+    selectWeek(current);
+    return;
+  }
+  const next=new Date();
+  next.setDate(next.getDate()+7-((next.getDay()+6)%7));
+  next.setHours(0,0,0,0);
+  rolloverTimer=setTimeout(watchMonday,Math.max(100,next.getTime()-Date.now()));
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)watchMonday()});
+
+function selectWeek(value){
+  chosenWeek=value;
+  filters.delete("deliverables");
+  render();
+  for(const pane of ["overview","team","records","chart"])get(pane).scrollTop=0;
+}
+
+// Materialize only the week being edited. A preview, timer or week change never saves a plan.
+function editableWeek(){
+  return scheduledWeek(plan,chosenWeek);
+}
+function editorWindow(){
+  if(plan.type!=="role"){
+    chosenWeek=undefined;
+    scopedPlan=plan;
+    return plan;
+  }
+  const first=bounds(plan)[0];
+  const today=localDay();
+  if(chosenWeek===undefined||(chosenWeek&&chosenWeek<monday(first))){
+    const dates=plan.tasks.map(t=>t.start).concat(plan.deliverables.map(d=>d.due)).filter(d=>d&&d>=first).sort();
+    chosenWeek=monday(today>=first?today:dates[0]||first);
+  }
+  scopedPlan=roleWindow(plan,chosenWeek);
+  return scopedPlan;
+}
+
+function makeWeekPicker(){
+  const group=add(get("workspaceTabs").parentElement,"div","weekPicker");
+  group.id="weekPicker";
+  group.setAttribute("role","group");
+  group.setAttribute("aria-label","Role schedule");
+  const step=n=>selectWeek(addDays(chosenWeek||monday(localDay()),7*n));
+  button(group,"weekStep","Previous week",()=>step(-1)).textContent="‹";
+  const select=add(group,"select");
+  select.id="weekStart";
+  select.setAttribute("aria-label","Week starting Monday");
+  select.onchange=()=>selectWeek(select.value);
+  const next=button(group,"weekStep","Next week",()=>step(1));
+  next.id="nextWeek";
+  next.textContent="›";
+  const jump=button(group,"weekStep","Go to date",()=>{
+    showPanel(plan.name,"Go to week","Choose any date from the start of the role.",palette[0][0]);
+    const {field,finish}=editor();
+    const minimum=bounds(plan)[0];
+    const date=field("Date","date",chosenWeek||localDay(),{wide:true,required:true});
+    if(date.value<minimum)date.value=minimum;
+    finish("Go to week",()=>selectWeek(monday(date.value)));
+    date.focus();
+  });
+  jump.title="Go to date";
+  jump.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg>';
+  return group;
+}
+
+function drawWeekPicker(){
+  if(plan.type!=="role"){get("weekPicker")?.remove();return}
+  const group=get("weekPicker")||makeWeekPicker();
+  const first=monday(bounds(plan)[0]);
+  const today=monday(localDay());
+  const select=get("weekStart");
+  select.replaceChildren();
+  add(select,"option","","All weeks").value="";
+  // Keep nearby weeks and the start accessible even for a long-running role.
+  const choices=new Set([first]);
+  for(const center of [chosenWeek,today,first]){
+    if(!center)continue;
+    for(let offset=-12;offset<=13;offset++){
+      const date=addDays(center,offset*7);
+      if(date>=first&&date<="9999-12-25")choices.add(date);
+    }
+  }
+  for(const date of [...choices].sort()){
+    const label=date===today?"This week · ":"Week of ";
+    add(select,"option","",label+shortDate(date)).value=date;
+  }
+  select.value=chosenWeek;
+  group.firstElementChild.disabled=!chosenWeek||chosenWeek<=first;
+  get("nextWeek").disabled=!chosenWeek||chosenWeek>="9999-12-20";
+  if(chosenWeek===today)followingWeek=chosenWeek;
+  watchMonday();
+}
+
+function roleGrid(){
+  const start=chosenWeek||bounds(plan)[0];
+  const end=chosenWeek?addDays(start,6):roleHorizon(plan,localDay());
+  first=Date.parse(start);
+  days=(Date.parse(end)-first)/DAY+1;
+  get("period").textContent=cloudRange({start,end});
+  timeChart.dataset.rangeStart=start;
+  timeChart.dataset.rangeEnd=end;
+  timeChart.style.setProperty("--calendar-width","0px");
+  timeView.mode="fit";
+  drawScale(first,Date.parse(end),chosenWeek?"day":"week");
+  return document.createDocumentFragment();
+}
+
+function repeatPicker(field,item){
+  if(plan.type!=="role")return null;
+  if(item.cadence){
+    add(content,"p","repeatNote",cadences.get(item.cadence)+" · Changes apply only to this occurrence.");
+    return null;
+  }
+  const picker=field("Repeat","select","",{wide:true,choices:[["","Does not repeat"],...cadences]});
+  const hint=add(picker.parentElement,"small","parentHint","Continues each week or month. New occurrences start without notes, links or reviews.");
+  picker.onchange=()=>{hint.hidden=!picker.value};
+  picker.onchange();
+  return picker;
+}
+
+function completionDate(t){
+  const today=localDay();
+  const outside=chosenWeek&&(today<chosenWeek||today>addDays(chosenWeek,6));
+  return outside?(t.end<chosenWeek?chosenWeek:t.end):today;
+}
+
+function completionFields(field,t,status){
+  const review=field("Review outcome","select",t.review||"",{choices:reviewOptions});
+  const completed=field("Completed on","date",t.completedOn||"",{required:true});
+  completed.removeAttribute("min");
+  completed.removeAttribute("max");
+  function sync(){
+    const open=status.value!=="Done";
+    for(const el of [review,completed]){
+      el.disabled=open;
+      el.parentElement.hidden=open;
+    }
+    if(!open&&!completed.value)completed.value=t.status==="Done"?t.end:completionDate(t);
+  }
+  sync();
+  status.addEventListener("change",sync);
+  return ()=>status.value==="Done"?{review:review.value,completedOn:completed.value}:{};
+}
+
 plan=createPlan("Untitled project",todayISO.slice(0,7));
 // Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
 const template=document.documentElement.cloneNode(true);
+// Only the standalone starter contains a gallery. A saved copy carries one plan.
+template.querySelector("#exampleGallery")?.remove();
+const gallery=get("exampleGallery");
+function openExample(){
+  const type=new URLSearchParams(location.search).get("example");
+  if(!planTypes.includes(type))return "base";
+  const sample=JSON.parse(get("exampleData").textContent).find(item=>item.type===type);
+  plan=validatePlan(sample);
+  if(location.hash==="#library")section="library";
+  const nav=get("exampleNav");
+  document.body.prepend(nav);
+  nav.hidden=false;
+  get("backToExamples").href="?draft="+crypto.randomUUID();
+  nav.querySelector('a[href="?example='+type+'"]').setAttribute("aria-current","page");
+  return "example-"+type+"-v1";
+}
 let storeForPage;
 let lastUndo;
 let hideNotice;
@@ -3953,7 +4564,7 @@ function storageMessage(message,warning=false) {
 
 function openPlan() {
   const raw=get("baseline").textContent;
-  let edition="base";
+  let edition=gallery&&!shared&&raw==="null"?openExample():"base";
   if (raw!=="null"&&(cloudflareProject||!location.search.startsWith("?draft="))) {
     try {
       ({plan,edition}=decodePlan(raw));
@@ -3963,6 +4574,7 @@ function openPlan() {
       return false;
     }
   }
+  if(location.hash==="#analytics"&&plan.tabs?.some(tab=>tab.id==="analytics"&&tab.visible))section="analytics";
   if(shared){
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
@@ -4021,8 +4633,9 @@ function commit(next,undo=false) {
   notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
 }
 function applyEdit(t,changes) {
-  if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=todayISO;
-  commit(updateTask(plan,{...t,...changes}));
+  if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=completionDate(t);
+  const base=editableWeek();
+  commit(updateTask(base,{...base.tasks.find(item=>item.id===t.id),...changes}));
 }
 // Both views and the blank canvas edit the same project object.
 function editor() {
@@ -4044,7 +4657,7 @@ function editor() {
     el.value=value;
     el.required=Boolean(options.required);
     if(options.max) el.maxLength=options.max;
-    if(type==="date") [el.min,el.max]=bounds(plan);
+    if(type==="date") [el.min,el.max]=workBounds(plan);
     return el;
   }
   function finish(text,save,hint="") {
@@ -4095,17 +4708,16 @@ function briefDates(form,month,end,automatic){
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();
-  const label=type==="campaign"?"Campaign":"Project";
-  showPanel("RUDI Projects",label+" brief","",palette[0][0]);
+  const label=type[0].toUpperCase()+type.slice(1);
+  showPanel("RUDI Projects",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
   const {form,field,finish}=editor();
   form.classList.add("briefEditor");
   const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});
   const month=field("Starting month","month",plan.month,{required:true});
-  const end=field("Project finish","date",plan.endDate??"");
-  const finishDate=briefDates(form,month,end,!plan.endDate);
+  const finishDate=type==="role"?()=>undefined:briefDates(form,month,field("Project finish","date",plan.endDate??""),!plan.endDate);
   const paragraph=(name,value)=>field(name,"textarea",value,{wide:true,max:600});
   const objective=paragraph("Objective",plan.objective);
-  const strategy=paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
+  const strategy=type==="role"?field("Job description","textarea",plan.strategy,{wide:true,max:5000}):paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
   const target=paragraph("Success measure",plan.target);
   // Project briefs store each paragraph as a single text field.
   const text=input=>input.value.replace(/[\r\n\t]+/g," ");
@@ -4115,7 +4727,7 @@ function showProject(type=plan.type) {
     const source=creating?createPlan(title.value,month.value,type):plan;
     commit(validatePlan({...source,type,name:title.value,month:month.value,
       endDate:finishDate(),
-      objective:text(objective),strategy:text(strategy),target:text(target)}));
+      objective:text(objective),strategy:type==="role"?strategy.value:text(strategy),target:text(target)}));
   });
   if(creating)title.focus();
 }
@@ -4123,7 +4735,7 @@ function showSection(previous) {
   showPanel(plan.name,previous?"Rename section":"Add section","",palette[0][0]);
   const {field,finish}=editor();
   const label=field("Section name","text",previous||"",{max:60,required:true,wide:true});
-  label.placeholder="e.g. Research";
+  label.placeholder=plan.type==="role"?"e.g. Manage the inbox":"e.g. Research";
   finish(previous?"Rename section":"Add section",()=>{
     const next=editSection(plan,label.value,previous);
     if(previous)folded.delete(previous);
@@ -4141,11 +4753,12 @@ function showSection(previous) {
 function phaseField(field,group,onChange) {
   const names=sectionNames(plan);
   const selected=names.indexOf(group);
-  const picker=names.length ? field("Phase","select",selected<0?"":String(selected),{
-    required:true,choices:[["","Choose a phase"],...names.map((name,i)=>[String(i),name]),["new","+ New phase"]]
+  const role=plan.type==="role";
+  const picker=names.length ? field(role?"Responsibility":"Phase","select",selected<0?"":String(selected),{
+    required:true,choices:[["",role?"Choose a responsibility":"Choose a phase"],...names.map((name,i)=>[String(i),name]),["new",role?"+ New responsibility":"+ New phase"]]
   }) : null;
-  const name=field("New phase name","text","",{max:60,wide:Boolean(picker)});
-  name.placeholder="e.g. Research";
+  const name=field(role?"New responsibility":"New phase name","text","",{max:60,wide:Boolean(picker)});
+  name.placeholder=role?"e.g. Manage the inbox":"e.g. Research";
   function syncPhase() {
     const creating=!picker || picker.value==="new";
     name.parentElement.hidden=!creating;
@@ -4161,12 +4774,18 @@ function phaseField(field,group,onChange) {
     if (name.disabled) return names[picker.value];
     const value=name.value.trim();
     if (names.some(n=>n.toLowerCase()===value.toLowerCase()))
-      throw Error("That phase already exists. Choose it from the Phase list.");
+      throw Error(role?"Choose the existing responsibility from the list.":"That phase already exists. Choose it from the Phase list.");
     return value;
   };
 }
 function suggestedDates(group) {
   const [from,to]=bounds(plan);
+  if(chosenWeek){
+    const today=localDay();
+    const date=today>=chosenWeek&&today<=addDays(chosenWeek,6)?today:chosenWeek;
+    const start=date<from?from:date;
+    return {start,end:start};
+  }
   const members=tasks.filter(task=>task.group===group);
   const firstDay=members.length ? members.map(task=>task.start).sort()[0] : from;
   const lastDay=members.length ? members.map(task=>task.end).sort().at(-1) : to;
@@ -4176,6 +4795,8 @@ function suggestedDates(group) {
 function showTask(item,owner="",group="",parent=null) {
   if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
+  const base=editableWeek();
+  if(item)item=base.tasks.find(value=>value.id===item.id);
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
     kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
   if(!item&&!parent&&isFiltered()){
@@ -4193,7 +4814,7 @@ function showTask(item,owner="",group="",parent=null) {
   let datesEdited=false;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
-    ...tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
+    ...base.tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
   ]}) : null;
   const readPhase=parentChoice ? ()=>t.group : phaseField(field,t.group,phase=>{
     if (item || datesEdited) return;
@@ -4207,6 +4828,10 @@ function showTask(item,owner="",group="",parent=null) {
   person.placeholder="Names, comma-separated";
   const lead=field("Role","text",t.lead,{max:80,suggestions:availableRoles()});
   lead.placeholder="Optional";
+  const sources=plan.type==="role"?field("Data sources","text",t.sources??"",{
+    wide:true,max:600,suggestions:tasks.map(v=>v.sources).filter(Boolean)
+  }):null;
+  if(sources)sources.placeholder="e.g. Shared inbox, order records";
   const start=field("Start date","date",t.start,{required:true});
   const end=field("Finish date","date",t.end,{required:true});
   function syncDates() {
@@ -4220,16 +4845,19 @@ function showTask(item,owner="",group="",parent=null) {
   });
   syncDates();
   const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
-  if(tasks.some(other=>other.parentId===t.id)){
+  const hasChildren=plan.tasks.some(other=>other.parentId===t.id);
+  if(hasChildren){
     status.disabled=t.status==="Done";
     if(!status.disabled)status.querySelector('option[value="Done"]').disabled=true;
     add(status.parentElement,"small","parentHint",status.disabled?
       "All subtasks are done. Reopen one to clear the check.":"This task completes when all its subtasks are done.");
   }
-  const outcome=taskOutcomeFields(field,status,t);
+  const readResult=hasChildren?()=>({}):completionFields(field,t,status);
+  const repeat=t.parentId||hasChildren?null:repeatPicker(field,t);
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
   const options=[];
-  const others=tasks.filter(v=>v.id!==t.id);
+  const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
+  const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
   if (others.length) {
     const area=add(form,"details","dependencies");
     const summary=add(area,"summary");
@@ -4257,12 +4885,14 @@ function showTask(item,owner="",group="",parent=null) {
   thread.append(comment.parentElement);
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
-    const task={...t,name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
+    const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
-    Object.assign(task,outcome());
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
+    if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
-    const next=updateTask(plan,task);
+    const savedPlan=updateTask(base,task);
+    const next=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
+    if(chosenWeek && task.start!==t.start && (task.start>addDays(chosenWeek,6)||task.end<chosenWeek))chosenWeek=monday(task.start);
     closedSections().delete(task.group.trim());
     if(task.parentId)openBranches().add(task.parentId);
     if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
@@ -4276,7 +4906,7 @@ function showTask(item,owner="",group="",parent=null) {
   if(item){
     const remove=action(form.querySelector(".editActions"),"Delete",()=>{
       if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
-      commit(removeTask(plan,t.id));
+      commit(removeTask(base,t.id));
       panel.close();
     },"deleteTask");
     remove.setAttribute("aria-label","Delete task");
@@ -4354,10 +4984,14 @@ function placeWorkActions(){
 phoneHeader.addEventListener("change",placeWorkActions);
 function renderEditorControls(pristine,phases){
   placeWorkActions();
+  get("chart").classList.toggle("rolePlan",plan.type==="role");
+  drawWeekPicker();
+  if(plan.type==="role")drawRoleSources();
   get("empty").hidden=Boolean(phases.length);
-  get("welcome").textContent=pristine?"What are you planning?":"Add your first work item";
+  if(gallery)gallery.hidden=!pristine||shared;
+  get("welcome").textContent=pristine?(gallery?"Plan work for people and AI agents":"What are you planning?"):"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
-    "Start with a section in the toolbar, or add your first task and name its phase.";
+    "Add a section in the toolbar or name one when you add the first task.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   const assigned=tasks.filter(t=>t.assignee).length;
@@ -4366,6 +5000,7 @@ function renderEditorControls(pristine,phases){
   get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
 }
 function editorControls(start){
+  if(!start&&plan.type==="role"&&section==="overview")drawRoleBrief();
   get("startCampaign").hidden=!start;
   const canWrite=tabLevel(section)==="edit";
   const work=!start&&["gantt","list"].includes(section)&&canWrite;
@@ -4378,6 +5013,7 @@ function editorControls(start){
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
   get("accessSettings").hidden=start||!!previewSession;
+  get("startRole").hidden=!start;
   get("progress").hidden=start;
   get("newPlan").hidden=start||!!shared;
   get("exportPlan").hidden=start;
@@ -4386,6 +5022,8 @@ function editorControls(start){
 }
 get("projectSettings").onclick=()=>showProject();
 get("startCampaign").onclick=()=>showProject("campaign");
+get("startRole").onclick=()=>showProject("role");
+if(gallery)get("newPlan").textContent="New or explore examples";
 get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draft="+crypto.randomUUID();window.open(link,"_blank","noopener")};
 get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
@@ -4422,7 +5060,7 @@ function showMember(member,type){
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
   if(agent){
-    for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Context references"],["permissions","Permissions and approval rules"]])
+    for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Data sources and context"],["permissions","Permissions and approval rules"]])
       inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
     const humans=plan.team.filter(m=>m.type==="human").map(m=>[m.name,m.name]);
     inputs.supervisor=field("Human supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});
@@ -4475,26 +5113,6 @@ function localOptions(task,field){
   };
 }
 
-const reviewOptions=[["","Not reviewed"],["correct","Correct"],["error","Error found"]];
-function taskOutcomeFields(field,status,item){
-  if(tasks.some(t=>t.parentId===item.id))return ()=>({});
-  const completed=field("Completed on","date",item.completedOn||"");
-  completed.removeAttribute("min");
-  completed.removeAttribute("max");
-  const review=field("Review outcome","select",item.review??"",{choices:reviewOptions});
-  function sync(){
-    const closed=status.value==="Done";
-    if(closed&&item.status!=="Done"&&!completed.value)completed.value=todayISO;
-    for(const input of [completed,review]){
-      input.parentElement.hidden=!closed;
-      input.disabled=!closed;
-    }
-  }
-  status.addEventListener("change",sync);
-  sync();
-  return ()=>status.value==="Done"?{completedOn:completed.value,review:review.value}:{};
-}
-
 // Editor-only charts. Counts remain available as text for keyboard and screen reader users.
 const taskTones={"Done":"#177f74","In progress":"#4779bb","Blocked":"#ca5639","Planned":"#d7d3cb"};
 const rateLabel=rate=>rate===null?"—":Number(rate.toFixed(1))+"%";
@@ -4530,6 +5148,7 @@ function statusChart(root,data){
 
 // Keep the chart readable for both short schedules and multi-year projects.
 function completionBins(){
+  if(plan.type==="role")return roleBins();
   const range=bounds(plan);
   const done=tasks.filter(t=>t.status==="Done");
   const dates=done.map(t=>t.completedOn||t.end);
@@ -4554,6 +5173,27 @@ function completionBins(){
   for(const date of dates)bins[Math.round(index(Date.parse(date))-start)].count++;
   return {bins,period,fallback:done.filter(t=>!t.completedOn).length};
 }
+function roleBins(){
+  const start=chosenWeek||monday(bounds(plan)[0]);
+  const end=chosenWeek?addDays(start,6):roleHorizon(plan,localDay());
+  const span=(Date.parse(end)-Date.parse(start))/DAY+1;
+  const stride=chosenWeek?1:7*Math.ceil(span/98);
+  const bins=Array.from({length:Math.ceil(span/stride)},(_,i)=>{
+    const day=addDays(start,i*stride);
+    const label=chosenWeek?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]:
+      stride===7?monthShort.format(Date.parse(day))+" "+Number(day.slice(-2)):monthShort.format(Date.parse(day))+" ’"+day.slice(2,4);
+    return {day,label,count:0};
+  });
+  let fallback=0;
+  for(const t of tasks){
+    if(t.status!=="Done")continue;
+    const idx=Math.floor((Date.parse(t.completedOn||t.end)-Date.parse(start))/(DAY*stride));
+    if(!bins[idx])continue;
+    bins[idx].count++;
+    if(!t.completedOn)fallback++;
+  }
+  return {bins,period:chosenWeek?"day":stride===7?"week":stride/7+" weeks",fallback};
+}
 function completedChart(root){
   const card=add(root,"section","reportCard outputChart");
   const {bins,period,fallback}=completionBins();
@@ -4567,9 +5207,9 @@ function completedChart(root){
     bar.setAttribute("role","img");
     bar.setAttribute("aria-label",bar.title);
     const fill=add(bar,"div");
-    if(count)add(fill,"b","",count);
+    if(count||plan.type==="role")add(fill,"b","",count);
     add(fill,"i").style.height=(74*count/max)+"%";
-    const tick=i===bins.length-1||i%step===0&&i+step*.66<bins.length;
+    const tick=chosenWeek||i===bins.length-1||i%step===0&&i+step*.66<bins.length;
     add(bar,"small","",tick?label:"");
   });
   add(card,"span","reportFoot",fallback?fallback+" dated by planned finish":
@@ -4603,7 +5243,7 @@ function contributionTable(root){
   add(controls,"h3","","Work by");
   const picker=add(controls,"select");
   picker.setAttribute("aria-label","Group work by");
-  const groupName="Section";
+  const groupName=plan.type==="role"?"Responsibility":"Section";
   for(const name of ["Assignee",groupName,"Role","People and agents"])add(picker,"option","",name);
   picker.value=reportGroup;
   picker.onchange=()=>{
@@ -4671,7 +5311,7 @@ function reviewList(root){
   }
 }
 function drawAnalytics(root){
-  const data=analytics(plan);
+  const data=analytics(scopedPlan);
   const report=add(root,"div","analyticsReport");
   const charts=add(report,"div","reportCharts");
   statusChart(charts,data);
@@ -4721,6 +5361,11 @@ function recordForm(type,old,seed={}){
     if(kind==="date"){inputs[key].removeAttribute("min");inputs[key].removeAttribute("max")}
     if(long)inputs[key].rows=4;
   }
+  const repeat=type==="deliverable"?repeatPicker(field,values):null;
+  if(type==="deliverable"&&chosenWeek&&!old){
+    const firstDay=bounds(plan)[0];
+    inputs.due.value=chosenWeek<firstDay?firstDay:chosenWeek;
+  }
   if(type==="sequence"&&values.prospectId){
     const recipient=plan.prospects.find(p=>p.id===values.prospectId);
     if(recipient?.stage==="Do not contact")add(content,"p","warning","Do not contact this person.");
@@ -4732,13 +5377,16 @@ function recordForm(type,old,seed={}){
   finish("Save "+type,()=>{
     const data=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
     if(old)data.id=old.id;
-    const next=editRecord(plan,type,data);
+    const next=editRecord(editableWeek(),type,data);
     if(!old)filters.delete(section);
-    commit(next);
+    if(repeat?.value){
+      const id=old?.id??next.deliverables.at(-1).id;
+      commit(validatePlan(scheduleSeries(next,"deliverables",id,repeat.value)));
+    }else commit(next);
   });
 }
 function drawMetrics(root){
-  const a=analytics(plan);
+  const a=analytics(scopedPlan);
   metricStrip(root,plan.type==="campaign"?
     [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
@@ -4778,6 +5426,8 @@ function deliveryTable(list,items,writable){
     title.scope="row";
     if(writable)action(title,item.name,()=>recordForm("deliverable",item),"itemTitle");
     else add(title,"span","itemTitle",item.name);
+    const repeat=chosenWeek&&item.due&&item.due<chosenWeek?"Carried over":cadences.get(item.cadence);
+    if(repeat)add(title,"small","repeatHint",repeat);
     const owner=add(row,"td","itemOwner",item.owner||"Unassigned");
     owner.title=owner.textContent;
     const due=add(row,"td","itemDue",item.due?shortDate(item.due):"—");
@@ -4789,10 +5439,10 @@ function deliveryTable(list,items,writable){
     status.dataset.state=item.status;
     if(writable){
       const menu=add(status,"select");
-      menu.setAttribute("aria-label","Status for "+item.name);
+      menu.setAttribute("aria-label","Status for "+item.name+(item.cadence&&item.due?" due "+shortDate(item.due):""));
       for(const name of deliveryStates)add(menu,"option","",name).value=name;
       menu.value=item.status;
-      menu.onchange=()=>commit(editRecord(plan,"deliverable",{id:item.id,status:menu.value}));
+      menu.onchange=()=>commit(editRecord(editableWeek(),"deliverable",{id:item.id,status:menu.value}));
     }else add(status,"span","",item.status);
     const link=add(row,"td","itemLink");
     if(item.link){
@@ -4805,7 +5455,7 @@ function editRecords(root,top,key){
   if(key==="analytics")return drawAnalytics(root);
   if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
-  const items=plan[type+"s"];
+  const items=scopedPlan[type+"s"];
   const writable=tabLevel(key)==="edit";
   if(writable)action(top,"Add "+type,()=>recordForm(type),"primary");
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));

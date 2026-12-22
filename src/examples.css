@@ -1,0 +1,67 @@
+@media screen {
+  #empty:has(#exampleGallery:not([hidden])) {
+    max-width:1100px;margin:auto;padding:clamp(12px,5vh,76px) 2px 24px;
+    border:none;display:block
+  }
+  #empty:has(#exampleGallery:not([hidden])) :is(.preview,#intro) {display:none}
+  #empty:has(#exampleGallery:not([hidden])) h2 {max-width:100%;font-size:clamp(30px,4vw,48px);margin-bottom:24px}
+  #empty:has(#exampleGallery:not([hidden])) button {
+    display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;
+    padding:10px 15px;min-height:42px;margin:0 8px 8px 0
+  }
+  #empty:has(#exampleGallery:not([hidden])) button::before {content:"+";font-size:17px;line-height:1}
+  .galleryTitle {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:clamp(22px,6vh,64px) 0 14px}
+  .galleryTitle h3 {font-size:20px;font-weight:600;letter-spacing:-.025em;margin:0}
+  .galleryTitle span {color:var(--sub);font-size:13px}
+  .exampleGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .exampleGrid a {
+    --tone:#125c55;--tint:#dbf1eb;display:flex;flex-direction:column;overflow:hidden;
+    background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;
+    text-decoration:none;padding:0 22px 19px
+  }
+  .exampleGrid a:nth-child(2) {--tone:#315493;--tint:#e3ebfa}
+  .exampleGrid a:nth-child(3) {--tone:#664090;--tint:#f0e6fa}
+  .exampleGrid svg {background:var(--tint);color:var(--tone);margin:0 -22px 21px;height:clamp(100px,17vh,158px)}
+  .exampleKind {color:var(--tone);font:600 12px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+  .exampleGrid strong {font-size:clamp(19px,2vw,24px);line-height:1.2;font-weight:600;letter-spacing:-.03em;margin:7px 0}
+  .exampleText {color:var(--sub);line-height:1.5;margin-bottom:20px}
+  .exampleLink {margin-top:auto;color:var(--tone);display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600}
+  .exampleLink span {font-size:21px}
+  .exampleGrid a:is(:hover,:focus-visible) {border-color:var(--tone);box-shadow:0 5px 12px #0f11150d}
+  .exampleGrid a:hover .exampleLink {text-decoration:underline;text-underline-offset:3px}
+  body:has(> #exampleNav) {height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+  body:has(> #exampleNav) .page {height:100%;width:100%}
+  #exampleNav {
+    background:var(--ink);color:white;display:flex;gap:8px;align-items:center;
+    padding:4px max(12px,calc((100vw - 1664px)/2),1.65vw);font-size:13px
+  }
+  #exampleNav a {color:inherit;text-decoration:none;line-height:30px;border-radius:5px;padding:0 10px}
+  #exampleNav a:hover {text-decoration:underline}
+  #exampleNav a[aria-current] {color:var(--ink);background:#9fe2da;font-weight:600}
+  #exampleNav #backToExamples {padding-left:0;margin-right:auto}
+  #exampleNav span {color:#c1c8ce;border-right:1px solid #515863;padding-right:16px}
+}
+@media screen and (max-width:740px) {
+  #empty:has(#exampleGallery:not([hidden])) {padding-top:8px}
+  #empty:has(#exampleGallery:not([hidden])) h2 {margin-bottom:16px}
+  .galleryTitle {margin-top:24px}
+  .exampleGrid {grid-template-columns:1fr;gap:12px}
+  .exampleGrid a {display:grid;grid-template-columns:90px 1fr;column-gap:14px;padding:0 12px 0 0}
+  .exampleGrid svg {grid-row:1/5;height:100%;width:100%;margin:0}
+  .exampleKind {padding-top:12px}
+  .exampleLink {padding-bottom:12px}
+  .exampleGrid strong {margin:3px 0}
+  .exampleText {font-size:14px;margin-bottom:6px}
+  .exampleLink span {font-size:17px}
+  #empty:has(#exampleGallery:not([hidden])) button {font-size:13px;margin:0 1px 6px 0;padding:8px;gap:3px}
+  .galleryTitle h3 {font-size:17px}
+  .galleryTitle span {font-size:12px}
+  #exampleNav {gap:2px;font-size:12px;padding-inline:8px}
+  #exampleNav span {display:none}
+  #exampleNav a {padding-inline:6px;line-height:36px}
+}
+@media screen and (max-width:390px) {
+  #empty:has(#exampleGallery:not([hidden])) button::before {display:none}
+  .exampleGrid a {grid-template-columns:72px 1fr}
+}
+@media print {#exampleNav {display:none}}

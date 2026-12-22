@@ -12,9 +12,10 @@ function documentKind(doc){
 function filingValue(doc){
   return doc.section?"s:"+doc.section:doc.folder?"f:"+doc.folder:"project";
 }
+const wholePlanLabel=()=>plan.type==="role"?"Role-wide":plan.type==="campaign"?"Campaign-wide":"Project-wide";
 function filingOptions(menu,library,selected,filter=false){
   if(filter)add(menu,"option","","All locations").value="";
-  add(menu,"option","","Project-wide").value="project";
+  add(menu,"option","",wholePlanLabel()).value="project";
   const sections=editing?sectionNames(plan):[...new Set(library.items.map(doc=>doc.section).filter(Boolean))];
   for(const [label,prefix,names] of [["Sections","s:",sections],["Folders","f:",library.folders]]){
     if(!names.length)continue;
@@ -42,7 +43,7 @@ function documentTable(root,items,lib){
       filingOptions(select,lib,filingValue(doc));
       select.title=(doc.section?"Section · ":doc.folder?"Folder · ":"")+select.selectedOptions[0].textContent;
       select.onchange=()=>refileDocument(lib,doc,select.value);
-    }else location.textContent=doc.section||doc.folder||(hosted?"—":"Project-wide");
+    }else location.textContent=doc.section||doc.folder||(hosted?"—":wholePlanLabel());
     const cell=add(row,"td");
     if(doc.url){
       const link=add(cell,"a","",doc.url);
@@ -51,7 +52,9 @@ function documentTable(root,items,lib){
       link.rel="noopener noreferrer";
       link.title=doc.url;
     }else if(doc.filename){
-      action(cell,doc.filename,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
+      const download=action(cell,doc.filename,()=>downloadFile(doc));
+      download.title=doc.filename;
+      download.setAttribute("aria-label","Download "+doc.title);
     }else cell.textContent="—";
     if(!lib)continue;
     const actions=add(row,"td");

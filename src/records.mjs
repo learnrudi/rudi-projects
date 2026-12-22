@@ -31,6 +31,11 @@ function recordForm(type,old,seed={}){
     if(kind==="date"){inputs[key].removeAttribute("min");inputs[key].removeAttribute("max")}
     if(long)inputs[key].rows=4;
   }
+  const repeat=type==="deliverable"?repeatPicker(field,values):null;
+  if(type==="deliverable"&&chosenWeek&&!old){
+    const firstDay=bounds(plan)[0];
+    inputs.due.value=chosenWeek<firstDay?firstDay:chosenWeek;
+  }
   if(type==="sequence"&&values.prospectId){
     const recipient=plan.prospects.find(p=>p.id===values.prospectId);
     if(recipient?.stage==="Do not contact")add(content,"p","warning","Do not contact this person.");
@@ -42,13 +47,16 @@ function recordForm(type,old,seed={}){
   finish("Save "+type,()=>{
     const data=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
     if(old)data.id=old.id;
-    const next=editRecord(plan,type,data);
+    const next=editRecord(editableWeek(),type,data);
     if(!old)filters.delete(section);
-    commit(next);
+    if(repeat?.value){
+      const id=old?.id??next.deliverables.at(-1).id;
+      commit(validatePlan(scheduleSeries(next,"deliverables",id,repeat.value)));
+    }else commit(next);
   });
 }
 function drawMetrics(root){
-  const a=analytics(plan);
+  const a=analytics(scopedPlan);
   metricStrip(root,plan.type==="campaign"?
     [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
@@ -88,6 +96,8 @@ function deliveryTable(list,items,writable){
     title.scope="row";
     if(writable)action(title,item.name,()=>recordForm("deliverable",item),"itemTitle");
     else add(title,"span","itemTitle",item.name);
+    const repeat=chosenWeek&&item.due&&item.due<chosenWeek?"Carried over":cadences.get(item.cadence);
+    if(repeat)add(title,"small","repeatHint",repeat);
     const owner=add(row,"td","itemOwner",item.owner||"Unassigned");
     owner.title=owner.textContent;
     const due=add(row,"td","itemDue",item.due?shortDate(item.due):"—");
@@ -99,10 +109,10 @@ function deliveryTable(list,items,writable){
     status.dataset.state=item.status;
     if(writable){
       const menu=add(status,"select");
-      menu.setAttribute("aria-label","Status for "+item.name);
+      menu.setAttribute("aria-label","Status for "+item.name+(item.cadence&&item.due?" due "+shortDate(item.due):""));
       for(const name of deliveryStates)add(menu,"option","",name).value=name;
       menu.value=item.status;
-      menu.onchange=()=>commit(editRecord(plan,"deliverable",{id:item.id,status:menu.value}));
+      menu.onchange=()=>commit(editRecord(editableWeek(),"deliverable",{id:item.id,status:menu.value}));
     }else add(status,"span","",item.status);
     const link=add(row,"td","itemLink");
     if(item.link){
@@ -115,7 +125,7 @@ function editRecords(root,top,key){
   if(key==="analytics")return drawAnalytics(root);
   if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
-  const items=plan[type+"s"];
+  const items=scopedPlan[type+"s"];
   const writable=tabLevel(key)==="edit";
   if(writable)action(top,"Add "+type,()=>recordForm(type),"primary");
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));

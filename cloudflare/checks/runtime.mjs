@@ -62,6 +62,7 @@ for(const roles of ["pilot","v1"])test("Worker verifies Access, project isolatio
   assert.match(response.headers.get("cache-control"),/no-store/);
   const html=await response.text();
   assert.match(html,/data-project-host="cloudflare"/);
+  assert.doesNotMatch(html,/id="exampleData"|Cedar Bay Supply|id="exampleNav"/);
   const baseline=JSON.parse(html.split('id="baseline">')[1].split("</script>")[0]);
   assert.deepEqual(baseline.plan,input);
   assert.equal((await post(input,"initial","https://not.example.org")).status,403);

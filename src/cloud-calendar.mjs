@@ -150,6 +150,7 @@ function redrawTime(center){
 function cloudGrid(){
   const chart=get("chart");
   setTimeControls??=timeControls();
+  if(editing&&plan.type==="role")return roleGrid();
   if(!hosted&&calendarProject!==bounds(plan).join("/")){
     calendarProject=bounds(plan).join("/");
     Object.assign(timeView,{mode:null,anchor:null,scale:"auto",custom:null});

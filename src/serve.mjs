@@ -3,7 +3,7 @@ import {join} from "node:path";
 import {createServer} from "node:http";
 import {randomUUID} from "node:crypto";
 import {encodePlan} from "./plan.mjs";
-import {build} from "../scripts/package.mjs";
+import {page} from "./shell.mjs";
 
 // One unguessable loopback URL per plan. No filesystem paths from HTTP.
 function campaignFiles({materials,workbook}){
@@ -44,7 +44,7 @@ export function serve(run,id,ready=console.log,options={}){
   const path="/plan/"+randomUUID();
   const links=[...files.keys()].map(name=>'<a href="'+path+'/'+name+'">'+name.split('.')[0]+'</a>').join("");
   const nav='<nav class="camp"><a href="'+path+'">← Shared campaign</a>'+links+'</nav>';
-  const template=build().replace('<body>',()=>'<body data-materials="'+[...files.keys()].join(",")+'">');
+  const template=page().replace('<body>',()=>'<body data-materials="'+[...files.keys()].join(",")+'">');
   const server=createServer(async(req,res)=>{
     const host="127.0.0.1:"+server.address().port;
     res.setHeader("Cache-Control","no-store");
