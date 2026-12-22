@@ -23,8 +23,14 @@ def check_columns(pane, key, width):
         assert all(abs(h-v) <= 1 for h,v in zip(*boxes)), (key, width, boxes)
 
     if key == "overview":
-        assert "10 tasks" in pane.locator(".summary").inner_text()
-        assert all(value.endswith(" done") for value in pane.locator(".workstream small").all_inner_texts())
+        counts=[int(n) for n in pane.locator(".statusFilters b").all_inner_texts()]
+        assert counts==[20,1,7,1], counts
+        assert "20 of 29 done" in pane.locator(".progressToggle").get_attribute("aria-label")
+        assert pane.locator('.overviewMembers [title*="10 tasks"]').count()>=1
+        assert pane.locator(".workstream").count()==3
+        for row in pane.locator(".workstream").all():
+            meter=row.locator("progress")
+            assert row.locator("small").inner_text()==meter.get_attribute("value")+"/"+meter.get_attribute("max")
     elif key == "team":
         fields = ["memberType", "memberName", "memberLoad"]
         names = ["Type", "Name", "Tasks done"]
@@ -235,6 +241,10 @@ try:
                     assert find(".timeTools #addSection").is_visible()
                     continue
                 heading = pane.locator(".viewHeading h2").bounding_box()
+                if key=="overview":
+                    assert pane.locator(".progressToggle").bounding_box()["x"]==heading["x"]
+                    assert pane.locator(".overviewMembers").bounding_box()["x"]>=heading["x"]+heading["width"]
+                    continue
                 top = top or heading["y"]
                 assert abs(heading["y"]-top)<=1,(width,key,top,heading)
                 for button in pane.locator(".viewActions button:visible").all():
@@ -278,10 +288,13 @@ try:
                 assert area.locator(".job .lead>*,.docTarget,.filingChoice,.memberHeading,.tabItem,td,th").evaluate_all(
                     "els=>els.every(e=>!e.clientWidth || e.scrollWidth<=e.clientWidth+2)"), (tab,width,"clipped column")
                 if tab=="overview":
-                    assert area.locator(".metrics").evaluate("""strip=>{
+                    area.locator(".progressToggle").tap()
+                    assert area.locator(".statusFilters").is_visible()
+                    assert area.locator(".statusFilters").evaluate("""strip=>{
                         const tops=Array.from(strip.children,e=>e.getBoundingClientRect().top)
                         return Math.max(...tops)-Math.min(...tops)<2
                     }"""),(width,"overview totals")
+                    area.locator(".progressToggle").tap()
                 if tab=="library" and width>680:
                     link=area.locator(".documentTable a").first
                     assert link.evaluate("""a=>a.title===a.getAttribute('href') &&

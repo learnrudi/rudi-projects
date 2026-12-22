@@ -29,7 +29,7 @@ def check_plan(page, kind):
     agents = find('#team [data-type="agent"] button.memberHeading')
     first = agents.first
     name = first.locator(".memberName").text_content()
-    find("#overview .workLink").filter(has_text=name).first.click()
+    find("#overview").get_by_role("button", name=name).first.click()
     assert find("#detail-title").inner_text() == name
     assert panel.locator(".memberFacts").get_by_text("Supervisor").is_visible()
     if kind == "role":

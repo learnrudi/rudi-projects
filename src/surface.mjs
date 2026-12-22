@@ -268,6 +268,7 @@ function drawTeam(){
 }
 function drawOverview(){
   const root=get("overview");
+  if(editing&&plan.type==="project")return drawProjectOverview(root);
   root.replaceChildren();
   const controls=viewHeading(root,plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
   const hero=add(root,"div","hero");
@@ -333,6 +334,13 @@ function drawOverview(){
   if(preview.length<plan.team.length)action(group,"View all "+plan.team.length+" members →",()=>selectSection("team"));
   else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
 }
+function openWorkstream(i){
+  const tab=viewKeys().includes("gantt")?"gantt":"list";
+  selectSection(tab);
+  get("filter").value=String(i);
+  get("filter").onchange();
+  get(tab+"Tab").focus();
+}
 function drawScheduleSummary(root){
   for(const item of plan.briefSections??[]){
     add(root,"h3","",item.title);
@@ -343,13 +351,7 @@ function drawScheduleSummary(root){
     add(root,"h3","","Workstreams");
     groups.forEach((name,i)=>{
       const row=add(root,"div","workstream");
-      action(row,name+"\u00a0→",()=>{
-        const tab=viewKeys().includes("gantt")?"gantt":"list";
-        selectSection(tab);
-        get("filter").value=String(i);
-        get("filter").onchange();
-        get(tab+"Tab").focus();
-      },"workLink");
+      action(row,name+"\u00a0→",()=>openWorkstream(i),"workLink");
       if(editing||hosted){
         const {done,total}=phaseRows.get(name);
         const meter=add(row,"progress");
