@@ -338,6 +338,12 @@ export function planStore(storage,path,edition) {
   // Never overwrite a different tab's newer edits with an older snapshot.
   let lastRead;
   return {
+    // Monitoring another tab must not advance the editor's conflict guard.
+    peek(){
+      const raw=storage().getItem(key);
+      if(raw===null&&lastRead!=null)throw Error("Missing saved copy.");
+      return raw===null?null:decodePlan(raw,edition).plan;
+    },
     load(){
       const raw=storage().getItem(key);
       const restored=raw===null ? null : decodePlan(raw,edition).plan;

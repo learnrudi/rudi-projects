@@ -1,0 +1,4 @@
+interface:
+  display_name: "RUDI Task Manager"
+  short_description: "Review project progress, blockers and handoffs"
+  default_prompt: "Use $rudi-task-manager to check my selected RUDI project and report what needs human review."

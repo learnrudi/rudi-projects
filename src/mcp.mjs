@@ -20,7 +20,7 @@ function schemaFor(type){
 const change={id:str,revision:str};
 function tool(action,description,fields,required=["id"]){
   return {name:"projects_"+action,description,inputSchema:object(fields,required),
-    annotations:{readOnlyHint:["list","read","inbox","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
+    annotations:{readOnlyHint:["list","read","report","inbox","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
 }
 export const tools=[
   tool("prospects","List contacts. Filter by query, wave, stage or recordId. Pages default to 10 records.",{...page,wave:str,stage:str}),
@@ -34,6 +34,7 @@ export const tools=[
   tool("deliverable","Create a named project deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
+  tool("report","RUDI Task Manager. Check recorded project progress, blockers, handoffs and human oversight once. No edits or external checks.",{id:str}),
   tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month with optional YYYY-MM-DD endDate.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
   tool("brief","Update the brief, starting month or finish date using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
@@ -72,7 +73,17 @@ export function execute(run,action,args){
   return result;
 }
 const content=value=>[{type:"text",text:JSON.stringify(value)}];
-export async function stdio(run){
+export async function stdio(run,reportId){
+  const limited=reportId!==undefined;
+  const exposed=limited?tools.filter(tool=>tool.name==="projects_report"):tools;
+  function dispatch(action,args){
+    if(limited&&(action!=="report"||args.id!==reportId))throw Error("Outside the selected project.");
+    if(action==="report"){
+      // Filesystem and parse errors may contain private paths or source text.
+      try{return run(action,args)}catch{throw Error("Project report unavailable. Verify the source and access.")}
+    }
+    return run(action,args);
+  }
   const versions=["2025-11-25","2025-06-18","2025-03-26","2024-11-05"];
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
     let msg;
@@ -87,9 +98,9 @@ export async function stdio(run){
       protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
       capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version}};
     else if(method==="ping")reply.result={};
-    else if(method==="tools/list")reply.result={tools};
-    else if(method==="tools/call"&&tools.some(t=>t.name===params?.name)){
-      try{reply.result={content:content(execute(run,params.name.slice(9),params.arguments??{}))}}
+    else if(method==="tools/list")reply.result={tools:exposed};
+    else if(method==="tools/call"&&exposed.some(t=>t.name===params?.name)){
+      try{reply.result={content:content(execute(dispatch,params.name.slice(9),params.arguments??{}))}}
       catch(e){reply.result={isError:true,content:content({error:e.message})}}
     }else reply.error={code:-32601,message:"Unknown method or tool"};
     console.log(JSON.stringify(reply));

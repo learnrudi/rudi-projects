@@ -24,6 +24,50 @@ Save comments from the work item drawer. Deleting a task removes its comments an
 
 **Project settings** stores an access profile per human. Choose Project owner, Contributor or View only and configure each tab. **Preview** simulates those choices on a temporary copy. Exit to discard preview changes. Anyone with the standalone file has its entire contents, including profiles, comments and hidden tabs. Use an authenticated host or a reviewed export for sharing.
 
+## RUDI Task Manager
+
+Open **Overview → Task Manager** or **Project settings → Task Manager** in a project.
+The panel reads the current browser copy or the saved loopback plan. It reports
+recorded progress, dependencies, decisions, deliverables and supervision.
+It never updates the editor, saves reports or contacts an agent. A completed
+task is a recorded status. Acceptance and deployment require separate evidence.
+
+**Check now** compares with the prior check in this panel. With one human
+project owner, choose an interval from one minute to one week. Polling
+starts only on selection. It stops on close, loss of access or a change of
+project name or owner. Sleeping devices and background tabs can delay checks.
+The report stays separate from unsaved edits. Refresh the editor after
+preserving drafts to see other workers' changes. Reviewed exports, permission
+previews and the connected Cloud editor do not expose the manager.
+
+Try the [built-in skill](.agents/skills/rudi-task-manager/SKILL.md) from this
+checkout with Node 24. The pilot reads the bundled **Building RUDI Projects**
+example and compares completed PR tasks with local first-parent Git merges.
+It never fetches or reads a live workspace. Use `--html` to print the editable
+demo with its read-only report open. Git evidence is fixed at generation time.
+
+```sh
+node scripts/task-manager-pilot.mjs
+node scripts/task-manager-pilot.mjs --html > output-preview.private.html
+```
+
+For an authorized saved project, substitute its verified folder and ID.
+
+```sh
+node scripts/projects.mjs report '{"id":"sample"}' --direct --dir /work/plans
+node scripts/projects.mjs report '{"id":"sample"}' --direct --dir /work/plans --every 15 --checks 4
+node scripts/projects.mjs mcp --report-only sample --direct --dir /work/plans
+```
+
+The second command checks immediately and three more times, fifteen minutes
+apart. It prints a baseline followed by change reports in the foreground.
+Control-C ends the session. No schedule is installed. The third command
+exposes only `projects_report` for `sample`. It denies writes, discovery and
+other projects. The ordinary MCP session still includes editing tools.
+
+Run `python3 test/task_manager.py` with Python Playwright and Chrome to check
+two browser tabs, mobile layouts, read-only polling and disconnects.
+
 ## Shared plans and MCP
 
 See [Shared editing](SHARING.md) for private workspace selection, scoped CLI commands, registered project folders and MCP configuration.

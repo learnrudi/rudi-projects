@@ -3,6 +3,7 @@ import {isDeepStrictEqual} from "node:util";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
+import {taskReport} from "./task-manager.mjs";
 import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 const suffix=".rudi.json";
@@ -194,6 +195,10 @@ export function workspace(directory,locations){
     }
     if(!valid(id))throw Error("Use a short lowercase plan ID with letters, digits or hyphens.");
     if(action==="read")return read(id);
+    if(action==="report"){
+      const {plan,revision}=read(id);
+      return {id,revision,...taskReport(plan)};
+    }
     if(["analytics","prospects","pipeline","sequences","deliverables"].includes(action)){
       const {plan,revision}=read(id);
       return {id,revision,...(action==="analytics"?analytics(plan):collection(plan,action,args))};

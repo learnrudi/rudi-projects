@@ -273,6 +273,7 @@ function drawOverview(){
   if(plan.objective)add(intro,"p","",plan.objective).id="objective";
   if(editing&&tabLevel("overview")==="edit")action(intro,"Edit brief",()=>showProject(),"textAction");
   if(editing&&!previewSession)action(intro,"Customize tabs",customizeTabs);
+  if(editing&&!previewSession&&plan.type==="project")action(intro,"Task Manager",openManager);
   const progress=add(hero,"div");
   const done=tasks.filter(t=>t.status==="Done").length;
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");

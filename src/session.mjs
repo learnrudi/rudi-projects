@@ -18,4 +18,7 @@ function saveShared(snapshot){
     notice("Changes are local only. Save a copy.");
   });
 }
-if(openPlan())render();
+if(openPlan()){
+  render();
+  if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&plan.type==="project"&&!pristinePlan())openManager();
+}

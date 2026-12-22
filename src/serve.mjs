@@ -53,6 +53,14 @@ export function serve(run,id,ready=console.log,options={}){
     res.setHeader("X-Content-Type-Options","nosniff");
     const fail=code=>{res.writeHead(code);res.end()};
     if(req.headers.host!==host)return fail(404);
+    if(req.url===path+"/task-manager"){
+      if(req.method!=="GET")return fail(405);
+      try{
+        const report=run("report",{id});
+        res.setHeader("Content-Type","application/json");
+        return res.end(JSON.stringify(report));
+      }catch{return fail(409)}
+    }
     if(req.method==="GET"&&req.url.startsWith(path+"/")){
       const key=req.url.slice(path.length+1);
       return files.has(key)?materialResponse(res,key,files.get(key),nav):fail(404);

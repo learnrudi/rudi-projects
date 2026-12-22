@@ -6,8 +6,10 @@ import {execFile} from "node:child_process";
 import {hostWorkspace,workspace} from "../src/workspace.mjs";
 import {stdio,execute,tools} from "../src/mcp.mjs";
 import {serve} from "../src/serve.mjs";
+import {monitor} from "./monitor.mjs";
 
 const args=process.argv.slice(2);
+const limited=args.includes("--report-only");
 const pos=args.indexOf("--dir");
 const directory=pos<0?process.env.RUDI_PROJECTS_DIR:args.splice(pos,2)[1];
 function flag(name){
@@ -20,11 +22,21 @@ const direct=flag("--direct"),registered=flag("--registered");
 const [command,input]=args;
 function option(flag){return args.includes(flag)?args[args.indexOf(flag)+1]:undefined;}
 try{
+  const polling=args.includes("--every")||args.includes("--checks");
+  if(polling&&command!=="report")throw Error("Polling is only available for report.");
+  const project=option("--report-only");
+  if(command==="mcp"&&!limited&&args.length!==1)throw Error("Unexpected MCP options. Check --help.");
+  if(limited&&(command!=="mcp"||args.length!==3||input!=="--report-only"||
+      !direct||registered||!project||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(project))){
+    throw Error("Use mcp --report-only <id> --direct --dir <plan folder>.");
+  }
   if(!command||command==="--help"){
     console.log("rudi-projects <command> [JSON or stdin] --dir <plan folder>\n"+
       "rudi-projects serve <id> --dir <plan folder>\nrudi-projects mcp --dir <plan folder>\n"+
       "--direct: Use only the selected --dir (default).\n"+
       "--registered: Include approved plan registrations for this workspace.\n"+
+      "report: Check once or use --every <minutes> --checks <count> in the foreground.\n"+
+      "mcp --report-only <id> --direct --dir <plan folder>: Offer a single read-only project tool.\n"+
       "export: Write an approved viewer to a new HTML file using id, profile and output.\n"+
       tools.map(t=>t.name+": "+t.description).join("\n"));
   }else if(command==="mcp"&&!directory&&pos<0&&!direct&&!registered){
@@ -34,20 +46,23 @@ try{
     if(direct&&pos<0)throw Error("--direct requires an explicit --dir.");
     if(direct&&registered)throw Error("Choose either --direct or --registered.");
     const run=workspace(directory,registered?undefined:{});
-    if(command==="mcp")await stdio(run);
+    if(command==="mcp")await stdio(run,limited?project:undefined);
     else if(command==="serve")serve(run,input,url=>{
       console.log(url);
       if(args.includes("--open")&&process.platform==="darwin")execFile("open",[url],error=>{if(error)console.error("Open the local link above.")});
     },{materials:option("--materials"),workbook:option("--workbook")});
     else{
-      let raw=input;
+      let raw=polling&&input?.startsWith("--")?undefined:input;
       if(raw===undefined&&command!=="list"){
         raw="";
         process.stdin.setEncoding("utf8");
         for await(const chunk of process.stdin)raw+=chunk;
       }
       const args=JSON.parse(raw||"{}");
-      if (command==="export") {
+      if(polling){
+        await monitor(()=>execute(run,"report",args),Number(option("--every")),Number(option("--checks")),
+          value=>console.log(JSON.stringify(value)));
+      } else if (command==="export") {
         const {id,profile,output}=args;
         if (typeof output!=="string" || !output.endsWith(".html") || typeof profile!=="string")
           throw Error("Supply id, profile path and a new .html output path.");
