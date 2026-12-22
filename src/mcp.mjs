@@ -1,13 +1,13 @@
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
-import {statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
+import {planTypes,statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
 
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
 const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,skills:str,context:str,
   permissions:str,supervisor:str,connectors:str},["name"]);
-const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,notes:str,status:{type:"string",enum:statuses},
+const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,sources:str,review:{type:"string",enum:["","correct","error"]},completedOn:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
 const brief={name:str,month:str,objective:str,strategy:str,target:str};
 const page={id:str,query:str,recordId:str,offset:{type:"integer",minimum:0},limit:{type:"integer",minimum:1,maximum:50}};
@@ -29,19 +29,19 @@ export const tools=[
   tool("sequence","Create or edit by sequence.id. Provide name and at least one message. Optional prospectId links a person. Never sends.",{...change,sequence:schemaFor("sequence")},["id","revision","sequence"]),
   tool("pipeline","Get stage counts and a page of contacts, optionally filtered by wave or stage.",{...page,stage:str,wave:str}),
   tool("move","Record a stage change for a prospect. No outreach. Optional nextAction and followUp (YYYY-MM-DD).",{...change,prospectId:str,stage:{type:"string",enum:stages},nextAction:str,followUp:str},["id","revision","prospectId","stage"]),
-  tool("analytics","Get current counts from recorded campaign stages or project deliverables and tasks.",{id:str}),
+  tool("analytics","Get current counts from recorded campaign stages or project and role deliverables and tasks.",{id:str}),
   tool("deliverables","List outputs by query, status or recordId.",{...page,status:str}),
-  tool("deliverable","Create a named project deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
+  tool("deliverable","Create a project or role deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
-  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month.",{id:str,type:{type:"string",enum:["project","campaign"]},...brief},["id","type","name","month"]),
+  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month. For roles, strategy holds the job description.",{id:str,type:{type:"string",enum:planTypes},...brief},["id","type","name","month"]),
   tool("brief","Update the brief or starting month using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
       position:{type:"integer",minimum:0}},["id","revision","link"]),
   tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
-  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. No agent execution.",{...change,task},["id","revision","task"]),
+  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For roles, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
   tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
 ];
 export function execute(run,action,args){

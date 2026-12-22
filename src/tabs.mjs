@@ -104,18 +104,21 @@ function editTabItem(tab,index){
   const {field,finish}=editor();
   const name=field("Item title","text",item?.name??"",{max:120,wide:true,required:true});
   const notes=field("Notes","textarea",item?.notes??"",{max:5000,wide:true});
+  const date=plan.type==="role"?field("Item date","date",item?.date??(item?"":chosenWeek||""),{wide:true}):null;
   notes.rows=5;
   finish("Save item",()=>{
     const items=tab.items.slice();
-    items[index]={name:name.value,notes:notes.value,done:item?.done??false};
+    items[index]={name:name.value,notes:notes.value,done:item?.done??false,...(date?.value?{date:date.value}:{})};
     saveTabItems(tab,items);
   });
   name.focus();
 }
 function drawTabItems(root,top,tab){
   action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
-  if(!tab.items.length)add(root,"p","helper","Add your first item, then select its title to edit the details.");
+  const visible=item=>!chosenWeek||!item.date||monday(item.date)===chosenWeek;
+  if(!tab.items.some(visible))add(root,"p","helper",chosenWeek?"No items this week.":"Add your first item, then select its title to edit the details.");
   tab.items.forEach((item,index)=>{
+    if(!visible(item))return;
     const row=add(root,"div","tabItem");
     const check=add(row,"input");
     check.type="checkbox";

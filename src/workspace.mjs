@@ -5,6 +5,8 @@ import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
 import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
+import {scheduledWeek,monday,localDay} from "./weekly.mjs";
+
 const suffix=".rudi.json";
 const valid=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 const hash=raw=>createHash("sha256").update(raw).digest("hex");
@@ -150,7 +152,8 @@ export function workspace(directory,locations){
     const stat=lstatSync(file);
     if(!stat.isFile()||stat.size>4000000)throw Error("Invalid plan file.");
     const raw=readFileSync(file,"utf8");
-    return {id,revision:hash(raw),plan:decodePlan(raw,id).plan};
+    const saved=decodePlan(raw,id).plan;
+    return {id,revision:hash(raw),plan:scheduledWeek(saved,monday(localDay()))};
   }
   return function execute(action,args={}){
     const current=lstatSync(checkedDirectory(root),{bigint:true});

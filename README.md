@@ -1,6 +1,24 @@
 # RUDI Projects
 
-Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a three-month timeline. There are no accounts or server dependencies.
+Open `index.html` directly in a modern browser. Projects and campaigns use a three-month timeline. Roles continue week by week from their starting month. There are no accounts or server dependencies.
+
+## Explore the examples
+
+Open the standalone `index.html` and select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
+
+| Plan | What to try |
+| --- | --- |
+| **Project** · Build RUDI Projects | Open Gantt to follow the sample release. In Library, choose **Pull request** to see the first 17 merged changes on GitHub. |
+| **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
+| **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
+
+The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. They have separate browser storage. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
+
+Choose **New role** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the role began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the role.
+
+Use **Repeat** on a standalone one-day task or dated deliverable for weekdays, weekly work or the last weekday of each month. Each occurrence is independently editable. Repeats have no quarterly end date. Opening a week reads the saved schedule and fills in any missing occurrences without duplicating edits. New copies keep assignments and sources or acceptance criteria. Notes, links, review results and approvals start empty. Existing one-off work and started exceptions carry forward until resolved. Untouched planned repeats stay in their scheduled weeks. Use **More → Save copy** for a portable backup of local work.
+
+**Analytics** shows task status, completions by day or week (grouped into longer periods for multi-year histories), work by assignee, responsibility or team type, and deliverable outcomes. When marking work Done, check **Completed on** and choose a **Review outcome** if a review took place. **Review completed tasks** also lets you record or correct a review later. Error rate is the percentage of explicitly reviewed completed tasks marked **Error found**. An unreviewed queue displays a dash. Reopening a task clears its outcome. Older completions without a recorded date use the planned finish, identified under the chart.
 
 ## Shared plans and MCP
 
@@ -18,7 +36,7 @@ Use **0.8.0 or later** on every writer and reopen older editors before saving br
 
 Open **More → Workspace settings**. Choose the name, header and accent colors. The editor picks a contrasting header text color. Upload a PNG, JPEG or WebP up to 4 MiB. The editor fits it into 480 × 180 pixels and stores a PNG up to 256 KiB. Remove the logo to display the name, or restore the original branding.
 
-Use **Library** to create folders, search, upload, move, rename, download or remove documents. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX, up to 1 MiB each and 2 MiB total per plan. The shared editor also limits the entire save request to 4,100,000 bytes. Files are embedded in the plan and its editable copies. Treat downloads as untrusted. Keep private copies in the owning workspace.
+Use **Library** to create folders, search, upload, move, rename, download or remove documents. File an item directly in the **Section / folder** column. Filter by location and type or search by name, filename or link. Renaming a section updates its documents. Set a custom document type when adding or editing an item to override the inferred type. Use this build for all editors of a plan with section filing or custom types. Older editors can discard those fields. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX, up to 1 MiB each and 2 MiB total per plan. The shared editor also limits the entire save request to 4,100,000 bytes. Files are embedded in the plan and its editable copies. Treat downloads as untrusted. Keep private copies in the owning workspace.
 
 The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
 
@@ -132,6 +150,8 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
+
+Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
 
 Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 

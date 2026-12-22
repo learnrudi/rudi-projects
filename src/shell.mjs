@@ -4,18 +4,28 @@ import {createHash} from "node:crypto";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
 const common=["display.mjs","visibility.mjs","surface.mjs","timeline.mjs"];
-const editor=["plan.mjs","tabs.mjs","links.mjs","settings.mjs","view.mjs","records.mjs","session.mjs"];
+const editor=["weekly.mjs","plan.mjs","insights.mjs","tabs.mjs","links.mjs","settings.mjs","role.mjs","view.mjs","records.mjs","session.mjs"];
 
-function moduleText(name){
+function moduleText(name,connected){
   const source=read(name);
+  // Cloud pins the previous bundle. Local editors and reviewed copies share the compact table.
+  if(name==="surface.mjs"||name==="timeline.mjs"){
+    const shared=!connected?source:source.replace(/\/\* EDIT \*\/[\s\S]*?\/\* \/EDIT \*\//g,"");
+    if(name==="timeline.mjs")return shared;
+    return shared+read(connected?"cloud-library.mjs":"document-table.mjs");
+  }
   // The standalone document already includes display.mjs in this module scope.
-  return name==="plan.mjs"?source.replace(/^import \{[^}]+\} from "\.\/display\.mjs";\nexport \{[^}]+\};\n/,""):source;
+  if(name==="plan.mjs"||name==="weekly.mjs")
+    return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
+  return source;
 }
 export function page({reviewed,theme="",connected=false}={}){
   if(connected&&reviewed!==undefined)throw Error("A reviewed export cannot use the task service.");
   const editing=reviewed===undefined&&!connected;
   const files=common.concat(editing?editor:connected?["cloud-calendar.mjs","cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
-  const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
+  const js="const editing="+editing+";\n"+files.map(name=>moduleText(name,connected)).join("\n");
+  if(!connected)theme=read("document-table.css")+"\n"+theme;
+  if(editing)theme=read("role.css")+"\n"+read("insights.css")+"\n"+theme;
   const css=[read("layout.css"),read("branding.css"),connected?read("task-interface.css")+read("cloud-calendar.css")+theme:theme].join("\n");
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
   let html=read("template.html").replace(/<!-- EDIT -->([\s\S]*?)<!-- \/EDIT -->/g,(_,part)=>editing?part:"");

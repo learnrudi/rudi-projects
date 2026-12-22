@@ -74,7 +74,8 @@ function action(parent,label,fn,cls="textAction"){
 }
 function render() {
   paintBrand();
-  tasks=plan.tasks;
+  tasks=plan.tasks;/* EDIT */
+  if(editing)tasks=editorWindow().tasks;/* /EDIT */
   rows.clear();
   branches.clear();
   phaseRows.clear();
@@ -167,7 +168,7 @@ function drawTeam(){
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
     if(!members.has(name))members.set(name,{name,type:"unlinked"});
   for(const m of members.values()){
-    const list=memberTasks(plan,m.name);
+    const list=memberTasks(/* EDIT */editing?scopedPlan:/* /EDIT */plan,m.name);
     const row=add(root,editing?"details":"div","member");
     row.dataset.name=m.name;
     row.open=expanded.has(m.name);
@@ -207,7 +208,7 @@ function drawOverview(){
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
-  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>/* EDIT */plan./* /EDIT */tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
   if(editing&&(plan.type==="campaign"||plan.deliverables?.length))drawMetrics(root);
@@ -301,50 +302,4 @@ function downloadFile(item){
   link.download=item.filename;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-}
-function drawLibrary(root,top){
-  const lib=currentLibrary();
-  if(!lib.folders.includes(libraryState.folder))libraryState.folder="";
-  if(editing)libraryActions(top);
-  const filters=add(root,"div","libraryActions");
-  const search=add(filters,"input");
-  search.type="search";
-  search.placeholder="Search library";
-  search.setAttribute("aria-label",search.placeholder);
-  search.value=libraryState.query;
-  const folder=add(filters,"select");
-  folder.setAttribute("aria-label","Filter by folder");
-  add(folder,"option","","All folders").value="";
-  for(const f of lib.folders)add(folder,"option","",f).value=f;
-  folder.value=libraryState.folder;
-  folder.hidden=!lib.folders.length;
-  const list=add(root,"div","libraryList");
-  function display(){
-    libraryState.folder=folder.value;
-    libraryState.query=search.value;
-    const query=search.value.trim().toLowerCase();
-    list.replaceChildren();
-    for(const doc of lib.items){
-      if(folder.value&&folder.value!==doc.folder)continue;
-      if(![doc.title,doc.filename,doc.folder,doc.url].join(" ").toLowerCase().includes(query))continue;
-      const row=add(list,"div","docRow");
-      const line=add(row,"div");
-      if(doc.url){
-        const link=add(line,"a","",doc.title);
-        link.href=doc.url;
-        link.target="_blank";
-        link.rel="noopener noreferrer";
-      }else action(line,doc.title,()=>downloadFile(doc)).setAttribute("aria-label","Download "+doc.title);
-      add(line,"small","",(doc.folder||"Unfiled")+" · "+(doc.url?new URL(doc.url).hostname:doc.filename));
-      if(!editing)continue;
-      action(row,"Edit",()=>documentForm(!doc.url,doc));
-      action(row,"Remove",()=>{
-        if(confirm("Remove “"+doc.title+"” from this workspace?"))
-          saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
-      });
-    }
-    if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
-  }
-  search.oninput=folder.onchange=display;
-  display();
 }

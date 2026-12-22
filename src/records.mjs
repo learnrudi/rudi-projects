@@ -31,6 +31,11 @@ function recordForm(type,old,seed={}){
     if(kind==="date"){inputs[key].removeAttribute("min");inputs[key].removeAttribute("max")}
     if(long)inputs[key].rows=4;
   }
+  const repeat=type==="deliverable"?repeatPicker(field,values):null;
+  if(type==="deliverable"&&chosenWeek&&!old){
+    const firstDay=bounds(plan)[0];
+    inputs.due.value=chosenWeek<firstDay?firstDay:chosenWeek;
+  }
   if(type==="sequence"&&values.prospectId){
     const recipient=plan.prospects.find(p=>p.id===values.prospectId);
     if(recipient?.stage==="Do not contact")add(content,"p","warning","Do not contact this person.");
@@ -42,13 +47,16 @@ function recordForm(type,old,seed={}){
   finish("Save "+type,()=>{
     const data=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
     if(old)data.id=old.id;
-    const next=editRecord(plan,type,data);
+    const next=editRecord(editableWeek(),type,data);
     if(!old)filters.delete(section);
-    commit(next);
+    if(repeat?.value){
+      const id=old?.id??next.deliverables.at(-1).id;
+      commit(validatePlan(scheduleSeries(next,"deliverables",id,repeat.value)));
+    }else commit(next);
   });
 }
 function drawMetrics(root){
-  const a=analytics(plan);
+  const a=analytics(scopedPlan);
   metricStrip(root,plan.type==="campaign"?
     [["Prospects",a.prospects],["Companies",a.companies],["With drafts",a.withDrafts],["Sequences",a.sequences]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
@@ -76,32 +84,11 @@ function drawActivity(root){
   add(area,"h3","","Open milestones");
   entries(ordered.filter(t=>t.kind==="decision"&&t.status!=="Done"),"No open milestones.");
 }
-function drawAnalytics(root){
-  drawMetrics(root);
-  const data=analytics(plan);
-  add(root,"p","helper",plan.type==="campaign"?"Current stage per person. Drafts do not count as sent messages.":"Current status of each output and task.");
-  const columns=add(root,"div","brief");
-  const groups=plan.type==="campaign"?[["Current pipeline",data.stages],["Prospects by wave",data.waves]]:[["Deliverable status",data.states]];
-  groups.push(["Task status",data.tasks]);
-  for(const [label,group] of groups){
-    const col=add(columns,"div");
-    add(col,"h3","",label);
-    const total=Object.values(group).reduce((a,b)=>a+b,0);
-    for(const [k,v] of Object.entries(group)){
-      const row=add(col,"div","metricRow");
-      add(row,"span","",k||"No wave");
-      const bar=add(row,"progress");
-      bar.max=total||1;bar.value=v;bar.setAttribute("aria-label",k||"No wave");
-      add(row,"b","",String(v));
-    }
-  }
-  drawActivity(root);
-}
 function editRecords(root,top,key){
   if(key==="analytics")return drawAnalytics(root);
   if(key.startsWith("custom-"))return drawTabItems(root,top,plan.tabs.find(tab=>tab.id===key));
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
-  const items=plan[type+"s"];
+  const items=scopedPlan[type+"s"];
   action(top,"Add "+type,()=>recordForm(type),"primary");
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
@@ -181,7 +168,9 @@ function editRecords(root,top,key){
         add(edit,"span","previewText",row.connection||row.followup||row.subject||row.email);
         add(edit,"small","",person?.stage==="Do not contact"?"Do not contact":"Draft");
       }else{
-        add(edit,"span","",row.due||"No due date");
+        const due=add(edit,"span","",row.due||"No due date");
+        const label=chosenWeek&&row.due&&row.due<chosenWeek?"Carried over":cadences.get(row.cadence);
+        if(label)add(due,"small","repeatHint",label);
         add(edit,"small","",row.status);
         namedLink(line,"Open",row.link);
       }

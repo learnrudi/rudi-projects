@@ -26,7 +26,8 @@ function span(start,end) {
   return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
 }
 function calendarGrid() {
-  if(typeof cloudGrid==="function")return cloudGrid();
+  if(typeof cloudGrid==="function")return cloudGrid();/* EDIT */
+  if(editing&&plan.type==="role")return roleGrid();/* /EDIT */
   const [begin,end]=bounds(plan);
   first=Date.parse(begin);
   days=(Date.parse(end)-first)/DAY+1;
@@ -84,10 +85,18 @@ function positionBar(parts,t) {
     parts.when.style.left="6px";
     return;
   }
-  const [raw,length]=span(t.start,t.end);
+  const [raw,length]=span(t.start,t.end);/* EDIT */
+  if(editing&&plan.type==="role"&&(raw>=days||raw+length<=0)){
+    parts.bar.hidden=true;
+    parts.when.textContent=rangeLabel(t);
+    parts.when.style.left="6px";
+    parts.when.style.right="";
+    return;
+  }
+  parts.bar.hidden=false;/* /EDIT */
   // A reviewed estimate can start before the visible quarter.
   const start=Math.max(0,raw);
-  const width=Math.max(0,raw+length-start);
+  const width=Math.max(0,/* EDIT */editing&&plan.type==="role"?Math.min(days-start,length+raw-start):/* /EDIT */raw+length-start);
   const milestone=singleDay(t);
   const {bar,when}=parts;
   bar.style.left=percent(start+(milestone ? .5 : 0));

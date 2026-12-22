@@ -1,0 +1,50 @@
+.roleMember {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 10px;line-height:1.5}
+.roleMember strong {font-weight:600}
+.roleMember span,.roleMember small {color:var(--sub);font-weight:400}
+.roleMember span {text-align:right}
+.roleMember small {grid-column:1/-1;font-size:12px}
+#overview .roleMember {padding-block:8px}
+#overview .roleMember+.roleMember {border-top:1px solid var(--line)}
+
+#startRole {margin-left:8px}
+
+@media screen {
+  .weekPicker{grid-row:2;grid-column:2;justify-self:end;display:flex;align-items:center;gap:3px;min-width:0}
+  .weekPicker select,.weekStep{color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;height:31px;font:inherit;font-size:13px;font-weight:500}
+  .weekPicker select{padding:0 8px;max-width:100%;min-width:0}
+  .weekStep{flex:none;width:32px;font-size:21px;line-height:1}
+  .weekStep svg{vertical-align:middle}
+  .weekStep:hover:enabled{background:var(--wash);color:var(--deep-teal)}
+  .weekStep:disabled{opacity:.36;cursor:default}
+  header:has(#weekPicker) #workspaceTabs{grid-column:1/-1;margin-right:304px}
+  .sectionTotal{font-size:11px;font-weight:500;color:var(--sub);white-space:nowrap}
+  .repeatNote{font-size:12px;margin:0 0 8px;color:var(--sub)}
+  .repeatHint{font-size:11px;color:var(--deep-teal);display:block;line-height:1.25}
+  .rolePlan .job .name{flex-wrap:wrap;align-content:center}
+  .rolePlan .job .taskTitle{min-width:0}
+  .rolePlan .job .taskTitle:has(.repeatHint){white-space:normal}
+}
+@media screen and (max-width:940px){
+  header:has(#weekPicker) #workspaceTabs{margin-right:0}
+  .weekPicker{grid-column:1/-1;grid-row:3;justify-self:start;padding-top:3px}
+  header:has(#weekPicker){grid-auto-rows:auto}
+}
+@media (pointer:coarse){.weekStep,.weekPicker select{height:44px}.weekStep{width:44px}}
+@media(max-width:680px){.sectionTotal{display:none}}
+@media print{.weekPicker{display:none}}
+
+.listing .listOnly.sourceCell {display:none}
+.listing.rolePlan .columns {grid-template-columns:2fr 1.1fr 1.2fr 1.5fr .65fr .65fr .95fr}
+.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
+.listing.rolePlan .job .sourceCell {color:var(--sub)}
+@media screen and (max-width:947px) {
+  .listing.rolePlan .columns {grid-template-columns:2fr 1.4fr 1.5fr .8fr .8fr 1fr}
+  .listing.rolePlan .teamCell,.listing.rolePlan .axis .listOnly:nth-child(3) {display:none}
+}
+@media screen and (max-width:680px) {
+  .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}
+  .listing.rolePlan .axis .sourceCell {display:none}
+  .listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:3;padding-left:var(--indent)}
+  .listing.rolePlan .job .sourceCell::before {content:"Sources · ";font-weight:600}
+  #empty #startRole {margin:12px 0 0}
+}
