@@ -77,12 +77,14 @@ async function publishWorker({api,target=pilot},{state,save},access,approvedPilo
   await checkWorker({api,target},state,access,workspace);
 }
 
-export async function checkWorker({api,target=pilot},state,access,workspace){
+export async function checkWorker({api,target=pilot},state,access,workspace,live){
   const root="/workers/scripts/"+target.worker;
   const config=metadata(state.db,access,target,workspace);
   const flags=await api(root+"/subdomain");
   if(flags.enabled!==false||flags.previews_enabled!==false)throw Error("Alternate Worker routes must be disabled");
-  const settings=await api(root+"/settings");
+  // /settings can describe the latest upload even at zero traffic. A release
+  // supplies the active version. Provisioning also runs before traffic exists.
+  const settings=live??await api(root+"/settings");
   verifyBindings(settings.bindings,config.bindings,!!workspace||target.client!==pilot.client);
   console.log("Worker verified with D1 and R2. Public development and version URLs disabled.");
 }

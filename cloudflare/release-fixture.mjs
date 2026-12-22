@@ -93,7 +93,7 @@ export function fleet(t,{guests=false}={}){
     if(!client)throw Error("Unexpected API "+path);
     if(path.endsWith("/schedules"))return {schedules:[]};
     if(path.endsWith("/subdomain"))return {enabled:false,previews_enabled:false};
-    if(path.endsWith("/settings"))return client.config;
+    if(path.endsWith("/settings"))return client.candidate??client.config;
     if(path.endsWith("/deployments?per_page=100"))return {deployments:[{versions:[{version_id:client.version,percentage:100}]}]};
     if(path.endsWith("/versions")&&method==="POST"){
       client.staged++;
