@@ -1041,6 +1041,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .permissionsEditor .editActions {flex-wrap:wrap;border-top:1px solid var(--line)}
 .permissionsEditor .editInfo {flex:1 0 100%;color:var(--ink);line-height:1.45}
 .permissionsEditor [hidden] {display:none!important}
+.memberPermissions {grid-column:1/-1;min-width:0;display:grid;gap:10px}
+.memberPermissions:empty {display:none}
+.permissionsEditor .editActions .editInfo {margin:0;overflow-wrap:anywhere}
+.permissionsEditor>.editField input[type=email] {min-width:0;width:100%}
 .permissionsEditor .accessSummary strong {display:block;margin-top:10px}
 .permissionsEditor>.textAction {grid-column:1/-1;justify-self:start}
 [data-permissions] :is(.memberAccess .fieldValue,.memberFacts dd,.accessRow small) {white-space:pre-line;overflow-wrap:anywhere}
@@ -6073,6 +6077,7 @@ get("print").addEventListener("click",()=>window.print());
 function showMember(member,type){
   const agent=type==="agent";
   showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"agent":"human"),agent?"Describe the assignment. This does not authorize tool access.":"Add a person who can own tasks or supervise agents.",palette[0][0]);
+  if(!agent&&!member&&viewerPermissions?.addHuman)return viewerPermissions.addHuman();
   const {field,finish}=editor();
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});

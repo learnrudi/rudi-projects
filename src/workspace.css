@@ -114,6 +114,10 @@
 .permissionsEditor .editActions {flex-wrap:wrap;border-top:1px solid var(--line)}
 .permissionsEditor .editInfo {flex:1 0 100%;color:var(--ink);line-height:1.45}
 .permissionsEditor [hidden] {display:none!important}
+.memberPermissions {grid-column:1/-1;min-width:0;display:grid;gap:10px}
+.memberPermissions:empty {display:none}
+.permissionsEditor .editActions .editInfo {margin:0;overflow-wrap:anywhere}
+.permissionsEditor>.editField input[type=email] {min-width:0;width:100%}
 .permissionsEditor .accessSummary strong {display:block;margin-top:10px}
 .permissionsEditor>.textAction {grid-column:1/-1;justify-self:start}
 [data-permissions] :is(.memberAccess .fieldValue,.memberFacts dd,.accessRow small) {white-space:pre-line;overflow-wrap:anywhere}

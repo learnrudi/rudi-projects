@@ -92,8 +92,8 @@ export async function previewTabs(db,client,slug,id,allowed,bits){
   if(bits.length===allowed.length)return allowed.filter((key,index)=>bits[index]==="1");
 }
 
-export async function setPermissions(db,client,actor,project,allowed,input){
-  if(input.action)return changeSignin(db,actor,project,client,targets(client),input);
+export async function setPermissions(db,client,actor,project,allowed,input,activity=false){
+  if(input.action)return changeSignin(db,actor,project,client,targets(client),input,{allowed,activity});
   const {tabs,member,id,revision,email,projectRevision,confirmHideAll,linkId=null}=input;
   if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(revision)||revision<0||
     typeof email!=="string"||(linkId!==null&&typeof linkId!=="string")||!Array.isArray(tabs)||!tabs.every(key=>allowed.includes(key))||

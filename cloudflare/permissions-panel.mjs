@@ -1,4 +1,4 @@
-// Included only in hosted editors. Profile links and tab choices are separate owner actions.
+// Hosted owners can link an approved sign-in on creation or from an existing profile.
 if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&document.body.dataset.permissions){
   const ownerOnly=document.body.dataset.permissions==="owner-only";
   const endpoint=location.pathname+"/permissions";
@@ -28,7 +28,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     const id=++requestId;
     await pending;
     if(failed||unsaved)throw Error("Check the saved plan");
-    const res=await fetch(endpoint,options);
+    const res=await fetch(endpoint,{...options,signal:AbortSignal.timeout(20000)});
     if(!res.ok)throw Error("Access unavailable");
     const data=await res.json();
     if(data.projectRevision!==revision||id!==requestId)throw Error("Stale roster");
@@ -88,6 +88,144 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       status.textContent=onlinePlan?"Invite a teammate, then choose their tabs before sharing the link.":"No approved teammates yet.";
       if(onlinePlan)action(root,"Invite team",inviteTeam);
     }
+  }
+  // This replaces only the new human form for owners of shared projects.
+  // The sign-in never enters the editable plan, exports or task-assignee data.
+  if(!ownerOnly)viewerPermissions.addHuman=addHuman;
+  function addHuman(){
+    const {form,field}=editor();
+    form.classList.add("permissionsEditor");
+    const name=field("Name","text","",{required:true,max:100});
+    const role=field("Role","text","",{max:120});
+    const email=field("Sign-in email","email","",{wide:true,max:254});
+    email.autocomplete="off";
+    email.placeholder="Optional · Enter an approved email";
+    const optionsList=add(form,"datalist");
+    optionsList.id="availableSignins";
+    email.setAttribute("list",optionsList.id);
+    const hint=add(form,"div","editInfo");
+    hint.id="signinHint";
+    hint.setAttribute("role","status");
+    email.setAttribute("aria-describedby",hint.id);
+    const choices=add(form,"div","memberPermissions");
+    const footer=add(form,"div","editActions");
+    const status=add(footer,"div","editInfo");
+    status.setAttribute("role","status");
+    const cancel=action(footer,"Cancel",()=>panel.close(),"cancel");
+    const save=add(footer,"button","saveEdit","Save member");
+    save.type="submit";
+    const back=action(footer,"Go back",update,"cancel");
+    const confirm=add(footer,"button","saveEdit","Confirm hide all");
+    confirm.type="submit";
+    let data,unavailable=false,viewer,picker,saving=false;
+    const address=()=>email.value.trim().toLowerCase();
+    const active=()=>form.isConnected&&panel.open;
+    const eligible=row=>!row.member&&!row.pending;
+    function update(){
+      cancel.hidden=save.hidden=false;
+      back.hidden=confirm.hidden=true;
+      save.disabled=!!address()&&!viewer;
+      status.textContent=viewer?(picker.same()?"Keep saved tabs":"Save changes")+" · "+viewer.email+" · "+names(picker.selection()):"";
+    }
+    function match(){
+      const value=address();
+      if(viewer&&viewer.email===value)return;
+      choices.replaceChildren();
+      viewer=picker=null;
+      const row=data?.viewers.find(item=>item.email===value);
+      if(!value)hint.textContent=data&&!data.viewers.some(eligible)?
+        "No unlinked, approved sign-ins available. Leave blank to add a profile only.":
+        "Leave blank to add a profile only. An approved email links automatically when you save.";
+      else if(unavailable)hint.textContent="Couldn’t check sign-ins. Reopen the form or clear the email to add a profile only.";
+      else if(!data)hint.textContent="Checking approved sign-ins…";
+      else if(data.owner===value)hint.textContent="The owner already has full access. Use a different email or leave it blank.";
+      else if(!row)hint.textContent="No approved match on this project. Check the address or clear it to add a profile only. No invitation will be sent.";
+      else if(row.member)hint.textContent="Already linked to "+row.member+". Open their Permissions to review this sign-in.";
+      else if(row.pending)hint.textContent="Invitation pending. They must accept it first. Use Manage access to set tabs before acceptance.";
+      else{
+        viewer=row;
+        hint.textContent="Approved · "+(row.role==="contributor"?"Contributor":"View only")+" · "+row.email;
+        const summary=add(choices,"div","accessSummary");
+        add(summary,"b","","Saved access · "+row.tabs.length+" of "+data.allowed.length+" tabs");
+        add(summary,"div","",names(row.tabs));
+        picker=tabPicker(choices,row,data.allowed,update);
+      }
+      update();
+    }
+    name.focus();
+    email.addEventListener("input",match);
+    email.addEventListener("change",match);
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(saving||!active())return;
+      if(address()!==(viewer?.email??"")){match();return}
+      let next;
+      try{next=putMember(plan,{type:"human",name:name.value,role:role.value})}
+      catch(error){status.textContent=error.message;return}
+      if(!viewer){
+        if(rosterFilter!=="all")rosterFilter="human";
+        commit(next);
+        panel.close();
+        return;
+      }
+      const tabs=picker.same()?null:picker.selection();
+      if(tabs?.length===0&&event.submitter!==confirm){
+        status.textContent="Hide every tab for "+viewer.email+"? They won’t be able to open this plan or its files.";
+        cancel.hidden=save.hidden=true;
+        back.hidden=confirm.hidden=false;
+        confirm.focus();
+        return;
+      }
+      saving=true;
+      for(const el of form.elements)el.disabled=true;
+      status.textContent="Saving member and access…";
+      const close=get("closeDetails");
+      close.disabled=true;
+      const prevent=event=>event.preventDefault();
+      panel.addEventListener("cancel",prevent);
+      const person=next.team.at(-1);
+      const body={action:"add",id:viewer.id,email:viewer.email,accessRole:viewer.role??"viewer",
+        member:person.name,role:person.role,revision:viewer.revision,projectRevision:data.projectRevision,
+        tabs,confirmHideAll:event.submitter===confirm};
+      try{
+        const res=await fetch(endpoint,{...options,method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+        if(res.status===409){
+          status.textContent="The project or sign-in changed. Nothing saved. Reload before trying again.";
+          action(footer,"Reload project",()=>location.reload(),"cancel");
+          return;
+        }
+        if(!res.ok)throw Error("Member not saved");
+        const result=await res.json();
+        if(!result.revision||!result.linkId)throw Error("Incomplete response");
+        revision=result.revision;
+        plan=next;
+        lastUndo=null;
+        if(rosterFilter!=="all")rosterFilter="human";
+        const reread=await readRoster();
+        const row=reread.viewers.find(item=>item.email===body.email);
+        if(row?.linkId!==result.linkId||row.member!==person.name||
+          row.revision!==viewer.revision+(tabs===null?0:1)||
+          JSON.stringify(row.tabs)!==JSON.stringify(tabs??viewer.tabs))throw Error("Check saved access");
+        render();
+        if(active())panel.close();
+        storageMessage("Private project · Saved to Cloudflare");
+        notice("Added "+person.name+" · "+row.email+" · "+names(row.tabs));
+      }catch{
+        status.textContent="Couldn’t confirm this save. Reload to check Team and saved access before trying again.";
+        action(footer,"Reload project",()=>location.reload(),"cancel");
+      }finally{
+        close.disabled=false;
+        panel.removeEventListener("cancel",prevent);
+      }
+    });
+    match();
+    readRoster().then(current=>{
+      if(!active())return;
+      data=current;
+      for(const row of data.viewers.filter(eligible))add(optionsList,"option").value=row.email;
+      match();
+    }).catch(()=>{if(active()){unavailable=true;match()}});
   }
   function chooseLink(ctx){
     const {root,status,person,viewers}=ctx;
@@ -156,16 +294,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       action(root,"Check current access",()=>openPermissions(person));
     }
   }
-  function editTabs(ctx,viewer,complete=false){
-    const {root,status,person,allowed,projectRevision}=ctx;
-    root.replaceChildren();
-    panel.scrollTop=0;
-    const saved=add(root,"div","accessSummary");
-    add(saved,"b","",viewer.email);
-    const role=viewer.role==="contributor"?"Contributor":"View only";
-    add(saved,"div","",(viewer.member||"No linked profile")+" · "+role+(viewer.pending?" · Pending":""));
-    add(saved,"strong","","Saved access · "+viewer.tabs.length+" of "+allowed.length+" tabs");
-    add(saved,"div","",names(viewer.tabs));
+  function tabPicker(root,viewer,allowed,changed){
     const controls=add(root,"div","accessPreviews");
     const preview=action(controls,"Preview saved tabs",()=>openPreview());
     const draft=action(controls,"Preview changes",()=>openPreview(selection()));
@@ -183,6 +312,35 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       select.value=viewer.tabs.includes(key)?"view":"hidden";
       menus.set(key,select);
     }
+    const selection=()=>allowed.filter(key=>menus.get(key).value!=="hidden");
+    function openPreview(tabs){
+      const suffix=tabs?"/draft/"+allowed.map(key=>Number(tabs.includes(key))).join(""):"";
+      window.open(location.pathname+"/preview/"+viewer.id+suffix,"_blank","noopener");
+    }
+    const same=()=>{
+      const tabs=selection();
+      return allowed.every(key=>viewer.tabs.includes(key)===tabs.includes(key));
+    };
+    function update(){
+      draft.hidden=same();
+      changed();
+    }
+    draft.hidden=true;
+    tabVisibilityControls(grid,update);
+    grid.addEventListener("change",update);
+    return {selection,same,preview};
+  }
+  function editTabs(ctx,viewer,complete=false){
+    const {root,status,person,allowed,projectRevision}=ctx;
+    root.replaceChildren();
+    panel.scrollTop=0;
+    const saved=add(root,"div","accessSummary");
+    add(saved,"b","",viewer.email);
+    const role=viewer.role==="contributor"?"Contributor":"View only";
+    add(saved,"div","",(viewer.member||"No linked profile")+" · "+role+(viewer.pending?" · Pending":""));
+    add(saved,"strong","","Saved access · "+viewer.tabs.length+" of "+allowed.length+" tabs");
+    add(saved,"div","",names(viewer.tabs));
+    const {selection,same:unchanged,preview}=tabPicker(root,viewer,allowed,update);
     const unlink=viewer.member?action(root,"Unlink sign-in",()=>confirmLink(ctx,viewer)):null;
     const footer=add(root,"div","editActions");
     footer.append(status);
@@ -191,15 +349,9 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     const save=action(footer,"Save permissions",submit,"saveEdit");
     const back=action(footer,"Go back",update,"cancel");
     const confirm=action(footer,"Confirm hide all",()=>saveTabs(true),"saveEdit");
-    const selection=()=>allowed.filter(key=>menus.get(key).value!=="hidden");
-    function openPreview(tabs){
-      const suffix=tabs?"/draft/"+allowed.map(key=>Number(tabs.includes(key))).join(""):"";
-      window.open(location.pathname+"/preview/"+viewer.id+suffix,"_blank","noopener");
-    }
     function update(){
       const tabs=selection();
-      const same=allowed.every(key=>viewer.tabs.includes(key)===tabs.includes(key));
-      draft.hidden=same;
+      const same=unchanged();
       if(unlink)unlink.hidden=!same;
       save.disabled=same;
       save.hidden=cancel.hidden=false;
@@ -221,8 +373,6 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       const current=await persist(ctx,{id,email,member,linkId,revision,projectRevision,tabs:selection(),confirmHideAll});
       if(current)editTabs(ctx,current,true);
     }
-    tabVisibilityControls(grid,update);
-    grid.addEventListener("change",update);
     update();
     if(complete){
       done.hidden=false;

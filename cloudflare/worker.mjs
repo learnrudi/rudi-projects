@@ -195,7 +195,7 @@ async function permissions(request,env,actor,project,allowed){
   let input;
   try{input=await changeBody(request)}catch{return reply(400)}
   if(!input)return reply(400);
-  const {status,data}=await setPermissions(env.DB,env.CLIENT,actor,project,allowed,input);
+  const {status,data}=await setPermissions(env.DB,env.CLIENT,actor,project,allowed,input,hosted(env));
   return reply(status,JSON.stringify(data??{}),"application/json");
 }
 
