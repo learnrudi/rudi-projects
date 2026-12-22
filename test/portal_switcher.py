@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 fixture = """
 import {portalFixture} from './cloudflare/portal-fixture.mjs';
 import {createPlan} from './src/plan.mjs';
-const site=await portalFixture({mail:false});
+const site=await portalFixture({mail:false,shell:"#172738"});
 try{
   const {db,client,editor,send,profile}=site;
   const owner=await db.prepare("SELECT email FROM members WHERE role='owner'").first();
@@ -85,10 +85,16 @@ with sync_playwright() as pw:
             expect(preview).to_have_count(0 if dest == "second" else 1)
             if dest == "second":
                 expect(page.locator("#title")).to_contain_text("Private project")
+        axis_style = "el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]"
+        editor_axis = page.locator("#chart .axis").evaluate(axis_style)
+        assert editor_axis == ["rgb(23, 39, 56)", "rgb(255, 255, 255)"]
         page.get_by_role("button", name="Tasks", exact=True).click()
         page.get_by_role("link", name="Portfolio", exact=True).click()
         page.wait_for_url("**"+data["portfolio"])
         expect(page.locator(".total")).to_have_count(2)
+        assert page.locator("#chart .axis").evaluate(axis_style) == editor_axis
+        assert page.locator("#calendar").evaluate(axis_style) == editor_axis
+        assert page.locator("#calendar .month").last.evaluate(axis_style) == editor_axis
         expect(page.locator(".stream")).to_have_count(4)
         assert page.locator("#range").evaluate("el => el.offsetHeight <= 24")
         assert page.locator(".seq").evaluate_all("els => els.every(el => el.offsetHeight < 20)")

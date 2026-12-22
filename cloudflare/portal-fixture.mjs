@@ -26,8 +26,9 @@ function sample(){
       people:people.map(p=>p.name),files:plan.library.items.map(doc=>doc.id)}},owner);
 }
 
-export async function portalFixture({audience="guest",mail=true}={}){
+export async function portalFixture({audience="guest",mail=true,shell}={}){
   const {plan,profile,target:{slug,host,client}}=sample();
+  if(shell)profile.colors.shell=shell;
   const bytes=new TextEncoder().encode(JSON.stringify(profile)),digest=await checksum(bytes);
   const origin="https://"+host,issuer="https://example.cloudflareaccess.com";
   const {privateKey,publicKey}=await generateKeyPair("RS256");
