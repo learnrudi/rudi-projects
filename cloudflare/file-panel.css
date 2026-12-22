@@ -1,0 +1,17 @@
+.filePanel {margin-top:0;line-height:1.5}
+.filePanel :is(.filePreview,.fileLinks,.createdLink){grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.filePanel .filePreview:empty{display:none}
+.filePanel .filePreview{background:var(--wash);border-radius:8px;padding:12px}
+.filePanel ul{max-height:145px;overflow:auto;padding:0 0 0 20px;margin:6px 0}
+.filePanel :is(p,small){margin:5px 0 0;font-size:12px;color:var(--sub)}
+.filePanel h3{margin:4px 0;font-size:14px}
+.filePanel .editActions{position:static;order:0}
+.fileLinkRow{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.fileLinkRow small{display:block}
+.fileLinkRow button{flex:none;min-height:38px}
+@media(max-width:520px){
+  body[data-file-links] #records:has(.libraryFilters) .viewActions{flex-wrap:wrap;justify-content:flex-end;flex:1}
+  body[data-file-links] #records:has(.libraryFilters) .viewAction svg{display:none}
+  body[data-file-links] #records:has(.libraryFilters) .viewAction span{position:static;clip-path:none;width:auto;height:auto}
+  .filePanel .editActions button{min-height:44px}
+}

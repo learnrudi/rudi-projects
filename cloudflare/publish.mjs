@@ -2,6 +2,7 @@ import {isDeepStrictEqual as same} from "node:util";
 import {readFileSync} from "node:fs";
 import {checkpoint,pilot} from "./account.mjs";
 import {guestAccess} from "./guest-access.mjs";
+import {verifyFileDomain} from "./file-domain.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {clientAccess,signature} from "./client-access.mjs";
 import {checkWorker,metadata,verifyGate} from "./deploy.mjs";
@@ -61,7 +62,7 @@ async function configuration(entry,workerTag,promoted=false){
   const connection={...operator,target,api:read};
   const receipt={state:{...state,workerTag},save(){throw Error("Unexpected provisioning")}};
   if(entry.registration)receipt.state.sharedApp=entry.registration.app;
-  await inspect(connection,receipt);
+  const zone=await inspect(connection,receipt);
   await ensureStorage(connection,receipt);
   let access,workspace,schedule;
   if(target.client===pilot.client){
@@ -70,6 +71,12 @@ async function configuration(entry,workerTag,promoted=false){
     workspace={...settings,TASK_MANAGER:"1"};
     schedule=await verifySchedule(api);
     await probe(access.issuer,request);
+    const run=(sql,params)=>query(api,state.db,sql,params);
+    const [table]=await run("SELECT name FROM sqlite_master WHERE type='table' AND name='library_delivery'");
+    if(table){
+      const [delivery]=await run("SELECT domain_id FROM library_delivery WHERE singleton=1");
+      if(delivery)await verifyFileDomain(api,zone.id,delivery.domain_id,request);
+    }
   }else access=await clientAccess(connection,receipt,[],issuer,false);
   const original=workspace;
   if(entry.registration)workspace={...workspace,SHARED_AUD:await guestAccess(read,entry.registration,access.issuer,request)};
@@ -82,12 +89,12 @@ async function configuration(entry,workerTag,promoted=false){
     throw Error("Recorded Worker version changed");
   await checkWorker(connection,receipt.state,access,enrolling?original:workspace,live);
   await verifyGate(target,access,request);
-  return {config,schedule,previous:live.id,previousConfig:enrolling?metadata(state.db,access,target,original):config};
+  return {config,schedule,zoneId:zone.id,previous:live.id,previousConfig:enrolling?metadata(state.db,access,target,original):config};
 }
 
 async function prepareEntry(entry,source){
   const {operator,target,state}=entry;
-  const {config,schedule,previousConfig,previous}=await configuration(entry,state.workerTag);
+  const {config,schedule,zoneId,previousConfig,previous}=await configuration(entry,state.workerTag);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
   const files=target.client===pilot.client?["schema","workspace","activity","manager"]:["schema"];
@@ -97,7 +104,18 @@ async function prepareEntry(entry,source){
   if(!same(entry.slugs.sort(),before.slugs))throw Error("Registered projects differ from the database for "+target.worker);
   const change=build!==state.build||state.releaseSchema!==schema;
   console.log(target.worker,before.projects,"plans",change?"update":"current");
-  return {...entry,run,before,config,previousConfig,schedule,previous,build,requireSchema,schema,change};
+  return {...entry,run,before,config,previousConfig,schedule,zoneId,previous,build,requireSchema,schema,change};
+}
+
+// File delivery is an explicit, separate operation. Reuse the same read-only
+// verification as a release, including every enrolled workspace binding.
+export async function currentBase(operator){
+  const anchor=await checkpoint(operator,false);
+  const record=readRecord(pilot.client,journal(pilot.client),anchor);
+  const entry=await prepareEntry({...record,operator,verify:verifyPilot,request:fetch},await workerBundle());
+  if(entry.change||entry.previous!==record.state.releaseVersion)
+    throw Error("Publish this exact base release before enabling file sharing");
+  return {run:entry.run,zoneId:entry.zoneId};
 }
 
 async function verifyEntry(entry,tag,requireSchema=true,promoted=false){

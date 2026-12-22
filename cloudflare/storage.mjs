@@ -32,14 +32,19 @@ export async function decompose(input,slug,expectedType="project"){
   return {document,files};
 }
 
+export async function readFileBytes(bucket,slug,digest){
+  const object=await bucket.get(fileKey(slug,digest));
+  if(!object||object.size>1048576)throw Error("Missing file");
+  const bytes=new Uint8Array(await object.arrayBuffer());
+  if(await checksum(bytes)!==digest)throw Error("File integrity check failed");
+  return bytes;
+}
+
 export async function hydrate(bucket,slug,document){
   const plan=JSON.parse(document);
   for(const item of plan.library?.items??[]){
     if(!item.filename)continue;
-    const object=await bucket.get(fileKey(slug,item.digest));
-    if(!object||object.size>1048576)throw Error("Missing file");
-    const bytes=new Uint8Array(await object.arrayBuffer());
-    if(await checksum(bytes)!==item.digest)throw Error("File integrity check failed");
+    const bytes=await readFileBytes(bucket,slug,item.digest);
     let raw="";
     for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
     item.data=btoa(raw);

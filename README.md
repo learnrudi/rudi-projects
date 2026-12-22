@@ -128,6 +128,8 @@ The [managed integration guide](MANAGED-TASKS.md) describes the local server ada
 
 ## Workspace branding and Library
 
+To give a partner files without a login, open a saved plan in the RUDI workspace as its owner. After the [one-time file sharing setup](CLOUDFLARE.md#one-time-file-hostname-setup), select **Library → Share**, choose an uploaded document or a folder, review the included files and expiration, then create and copy the link. Anyone with it can download those files. Future uploads and external links stay private to their existing audience. Revoke a link from the same panel. [Sharing guide](CLOUDFLARE.md#share-files-without-a-partner-login)
+
 Use **0.8.0 or later** on every writer and reopen older editors before saving branding or documents. Each project or campaign keeps its own settings. An older writer can discard these fields.
 
 Open **More → Workspace settings**. Choose the name, header and accent colors. The editor picks a contrasting header text color. Upload a PNG, JPEG or WebP up to 4 MiB. The editor fits it into 480 × 180 pixels and stores a PNG up to 256 KiB. Remove the logo to display the name, or restore the original branding.

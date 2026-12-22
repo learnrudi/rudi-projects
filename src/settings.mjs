@@ -157,4 +157,6 @@ function libraryActions(top){
   viewAction(top,"New folder",createFolder,"folder","Folder");
   viewAction(top,"Link document",()=>documentForm(false),"link","Link");
   viewAction(top,"Upload file",()=>documentForm(true),"upload","Upload");
+  if(onlinePlan&&document.body.dataset.fileLinks==="owner"&&typeof openFileLinks==="function")
+    viewAction(top,"Share files",openFileLinks,"share","Share");
 }

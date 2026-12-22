@@ -47,6 +47,25 @@ The Worker uses the existing RUDI D1 and R2 bindings. The `/workspace` Access ap
 
 Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. Use the [organization release process](#publish-a-hosted-release) for hosted updates. The separate `--setup-workspace` action is only for initial RUDI workspace provisioning and refuses an active workspace. Publish the gallery separately using the three-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
 
+## Share files without a partner login
+
+Use one **online workspace plan per small client or demo**. Give each plan a searchable name. Library folders group the documents for each handoff. The online copy puts the bytes in the existing private R2 bucket under `projects/<plan slug>/files/<digest>`. Two projects with the same folder or file name remain separate. The owner can create as many project folders as needed without a Cloudflare launch. Use a signed-in project for ongoing collaboration or a separate organization for its own site, storage and access policies.
+
+1. Open the saved online copy as the designated workspace owner. In **Library**, create a folder if useful, upload the files and wait for the save. The existing file limits are 1 MiB each and 2 MiB per plan.
+2. Choose **Share**, select a document or folder, check the names in the preview and pick 24 hours, 7 days (default) or 30 days. The folder preview lists every included upload regardless of the Library search filter. Web links and later uploads stay out.
+3. Choose **Create link** and **Copy link** before closing. The link is shown once. Anyone who receives or forwards the complete URL can download those files. Keep it out of plans, tickets and logs. Use a verified sign-in when you need to know who can open a file.
+4. Reopen **Library → Share** to revoke a link. Moving, renaming, replacing or removing any included file also ends the link. A change to an unrelated file preserves it. Revocation blocks new downloads. It cannot recall previously downloaded copies.
+
+The public hostname accepts only `/s`. The browser sends the random key from the URL fragment in a same-origin POST. D1 stores its hash and a fixed list of approved files, separate from project data and exports. Only a file's title and filename, the selected folder name if applicable, and the expiration are returned as metadata. The Worker checks the active owner, project, link and deadline on each request, reads one object by its project prefix, verifies the bytes and rechecks access before returning the download. It never lists the bucket publicly. The original pilot, client portals and local copies have no anonymous sharing control.
+
+### One-time file hostname setup
+
+Publishing the base installs the additive workspace schema. Link creation stays off until the file hostname is verified. After the base release, with separate authorization for hostname and sharing activation, run `npm run setup:files --prefix cloudflare` from the matching release checkout with its original receipts. This uses the existing Worker, D1 and private R2. It checks the current release, private routes and DNS conflicts, then attaches `project-files.learnrudi.com` as a second [Worker custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). It leaves the editor's Access applications and the bucket's public access settings alone.
+
+The setup checks the public page and requires 404 responses for workspace and project routes on the file host before recording activation. If certificate or DNS propagation delays verification, check the destination and rerun the same command. A different Worker, hostname identity, route conflict or login redirect stops setup. Subsequent releases verify the registered hostname. Verify one disposable, approved file in a signed-out browser, then revoke the link and retry. Do not put the link in the verification report.
+
+For local verification run `node --test cloudflare/checks/library-shares.mjs cloudflare/checks/file-domain.mjs` and `python3 -B test/library_sharing.py`. These use synthetic data, isolated storage and intercepted Chrome requests. The 250-plan check tests organization and file separation. It does not measure production capacity.
+
 ## Publish a hosted release
 
 One approved publication updates RUDI first and then every standard organization registered by the launcher. All projects in an organization use its Worker. Git merges, local builds, public gallery releases and project creation leave the deployed versions alone.
@@ -60,6 +79,7 @@ One approved publication updates RUDI first and then every standard organization
    python3 -B cloudflare/checks/panel.py
    python3 -B cloudflare/checks/panel.py --portal
    python3 -B test/online_workspace.py
+   python3 -B test/library_sharing.py
    ```
 
 2. Review the [operator configuration](#operator-configuration). On the configured Mac, `npm run release:plan --prefix cloudflare` checks the live inventory and reports each Worker, plan count and proposed change. It only reads provider state. Use the checkout with the original private launch records. Keep them on that machine.

@@ -8,6 +8,7 @@
     "build": "node bundle.mjs",
     "activate": "node activate.mjs",
     "launch": "node keychain.mjs --serve",
+    "setup:files": "node keychain.mjs --setup-file-sharing",
     "verify": "node keychain.mjs --verify",
     "release:plan": "node keychain.mjs --plan-release",
     "release": "node keychain.mjs --publish"

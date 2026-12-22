@@ -2,6 +2,7 @@
 import {readFileSync} from "node:fs";
 import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
 import {generateKeyPair,exportJWK,SignJWT} from "jose";
+import {fileHost} from "./library-shares.mjs";
 import {workerBundle} from "./bundle.mjs";
 
 export const host="rudi-projects.learnrudi.com";
@@ -36,5 +37,10 @@ export async function fixture(github,{manager=false,shared}={}){
     return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,"Content-Type":"application/json"},
       body:JSON.stringify(body)});
   }
-  return {db,send,tick:async cron=>(await mf.getWorker()).scheduled({cron}),dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
+  const publicOrigin="https://"+fileHost;
+  function visit(path,body,from=publicOrigin){
+    return mf.dispatchFetch(publicOrigin+path,body===undefined?{}:{method:"POST",
+      headers:{Origin:from,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  }
+  return {db,send,visit,tick:async cron=>(await mf.getWorker()).scheduled({cron}),dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
 }

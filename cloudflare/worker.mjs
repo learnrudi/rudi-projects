@@ -5,6 +5,8 @@ import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
 import {accept,guestEmail,sharingEnabled,workspaceUser} from "./invitations.mjs";
+import {baseWorkspace,manageShares} from "./library-shares.mjs";
+import {deliverFiles} from "./file-delivery.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -123,12 +125,14 @@ async function managerRequest(request,env,actor,id){
 
 async function serve(request,env){
   const url=new URL(request.url);
-  if(url.origin!=="https://"+env.HOST)return reply(404);
+  if(url.origin!=="https://"+env.HOST)return deliverFiles(request,env,url,changeBody);
   const workspaceHome=request.method==="GET"&&url.pathname==="/workspace";
   // Access can keep this marker on the return URL after a successful email login.
   if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);
   const guest=url.pathname.startsWith("/shared/");
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
+  const links=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/file-links$/.exec(url.pathname);
+  const shareEnv=baseWorkspace(env)&&online?env:null;
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
@@ -156,6 +160,17 @@ async function serve(request,env){
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
   if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
+  if(links){
+    if(!shareEnv)return reply(404);
+    let input;
+    if(request.method==="POST"){
+      if(Number(request.headers.get("content-length"))>2048)return reply(413);
+      try{input=await changeBody(request)}catch{return reply(400)}
+      if(!input)return reply(400);
+    }
+    const {status,data}=await manageShares(shareEnv,actor,links[1],input);
+    return reply(status,JSON.stringify(data),"application/json");
+  }
   if(manager)return managerRequest(request,env,actor,manager[1]);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
   if(github){
@@ -212,7 +227,8 @@ async function projectRequest(request,env,actor,slug,access,guest){
   const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
-  return page(plan,project,tabs,activity+managerId+controls);
+  const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
+  return page(plan,project,tabs,activity+managerId+controls+sharing);
 }
 
 async function permissions(request,env,actor,project,allowed){
