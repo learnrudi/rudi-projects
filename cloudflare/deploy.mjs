@@ -8,14 +8,14 @@ export const address=projectURL(pilot);
 
 // The default response covers just ten deployments. Ask for the complete
 // retained history and keep the account client's partial-list rejection.
-export async function livePilotVersion(api){
-  const path="/workers/scripts/"+pilot.worker+"/deployments?per_page=100";
+export async function livePilotVersion(api,target=pilot){
+  const path="/workers/scripts/"+target.worker+"/deployments?per_page=100";
   const versions=(await api(path)).deployments?.[0]?.versions;
-  if(versions?.length!==1||!versions[0].version_id)throw Error("Expected one live Worker version");
+  if(versions?.length!==1||!versions[0].version_id||(versions[0].percentage??100)!==100)throw Error("Expected one live Worker version");
   return versions[0].version_id;
 }
 
-function metadata(db,access,target,workspace){
+export function metadata(db,access,target,workspace){
   const vars={CLIENT:target.client,HOST:target.host};
   if(workspace){
     if(target.host!==pilot.host||!workspace.WORKSPACE_AUD||workspace.WORKSPACE_AUD===access?.audience||
@@ -33,6 +33,13 @@ function metadata(db,access,target,workspace){
       ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))
     ]
   };
+}
+
+export function workerBody(config,source){
+  const body=new FormData();
+  body.set("metadata",JSON.stringify(config));
+  body.set("worker.mjs",new Blob([source],{type:"application/javascript+module"}),"worker.mjs");
+  return body;
 }
 
 export function upload(connection,receipt,access){
@@ -60,9 +67,7 @@ async function publishWorker({api,target=pilot},{state,save},access,approvedPilo
     if(state.domain&&!approvedPilotUpdate)throw Error("An attached Worker requires separate update approval");
     const current=(await api("/workers/scripts")).find(w=>w.id===target.worker);
     if(current?.etag!==state.workerTag||Boolean(current)!==Boolean(state.workerTag))throw Error("Worker changed during activation");
-    const body=new FormData();
-    body.set("metadata",JSON.stringify(config));
-    body.set("worker.mjs",new Blob([source],{type:"application/javascript+module"}),"worker.mjs");
+    const body=workerBody(config,source);
     const deployed=await api(root,{method:"PUT",body});
     if(!deployed.etag||deployed.id!==target.worker)throw Error("Unexpected Worker receipt");
     save({workerTag:deployed.etag,build,configured:Boolean(access)});
@@ -77,11 +82,16 @@ export async function checkWorker({api,target=pilot},state,access,workspace){
   const flags=await api(root+"/subdomain");
   if(flags.enabled!==false||flags.previews_enabled!==false)throw Error("Alternate Worker routes must be disabled");
   const settings=await api(root+"/settings");
-  for(const expect of config.bindings){
-    const item=settings.bindings.find(row=>row.name===expect.name);
+  verifyBindings(settings.bindings,config.bindings,!!workspace||target.client!==pilot.client);
+  console.log("Worker verified with D1 and R2. Public development and version URLs disabled.");
+}
+
+export function verifyBindings(actual,expected,exact=true){
+  if(!Array.isArray(actual)||exact&&actual.length!==expected.length)throw Error("Unrecognized Worker bindings");
+  for(const expect of expected){
+    const item=actual.find(row=>row.name===expect.name);
     if(!item||Object.keys(expect).some(key=>item[key]!==expect[key]))throw Error("Binding mismatch for "+expect.name);
   }
-  console.log("Worker verified with D1 and R2. Public development and version URLs disabled.");
 }
 
 export async function previewDomain({api,target=pilot},zone){
@@ -106,14 +116,19 @@ export async function attach({api,target=pilot},{state,save},zone){
   save({domain:bound.id});
 }
 
-export async function release({api,email,target=pilot},{state,save},access,probe=fetch){
+export async function verifyGate(target,access,probe=fetch){
   const address=projectURL(target);
-  if(!state.configured||!state.domain||!state.policy||!state.app)throw Error("Private route verification required");
   const result=await probe(address,{redirect:"manual",signal:AbortSignal.timeout(12000)});
   const to=result.headers.get("location");
   if(![302,303,307].includes(result.status)||!to||new URL(to).origin!==access.issuer||
      new URL(to).pathname!=="/cdn-cgi/access/login/"+target.host)
     throw Error("Owner sign-in redirect has not been verified");
+}
+
+export async function release({api,email,target=pilot},{state,save},access,probe=fetch){
+  const address=projectURL(target);
+  if(!state.configured||!state.domain||!state.policy||!state.app)throw Error("Private route verification required");
+  await verifyGate(target,access,probe);
   const sql=(statement,params)=>query(api,state.db,statement,params);
   if(!state.live){
     await sql(`UPDATE projects SET active=1 WHERE slug=? AND client=? AND active=0 AND revision=?

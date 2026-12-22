@@ -28,6 +28,17 @@ CREATE TABLE IF NOT EXISTS project_tab_access (
   FOREIGN KEY (project) REFERENCES projects(slug)
 );
 
+-- Freeze the visible layout on first upgrade, including pre-existing custom lists.
+-- CREATE TABLE AS runs once. Reapplying the schema must never adopt newer tabs.
+CREATE TABLE IF NOT EXISTS original_tab_layouts AS
+  SELECT p.slug AS project,
+    (SELECT json_group_array(json_object('id',value->>'$.id','visible',value->>'$.visible',
+      'name',CASE WHEN lower(value->>'$.name')='library' THEN 'library' END))
+      FROM json_each(p.document,'$.tabs')) AS layout
+    FROM projects p WHERE json_type(p.document,'$.tabs')='array';
+
+CREATE UNIQUE INDEX IF NOT EXISTS original_layout_by_project ON original_tab_layouts(project);
+
 CREATE TABLE IF NOT EXISTS edits (
   project TEXT NOT NULL REFERENCES projects(slug),
   revision TEXT NOT NULL,

@@ -26,3 +26,8 @@ jobs:
         run: |
           node scripts/package.mjs
           git diff --exit-code -- index.html
+      - name: Check hosted permissions and simulated organization releases
+        run: |
+          npm ci --prefix cloudflare --ignore-scripts
+          npm test --prefix cloudflare
+          npm run build --prefix cloudflare

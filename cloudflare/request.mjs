@@ -32,12 +32,18 @@ function grants(owner,members){
   return list.sort((a,b)=>a.email.localeCompare(b.email));
 }
 
+export function clientTarget(client,slug){
+  if(!/^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(client))throw Error("Invalid client identifier");
+  const worker=client+"-projects";
+  const host=worker+"."+pilot.zone;
+  return {client,slug,worker,host,zone:pilot.zone,database:worker+"-db",bucket:worker+"-files"};
+}
+
 export function prepare(input,operator){
   const name=label(input.client,48),project=label(input.project,80);
   const client=slugify(name,48),slug=slugify(project,80);
-  const worker=client+"-projects";
-  const host=worker+"."+pilot.zone;
-  const target={client,slug,worker,host,zone:pilot.zone,database:worker+"-db",bucket:worker+"-files"};
+  const target=clientTarget(client,slug);
+  const {host}=target;
   const {action,accent,month,logo=""}=input;
   if(!["create","reuse"].includes(action)||input.previewOnly)throw Error("Select a workspace for a live launch.");
   if(client===pilot.client&&(name!=="RUDI"||action!=="reuse"))throw Error("Use the existing RUDI workspace.");
