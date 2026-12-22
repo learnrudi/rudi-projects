@@ -1,3 +1,4 @@
+import {operatorRequest} from "./operator-request.mjs";
 import {enableSchedule,prepareLog,verifySchedule} from "./activity-operator.mjs";
 import {readFileSync} from "node:fs";
 import {isDeepStrictEqual as same} from "node:util";
@@ -41,7 +42,7 @@ export async function workspaceAccess({api,email},{state,save},write){
 
 export async function probe(issuer,request=fetch){
   for(const path of ["","/save","/api","/plans/w-"+("0".repeat(64))]){
-    const response=await request("https://"+domain+path,{redirect:"manual",signal:AbortSignal.timeout(10000)});
+    const response=await operatorRequest("https://"+domain+path,{redirect:"manual"},request);
     const location=response.headers.get("location");
     if(![302,303,307].includes(response.status)||!location||new URL(location).origin!==issuer||
         new URL(location).pathname!=="/cdn-cgi/access/login/"+pilot.host)

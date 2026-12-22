@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {operatorRequest} from "../operator-request.mjs";
+
+const address="https://test.example/shared/api";
+const failure=()=>new DOMException("timeout","TimeoutError");
+
+test("a timed out sign-in check retries once with a fresh deadline and still presents the actual redirect",async()=>{
+  const calls=[];
+  const redirect=Response.redirect("https://test.example/login",302);
+  const response=await operatorRequest(address,{redirect:"manual"},async(url,options)=>{
+    calls.push(options);
+    assert.equal(url,address);
+    assert.equal(options.redirect,"manual");
+    if(calls.length===1)throw failure();
+    return redirect;
+  });
+  assert.equal(response,redirect);
+  assert.equal(calls.length,2);
+  assert.notEqual(calls[0].signal,calls[1].signal);
+});
+
+test("an interrupted GET retries at most once, and a rejection never retries",async()=>{
+  let attempts=0;
+  const issue=new TypeError("disconnected",{cause:{code:"UND_ERR_SOCKET"}});
+  await assert.rejects(operatorRequest(address,{method:"GET"},async()=>{attempts++;throw issue}),issue);
+  assert.equal(attempts,2);
+  const denied=await operatorRequest(address,{},async()=>{attempts++;return new Response(null,{status:403})});
+  assert.equal(denied.status,403);
+  assert.equal(attempts,3);
+  await assert.rejects(operatorRequest(address,{},async()=>{attempts++;throw Error("bad policy")}),/bad policy/);
+  assert.equal(attempts,4);
+});
+
+test("a gateway error permits one GET retry and never repeats a write",async()=>{
+  for(const method of ["GET","POST"]){
+    let attempts=0;
+    const result=await operatorRequest(address,{method},async()=>{attempts++;return new Response("Unavailable",{status:503})});
+    assert.equal(result.status,503);
+    assert.equal(attempts,method==="GET"?2:1);
+  }
+});
+
+test("a timeout cannot repeat a deployment, database call or policy change",async()=>{
+  for(const method of ["POST","PUT","PATCH","DELETE"]){
+    let attempts=0;
+    await assert.rejects(operatorRequest(address,{method},async()=>{attempts++;throw failure()}),{name:"TimeoutError"});
+    assert.equal(attempts,1);
+  }
+});

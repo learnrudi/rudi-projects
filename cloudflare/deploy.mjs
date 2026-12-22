@@ -1,3 +1,4 @@
+import {operatorRequest} from "./operator-request.mjs";
 import {pilot} from "./account.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {checksum} from "./storage.mjs";
@@ -118,7 +119,7 @@ export async function attach({api,target=pilot},{state,save},zone){
 
 export async function verifyGate(target,access,probe=fetch){
   const address=projectURL(target);
-  const result=await probe(address,{redirect:"manual",signal:AbortSignal.timeout(12000)});
+  const result=await operatorRequest(address,{redirect:"manual"},probe);
   const to=result.headers.get("location");
   if(![302,303,307].includes(result.status)||!to||new URL(to).origin!==access.issuer||
      new URL(to).pathname!=="/cdn-cgi/access/login/"+target.host)

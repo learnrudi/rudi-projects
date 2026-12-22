@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {getDefaultResultOrder} from "node:dns";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 
@@ -11,7 +12,9 @@ const file=new URL("../private/cloudflare-operator.local.json",import.meta.url);
 const {vault}=JSON.parse(readFileSync(file,"utf8"));
 if(typeof vault!=="string"||!/^[- a-z0-9_]{1,80}$/i.test(vault))throw Error("Invalid operator vault");
 const {HOME,PATH,TMPDIR,USER,LOGNAME,LANG}=process.env;
-const result=spawnSync("op",["run","--",process.execPath,script,mode],{
+// Forward the DNS preference alone. The provisioner must not inherit arbitrary Node flags.
+const dns=getDefaultResultOrder()==="ipv4first"?["--dns-result-order=ipv4first"]:[];
+const result=spawnSync("op",["run","--",process.execPath,...dns,script,mode],{
   stdio:"inherit",env:{HOME,PATH,TMPDIR,USER,LOGNAME,LANG,
     PROJECTS_ACCESS_TOKEN:"op://"+vault+"/RUDI Projects Provisioner/credential"}
 });
