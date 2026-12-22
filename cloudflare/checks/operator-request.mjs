@@ -41,6 +41,20 @@ test("a gateway error permits one GET retry and never repeats a write",async()=>
   }
 });
 
+test("a slow Worker upload gets a longer deadline without retrying or logging the URL",async t=>{
+  const deadlines=[];
+  t.mock.method(AbortSignal,"timeout",ms=>{
+    deadlines.push(ms);
+    return new AbortController().signal;
+  });
+  const stop=async()=>{throw failure()};
+  await assert.rejects(operatorRequest(address,{method:"POST",body:new FormData()},stop),
+    {name:"TimeoutError",message:"Worker upload timed out after 180 seconds"});
+  await assert.rejects(operatorRequest(address,{method:"POST",body:"{}"},stop),
+    {name:"TimeoutError",message:"Cloudflare API POST timed out after 30 seconds"});
+  assert.deepEqual(deadlines,[180000,30000]);
+});
+
 test("a timeout cannot repeat a deployment, database call or policy change",async()=>{
   for(const method of ["POST","PUT","PATCH","DELETE"]){
     let attempts=0;
