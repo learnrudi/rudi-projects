@@ -48,6 +48,7 @@ export function openLaunch(connection,request,original,store){
   const key=signature([connection.account,connection.email,client,clientName]);
   const rudi=client===pilot.client;
   let data=store.read();
+  if(data?.portal)throw Error("A client portal has its own approved project and sign-in settings.");
   if(!data){
     if(!rudi&&action!=="create")throw Error("No matching client deployment receipt");
     data={key,resources:rudi?{...original}: {},projects:[]};

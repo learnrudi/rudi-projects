@@ -24,7 +24,7 @@ export function checkRecipe({directory,files}){
   }
 }
 
-export function loadReviewed(expected){
+export function loadReviewed(expected,portals=[]){
   if(!expected&&!existsSync(registry))return [];
   if(!expected||!existsSync(registry))throw Error("Missing reviewed site enrollment");
   const list=read(registry);
@@ -33,7 +33,14 @@ export function loadReviewed(expected){
   const revision=git("rev-parse","HEAD");
   if(git("branch","--show-current")!=="main"||git("rev-parse","origin/main")!==revision||git("status","--porcelain"))
     throw Error("Publish reviewed sites from the clean, accepted main checkout");
-  return list.map(site=>{
+  // A migrated site keeps its former registration as an identity anchor only.
+  // Never invoke the private project or load its files once the portal is enrolled.
+  return list.filter(site=>{
+    const adopted=portals.find(p=>p.receipt.key===site.key);
+    if(!adopted)return true;
+    if(!site.contract||site.contract!==adopted.receipt.legacyContract)throw Error("Changed portal registration");
+    return false;
+  }).map(site=>{
     checkRecipe(site);
     const {directory,key,contract}=site;
     const path=join(directory,"output","live-receipt.json");

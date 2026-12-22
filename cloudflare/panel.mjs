@@ -6,25 +6,94 @@ const headers={"X-Launch-Session":key,"Content-Type":"application/json"};
 const slug=text=>text.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const people=(id,role)=>value(id).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean).map(email=>({email,role}));
 const note=(id,text)=>{field(id).textContent=text};
-let original,logo="",loading=false;
+let original,logo="",loading=false,snapshot="",snapshotMonth="",reading=false;
+const selected=id=>Array.from(field(id).querySelectorAll("input:checked"),el=>el.value);
+function options(){
+  return {snapshot,brief:value("brief"),tabs:selected("startTabs"),
+    tasks:selected("tasks"),people:selected("people"),files:selected("files")};
+}
+function choices(plan){
+  const box=field("approval");
+  box.replaceChildren();
+  for(const [id,label,items] of [
+    ["tasks","Activities",plan?.tasks?.map(t=>[t.id,t.group+" · "+t.name])],
+    ["people","Team",plan?.team?.filter(m=>m.type==="human").map(m=>[m.name,m.name+" · "+m.role])],
+    ["files","PDFs",plan?.library?.items?.filter(f=>f.filename?.toLowerCase().endsWith(".pdf")).map(f=>[f.id,f.title+" · "+f.filename])]
+  ]){
+    const section=document.createElement("details"),summary=document.createElement("summary");
+    section.id=id;
+    section.hidden=!items?.length;
+    section.append(summary);
+    const update=()=>{summary.textContent=label+" · "+selected(id).length+" of "+items.length+" approved"};
+    box.append(section);
+    for(const [key,text] of items??[]){
+      const row=document.createElement("label"),input=document.createElement("input");
+      input.type="checkbox";
+      input.value=key;
+      input.oninput=update;
+      row.append(input,document.createTextNode(text));
+      section.append(row);
+    }
+    if(items?.length)update();
+  }
+}
+choices();
+field("snapshot").onchange=async()=>{
+  const file=field("snapshot").files[0];
+  snapshot="";
+  choices();
+  reading=!!file;
+  field("review").checked=false;
+  render();
+  if(!file)return;
+  try{
+    if(file.size>4100000)throw Error();
+    const raw=await file.text();
+    if(file!==field("snapshot").files[0])return;
+    const data=JSON.parse(raw);
+    if(data.version!==1||data.plan?.type!=="project")throw Error();
+    choices(data.plan);
+    snapshot=raw;
+    field("month").value=snapshotMonth=data.plan.month;
+    field("review").checked=false;
+    reading=false;
+    render();
+  }catch{
+    field("snapshot").value="";
+    choices();
+    reading=false;
+    render();
+    note("warning","Choose a valid RUDI Project export up to 4.1 MB.");
+  }
+};
 
 function render(){
   const client=slug(value("client")),project=slug(value("project"));
   const worker=client+"-projects";
-  const newClient=value("mode")==="create";
+  const portal=value("mode")==="portal",newClient=portal||value("mode")==="create";
+  field("portalSettings").hidden=!portal;
+  field("writers").hidden=field("preset").hidden=portal;
+  field("brief").required=portal;
+  field("month").readOnly=portal&&!!snapshot;
+  field("viewerAddress").hidden=!portal;
+  if(snapshot&&portal)field("month").value=snapshotMonth;
+  note("viewerAddress","Viewer page · https://"+worker+".learnrudi.com/"+project+"/");
+  note("viewerNote",portal?"Enter at least one viewer. Each starts with the selected tabs.":"Start with standard tabs and files. Owners share additional tabs in Team.");
   const action=newClient?"Create ":"Reuse ";
   const pilot=client==="rudi";
-  const contributors=people("contributors","contributor");
+  const contributors=portal?[]:people("contributors","contributor");
   const viewers=people("viewers","viewer");
-  field("owner").readOnly=pilot;
-  if(pilot&&original)field("owner").value=original;
+  field("owner").readOnly=pilot||portal;
+  if((pilot||portal)&&original)field("owner").value=original;
   field("members").hidden=pilot;
-  const custom=Boolean(value("accent")||logo);
+  const custom=portal||Boolean(value("accent")||logo);
   field("sample").classList.toggle("standard",!custom);
   field("brand").hidden=!custom||!!logo;
   field("mark").hidden=custom&&!logo;
   field("mark").src=logo||document.querySelector(".identity img").src;
-  document.documentElement.style.setProperty("--accent",value("accent")||"#116c62");
+  const accent=portal?value("accentColor"):value("accent");
+  field("sample").style.backgroundColor=portal?value("headerColor"):"";
+  document.documentElement.style.setProperty("--accent",portal?value("headerColor"):accent||"#116c62");
   note("brand",value("client")||"Client");
   note("title",value("project")||"Project");
   note("address",client&&project?"https://"+worker+".learnrudi.com/projects/"+project:"Enter a client and project name");
@@ -32,19 +101,22 @@ function render(){
   note("db",client?action+worker+"-db":"—");
   note("bucket",client?action+worker+"-files":"—");
   note("lead",value("owner")||"Enter the owner’s email");
-  note("rights",pilot?"RUDI pilot · Owner only":contributors.length+" contributors · "+viewers.length+" viewers");
-  const warning=pilot&&(newClient||value("client")!=="RUDI")?"Use the existing RUDI workspace.":
+  note("rights",pilot?"RUDI pilot · Owner only":portal?viewers.length+" viewers · "+selected("startTabs").join(", "):contributors.length+" contributors · "+viewers.length+" viewers");
+  const warning=portal&&reading?"Reading project…":
+    portal&&(!viewers.length||!selected("startTabs").length||!value("brief"))?"Add a client brief, starting tabs and at least one viewer.":
+    pilot&&(newClient||value("client")!=="RUDI")?"Use the existing RUDI workspace.":
     pilot&&project==="building-rudi-projects"?"The original pilot is protected. Choose another name.":
     client.length<2||project.length<2?"Choose names with at least two URL characters.":"";
   note("warning",value("project")?warning:"");
   field("save").disabled=!original||loading||!!warning||!field("review").checked;
-  return {client:value("client"),project:value("project"),accent:value("accent"),action:value("mode"),
+  return {client:value("client"),project:value("project"),accent,action:value("mode"),
+    ...(portal?{portal:options(),header:value("headerColor")}:{}),
     ownerName:value("name"),owner:value("owner"),members:pilot?[]:contributors.concat(viewers),logo,month:value("month")};
 }
 
 field("inputs").oninput=event=>{
   field("review").checked=false;
-  if(event.target===field("client")&&slug(value("client"))!=="rudi"&&field("owner").readOnly){
+  if(event.target===field("client")&&slug(value("client"))!=="rudi"&&field("owner").readOnly&&value("mode")!=="portal"){
     field("owner").value="";
     field("name").value="";
   }
@@ -84,6 +156,7 @@ field("setup").onsubmit=async event=>{
     const result=await response.json();
     if(!response.ok)throw Error(result.message);
     if(result.url!==field("address").textContent)throw Error("The returned address differs from the preview.");
+    if(result.viewerURL)note("viewerAddress","Viewer page · "+result.viewerURL);
     note("status",result.existing?"Already live · Verified existing project":"Project live · Sign-in required");
     field("result").href=result.url;
     field("result").hidden=false;

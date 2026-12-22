@@ -1,4 +1,5 @@
 import {createPlan,validatePlan} from "../src/plan.mjs";
+import {portalRequest} from "./portal-request.mjs";
 import {pilot} from "./account.mjs";
 
 function label(input,max){
@@ -45,7 +46,7 @@ export function prepare(input,operator){
   const target=clientTarget(client,slug);
   const {host}=target;
   const {action,accent,month,logo=""}=input;
-  if(!["create","reuse"].includes(action)||input.previewOnly)throw Error("Select a workspace for a live launch.");
+  if(!["create","reuse","portal"].includes(action)||input.previewOnly)throw Error("Select a workspace for a live launch.");
   if(client===pilot.client&&(name!=="RUDI"||action!=="reuse"))throw Error("Use the existing RUDI workspace.");
   const owner=address(input.owner);
   const members=grants(owner,input.members??[]);
@@ -53,7 +54,8 @@ export function prepare(input,operator){
     throw Error("The RUDI pilot allows only the original signed-in owner.");
   const color=accent||"#116c62";
   const plan=validatePlan({...createPlan(project,month),
-    ...(accent||logo?{branding:{name,header:color,foreground:"#ffffff",accent:color,logo}}:{}),
+    ...(accent||logo||action==="portal"?{branding:{name,header:action==="portal"?input.header||color:color,foreground:"#ffffff",accent:color,logo}}:{}),
     team:[{type:"human",name:label(input.ownerName,100),role:"Project lead",access:{role:"owner",tabs:{}}}]});
-  return {target,action,plan,owner,members,clientName:name,url:"https://"+host+"/projects/"+slug};
+  const request={target,action,plan,owner,members,clientName:name,url:"https://"+host+"/projects/"+slug};
+  return action==="portal"?portalRequest(request,input.portal,operator):request;
 }

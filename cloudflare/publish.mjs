@@ -13,6 +13,7 @@ import {checksum} from "./storage.mjs";
 import {verifyPilot} from "./verify.mjs";
 import {migrateWorkspace,probe,workspaceAccess} from "./workspace-deploy.mjs";
 import {verifySchedule} from "./activity-operator.mjs";
+import {releaseInventory} from "./portal-store.mjs";
 import {loadReviewed} from "./reviewed-build.mjs";
 import {prepareReviewed,applyReviewed} from "./reviewed-release.mjs";
 
@@ -154,9 +155,9 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
 export async function publish(operator,apply=false){
   const run=async()=>{
     const anchor=await checkpoint(operator,apply);
-    const clients=registeredClients();
+    const {standard:clients,portals}=await releaseInventory(registeredClients(),journal);
     const source=await workerBundle();
-    const reviewed=loadReviewed(journal(pilot.client).read()?.reviewedRegistry);
+    const reviewed=[...portals,...loadReviewed(journal(pilot.client).read()?.reviewedRegistry,portals)];
     return rollout(operator,{apply,clients,store:journal,anchor,verify:verifyPilot,source,reviewed});
   };
   // A launch shares this lock so it cannot slip between enumeration and release.

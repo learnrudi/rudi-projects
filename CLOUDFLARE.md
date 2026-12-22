@@ -37,6 +37,7 @@ One approved publication updates RUDI first and then every standard organization
    npm test --prefix cloudflare
    npm run build --prefix cloudflare
    python3 -B cloudflare/checks/panel.py
+   python3 -B cloudflare/checks/panel.py --portal
    python3 -B test/online_workspace.py
    ```
 
@@ -52,13 +53,21 @@ The first schema upgrade records the existing visible tab IDs once, including cu
 
 The publisher compares project revisions, membership, role, enabled state, invitation state, profile links, saved choices and effective tabs before migration, before switching traffic and after the switch. It checks the deployed Worker bytes, version, private storage and login redirects. It never re-seeds plans, replaces the Access list, uploads client files or restores an old database snapshot. The release uses additive schema changes so the previous Worker can still read the data.
 
-### Custom builds and recovery
+### Branded client portals
 
-Names, colors, logos, saved layouts and custom lists live in the plan and travel through standard updates. For sites with separate viewer URLs and approved files, the same command runs an enrolled private build against the accepted editor. Reviewed sites retain their own routes, CSS, approved tabs, two sign-in audiences, membership and document checks. They never receive the generic Worker or its database migrations. New viewer content requires a separate review.
+Choose **New branded client portal** in **Launch Project.command** for an organization with a private editor and a separate read-only client page. Every portal uses the same Worker. Each organization has its own Access applications, D1 database and private R2 bucket. This option creates one reviewed project for the organization. Use **New client** for a workspace with multiple editable projects and contributors.
 
-Enrollment lives in the ignored `private/reviewed-sites.json` on the release Mac. Pin its digest in the RUDI launch journal as `reviewedRegistry`. Each entry contains the canonical application directory, receipt identity, approved content digest and file hashes for the trusted private build. The child runs `live/test.mjs --release <accepted SHA>` from that directory without provider credentials and returns the tested source and approved metadata over a private pipe. Keep the application, release receipts and approved input files available. Missing inputs, changed approvals, unrecognized routes or a changed recipe block the release during preflight. Never print a build payload or commit a registration.
+1. Enter an unused organization name and a project name. Choose a dark header, an accent color and an optional PNG logo. The signed-in operator owns the editor.
+2. Enter a brief and the viewer email addresses. Overview is selected initially. Choose which of Overview, Team, Gantt, Tasks and Library everyone can open at launch. Adjust each account later under **Team**.
+3. To start with existing work, import an editable Project JSON export. The owner receives the entire plan including notes and files. Approve individual activity names and phases, people and roles, and attached PDFs. Every item starts unchecked. Check activity titles and filenames for sensitive information before approval. Approved meeting titles and dates appear in Overview. Gantt and Tasks share the approved schedule.
+4. Verify both addresses and click **Launch project**. The editor is under `/projects/<slug>`. The client page is under `/<slug>/`. Use **More → Preview client view** and the saved or draft previews under **Team**. A disabled Library blocks direct PDF access. Hiding every tab blocks the entire viewer page.
+5. Dates, dependencies among approved rows and status follow the live project. The reviewed brief, labels, team, branding and file list stay fixed. New content, replacement documents, new viewer tabs and changes to those approved fields need a separate review. The initial setup form does not republish them. A portal started without an import shows the approved brief until additional content is approved.
 
-The publisher checks the owner, viewer roster, saved email selections, project revision, distinct Access challenges, private file digests and bindings before and after switching traffic. The private application retains its previous release record and records the new version under `standardRelease`.
+The launch record stores the profile digest. The Worker reads only that version of the approved data from its own bucket. The publisher checks the live version, profile, login gates, owner, viewer roles, profile links, saved tab choices and file digests before and after publication. A missing or changed profile blocks rollout. Portal upgrades leave existing project data and Access policies untouched.
+
+### Migration and recovery
+
+For a previously enrolled private deployment, verify the current version, approved outputs and access records before adoption. Its portal launch record preserves the original deployment identity and reviewed contract. Keep the signed legacy registry on the release Mac as an identity check. The publisher skips the former private recipe for a matching portal. Future updates run directly from the shared source and the organization’s storage. A remaining legacy deployment still needs its original pinned recipe until it is migrated. Keep all registrations and receipts out of Git.
 
 If a post-switch check fails, publication stops and the operator attempts to return that Worker to its previous version. Completed organizations retain the verified release. Later ones stay on their old versions. A concurrent deployment is never intentionally replaced. Inspect the active version and both receipts if recovery cannot be confirmed or the process was interrupted. Keep the additive tables and any legitimate access changes. Resolve the reported mismatch, rerun the plan and retry the same approved release. The publisher skips already verified builds.
 
