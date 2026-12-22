@@ -9,9 +9,11 @@ export async function workerBundle(){
   const portalScript='const PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+read("dashboard.mjs")+"\n"+read("workspace-page.mjs");
   if(/<\/script/i.test(portalScript))throw Error("Unsafe portal script");
   const portalHash=createHash("sha256").update(portalScript).digest("base64");
+  const wordmark=Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64");
+  const signInHTML=read("workspace-signin.html").replace("WORDMARK",wordmark);
   const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css"))
     .replace("PORTAL_SCRIPT",()=>portalScript)
-    .replace("WORDMARK",Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64"));
+    .replace("WORDMARK",wordmark);
   const activity=read("activity-panel.mjs");
   if(/<\/script/i.test(activity))throw Error("Unsafe activity script");
   const template=page().replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
@@ -22,7 +24,8 @@ export async function workerBundle(){
     absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),
     entryPoints:[fileURLToPath(new URL("worker.mjs",import.meta.url))],
     bundle:true,format:"esm",platform:"browser",target:"es2022",write:false,
-    define:{PORTAL_HTML:JSON.stringify(portalHTML),PORTAL_HASH:JSON.stringify(portalHash),PROJECTS_EDITOR:JSON.stringify(template),PROJECTS_SCRIPT_HASH:JSON.stringify(scriptHash)}
+    define:{WORKSPACE_SIGN_IN:JSON.stringify(signInHTML),PORTAL_HTML:JSON.stringify(portalHTML),
+      PORTAL_HASH:JSON.stringify(portalHash),PROJECTS_EDITOR:JSON.stringify(template),PROJECTS_SCRIPT_HASH:JSON.stringify(scriptHash)}
   });
   return result.outputFiles[0].text;
 }

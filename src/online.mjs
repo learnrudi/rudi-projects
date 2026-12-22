@@ -41,7 +41,8 @@ function onlineControls(start){
     control.id="onlineAction";
     get("accessSettings").before(control);
     const menu=get("moreActions").querySelector(".commands");
-    const entry=action(menu,accountLabel,myPlans);
+    const entry=action(menu,hosted?"All plans":accountLabel,myPlans,"workspaceHome");
+    controlIcon(entry,"workspace");
     menu.prepend(entry);
   }
   const saved=onlineCopy&&onlineCopy.draft===JSON.stringify(plan);

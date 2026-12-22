@@ -75,7 +75,9 @@ def check_phase_colors(page):
     assert len({row["band"] for row in styles}) == 7, "Every phase needs its own tint"
     assert styles[0] == styles[7]
     assert all(row["bar"] == row["stripe"] != row["band"] for row in styles)
-    assert page.locator("#rows .fold").first.inner_text().strip() == "0 · Research"
+    first = page.locator("#rows .fold").first
+    assert not first.locator(".seq").count()
+    assert first.locator(".sectionName").inner_text() == "0 · Research"
     assert page.locator(".when.inside").first.evaluate("""
         el => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"
     """), "Dates inside long bars need a readable backing"
@@ -92,6 +94,8 @@ def check_sections(page):
     page.locator("#listTab").click()
     group = page.locator(".group").filter(has_text="Launch")
     assert group.is_visible() and group.locator(".job").count() == 0
+    assert group.locator(".sectionTotal").inner_text().startswith("0/0")
+    assert not group.locator(".sectionCheck").count()
     group.locator(".phaseAdd").click()
     form.get_by_label("Work item name").fill("Publish")
     submit.click()
@@ -292,10 +296,16 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                     if count:
                         check_phase_colors(page)
                 if tab.get_attribute("id") == "teamTab" and count:
-                    page.locator(".member summary").first.click()
                     assert page.locator("#team").evaluate("el => el.scrollHeight > el.clientHeight")
                     check_scroll(page)
-                    page.locator(".member summary").first.click()
+                    last = page.locator("#team button.memberHeading").last
+                    last.scroll_into_view_if_needed()
+                    scroll = page.locator("#team").evaluate("el => el.scrollTop")
+                    last.click()
+                    assert page.locator("#panel.memberDrawer").is_visible()
+                    page.keyboard.press("Escape")
+                    page.wait_for_function('document.activeElement?.closest(".member")?.dataset.name==="Member 15"')
+                    assert page.locator("#team").evaluate("el => el.scrollTop") == scroll
                 check_scroll(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)

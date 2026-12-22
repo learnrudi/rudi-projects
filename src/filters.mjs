@@ -10,6 +10,8 @@ function taskFilters(tools){
   group.setAttribute("role","group");
   group.setAttribute("aria-label","Filter work items");
   add(group,"span","filterCaption","Filter");
+  // Standalone schedule exports have no toolbar. Keep their selector on the axis.
+  if(!get("details"))group.append(get("filter"));
   for(const key of ["Role","Assignee","Status"]){
     workFilters[key]=timeSelect(group,"Filter by "+key.toLowerCase(),[]);
     workFilters[key].setAttribute("aria-controls","rows");
@@ -42,22 +44,29 @@ function scheduleOptions(tools){
   add(timeline,"h3","","Timeline");
   const trigger=viewAction(tools,"View options",()=>sheet.showModal(),"filters");
   trigger.id="viewOptions";
-  tools.querySelector(".periodNav").after(trigger);
-  const slots=[get("filter"),tools.querySelector(".taskFilters"),get("foldActions"),
+  tools.querySelector(".timeOptions").after(trigger);
+  const slots=[tools.querySelector(".taskFilters"),get("foldActions"),
     tools.querySelector(".timeOptions"),tools.querySelector(".timeCustom")].map(control=>{
     const marker=document.createComment("schedule control");
     control.before(marker);
     return {marker,control,target:control.matches(".timeOptions,.timeCustom")?timeline:filters};
   });
-  const phone=matchMedia("(max-width:680px)");
+  // A tablet has room for the date range but not a second set of inline
+  // filters. Keep the same controls and selections when rotating or resizing.
+  const compact=matchMedia("(max-width:680px), (any-pointer:coarse)");
+  const narrow=matchMedia("(max-width:759px)");
   function arrange(){
-    if(!phone.matches&&sheet.open)sheet.close();
+    if(sheet.open)sheet.close();
+    tools.classList.toggle("compactTools",compact.matches);
+    timeline.hidden=!narrow.matches;
     for(const {marker,control,target} of slots){
-      if(phone.matches)target.append(control);
+      if(compact.matches&&(target===filters||narrow.matches))target.append(control);
       else marker.after(control);
     }
+    if(editing)placeWeekPicker();
   }
-  phone.addEventListener("change",arrange);
+  compact.addEventListener("change",arrange);
+  narrow.addEventListener("change",arrange);
   arrange();
 }
 function filterByPerson(name){

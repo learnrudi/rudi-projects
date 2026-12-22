@@ -13,10 +13,12 @@ async function readLogo(file){
 }
 
 function workspaceSettings(){
-  showPanel("Workspace settings","Branding","Customize the logo and colors for this workspace.",palette[0][0]);
+  showPanel("Workspace settings","Branding","Customize the name, logo and colors for this plan.",palette[0][0]);
   const brand=activeBrand();
   const {form,field,finish}=editor();
+  form.classList.add("brandEditor");
   const name=field("Workspace name","text",brand?.name??plan.name,{max:64,required:true,wide:true});
+  add(form,"div","brandLabel","Header preview");
   const sample=add(form,"div","brandSample");
   const file=field("Upload logo","file","",{wide:true});
   file.accept="image/png,image/jpeg,image/webp";
@@ -46,7 +48,7 @@ function workspaceSettings(){
   const save=form.querySelector(".saveEdit");
   const info=form.querySelector(".editInfo");
   function ready(error=""){
-    info.textContent=error||"PNG, JPEG or WebP up to 4 MiB. Shared edits and saved copies keep this identity.";
+    info.textContent=error||"Use a PNG, JPEG or WebP logo up to 4 MiB. Saved copies keep these settings.";
     info.classList.toggle("warning",!!error);
     save.disabled=!!error;
   }

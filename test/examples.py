@@ -76,8 +76,10 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert "Proposed agents" in find("#overview").inner_text()
     snap("role")
     page.get_by_role("button", name="View Triage Agent on Team").click()
-    profile = find('.member[open][data-name="Triage Agent"]')
+    profile = find("#panel.memberDrawer")
+    assert profile.get_by_role("heading", name="Triage Agent").is_visible()
     assert "Outlook" in profile.inner_text() and "Jamie Brooks" in profile.inner_text()
+    page.keyboard.press("Escape")
     find("#overviewTab").click()
     page.get_by_role("button", name="Resolve exceptions →").click()
     assert find(".job:visible").count() == 2

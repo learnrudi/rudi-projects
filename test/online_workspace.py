@@ -12,8 +12,8 @@ demo="https://rudi-projects-demo.pages.dev"
 host="https://rudi-projects.learnrudi.com"
 def exercise(browser,pipe,folder):
     issues=[]
-    def session(email):
-        ctx=browser.new_context(viewport={"width":390,"height":820},service_workers="block")
+    def session(email, touch=False):
+        ctx=browser.new_context(viewport={"width":390,"height":820},service_workers="block",has_touch=touch,is_mobile=touch)
         ctx.set_default_timeout(7000)
         def handle(route):
             req=route.request
@@ -25,7 +25,9 @@ def exercise(browser,pipe,folder):
             if not req.url.startswith((host+"/workspace",host+"/projects/")):
                 issues.append("Unexpected network request")
                 return route.abort()
-            info=dict(path=urlsplit(req.url).path,email=email,origin=req.headers.get("origin"))
+            url=urlsplit(req.url)
+            path=url.path+("?"+url.query if url.query else "")
+            info=dict(path=path,email=email,origin=req.headers.get("origin"))
             if req.method=="POST": info["body"]=req.post_data_json
             print(json.dumps(info),file=pipe.stdin,flush=True)
             res=json.loads(pipe.stdout.readline())
@@ -41,7 +43,62 @@ def exercise(browser,pipe,folder):
             target=Path(sys.argv[1])
             target.mkdir(parents=True,exist_ok=True)
             p.screenshot(path=target/(name+".png"))
+    def columns(page, layout, labels, selectors):
+        head=page.locator(".listLabels."+layout).first
+        visible=head.locator(":scope > span:visible")
+        assert visible.all_text_contents()==labels,(layout,visible.all_text_contents())
+        row=page.locator("."+layout+":not(.listLabels)").first
+        for title,selector in zip(visible.all(),selectors,strict=True):
+            field=row.locator(selector).first
+            assert abs(title.bounding_box()["x"]-field.bounding_box()["x"])<1,(layout,selector)
+    def plan_columns(page, width, category=False):
+        if width<=800:
+            columns(page,"planGrid",["Name","Tasks done"],[".planName",".completion"])
+            assert page.locator(".planRow").first.locator(".phoneLabel").evaluate_all(
+                "items=>items.every(e=>e.offsetWidth>1 && e.getBoundingClientRect().right<=innerWidth)")
+        else:
+            meta=["Access"] if category else ["Type","Access"]
+            fields=[".planMeta>span:last-child"] if category else [".planMeta>span:first-child",".planMeta>span:last-child"]
+            columns(page,"planGrid",["Name"]+meta+["Tasks done","Finish","Updated"],
+                    [".planName"]+fields+[".completion",".finish",".changed"])
+        assert page.locator(".planRow .changed").first.is_visible()
+    workspace=host+"/workspace"
+    restricted=workspace+"?__cf_access_message=membership_restricted"
+    guest=session("")
+    recovery=guest.new_page()
+    assert recovery.goto(restricted).status==401
+    recovery.get_by_role("heading",name="Sign in with email").wait_for()
+    assert recovery.get_by_text("Send login code",exact=True).is_visible()
+    for width in (320,768,1280):
+        recovery.set_viewport_size({"width":width,"height":820})
+        screenshot(recovery,"workspace-sign-in-"+str(width))
+    recovery.get_by_role("link",name="Continue to workspace").click()
+    assert recovery.url==workspace
+    guest.close()
+
     owner=session("owner@example.org")
+    restored=owner.new_page()
+    assert restored.goto(restricted+"#projects").status==200
+    restored.locator(".planRow").first.wait_for()
+    assert restored.url==workspace+"#projects"
+    restored.get_by_role("heading",name="Projects",exact=True).wait_for()
+    assert restored.get_by_role("status").filter(has_text="Send login code").is_visible()
+    screenshot(restored,"workspace-signed-in")
+    restored.get_by_role("button",name="Dismiss sign-in tip").click()
+    restored.reload()
+    restored.locator(".planRow").first.wait_for()
+    assert not restored.get_by_text("Send login code",exact=False).count()
+    # Simulate a session expiring between loading the page and requesting the plans.
+    restored.route(workspace+"/api",lambda route:route.fulfill(status=401,body=""),times=1)
+    restored.goto(restricted)
+    restored.get_by_text("Sign in again with your approved email address",exact=False).wait_for()
+    retry=restored.get_by_role("link",name="Try again")
+    assert retry.get_attribute("href")==workspace
+    retry.click()
+    restored.locator(".planRow").first.wait_for()
+    assert restored.url==workspace
+    restored.close()
+    print("PASS sign-in instructions, clean retry after session expiry, verified return and tab restoration")
     start=owner.new_page()
     start.goto(demo+"/")
     screenshot(start,"sign-in")
@@ -51,12 +108,60 @@ def exercise(browser,pipe,folder):
     assert home.url==host+"/workspace"
     assert home.locator(".planRow").count()==2
     assert home.locator(".planRow").first.get_attribute("href")=="/projects/building-rudi-projects"
-    for width in [320,390,768,1280]:
+    for width in [320,390,600,601,768,800,801,1280]:
         home.set_viewport_size({"width":width,"height":820})
+        plan_columns(home,width)
+        if width<=600:
+            columns(home,"dueGrid",["Task","Due"],["strong",":scope>span:last-child"])
+        else:
+            columns(home,"dueGrid",["Task","Plan","Due"],["strong",".duePlan",":scope>span:last-child"])
         screenshot(home,"workspace-"+str(width))
+        if width in (320,1280):
+            trigger=home.locator(".createMenu summary")
+            trigger.press("Enter")
+            menu=home.locator(".createMenu>div")
+            assert menu.locator("a:visible").all_text_contents()==["New project","New campaign","New role"]
+            assert menu.evaluate("""e=>{
+                const r=e.getBoundingClientRect()
+                return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight
+            }""")
+            screenshot(home,"new-menu-"+str(width))
+            home.keyboard.press("Escape")
+            assert menu.is_hidden() and trigger.evaluate("e=>e===document.activeElement")
     def switch(tab,name):
         tab.locator("nav").get_by_role("link",name=name,exact=True).click()
         tab.get_by_role("heading",name=name,exact=True).wait_for()
+    def check_tablet(email, can_create):
+        tablet=session(email,touch=True)
+        page=tablet.new_page()
+        page.goto(host+"/workspace")
+        page.locator(".planRow").first.wait_for()
+        for title in ("Overview","Projects","Campaigns","Roles","Team","Settings"):
+            switch(page,title)
+            for width,height in [(320,740),(507,1024),(650,980),(744,1133),(800,1080),(801,1080),(834,1194),(1194,834),(1376,1032)]:
+                page.set_viewport_size({"width":width,"height":height})
+                assert page.evaluate("""() => document.documentElement.scrollWidth<=innerWidth &&
+                    [...document.querySelectorAll("main, .pageHeading, .planGrid, .teamGrid, .accessGrid, .dueGrid")]
+                      .every(e=>e.scrollWidth<=e.clientWidth+1)"""), (title,width)
+                assert page.locator(".planSearch,.createActions>a,.createActions summary,.accessLinks a").evaluate_all(
+                    "els=>els.every(e=>e.offsetHeight>=44)"),(title,width)
+                if title in ("Team","Settings"):
+                    continue
+                assert bool(page.locator(".createActions").count())==can_create
+                if page.locator(".planRow").count():
+                    plan_columns(page,width,category=title!="Overview")
+                    if 650<=width<=800:
+                        assert page.locator(".planRow").first.evaluate("""row=>{
+                            const fields=row.querySelectorAll('.planMeta>span,.planDates>span')
+                            const starts=Array.from(fields,e=>e.getBoundingClientRect().top)
+                            return Math.max(...starts)-Math.min(...starts)<2
+                        }"""),(title,width)
+                    if not can_create and title!="Overview":
+                        assert page.locator(".planSearch").evaluate(
+                            "e=>e.getBoundingClientRect().top<document.querySelector('h1').getBoundingClientRect().bottom")
+        tablet.close()
+        print("PASS touch workspace for", "owner" if can_create else "viewer")
+
     def account_checks(page):
         toggle=page.locator("#accountMenu summary")
         signout=page.get_by_role("button",name="Sign out",exact=True)
@@ -114,6 +219,15 @@ def exercise(browser,pipe,folder):
     assert home.locator("#onlineAction").inner_text()=="Workspace"
     assert not home.get_by_role("button",name="Invite team").count()
     screenshot(home,"original-editor")
+    home.locator("#moreActions summary").click()
+    screenshot(home,"hosted-commands")
+    home.set_viewport_size({"width":320,"height":740})
+    screenshot(home,"hosted-commands-mobile")
+    with owner.expect_page() as workspace:click(home,"All plans")
+    workspace.value.locator(".planRow").first.wait_for()
+    assert workspace.value.url==host+"/workspace"
+    workspace.value.close()
+    home.goto(host+"/projects/building-rudi-projects")
     home.locator("#moreActions summary").click()
     click(home,"Activity log")
     home.get_by_text("No saved changes yet.").wait_for()
@@ -188,12 +302,14 @@ def exercise(browser,pipe,folder):
         viewer_home.goto(host+"/workspace")
         viewer_home.locator(".planRow").first.wait_for()
         assert viewer_home.locator(".planRow").count()==1
+        check_tablet("friend@example.org",False)
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Projects")
         assert viewer_home.get_by_label("Search projects").is_visible()
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Settings")
         assert not viewer_home.locator(".accessLinks").count()
+        columns(viewer_home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
         people.reload()
         people.once("dialog",lambda d:d.accept())
         click(people,"Remove")
@@ -207,6 +323,7 @@ def exercise(browser,pipe,folder):
     rows=home.locator(".planRow")
     rows.first.wait_for()
     assert rows.count()==5
+    check_tablet("owner@example.org",True)
     screenshot(home,"all-plans")
     home.set_viewport_size({"width":1280,"height":850})
     screenshot(home,"all-plans-wide")
@@ -214,6 +331,9 @@ def exercise(browser,pipe,folder):
     assert rows.count()==1
     home.get_by_label("Search plans").fill("missing")
     home.get_by_text("No matches.",exact=False).wait_for()
+    assert not home.locator(".planList .listLabels").is_visible()
+    home.get_by_label("Search plans").fill("")
+    plan_columns(home,1280)
     for name,count in [("Projects",3),("Campaigns",1),("Roles",1)]:
         switch(home,name)
         assert rows.count()==count
@@ -226,6 +346,11 @@ def exercise(browser,pipe,folder):
         for width in [320,390,600,701,768,1280]:
             home.set_viewport_size({"width":width,"height":820})
             assert home.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            plan_columns(home,width,category=True)
+            home.wait_for_function("""() => {
+                const active=document.querySelector('nav [aria-current]').getBoundingClientRect()
+                return active.left>=-1 && active.right<=innerWidth+1
+            }""")
             top=rows.first.bounding_box()["y"]
             assert top<245,(width,name,top)
             title=home.locator("h1").bounding_box()
@@ -239,6 +364,7 @@ def exercise(browser,pipe,folder):
         print("PASS",name,"desktop list starts at",round(top),"px")
     switch(home,"Team")
     assert home.locator(".profile").count()>0
+    columns(home,"teamGrid",["Name","Role","Plan"],["strong",":scope>div>span","a"])
     screenshot(home,"workspace-team")
     home.locator(".profile a").first.click()
     home.locator('#teamTab[aria-pressed=true]').wait_for()
@@ -246,10 +372,16 @@ def exercise(browser,pipe,folder):
     home.locator(".accessRow").first.wait_for()
     assert home.get_by_text("Invite team",exact=True).count()==3
     assert home.get_by_text("Owner only",exact=True).count()==2
+    columns(home,"accessGrid",["Plan","Access","Actions"],[":scope>a",":scope>span",".accessLinks"])
     screenshot(home,"workspace-settings")
     home.set_viewport_size({"width":320,"height":800})
     for title in ["Settings","Team","Campaigns","Roles","Projects","Overview"]:
         switch(home,title)
+        if title=="Team":
+            columns(home,"teamGrid",["Name","Plan"],["strong","a"])
+            assert home.locator(".profile .phoneLabel").first.inner_text().strip()=="Role ·"
+        if title=="Settings":
+            columns(home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
         screenshot(home,"mobile-"+title.lower())
     print("PASS all six views, search, assignments, plan access, mobile layouts and direct links")
     switch(home,"Projects")

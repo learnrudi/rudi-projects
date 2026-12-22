@@ -43,13 +43,16 @@ function documentTable(root,items,lib){
       toggle.setAttribute("aria-expanded","false");
     }
     const location=add(row,"td","filing");
+    add(location,"span","fieldLabel","Section / folder");
     if(lib){
-      const select=add(location,"select");
+      const field=add(location,"div","filingChoice");
+      const select=add(field,"select");
       select.setAttribute("aria-label","File "+doc.title+" under");
       filingOptions(select,lib,filingValue(doc));
       select.title=(doc.section?"Section · ":doc.folder?"Folder · ":"")+select.selectedOptions[0].textContent;
+      add(field,"span","",select.selectedOptions[0].textContent).setAttribute("aria-hidden","true");
       select.onchange=()=>refileDocument(lib,doc,select.value);
-    }else location.textContent=doc.section||doc.folder||(hosted?"—":wholePlanLabel());
+    }else location.append(doc.section||doc.folder||(hosted?"—":wholePlanLabel()));
     const cell=add(row,"td");
     if(doc.url){
       const link=add(cell,"a","",doc.url);
@@ -63,7 +66,8 @@ function documentTable(root,items,lib){
     if(target){
       const label=target.textContent;
       target.textContent="";
-      add(target,"span","docTarget",label);
+      add(target,"span","docTarget",doc.url?target.host+"\u00a0↗":label);
+      if(doc.url)target.setAttribute("aria-label",doc.title+" · "+target.host);
       add(target,"span","docName",doc.title);
       target.title=label;
       row.classList.add("hasTarget");

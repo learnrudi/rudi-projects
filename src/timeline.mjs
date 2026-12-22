@@ -204,28 +204,39 @@ function renderGroup(g,index,children) {
   const fold=button(heading,"fold",g.name,()=>foldSection(g.name,!body.hidden));
   const body=add(section,"div");
   body.id="phase-"+index;
-  phaseRows.set(g.name,{section,body,fold});
+  // Count the full section in the current schedule, including folded subtasks.
+  const items=tasks.filter(t=>t.group===g.name);
+  const total=items.length;
+  const done=items.filter(t=>t.status==="Done").length;
+  phaseRows.set(g.name,{section,body,fold,done,total});
   foldSection(g.name,closedSections().has(g.name));
   fold.setAttribute("aria-controls",body.id);
   // Keep an explicit phase number, including zero, instead of adding a second one.
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
     add(fold,"span","seq",String(index+1).padStart(2,"0"));
-  add(fold,"span","",g.name);
+  add(fold,"span","sectionName",g.name);
+  const count=add(fold,"small","sectionTotal",done+"/"+total);
+  add(count,"span","doneLabel"," done");
+  if(total&&done===total)add(count,"span","sectionCheck","✓").setAttribute("aria-hidden","true");
+  fold.setAttribute("aria-description",done+" of "+total+" tasks complete");
   addChevron(fold);
   if(editing){
     const rename=button(heading,"phaseRename","Rename section "+g.name,()=>showSection(g.name));
     rename.title="Rename section";
-    rename.textContent="Rename";
+    controlIcon(rename,"edit");
+    add(rename,"span","","Rename");
     const create=button(heading,"phaseAdd","Add task to "+g.name,()=>showTask(null,"",g.name));
-    create.textContent="+ Add task";
+    create.title="Add task";
+    controlIcon(create,"plus");
+    add(create,"span","","+ Add task");
     create.setAttribute("aria-haspopup","dialog");
   }
-  const roots=tasks.filter(t=>!t.parentId && t.group===g.name);
-  for(const root of roots){
+  for(const root of items){
+    if(root.parentId)continue;
     if(children.has(root.id))renderBranch(body,root,children.get(root.id));
     else renderTask(add(body,"div","taskLine"),root);
   }
-  if(!roots.length)add(body,"p","emptySection","No tasks yet. Choose + Add task to get started.");
+  if(!total)add(body,"p","emptySection","No tasks yet. Choose + Add task to get started.");
 }
 
 function bindFilter(phases){
@@ -234,7 +245,7 @@ function bindFilter(phases){
   add(filter,"option","","All sections").value="all";
   phases.forEach((name,i)=>add(filter,"option","",name).value=String(i));
   filter.hidden=phases.length<2;
-  get("workLabel").hidden=!filter.hidden;
+  get("workLabel").hidden=!!get("details")&&!filter.hidden;
   get("foldActions").hidden=filter.hidden&&!branches.size;
   if(!editing)filter.setAttribute("aria-label","Workstream");
   if(filter.hidden||!phaseRows.has(activePhase))activePhase="";

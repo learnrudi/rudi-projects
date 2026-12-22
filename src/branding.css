@@ -1,7 +1,14 @@
-.brandSample {grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
+.brandEditor .brandLabel {grid-column:1/-1;font-size:12px;font-weight:600;margin-bottom:-5px}
+.brandEditor>.textAction {grid-column:1/-1;justify-self:start;margin:0;min-height:40px}
+.brandEditor .editActions {flex-wrap:wrap}
+.brandEditor .editActions .textAction {order:-1;margin:0 auto 0 0}
+.brandEditor input[type=color] {padding:3px 0;cursor:pointer}
+.brandEditor input[type=file] {height:auto;padding:6px 0}
+.brandSample {grid-column:1/-1;border-radius:6px;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
 .brandSample img,.branded header .wordmark {width:68px;height:27px;object-fit:contain;object-position:left center;flex:none}
 .brandSample i {width:26px;height:6px;margin-left:auto;flex:none}
 .brandSample strong,.brandName {max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandSample span {min-width:0}
 .brandName {font-weight:650}
 .branded {--brand-h:52px;--blue:var(--brand-link,#254fd4);--deep-teal:var(--brand-link,#17756d)}
 .branded header {position:relative;isolation:isolate;z-index:6}

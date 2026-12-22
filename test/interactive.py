@@ -227,9 +227,9 @@ def check(page, pilot, roadmap):
         if label=="Agents":
             member=page.locator("#team .member:visible")
             assert not member.locator(".supervisor").is_visible()
-            member.locator("summary").click()
-            assert "Supervisor · Miles Reed" in member.inner_text()
-            member.locator("summary").click()
+            member.locator(".memberHeading").click()
+            assert page.locator("#panel .memberFacts").get_by_text("Miles Reed",exact=True).is_visible()
+            page.keyboard.press("Escape")
             assert page.locator("#team .member:visible progress").is_visible()
     print("PASS agent assignment, role-only work, roster filtering and supervision")
     page.locator("#libraryTab").click()
@@ -359,7 +359,7 @@ try:
         demo.set_default_timeout(4000)
         assert demo.locator('a[href="'+launch+'"]').count()==1
         demo.locator("#teamTab").click()
-        assert demo.locator("#team details").count()==5
+        assert demo.locator("#team button.memberHeading").count()==5
         assert "Brandon Z. Hoff" in demo.locator("#team").inner_text()
         demo.locator("#libraryTab").click()
         demo.get_by_label("Filter by document type").select_option(label="Pull request")

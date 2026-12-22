@@ -4,6 +4,118 @@ from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright
 import os
 
+def check_columns(pane, key, width):
+    """A row can fit the viewport and still have missing or misaligned labels."""
+    phone = width <= 680
+    def labels(selector, expected):
+        actual = pane.locator(selector).evaluate_all("""cells => cells.filter(cell =>
+            cell.getClientRects().length && getComputedStyle(cell).clipPath === 'none'
+        ).map(cell => cell.innerText.trim())""")
+        assert actual == expected, (key, width, actual, expected)
+
+    def aligned(head, row, fields):
+        boxes = pane.evaluate("""(pane, args) => {
+            const [heading, body, selectors] = args
+            const starts = (parent, index) => selectors.map(pair =>
+                pane.querySelector(parent).querySelector(pair[index]).getBoundingClientRect().left)
+            return [starts(heading, 0), starts(body, 1)]
+        }""", [head, row, fields])
+        assert all(abs(h-v) <= 1 for h,v in zip(*boxes)), (key, width, boxes)
+
+    if key == "overview":
+        assert "10 tasks" in pane.locator(".summary").inner_text()
+        assert all(value.endswith(" done") for value in pane.locator(".workstream small").all_inner_texts())
+    elif key == "team":
+        fields = ["memberType", "memberName", "memberLoad"]
+        names = ["Type", "Name", "Tasks done"]
+        if not phone:
+            fields[2:2] = ["memberRole", "supervisor", "memberAccess"]
+            names[2:2] = ["Role", "Supervisor", "Access level"]
+        labels(".columnHead > span", names)
+        for kind in ("human", "agent"):
+            aligned(".columnHead", f'[data-type="{kind}"] button.memberHeading', [("."+f, "."+f) for f in fields])
+        role_caption = pane.locator(".memberRole .fieldLabel").first
+        assert role_caption.evaluate("el=>el.getClientRects().length>0 && getComputedStyle(el).clipPath==='none'") == phone
+        assert "1 blocked" in pane.locator(".member .memberLoad").first.inner_text()
+    elif key in ("gantt", "list"):
+        if phone:
+            if key == "list":
+                labels(".axis #workLabel,.axis .statusHeading", ["Work item", "Status"])
+            for field, label in [(".roleLabel","Role"),(".assigneeLabel","Assigned to")]:
+                assert label in pane.locator(".job "+field).first.evaluate("e=>getComputedStyle(e,'::before').content")
+        else:
+            assert pane.locator(".taskFilters #filter").is_visible()
+            widths = pane.locator(".taskFilters select").evaluate_all("items=>items.map(el=>el.clientWidth)")
+            assert all(w >= minimum for w,minimum in zip(widths,[82,65,94,80])), (key,width,widths)
+            labels(".axis #workLabel,.axislead span,.axis .listOnly",
+                   ["Work item","Role","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
+            aligned(".axis", ".job", [(".axislead span:first-child",".roleLabel"),(".axislead span:last-child",".assigneeLabel")])
+    elif key == "library":
+        labels("thead th", ["Name","Type"] + ([] if phone else ["Section / folder","Link","Actions"]))
+        aligned("thead tr","tbody tr",[("th:nth-child(2)",".docType")])
+    elif key == "custom-decisions":
+        labels(".columnHead > span", ["Decision","Status","Notes"])
+        aligned(".columnHead",".tabItem",[("span:first-child",".workLink"),("span:nth-child(2)",".decisionState"),("span:last-child",".noteToggle")])
+    elif key == "deliverables":
+        compact = width <= 780
+        labels("thead th", ["Deliverable","Status"] if compact else ["Deliverable","Owner","Due","Status","Link"])
+        aligned("thead tr","tbody tr",[("th:first-child","th"),("th:nth-child(4)",".itemState")])
+        assert pane.locator(".itemOwner .fieldLabel").first.is_visible() == compact
+        assert pane.locator(".itemDue .fieldLabel").first.is_visible() == compact
+        if compact:
+            assert pane.locator("tbody tr").evaluate_all("""rows=>rows.every(row => {
+                const box = i => row.cells[i].getBoundingClientRect()
+                return box(1).top >= box(0).bottom-1 && box(2).top >= box(3).bottom-1
+            })""")
+    elif key == "analytics":
+        labels(".contributions thead th", ["Assignee","Done","Reviewed","Errors","Error rate"])
+        active = ["Work item","Status"] if phone else ["Work item","Assigned to","Status","Dates"]
+        labels(".activeWork .columnHead > span", active*2)
+        pane.locator(".reviewList summary").click()
+        labels(".reviewList .columnHead > span", ["Work item","Review outcome"] if phone else
+               ["Work item","Assigned to","Finish date","Review outcome"])
+        for group in (".activeWork", ".reviewList"):
+            aligned(group+" .columnHead", group+" .activityRow", [(".activityState",".activityState")])
+            assert pane.locator(group+" .activityOwner .fieldLabel").first.is_visible() == phone
+        pane.locator(".reviewList summary").click()
+
+def check_commands(page):
+    find = page.locator
+    trigger = find("#moreActions summary")
+    for width,height in [(1280,800),(390,780),(320,680),(700,320)]:
+        page.set_viewport_size({"width":width,"height":height})
+        trigger.press("Enter")
+        menu = find("#moreActions .commands")
+        assert menu.evaluate("""e=>{
+            const r=e.getBoundingClientRect()
+            return r.left>=0 && r.bottom<=innerHeight && e.scrollWidth<=e.clientWidth
+        }"""), width
+        assert menu.locator(".commandLabel").all_text_contents()==["This plan","Save & export"]
+        assert menu.locator("button:visible svg").count()==menu.locator("button:visible").count()
+        assert not menu.locator(".workspaceHome").count()
+        page.keyboard.press("Escape")
+        assert menu.is_hidden() and trigger.evaluate("e=>e===document.activeElement")
+        for command in ("workspaceSettings","customizeTabs"):
+            trigger.click()
+            find("#"+command).click()
+            panel = find("#panel")
+            assert panel.is_visible() and menu.is_hidden()
+            if command=="customizeTabs":
+                assert panel.locator(".columnHead span").all_text_contents()==["Show","Tab name","Order"]
+                panel.locator(".tabAdd").click()
+                assert panel.locator(".tabGrid").evaluate_all("""rows=>{
+                    const col=e=>getComputedStyle(e).gridTemplateColumns
+                    return rows.every(e=>col(e)===col(rows[0]) && e.scrollWidth<=e.clientWidth)
+                }""")
+                assert panel.locator(".tabName").last.bounding_box()["width"]>=100
+                panel.locator(".tabRemove").last.click()
+            else:
+                assert panel.get_by_text("Header preview").is_visible()
+            assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth"),(command,width)
+            page.keyboard.press("Escape")
+    print("PASS grouped More menu, keyboard, branding and tab grids at desktop and phone widths")
+
+
 def check_phone(page, url):
     page.set_viewport_size({"width":390,"height":780})
     page.goto(url)
@@ -25,11 +137,21 @@ def check_phone(page, url):
     assert download.value.suggested_filename.endswith(".md")
     brief.locator(".docOptions").click()
     assert brief.locator(".filing select").is_visible() and brief.locator(".docActions").is_visible()
+    assert brief.locator(".filing .fieldLabel").inner_text() == "Section / folder"
     find("#teamTab").click()
     owner = find("#team .member").first
     assert owner.locator(".memberAccess").is_hidden()
-    owner.locator("summary").click()
-    assert owner.locator(".memberAccess").is_visible() and "1 blocked" in owner.inner_text()
+    drawer = find("#panel.memberDrawer")
+    owner.locator(".memberHeading").click()
+    assert drawer.get_by_text("Project owner",exact=True).is_visible() and "1 blocked" in drawer.inner_text()
+    drawer.get_by_role("button",name="Close details").click()
+    find(".teamFilter").get_by_text("Agents", exact=True).click()
+    agent = find("#team .member:visible").first
+    agent.locator(".memberHeading").click()
+    assert drawer.get_by_text("Brandon Z. Hoff",exact=True).is_visible()
+    assert not drawer.get_by_text("Access level",exact=True).count()
+    page.keyboard.press("Escape")
+    assert find("#team .columnHead").is_visible()
     find("#ganttTab").click()
     find("#viewOptions").click()
     assert find(".scheduleSheet").evaluate("d=>d.open && d.scrollWidth<=d.clientWidth")
@@ -68,7 +190,7 @@ def check_phone(page, url):
     page.reload()
     find("#ganttTab").click()
     assert row.locator(".when").inner_text()==preview
-    print("PASS mobile tab scroll, single document target, roster details, filter rotation and bar resizing")
+    print("PASS mobile tab scroll, single document target, member drawer, filter rotation and bar resizing")
 
 root = Path(__file__).resolve().parents[1]
 demo = Popen(["node", "scripts/demo.mjs"], cwd=root, stdout=PIPE, text=True)
@@ -105,6 +227,7 @@ try:
                 assert pane.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(key,width)
                 if os.getenv("PROJECTS_SHOTS") and width in (1280,768,390,320):
                     page.screenshot(path=str(Path(os.environ["PROJECTS_SHOTS"])/(key+str(width)+".png")))
+                check_columns(pane, key, width)
                 if key in ("gantt","list"):
                     assert find(".timeTools #addTask").is_visible()
                     assert find(".timeTools #addSection").is_visible()
@@ -128,7 +251,7 @@ try:
                 if key in ("library","deliverables","analytics") and width>=1024:
                     row = pane.locator("tbody tr").first.bounding_box()
                     assert 39<=row["height"]<=45,(width,key,row)
-            print("PASS shared controls and margins",width)
+            print("PASS column labels, alignment, controls and margins",width)
         for tab,label in (("team","Add human"),("team","Add agent"),("library","Upload file"),
                           ("library","Link document"),("library","New folder"),("custom-decisions","Add item"),
                           ("deliverables","Add deliverable"),("overview","Edit brief"),("overview","Task Manager")):
@@ -136,17 +259,31 @@ try:
             page.get_by_role("button",name=label,exact=True).click()
             assert find("#panel").is_visible(),label
             page.keyboard.press("Escape")
+        check_commands(page)
         check_phone(page, url)
         touch=browser.new_page(has_touch=True,is_mobile=True,viewport={"width":390,"height":844})
         touch.set_default_timeout(4000)
         touch.on("pageerror",lambda error:errors.append(str(error)))
         touch.goto(url)
-        for width in (320,390,768):
+        for width in (320,390,507,560,680,681,768,820,1180,1366):
             touch.set_viewport_size({"width":width,"height":844})
             for tab in ("overview","team","library","custom-decisions","deliverables","analytics","gantt","list"):
                 touch.locator("#"+tab+"Tab").tap()
                 area=touch.locator(".screen:visible,#schedule:visible")
                 assert area.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),("touch",tab,width)
+                assert area.locator(".viewFilters :is(input,select):visible").evaluate_all(
+                    "els=>els.every(e=>e.offsetHeight>=44)"), (tab,width,"filter height")
+                assert area.locator(".job .lead>*,.docTarget,.filingChoice,.memberHeading,.tabItem,td,th").evaluate_all(
+                    "els=>els.every(e=>!e.clientWidth || e.scrollWidth<=e.clientWidth+2)"), (tab,width,"clipped column")
+                if tab=="overview":
+                    assert area.locator(".metrics").evaluate("""strip=>{
+                        const tops=Array.from(strip.children,e=>e.getBoundingClientRect().top)
+                        return Math.max(...tops)-Math.min(...tops)<2
+                    }"""),(width,"overview totals")
+                if tab=="library" and width>680:
+                    link=area.locator(".documentTable a").first
+                    assert link.evaluate("""a=>a.title===a.getAttribute('href') &&
+                        a.innerText.includes(a.host) && a.scrollWidth<=a.clientWidth+1""")
                 for target in touch.locator(".viewActions:visible button,#workActions:visible button,header #accessSettings,#moreActions summary").all():
                     rect=target.bounding_box()
                     assert min(rect["height"],rect["width"])>=44,(tab,width,rect)
@@ -155,6 +292,7 @@ try:
             touch.locator("#closeDetails").tap()
             touch.locator("#moreActions summary").tap()
             assert touch.locator("#saveCopy").is_visible()
+            assert touch.locator(".commands button:visible").evaluate_all("items=>items.every(e=>e.offsetHeight>=44)")
             touch.locator("#moreActions summary").tap()
         print("PASS touch controls, task creation dialog and More menu")
         touch.set_viewport_size({"width":320,"height":720})
@@ -168,6 +306,13 @@ try:
             assert touch.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if os.getenv("PROJECTS_SHOTS"):
                 touch.screenshot(path=str(Path(os.environ["PROJECTS_SHOTS"])/(kind+"-demo.png")))
+            if kind=="role":
+                for width in (507,681,701,744,834,1024,1194):
+                    touch.set_viewport_size({"width":width,"height":950})
+                    touch.locator(".timeTools #weekStart").wait_for()
+                    assert touch.locator(".timeTools").evaluate("e=>e.offsetHeight<=55 && e.scrollWidth<=e.clientWidth+1"),width
+                    assert touch.locator("#chart,.listing .columns,.job .lead>*").evaluate_all(
+                        "els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)"),width
             touch.locator("#backToExamples").tap()
             touch.locator(".exampleGrid").wait_for(state="visible")
         print("PASS loopback demo gallery and phone navigation across Project, Campaign and Role")

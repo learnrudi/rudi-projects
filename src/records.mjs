@@ -67,17 +67,18 @@ function drawActivity(root){
   add(area,"h3","","Work in progress and blockers");
   add(area,"p","helper","Based on saved task status. Refresh to see updates from other editors.");
   function entries(list,empty){
-    if(!list.length)add(area,"p","helper",empty);
+    if(!list.length)return add(area,"p","helper",empty);
+    columnHead(area,"activityGrid",[["","Work item"],["activityOwner","Assigned to"],["activityState","Status"],["activityDate","Dates"]]);
     for(const t of list){
       const owner=t.assignee||"Unassigned";
-      const row=button(area,"activityRow",[t.name,owner,t.status,rangeLabel(t)].join(", "),()=>showTask(t));
+      const row=button(area,"activityRow activityGrid",[t.name,"Assigned to "+owner,t.status,rangeLabel(t)].join(", "),()=>showTask(t));
       const title=add(row,"span");
       add(title,"b","",t.name);
       const parent=t.parentId ? tasks.find(task=>task.id===t.parentId) : null;
       add(title,"small","",parent?t.group+" · "+parent.name:t.group);
-      add(row,"span","",owner);
-      add(row,"span","",t.status);
-      add(row,"span","",rangeLabel(t));
+      labeledValue(row,"span","activityOwner","Assigned to",owner);
+      add(row,"span","activityState",t.status);
+      labeledValue(row,"span","activityDate","Dates",rangeLabel(t));
     }
   }
   entries(ordered.filter(t=>t.status==="In progress"||t.status==="Blocked"),"No work marked in progress or blocked.");
@@ -98,9 +99,8 @@ function deliveryTable(list,items,writable){
     else add(title,"span","itemTitle",item.name);
     const repeat=chosenWeek&&item.due&&item.due<chosenWeek?"Carried over":cadences.get(item.cadence);
     if(repeat)add(title,"small","repeatHint",repeat);
-    const owner=add(row,"td","itemOwner",item.owner||"Unassigned");
-    owner.title=owner.textContent;
-    const due=add(row,"td","itemDue",item.due?shortDate(item.due):"—");
+    labeledValue(row,"td","itemOwner","Owner",item.owner||"Unassigned");
+    const due=labeledValue(row,"td","itemDue","Due",shortDate(item.due));
     if(item.due&&item.due<todayISO&&item.status!=="Accepted"){
       due.classList.add("late");
       due.title="Past due";

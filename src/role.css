@@ -17,10 +17,8 @@
   .weekStep:hover:enabled{background:var(--wash);color:var(--deep-teal)}
   .weekStep:disabled{opacity:.36;cursor:default}
   header:has(#weekPicker) #workspaceTabs{grid-column:1/-1;margin-right:304px}
-  .sectionTotal{font-size:11px;font-weight:500;color:var(--sub);white-space:nowrap}
   .repeatNote{font-size:12px;margin:0 0 8px;color:var(--sub)}
   .repeatHint{font-size:11px;color:var(--deep-teal);display:block;line-height:1.25}
-  .rolePlan .job .name{flex-wrap:wrap;align-content:center}
   .rolePlan .job .taskTitle{min-width:0}
   .rolePlan .job .taskTitle:has(.repeatHint){white-space:normal}
 }
@@ -31,10 +29,33 @@
 }
 @media (pointer:coarse){.weekStep,.weekPicker select{height:44px}.weekStep{width:44px}}
 @media(max-width:680px){
-  .sectionTotal{display:none}
   header .weekPicker {width:100%;max-width:390px;justify-self:start}
   header .weekPicker select {flex:1;min-width:0;padding-inline:3px;text-overflow:ellipsis}
   header .weekPicker .weekStep {display:grid;place-items:center}
+}
+/* The compact schedule toolbar includes the role's week picker. */
+@media screen {
+  .compactTools .weekPicker {flex:0 1 324px;gap:2px;padding:0}
+  .compactTools .weekPicker select,.compactTools .weekStep {
+    height:44px;border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:13px;font-weight:500
+  }
+  .compactTools .weekPicker select {flex:1;min-width:0;text-overflow:ellipsis}
+  .compactTools .weekStep {flex:none;display:grid;place-items:center;width:44px;font:21px/1 sans-serif}
+  .compactTools .weekPicker+.matchCount {margin-left:8px}
+}
+@media screen and (max-width:719px) {
+  #schedule:has(.rolePlan) .compactTools:has(.weekPicker) .matchCount {display:none}
+}
+@media screen and (max-width:459px) {
+  /* Keep full date choices and keyboard focus on the native select. */
+  .compactTools .weekPicker {display:grid;grid-template-columns:44px minmax(0,1fr) 44px}
+  .compactTools .weekPicker::before {
+    content:attr(data-week) " ⌄";grid-area:1/2;justify-self:center;pointer-events:none;
+    font-size:12px;font-weight:550;white-space:nowrap
+  }
+  .compactTools .weekPicker select {grid-area:1/2;width:100%;appearance:none;padding:0;border:0;overflow:hidden;opacity:0}
+  .compactTools .weekPicker:has(select:focus-visible)::before {outline:2px solid var(--action);outline-offset:3px}
+  .compactTools .weekStep:last-child {display:none}
 }
 @media print{.weekPicker{display:none}}
 
@@ -43,12 +64,14 @@
 #chart.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
 #chart.listing.rolePlan .job .sourceCell {color:var(--sub)}
 @media (min-width:681px) {
-  #chart.listing.rolePlan .columns {grid-template-columns:minmax(160px,2fr) var(--people) minmax(92px,1.2fr) repeat(2,minmax(65px,.72fr)) minmax(85px,.88fr)}
+  #chart.listing.rolePlan .columns {
+    grid-template-columns:minmax(0,2fr) var(--people) minmax(0,1.2fr) repeat(2,minmax(62px,.78fr)) minmax(80px,.9fr)
+  }
 }
 @media (max-width:680px) {
   .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}
   #chart.listing.rolePlan .axis .sourceCell {display:none}
-  #chart.listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:3;padding:1px 0 3px var(--indent)}
+  #chart.listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:4;padding:1px 0 3px var(--indent)}
   #chart.listing.rolePlan .taskLine .job {padding-block:6px}
   .listing.rolePlan .job .sourceCell::before {content:"Sources · ";font-weight:600;white-space:pre}
   #empty #startRole {margin:12px 0 0}

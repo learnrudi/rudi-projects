@@ -55,16 +55,19 @@ panel.addEventListener("close",()=>{
   returnTask=null;
 });
 function showPanel(section,title,sub,tone,taskId=null) {
-  panel.classList.toggle("taskDrawer",taskId!==null);
+  const member=editing&&memberView;
+  panel.classList.toggle("memberDrawer",!!member);
+  panel.classList.toggle("taskDrawer",taskId!==null||!!member);
   if(!panel.open)returnTask=get("schedule").hidden?null:taskId;
   panel.style.setProperty("--tone",tone);
   get("eyebrow").textContent = section;
   get("detail-title").textContent = title;
   content.replaceChildren();
   add(content,"div","subhead",sub);
-  if (!panel.open) panel.showModal();
+  if(member)presentMemberPanel();
+  else if(!panel.open)panel.showModal();
   panel.scrollTop = 0;
-  panel.querySelector("button").focus({preventScroll:true});
+  get("closeDetails").focus({preventScroll:true});
 }
 
 function action(parent,label,fn,cls="textAction"){
@@ -200,11 +203,12 @@ function rosterTools(root){
   }
   return {refresh};
 }
+const showsSchedule=()=>viewKeys().some(key=>key==="gantt"||key==="list");
 function memberProgress(parent,items){
-  if(!viewKeys().some(key=>key==="gantt"||key==="list"))return;
+  if(!showsSchedule())return;
   const done=items.filter(t=>t.status==="Done").length;
   const blocked=items.filter(t=>t.status==="Blocked").length;
-  const box=add(parent,"div","memberLoad");
+  const box=add(parent,"span","memberLoad");
   const label=add(box,"small","loadLabel",items.length?done+" / "+items.length:"No tasks");
   if(items.length)add(label,"span","loadUnit"," done");
   if(blocked){
@@ -219,7 +223,6 @@ function memberProgress(parent,items){
 }
 function drawTeam(){
   const root=get("team");
-  const expanded=new Set([...root.querySelectorAll("details[open]")].map(el=>el.dataset.name));
   root.replaceChildren();
   const controls=viewHeading(root,"Team");
   const roster=editing||hosted?rosterTools(root):null;
@@ -231,35 +234,34 @@ function drawTeam(){
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
     if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
+  if(members.size){
+    const labels=[["memberType","Type"],["memberName","Name"],["memberRole","Role"],["supervisor","Supervisor"]];
+    if(editing)labels.push(["memberAccess","Access level"]);
+    if(roster&&showsSchedule())labels.push(["memberLoad","Tasks done"]);
+    columnHead(root,"teamGrid",labels);
+  }
   for(const m of members.values()){
     const list=memberTasks(editing?scopedPlan:plan,m.name);
-    const row=add(root,editing?"details":"div","member");
+    const row=add(root,"div","member");
     row.dataset.name=m.name;
     row.dataset.type=m.type;
-    row.open=expanded.has(m.name);
-    const head=add(row,editing?"summary":"div","memberHeading");
-    add(head,"small","caption",m.type==="unlinked"?"Guest":m.type);
-    const title=add(head,"span");
-    add(title,"b","",m.name||"Unassigned");
-    if(m.role)add(title,"small","",m.role);
-    if(m.type==="agent")add(title,"small","supervisor","Supervisor · "+(m.supervisor||"Unassigned"));
-    if(editing&&m.type==="human")add(head,"small","memberAccess",accessLabel(m));
-    if(roster)memberProgress(head,list);
-    if(!editing)continue;
-    const info=add(row,"div","memberInfo");
-    if(m.type==="agent"){
-      add(info,"p","helper","Assignments describe responsibility. Agents need a connected host to run.");
-      for(const key of ["skills","connectors","context","permissions"]){
-        const line=add(info,"p");
-        add(line,"b","",key[0].toUpperCase()+key.slice(1)+" · ");
-        line.append(m[key]||"Not specified");
-      }
+    const head=add(row,editing?"button":"div","memberHeading teamGrid");
+    if(editing){
+      head.type="button";
+      head.setAttribute("aria-haspopup","dialog");
+      head.setAttribute("aria-controls","panel");
+      head.onclick=()=>openMember(m,head);
     }
-    if(m.type!=="unlinked"&&tabLevel("team")==="edit")action(info,"Edit profile",()=>showMember(m,m.type));
-    if(m.type==="human"&&!previewSession)action(info,"Permissions",()=>memberSettings(m));
-    if(!viewKeys().some(key=>key==="gantt"||key==="list"))continue;
-    if(list.length)action(info,"View assigned work",()=>filterByPerson(m.name));
-    for(const t of list)action(info,t.name+" · "+t.status,()=>showTask(t),"workLink");
+    add(head,"small","caption memberType",m.type==="unlinked"?"Guest":m.type);
+    add(head,"b","memberName",m.name||"Unassigned");
+    labeledValue(head,"small","memberRole","Role",m.role||"—");
+    if(m.type==="agent")labeledValue(head,"small","supervisor","Supervisor",m.supervisor||"Unassigned");
+    else add(head,"small","supervisor notApplicable","—");
+    if(editing){
+      if(m.type==="human")labeledValue(head,"small","memberAccess","Access",accessLabel(m));
+      else add(head,"small","memberAccess notApplicable","—");
+    }
+    if(roster)memberProgress(head,list);
   }
   roster?.refresh();
 }
@@ -323,8 +325,9 @@ function drawOverview(){
   const preview=plan.team.slice(0,5);
   for(const m of preview){
     const role=m.role||m.type;
-    const count=editing?memberTasks(plan,m.name).length:0;
-    action(group,m.name+" · "+role+(count?" · "+count:""),()=>selectSection("team"),"workLink");
+    const count=editing&&showsSchedule()?memberTasks(scopedPlan,m.name).length:null;
+    const assigned=count===null?"":" · "+count+(count===1?" task":" tasks");
+    action(group,m.name+" · "+role+assigned,()=>editing?openTeamMember(m.name):selectSection("team"),"workLink");
   }
   if(preview.length<plan.team.length)action(group,"View all "+plan.team.length+" members →",()=>selectSection("team"));
   else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
@@ -339,7 +342,7 @@ function drawScheduleSummary(root){
     add(root,"h3","","Workstreams");
     groups.forEach((name,i)=>{
       const row=add(root,"div","workstream");
-      action(row,name+" →",()=>{
+      action(row,name+"\u00a0→",()=>{
         const tab=viewKeys().includes("gantt")?"gantt":"list";
         selectSection(tab);
         get("filter").value=String(i);
@@ -347,13 +350,12 @@ function drawScheduleSummary(root){
         get(tab+"Tab").focus();
       },"workLink");
       if(editing||hosted){
-        const items=tasks.filter(t=>t.group===name);
-        const done=items.filter(t=>t.status==="Done").length;
+        const {done,total}=phaseRows.get(name);
         const meter=add(row,"progress");
-        meter.max=items.length||1;
+        meter.max=total||1;
         meter.value=done;
         meter.setAttribute("aria-label",name+" completion");
-        add(row,"small","",done+" / "+items.length);
+        add(row,"small","",done+" / "+total+" done");
       }
     });
   }

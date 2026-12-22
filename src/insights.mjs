@@ -156,12 +156,17 @@ function reviewList(root){
   const outcomes=new Map(reviewOptions);
   const list=add(root,"details","reviewList");
   add(list,"summary","","Review completed tasks · "+done.filter(t=>!t.review).length+" unchecked");
+  columnHead(list,"activityGrid",[["","Work item"],["activityOwner","Assigned to"],["activityDate","Finish date"],["activityState","Review outcome"]]);
   for(const t of done){
-    const row=button(list,"activityRow","Review "+t.name,()=>showTask(t));
+    const person=t.assignee||"Unassigned";
+    const date=shortDate(t.completedOn||t.end);
+    const outcome=outcomes.get(t.review||"");
+    const when=t.completedOn?"Completed":"Planned finish";
+    const row=button(list,"activityRow activityGrid",["Review "+t.name,"Assigned to "+person,when+" "+date,outcome].join(", "),()=>showTask(t));
     add(row,"b","",t.name);
-    add(row,"span","",t.assignee||"Unassigned");
-    add(row,"span","",shortDate(t.completedOn||t.end));
-    add(row,"span","",outcomes.get(t.review||""));
+    labeledValue(row,"span","activityOwner","Assigned to",person);
+    labeledValue(row,"span","activityDate",when,date);
+    add(row,"span","activityState",outcome);
   }
 }
 function drawAnalytics(root){
