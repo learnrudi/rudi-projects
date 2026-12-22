@@ -86,6 +86,8 @@ function openMember(member,trigger){
   function showProfile(){
     memberView.back=null;
     showPanel("Team member",member.name,subtitle,palette[0][0]);
+    if(viewerPermissions&&member.type==="human"&&profile.querySelector(".memberFacts dd"))
+      profile.querySelector(".memberFacts dd").textContent=accessLabel(member);
     content.append(profile);
   }
   showProfile();

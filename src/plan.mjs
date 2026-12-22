@@ -473,7 +473,7 @@ export function defaultTabs(type){
   return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
     {id:"deliverables",visible:true},{id:"analytics",visible:true}];
 }
-function builtInTabs(type){
+export function builtInTabs(type){
   const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
   return [...ids,"library"].map(id=>({id,visible:true}));
 }
