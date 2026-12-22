@@ -30,7 +30,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     find("#libraryTab").click()
     rows = find(".documentTable tbody tr")
     assert rows.count() == 19
-    assert rows.first.bounding_box()["height"] <= 38
+    assert 39 <= rows.first.bounding_box()["height"] <= 45
     snap("compact-library")
     location = page.get_by_label("Filter by folder or section")
     kind = page.get_by_label("Filter by document type")

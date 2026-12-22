@@ -8,6 +8,12 @@ Both editors use separate fields for role, assignee and status. The connected ed
 
 Cloud releases filenames under its Library policy. A section appears only when the file is also visible on the task through an authorized task read. The connected table offers location and type filters. External URLs, local folder edits and new files still require host support. Cloud supplies scoped reports and deliverables for reading. Document and deliverable creation, custom tabs, task creation and deletion, and project dates remain in the standalone editor. The host accepts authorized task updates, comments, reassignment and Team grants. A local access profile has no authority in Cloud. The connected settings view uses the server grant limits for each member, with Contributor displayed for the editor role.
 
+## Shared layout
+
+The connected page bundles the same `src/design-system.css`, `src/view-controls.mjs` and shared header as the standalone editor. Changes to these files flow through `scripts/package-cloud.mjs`. The connected status chart counts only tasks in the current response. The host supplies its own report and deliverable rows. The seven-tab contract and server-side permissions remain unchanged.
+
+The packaged acceptance test checks all seven tabs at desktop and phone widths with synthetic owner, editor and viewer sessions. For release, pair the accepted Projects revision with the new package digest in the consuming Cloud build. Keep the existing verified package in service until that build is approved.
+
 ## Internal Cloud host
 
 The production image runs compiled JavaScript. Generate an isolated server module folder from a reviewed Projects revision. Record the commit and printed SHA-256 value with the consuming Cloud change. Use a fresh directory for each build. The digest covers the eight module names, byte lengths and contents in sorted order. Do not serve the directory as static content.

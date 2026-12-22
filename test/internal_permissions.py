@@ -48,6 +48,22 @@ def run_internal(info, owner, session, api, control, button, field, details, pro
     api(editor,patch,403,"https://invalid.example")
     assert control()["document"]["revision"]==1
     proof("packaged editor rejects non-internal member, unapproved grants, forged identity and cross-origin save")
+    if not info.get("gateway"):
+        for page in (owner, editor, viewer):
+            nav = page.locator("#workspaceTabs").bounding_box()
+            for key in ("overview","team","gantt","list","deliverables","analytics","library"):
+                page.locator("#"+key+"Tab").click()
+                assert page.locator("#workspaceTabs").bounding_box()==nav
+                pane=page.locator(".screen:visible,#schedule:visible")
+                assert abs(pane.bounding_box()["x"]-nav["x"])<=1
+                assert pane.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                if key not in ("gantt","list"):
+                    assert pane.locator(".viewHeading h2").is_visible()
+                if key=="analytics":
+                    assert pane.locator(".taskPie").is_visible()
+                    assert pane.locator(".chartKey .keyLine").count()==4
+                assert not pane.locator(".viewActions button,#addTask,#addSection").count()
+        proof("connected desktop and mobile layouts share the controls and preserve host permissions")
     details(editor)
     field(editor,"Notes").fill("Internal acceptance")
     with editor.expect_response(lambda r:r.request.method=="POST" and r.request.post_data_json.get("action")=="task.update") as sent:

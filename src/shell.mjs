@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
-const common=["display.mjs","visibility.mjs","document-table.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
+const common=["display.mjs","visibility.mjs","document-table.mjs","view-controls.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
 const editor=["weekly.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","role.mjs","view.mjs","insights.mjs","records.mjs",
   "task-manager.mjs","manager-panel.mjs","session.mjs"];
 
@@ -19,16 +19,25 @@ export function page({reviewed,theme="",connected=false}={}){
   const editing=reviewed===undefined&&!connected;
   const files=common.concat(editing||connected?["assignment.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
   const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
-  const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),editing?read("role.css")+"\n"+read("insights.css")+"\n"+read("manager.css"):"",theme].join("\n");
+  const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
+    connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
+    editing||connected?read("insights.css"):"",read("design-system.css"),
+    editing?read("role.css")+"\n"+read("manager.css"):"",theme].join("\n");
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
-  let html=read("template.html").replace(/<!-- EDIT -->([\s\S]*?)<!-- \/EDIT -->/g,(_,part)=>editing?part:"");
+  const access=connected?`<button id="projectAccess" type="button" title="Task access" aria-label="Access" aria-haspopup="dialog" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+  </button>`:"";
+  let html=read("template.html")
+    .replace(/<!-- HEADER ACTIONS -->([\s\S]*?)<!-- \/HEADER ACTIONS -->/,(_,part)=>editing||connected?part:"")
+    .replace("<!-- ACCESS ACTION -->",access)
+    .replace(/<!-- EDIT -->([\s\S]*?)<!-- \/EDIT -->/g,(_,part)=>editing?part:"");
   if(!editing){
     const hash=createHash("sha256").update(js).digest("base64");
     const csp=(connected?"connect-src 'self'; ":"")+"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; form-action 'none'";
     html=html.replace("<head>",()=>'<head>\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
       .replace("<body>",'<body class="readOnly">')
       .replace(/<button type="button" id="projectSettings"[^>]*>(.*?)<svg.*?<\/svg><\/button>/,'<span id="projectSettings">$1</span>')
-      .replace("<!-- VIEW ACTIONS -->",connected?'<div class="actions"><button id="accessSettings" aria-haspopup="dialog" hidden>Settings</button><button id="projectAccess" aria-haspopup="dialog" hidden>Access</button></div>':reviewed.workspace?"":'<div class="actions"><button id="details" aria-expanded="false">Details</button></div>');
+      .replace("<!-- VIEW ACTIONS -->",connected||reviewed.workspace?"":'<div class="actions"><button id="details" aria-expanded="false">Details</button></div>');
   }
   const data=editing||connected?"":'<script type="application/json" id="schedule-data">'+
     JSON.stringify(reviewed).replaceAll("<","\\u003c")+'</script>\n';

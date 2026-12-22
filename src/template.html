@@ -18,19 +18,15 @@
         <span id="period" class="period"></span>
       </div>
     </div>
-<!-- EDIT -->
+<!-- HEADER ACTIONS -->
     <div class="actions">
-        <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Add section</span>
-        </button>
-        <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Add work item</span>
-        </button>
         <button id="accessSettings" type="button" aria-label="Project settings" title="Project settings" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
         </button>
+<!-- ACCESS ACTION -->
+<!-- EDIT -->
         <details id="moreActions" hidden>
-          <summary>More</summary>
+          <summary aria-label="More" title="More actions">More<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></summary>
           <div class="commands">
           <button id="workspaceSettings" type="button" aria-haspopup="dialog">Workspace settings</button>
           <button id="customizeTabs" type="button" aria-haspopup="dialog">Customize tabs</button>
@@ -40,8 +36,9 @@
             <button id="newPlan" type="button" hidden>New</button>
           </div>
         </details>
-    </div>
 <!-- /EDIT -->
+    </div>
+<!-- /HEADER ACTIONS -->
     <!-- VIEW ACTIONS -->
     <div id="workspaceTabs" hidden class="viewSwitch" role="group" aria-label="Plan view">
       <button type="button" id="overviewTab">Overview</button>
@@ -60,6 +57,16 @@
   <section class="screen" tabindex="0" aria-label="Team" id="team" hidden></section>
   <section class="screen" tabindex="0" aria-label="Records" id="records" hidden></section>
   <main id="schedule">
+<!-- EDIT -->
+    <div class="workActions" hidden id="workActions" role="group" aria-label="Add to schedule">
+      <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Section</span>
+      </button>
+      <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Work item</span>
+      </button>
+    </div>
+<!-- /EDIT -->
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div class="sticky">
         <div class="columns axis">

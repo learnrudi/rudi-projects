@@ -1,4 +1,4 @@
-.analyticsReport {font-variant-numeric:tabular-nums;--brand-chart:#177f74;padding-bottom:24px}
+.analyticsReport {font-variant-numeric:tabular-nums;--brand-chart:var(--deep-teal);padding-bottom:24px}
 .reportCharts,.reportDetails {display:grid;gap:0;grid-template-columns:1.1fr 1.3fr .95fr}
 .reportDetails {grid-template-columns:1.85fr 1fr;margin-top:10px;border-top:1px solid var(--line)}
 .reportCard {padding:12px 0 12px;min-width:0}

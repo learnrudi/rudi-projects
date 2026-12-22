@@ -124,13 +124,15 @@ test("navigation requires a current validated read and never turns a mutation in
     assert.deepEqual(decisionNavigation({...decision,...bad},()=>true),[]);
   assert.deepEqual(navigation({...tabs,library:"read"}),[]);
 });
-test("the same display modules and CSS are bundled in both modes",async()=>{
+test("standalone, Cloud and reviewed pages bundle the same controls and design system",async()=>{
   const {readFileSync}=await import("node:fs");
   const {plan,profile}=example();
   const editor=build(),guest=build({snapshot:encodePlan(plan,"demo"),profile});
-  for(const file of ["surface.mjs","timeline.mjs","layout.css","branding.css"]){
+  const {page}=await import("../src/shell.mjs");
+  const connected=page({connected:true});
+  for(const file of ["surface.mjs","timeline.mjs","view-controls.mjs","layout.css","branding.css","design-system.css"]){
     const source=readFileSync(new URL("../src/"+file,import.meta.url),"utf8");
-    assert.ok(editor.includes(source)&&guest.includes(source),file);
+    assert.ok([editor,guest,connected].every(html=>html.includes(source)),file);
   }
   const js=guest.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
   const {createHash}=await import("node:crypto");

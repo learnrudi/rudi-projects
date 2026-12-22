@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     picker.select_option("2027-02-01")
     find("#deliverablesTab").click()
     assert find(".recordLine").filter(has_text="Weekly inbox handoff").count() == 1
-    find("#records .primary").click()
+    find("#records").get_by_role("button", name="Add deliverable", exact=True).click()
     field("Name").fill("Exception summary")
     field("Repeat").select_option("weekly")
     save()

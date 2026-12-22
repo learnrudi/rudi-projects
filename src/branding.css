@@ -7,11 +7,11 @@
 .branded header {position:relative;isolation:isolate;z-index:6}
 .branded header::before {content:"";background:var(--brand-header);position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:var(--brand-h);z-index:-1;pointer-events:none}
 .branded header .identity {align-items:center;flex-direction:row;min-height:var(--brand-h);gap:15px;color:var(--brand-foreground)}
-.branded header :is(#projectSettings,.period,#addSection,#accessSettings,#moreActions summary,.brief summary,h1 small) {color:var(--brand-foreground)}
-.branded header :is(#projectSettings,#addSection,#moreActions summary):hover {background:transparent;text-decoration:underline}
-.branded header :is(#projectSettings,#addSection,summary):focus-visible {outline-color:var(--brand-foreground)}
-.branded .actions #addTask,.branded .primary,.branded .saveEdit {color:var(--brand-button);background:var(--brand-accent)}
-.branded .actions #addTask:hover,.branded .primary:hover,.branded .saveEdit:hover {filter:brightness(.9)}
+.branded header :is(#projectSettings,.period,#accessSettings,#projectAccess,#moreActions summary,.brief summary,h1 small) {color:var(--brand-foreground)}
+.branded header :is(#projectSettings,#moreActions summary):hover {background:transparent;text-decoration:underline}
+.branded header :is(#projectSettings,summary):focus-visible {outline-color:var(--brand-foreground)}
+.branded .primary,.branded .saveEdit {color:var(--brand-button);background:var(--brand-accent)}
+.branded .primary:hover,.branded .saveEdit:hover {filter:brightness(.9)}
 .branded .viewSwitch button[aria-pressed=true] {border-color:var(--brand-accent)}
 .platform {font-size:11px;white-space:nowrap}
 @media screen {

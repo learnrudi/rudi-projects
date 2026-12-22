@@ -73,6 +73,8 @@ def check(page, kind):
     page.reload()
     page.get_by_text("Releases", exact=True).click()
     assert page.get_by_label("Complete Pilot", exact=True).is_checked()
+    assert not page.get_by_text("Check dates", exact=True).is_visible()
+    page.get_by_role("button",name="Notes for Pilot").click()
     assert page.get_by_text("Check dates", exact=True).is_visible()
     customize()
     page.get_by_label("Tab name", exact=True).fill("Upcoming")

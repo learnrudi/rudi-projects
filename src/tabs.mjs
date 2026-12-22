@@ -115,7 +115,7 @@ function editTabItem(tab,index){
 }
 function drawTabItems(root,top,tab){
   const writable=tabLevel(tab.id)==="edit";
-  if(writable)action(top,"Add item",()=>editTabItem(tab,tab.items.length),"primary");
+  if(writable)viewAction(top,"Add item",()=>editTabItem(tab,tab.items.length));
   const visible=item=>!chosenWeek||!item.date||monday(item.date)===chosenWeek;
   if(!tab.items.some(visible))add(root,"p","helper",chosenWeek?"No items this week.":"Add your first item, then select its title to edit the details.");
   tab.items.forEach((item,index)=>{
@@ -134,6 +134,16 @@ function drawTabItems(root,top,tab){
     const open=button(row,"workLink","Edit "+item.name,()=>editTabItem(tab,index));
     open.disabled=!writable;
     add(open,"b","",item.name);
-    if(item.notes)add(open,"small","",item.notes);
+    if(!item.notes)return;
+    const note=add(row,"small","itemNotes",item.notes);
+    note.id="note-"+index;
+    note.hidden=true;
+    const toggle=button(row,"noteToggle","Notes for "+item.name,()=>{
+      note.hidden=!note.hidden;
+      toggle.setAttribute("aria-expanded",String(!note.hidden));
+    });
+    toggle.title="Show or hide notes";
+    toggle.setAttribute("aria-controls",note.id);
+    toggle.setAttribute("aria-expanded","false");
   });
 }
