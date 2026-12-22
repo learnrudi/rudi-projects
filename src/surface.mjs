@@ -120,7 +120,7 @@ panel.addEventListener("click",event=>{
 });
 
 let section="overview",ganttScroll=0;
-const pristinePlan=()=>editing&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
+const pristinePlan=()=>editing&&!previewSession&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
   const details=get("details");
@@ -227,6 +227,7 @@ function drawTeam(){
   const controls=viewHeading(root,"Team");
   const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
+    if(viewerPermissions)viewAction(controls,"Manage access",()=>viewerPermissions(),"settings","Access");
     if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
     viewAction(controls,"Add human",()=>showMember(null,"human"),"plus","Human");
     viewAction(controls,"Add agent",()=>showMember(null,"agent"),"plus","Agent");

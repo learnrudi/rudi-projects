@@ -2,10 +2,11 @@ const projectRoles={owner:"Project owner",contributor:"Contributor",viewer:"View
 // A hosted owner editor may register its own server-backed permissions panel.
 // Portable profiles and their previews never act as sign-in grants.
 let viewerPermissions=null;
-const accessLabel=member=>viewerPermissions?"Viewer access by email":projectRoles[member.access?.role]??"No profile";
+const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
+  previewSession?.hosted?"Team profile":projectRoles[member.access?.role]??"No profile";
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
-  const hint=viewerPermissions?"Choose Permissions to set the tabs for an approved viewer’s sign-in email.":accessHint;
+  const hint=viewerPermissions?"Manage this plan’s approved sign-ins and preview their saved tabs.":accessHint;
   showPanel(plan.name,"Project settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
@@ -14,7 +15,8 @@ function projectAccessSettings(){
   action(links,"Task Manager",openManager);
   add(content,"h3","","Team access");
   const people=plan.team.filter(m=>m.type==="human");
-  if(!people.length)add(content,"p","helper","Add a human to configure project access.");
+  if(viewerPermissions)action(content,"Manage access by email",()=>viewerPermissions());
+  if(!people.length&&!viewerPermissions)add(content,"p","helper","Add a human to configure project access.");
   for(const person of people){
     const row=add(content,"div","accessRow");
     const label=add(row,"span");
@@ -73,6 +75,7 @@ get("accessSettings").onclick=projectAccessSettings;
 let previewSession=null;
 function tabLevel(key){
   if(!previewSession||previewSession.access.role==="owner")return "edit";
+  if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
   if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
   return previewSession.access.tabs[key==="list"?"tasks":key]??"hidden";
 }

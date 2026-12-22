@@ -1,3 +1,4 @@
+import {effectiveTabs,availableTabs,hasSchedule} from "./permissions.mjs";
 import {appendEvents} from "./activity.mjs";
 import {bounds,validatePlan} from "../src/plan.mjs";
 import {checksum,decompose,hydrate,storeFiles} from "./storage.mjs";
@@ -119,7 +120,10 @@ async function manage(env,actor,input){
 async function listPlans(env,actor,creator){
   const includeOriginals=creator&&env.CLIENT==="rudi";
   const ids=env.TASK_MANAGER==="1"&&creator;
-  const {results}=await env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,
+  const {results}=await env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,
+    CASE WHEN a.tabs IS NOT NULL AND json_type(p.document,'$.tabs')='array' THEN
+      (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
+       FROM json_each(p.document,'$.tabs')) END AS layout,
     ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
     json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
@@ -131,6 +135,7 @@ async function listPlans(env,actor,creator){
       FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.status'!='Done'
       ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask
     FROM projects p JOIN members m ON m.project=p.slug
+    LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     ${ids?"JOIN plan_ids i ON i.project=p.slug":""}
     WHERE p.active=1 AND m.email=? AND m.enabled=1 AND
       (p.client=? OR (?=1 AND p.client='rudi' AND m.role='owner'))
@@ -142,8 +147,12 @@ async function listPlans(env,actor,creator){
     const {slug,name,role,type,month,endDate,edited_at}=row;
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
-    return [{...identity,slug,name,role,type,finish,edited_at,original,team:JSON.parse(row.team),
-      ...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}];
+    const tabs=effectiveTabs(availableTabs({type,tabs:JSON.parse(row.layout)}),role==="owner"?null:row.selection);
+    if(!tabs.length)return [];
+    const team=tabs.includes("team")?JSON.parse(row.team):[];
+    const work=hasSchedule(tabs)?{...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}:
+      {total:0,done:0,blocked:0,nextTask:null};
+    return [{...identity,slug,name,role,type,finish,edited_at,original,team,...work}];
   });
 }
 

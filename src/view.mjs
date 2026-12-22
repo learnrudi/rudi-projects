@@ -62,7 +62,14 @@ function openPlan() {
   if(shared){
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
-    if(cloudflareProject&&role!=="owner")previewSession={hosted:true,access:{role}};
+    if(cloudflareProject&&role!=="owner"){
+      const visible=document.body.dataset.visibleTabs?.split(" ");
+      previewSession={hosted:true,access:{role,visible}};
+    }
+    if(permissionPreview){
+      storageMessage(permissionPreview+" preview · Read only · Close this tab to return to permissions.");
+      return true;
+    }
     storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see agent edits.");
     return true;
   }
@@ -82,6 +89,7 @@ function saveCopy() {
     const snapshot=encodePlan(plan,crypto.randomUUID());
     delete template.querySelector("body").dataset.projectHost;
     delete template.querySelector("body").dataset.projectRole;
+    delete template.querySelector("body").dataset.permissions;
     template.querySelector("#baseline").textContent=snapshot;
     const file=new Blob(["<!doctype html>\n",template.outerHTML],{type:"text/html;charset=utf-8"});
     const url=URL.createObjectURL(file);

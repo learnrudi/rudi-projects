@@ -16,6 +16,18 @@ CREATE TABLE IF NOT EXISTS members (
   PRIMARY KEY (project, email)
 );
 
+CREATE TABLE IF NOT EXISTS project_tab_access (
+  project TEXT NOT NULL,
+  email TEXT NOT NULL,
+  member TEXT,
+  tabs TEXT NOT NULL CHECK (json_valid(tabs) AND json_type(tabs)='array'),
+  revision INTEGER NOT NULL CHECK (revision>0),
+  changed_by TEXT NOT NULL,
+  changed_at TEXT NOT NULL,
+  PRIMARY KEY (project,email),
+  FOREIGN KEY (project) REFERENCES projects(slug)
+);
+
 CREATE TABLE IF NOT EXISTS edits (
   project TEXT NOT NULL REFERENCES projects(slug),
   revision TEXT NOT NULL,

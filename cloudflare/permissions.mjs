@@ -1,0 +1,98 @@
+import {builtInTabs} from "../src/plan.mjs";
+
+// Use the same tab order as navigation, including older plans without a Library entry.
+export function availableTabs(plan){
+  const tabs=plan.tabs??builtInTabs(plan.type);
+  const keys=tabs.filter(tab=>tab.visible).map(tab=>tab.id);
+  if(!tabs.some(tab=>tab.id==="library"||tab.name?.toLowerCase()==="library"))keys.push("library");
+  return ["overview","team","gantt","tasks",...keys];
+}
+
+export function effectiveTabs(allowed,stored){
+  if(stored===null)return allowed;
+  const list=JSON.parse(stored);
+  return allowed.filter(key=>list.includes(key));
+}
+
+export const hasSchedule=tabs=>tabs.includes("tasks")||tabs.includes("gantt");
+
+// Remove hidden records before resolving any library objects or embedding a snapshot.
+// The two schedule views and the two prospect views each share a record set.
+export function visibleDocument(document,tabs){
+  const plan=JSON.parse(document);
+  if(!tabs.includes("overview")){
+    plan.objective=plan.strategy=plan.target="";
+    delete plan.links;
+  }
+  if(!tabs.includes("library"))delete plan.library;
+  if(!hasSchedule(tabs)){
+    plan.tasks=[];
+    delete plan.sections;
+    for(const item of plan.library?.items??[])delete item.section;
+  }
+  if(plan.type==="campaign"){
+    if(!tabs.includes("sequences"))plan.sequences=[];
+    if(!tabs.includes("prospects")&&!tabs.includes("pipeline")){
+      plan.prospects=[];
+      for(const row of plan.sequences)row.prospectId="";
+    }
+  }else if(!tabs.includes("deliverables"))plan.deliverables=[];
+  if(!tabs.includes("team")){
+    plan.team=[];
+    for(const row of plan.prospects??plan.deliverables)row.owner="";
+  }else for(const person of plan.team)delete person.access;
+  if(plan.tabs)plan.tabs=plan.tabs.filter(tab=>!tab.items||tabs.includes(tab.id));
+  return JSON.stringify(plan);
+}
+
+// Odd IDs represent pending invitations, even IDs are enabled memberships.
+// A pending choice never authorizes a request. Acceptance still requires the invited email.
+function targets(client){
+  const pending=client==="rudi-online"?`
+    UNION ALL SELECT rowid*2+1,project,email,role,1 FROM workspace_invites
+    WHERE state='pending' AND expires>unixepoch()*1000`:"";
+  return `(SELECT rowid*2 AS id,project,email,role,0 AS pending FROM members
+    WHERE enabled=1 AND role IN ('viewer','contributor')${pending})`;
+}
+function roster(client){
+  return `SELECT m.id,m.email,m.role,m.pending,a.member,a.tabs,coalesce(a.revision,0) AS revision
+    FROM ${targets(client)} m LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    WHERE m.project=?`;
+}
+
+export async function readPermissions(db,client,project,allowed){
+  const {results}=await db.prepare(roster(client)+" ORDER BY m.email").bind(project.slug).all();
+  const viewers=results.map(row=>({...row,tabs:effectiveTabs(allowed,row.tabs)}));
+  return {viewers,allowed,projectRevision:project.revision};
+}
+
+export async function previewTabs(db,client,slug,id,allowed,bits){
+  const row=await db.prepare(roster(client)+" AND m.id=?").bind(slug,id).first();
+  if(!row)return;
+  if(!bits)return effectiveTabs(allowed,row.tabs);
+  if(bits.length===allowed.length)return allowed.filter((key,index)=>bits[index]==="1");
+}
+
+export async function setPermissions(db,client,actor,project,allowed,input){
+  const {tabs,member,id,revision,email,projectRevision,confirmHideAll}=input;
+  if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(revision)||revision<0||
+    typeof email!=="string"||!Array.isArray(tabs)||!tabs.every(key=>allowed.includes(key))||
+    new Set(tabs).size!==tabs.length||(!tabs.length&&confirmHideAll!==true)||
+    Object.keys(input).some(key=>!["id","revision","projectRevision","email","tabs","member","confirmHideAll"].includes(key)))
+    return {status:400};
+  if(projectRevision!==project.revision)return {status:409};
+  if(member!==null&&!JSON.parse(project.document).team.some(m=>m.name===member&&m.type==="human"))return {status:400};
+  // The writer, target, plan and last choice must still match in the write statement.
+  const saved=await db.prepare(`INSERT INTO project_tab_access(project,email,member,tabs,revision,changed_by,changed_at)
+    SELECT m.project,m.email,?,?,?,?,? FROM ${targets(client)} m JOIN projects p ON m.project=p.slug
+    JOIN members o ON o.project=p.slug AND o.email=? AND o.enabled=1 AND o.role='owner'
+    LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    WHERE p.client=? AND p.slug=? AND p.active=1 AND p.revision=?
+      AND m.id=? AND m.email=?
+      AND coalesce(a.revision,0)=?
+    ON CONFLICT(project,email) DO UPDATE SET member=excluded.member,tabs=excluded.tabs,
+      revision=excluded.revision,changed_by=excluded.changed_by,changed_at=excluded.changed_at
+    RETURNING revision`).bind(member,JSON.stringify(tabs),revision+1,actor.sub,new Date().toISOString(),
+      actor.email,client,project.slug,project.revision,id,email,revision).first();
+  return saved?{status:200,data:saved}:{status:409};
+}

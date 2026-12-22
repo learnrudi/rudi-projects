@@ -1033,6 +1033,14 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .workstream progress {width:100%;height:7px;accent-color:var(--deep-teal)}
 .workstream small {text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
 .accessGrid {grid-column:1/-1}
+.permissionsEditor :is(.accessSummary,.accessPreviews) {grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.accessSummary {background:var(--wash);border-radius:8px;padding:12px;line-height:1.55}
+.accessSummary small {color:var(--sub)}
+.accessPreviews {display:flex;gap:6px 16px;flex-wrap:wrap}
+#content .accessPreviews button {margin:0;min-height:34px;color:var(--action)}
+.permissionsEditor .editActions {flex-wrap:wrap;border-top:1px solid var(--line)}
+.permissionsEditor .editInfo {flex:1 0 100%;color:var(--ink);line-height:1.45}
+.permissionsEditor [hidden] {display:none!important}
 .tabVisibility {display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--line);font-size:13px}
 .tabVisibility span {color:var(--sub);margin-right:auto;font-variant-numeric:tabular-nums}
 .tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}
@@ -2078,6 +2086,7 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #team .teamGrid.columnHead .memberLoad {grid-row:1;white-space:nowrap}
   #team .teamGrid.columnHead :is(.memberRole,.supervisor,.memberAccess),
   #team .teamGrid .notApplicable,#team button.teamGrid :is(.supervisor,.memberAccess),#team .teamGrid .loadUnit {display:none}
+  [data-permissions="enabled"] #team button.teamGrid .memberAccess:not(.notApplicable) {display:block}
   #team .teamGrid .fieldLabel {display:inline;position:static;clip-path:none;width:auto;height:auto;white-space:normal}
   #team .teamGrid :is(.supervisor,.memberAccess) {grid-area:3/2/4/-1;margin-top:4px}
   #team .teamGrid.memberHeading>small:not(.caption) {font-size:12px}
@@ -2756,7 +2765,7 @@ panel.addEventListener("click",event=>{
 });
 
 let section="overview",ganttScroll=0;
-const pristinePlan=()=>editing&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
+const pristinePlan=()=>editing&&!previewSession&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
 function selectSection(name){
   const allowed=viewKeys();
   const details=get("details");
@@ -2863,6 +2872,7 @@ function drawTeam(){
   const controls=viewHeading(root,"Team");
   const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
+    if(viewerPermissions)viewAction(controls,"Manage access",()=>viewerPermissions(),"settings","Access");
     if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
     viewAction(controls,"Add human",()=>showMember(null,"human"),"plus","Human");
     viewAction(controls,"Add agent",()=>showMember(null,"agent"),"plus","Agent");
@@ -4545,7 +4555,7 @@ export function defaultTabs(type){
   return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
     {id:"deliverables",visible:true},{id:"analytics",visible:true}];
 }
-function builtInTabs(type){
+export function builtInTabs(type){
   const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
   return [...ids,"library"].map(id=>({id,visible:true}));
 }
@@ -5021,10 +5031,11 @@ const projectRoles={owner:"Project owner",contributor:"Contributor",viewer:"View
 // A hosted owner editor may register its own server-backed permissions panel.
 // Portable profiles and their previews never act as sign-in grants.
 let viewerPermissions=null;
-const accessLabel=member=>viewerPermissions?"Viewer access by email":projectRoles[member.access?.role]??"No profile";
+const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
+  previewSession?.hosted?"Team profile":projectRoles[member.access?.role]??"No profile";
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
-  const hint=viewerPermissions?"Choose Permissions to set the tabs for an approved viewer’s sign-in email.":accessHint;
+  const hint=viewerPermissions?"Manage this plan’s approved sign-ins and preview their saved tabs.":accessHint;
   showPanel(plan.name,"Project settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
@@ -5033,7 +5044,8 @@ function projectAccessSettings(){
   action(links,"Task Manager",openManager);
   add(content,"h3","","Team access");
   const people=plan.team.filter(m=>m.type==="human");
-  if(!people.length)add(content,"p","helper","Add a human to configure project access.");
+  if(viewerPermissions)action(content,"Manage access by email",()=>viewerPermissions());
+  if(!people.length&&!viewerPermissions)add(content,"p","helper","Add a human to configure project access.");
   for(const person of people){
     const row=add(content,"div","accessRow");
     const label=add(row,"span");
@@ -5092,6 +5104,7 @@ get("accessSettings").onclick=projectAccessSettings;
 let previewSession=null;
 function tabLevel(key){
   if(!previewSession||previewSession.access.role==="owner")return "edit";
+  if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
   if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
   return previewSession.access.tabs[key==="list"?"tasks":key]??"hidden";
 }
@@ -5219,6 +5232,8 @@ function openMember(member,trigger){
   function showProfile(){
     memberView.back=null;
     showPanel("Team member",member.name,subtitle,palette[0][0]);
+    if(viewerPermissions&&member.type==="human"&&profile.querySelector(".memberFacts dd"))
+      profile.querySelector(".memberFacts dd").textContent=accessLabel(member);
     content.append(profile);
   }
   showProfile();
@@ -5577,7 +5592,14 @@ function openPlan() {
   if(shared){
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
-    if(cloudflareProject&&role!=="owner")previewSession={hosted:true,access:{role}};
+    if(cloudflareProject&&role!=="owner"){
+      const visible=document.body.dataset.visibleTabs?.split(" ");
+      previewSession={hosted:true,access:{role,visible}};
+    }
+    if(permissionPreview){
+      storageMessage(permissionPreview+" preview · Read only · Close this tab to return to permissions.");
+      return true;
+    }
     storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see agent edits.");
     return true;
   }
@@ -5597,6 +5619,7 @@ function saveCopy() {
     const snapshot=encodePlan(plan,crypto.randomUUID());
     delete template.querySelector("body").dataset.projectHost;
     delete template.querySelector("body").dataset.projectRole;
+    delete template.querySelector("body").dataset.permissions;
     template.querySelector("#baseline").textContent=snapshot;
     const file=new Blob(["<!doctype html>\n",template.outerHTML],{type:"text/html;charset=utf-8"});
     const url=URL.createObjectURL(file);
@@ -6850,7 +6873,8 @@ function onlineControls(start){
 }
 
 const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
-const cloudflareProject=onlinePlan||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
+const permissionPreview=document.body.dataset.preview;
+const cloudflareProject=onlinePlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
 const shared=cloudflareProject||location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
 let revision,failed=false,pending=Promise.resolve();
 function saveShared(snapshot){

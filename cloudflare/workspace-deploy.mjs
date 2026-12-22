@@ -4,7 +4,7 @@ import {isDeepStrictEqual as same} from "node:util";
 import {pilot,checkpoint} from "./account.mjs";
 import {exclusive,journal} from "./journal.mjs";
 import {livePilotVersion,checkWorker,updatePilotEditor,release} from "./deploy.mjs";
-import {inspect,query,ensureStorage} from "./provision.mjs";
+import {inspect,query,ensureStorage,initialize} from "./provision.mjs";
 import {verifyPilot} from "./verify.mjs";
 
 const name="RUDI Projects online workspace";
@@ -76,6 +76,9 @@ async function deploy(operator,schedule){
   if(schedule)await verifySchedule(api);
   const previousVersion=await livePilotVersion(api);
   const run=(sql,params)=>query(api,state.db,sql,params);
+  await initialize(run);
+  const choices=()=>run("SELECT * FROM project_tab_access ORDER BY project,email");
+  const savedTabs=await choices();
   const existing=()=>run(`SELECT p.client,p.slug,p.active,p.revision,m.email,m.role,m.enabled FROM projects p
     LEFT JOIN members m ON p.slug=m.project ORDER BY p.slug,m.email`);
   const before=await existing();
@@ -103,6 +106,7 @@ async function deploy(operator,schedule){
   const verified=await verifyPilot(operator);
   if(!same(verified.access,access)||!same(await workspaceAccess(operator,receipt,false),workspace))
     throw Error("Unexpected Access change");
+  if(!same(savedTabs,await choices()))throw Error("Tab permissions changed during verification");
   if(!same(before,await existing()))throw Error("Plan revisions or memberships changed during verification");
   await release(operator,{state,save(){}},access);
   await probe(access.issuer);

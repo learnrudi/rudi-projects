@@ -64,7 +64,9 @@ In **Team**, switch between **All**, **Humans** and **Agents**. Select a member 
 
 Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
 
-**Project settings** stores an access profile per human. Choose Project owner, Contributor or View only and configure each tab. **Preview** simulates those choices on a temporary copy. Exit to discard preview changes. Anyone with the standalone file has its entire contents, including profiles, comments and hidden tabs. Use an authenticated host or a reviewed export for sharing.
+In a [hosted shared plan](CLOUDFLARE.md#per-project-tab-access), use **Team → Manage access** to preview and save tabs for each approved email. Set permissions separately for every plan. Choose **Hide all → Save permissions → Confirm hide all** to block all tabs until you restore them.
+
+In a standalone file, **Project settings** stores an access profile per human. Choose Project owner, Contributor or View only and configure each tab. **Preview** simulates those choices on a temporary copy. Exit to discard preview changes. Anyone with the standalone file has its entire contents, including profiles, comments and hidden tabs. Use an authenticated host or a reviewed export for sharing.
 
 ## RUDI Task Manager
 

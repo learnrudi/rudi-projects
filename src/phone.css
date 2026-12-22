@@ -166,6 +166,7 @@
   #team .teamGrid.columnHead .memberLoad {grid-row:1;white-space:nowrap}
   #team .teamGrid.columnHead :is(.memberRole,.supervisor,.memberAccess),
   #team .teamGrid .notApplicable,#team button.teamGrid :is(.supervisor,.memberAccess),#team .teamGrid .loadUnit {display:none}
+  [data-permissions="enabled"] #team button.teamGrid .memberAccess:not(.notApplicable) {display:block}
   #team .teamGrid .fieldLabel {display:inline;position:static;clip-path:none;width:auto;height:auto;white-space:normal}
   #team .teamGrid :is(.supervisor,.memberAccess) {grid-area:3/2/4/-1;margin-top:4px}
   #team .teamGrid.memberHeading>small:not(.caption) {font-size:12px}

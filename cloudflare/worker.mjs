@@ -1,4 +1,5 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
+import {availableTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
 import {managePlan} from "./manager.mjs";
 import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
@@ -39,8 +40,8 @@ async function changeBody(request){
   return JSON.parse(new TextDecoder().decode(body));
 }
 
-async function save(request,env,actor,project){
-  if(project.role==="viewer")return reply(403);
+async function save(request,env,actor,project,tabs){
+  if(project.role==="viewer"||tabs&&!hasSchedule(tabs))return reply(403);
   let next;
   try{
     const input=await changeBody(request);
@@ -57,14 +58,22 @@ async function save(request,env,actor,project){
       delete value.sections;
       return JSON.stringify(value);
     };
-    if(protectedFields(next.document)!==protectedFields(project.document))return reply(403);
+    const fields=protectedFields(next.document);
+    if(fields!==protectedFields(visibleDocument(project.document,tabs))&&
+      (project.tabs!==null||fields!==protectedFields(project.document)))return reply(403);
+    // Merge only the writable schedule into the complete plan, preserving hidden records.
+    const full=await hydrate(env.FILES,project.slug,project.document);
+    const {tasks,sections}=JSON.parse(next.document);
+    try{next=await decompose({...full,tasks,sections},project.slug,full.type)}catch{return reply(400)}
   }else await storeFiles(env.FILES,next.files);
   // The membership and revision must still match after the R2 writes.
   const revision=crypto.randomUUID();
   const update=env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
     WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
-    (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role=? AND enabled=1) RETURNING revision`)
-    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,project.revision,actor.email,project.role);
+    (SELECT 1 FROM members m LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+      WHERE m.project=projects.slug AND m.email=? AND m.role=? AND m.enabled=1 AND coalesce(a.revision,0)=?) RETURNING revision`)
+    .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,
+      project.revision,actor.email,project.role,project.grantRevision);
   const audit=hosted(env);
   const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision):await update.first();
@@ -109,7 +118,8 @@ async function serve(request,env){
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
-  const path=feed?.[1]??github?.[1]??url.pathname;
+  const access=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/(?:permissions|preview\/([1-9]\d{0,14})(?:\/draft\/([01]+))?)$/.exec(url.pathname);
+  const path=feed?.[1]??github?.[1]??access?.[1]??url.pathname;
   const match=online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
     /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path);
   if(github&&!match)return reply(404);
@@ -142,27 +152,62 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
-  // A portable Team profile is never a live grant. The original pilot remains owner-only.
+  const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
-  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role
+  const project=await env.DB.prepare(`SELECT p.slug,p.document,p.revision,m.role,a.tabs,coalesce(a.revision,0) AS grantRevision
     ${withId?",(SELECT plan_id FROM plan_ids WHERE project=p.slug) AS planId":""}
-    FROM projects p JOIN members m
-    ON m.project=p.slug WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
+    FROM projects p JOIN members m ON m.project=p.slug
+    LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
     AND m.email=?`).bind(env.CLIENT,match[1],actor.email).first();
-  const roles=env.PROJECT_ROLES==="v1"?["owner","contributor","viewer"]:["owner"];
-  if(!project||!roles.includes(project.role))return reply(403,online?"This plan is unavailable for the current account.":null);
-  if(request.method==="POST")return save(request,env,actor,project);
-  const plan=await hydrate(env.FILES,project.slug,project.document);
-  if(online){
-    const active=await env.DB.prepare(`SELECT 1 FROM members m JOIN projects p ON p.slug=m.project
-      WHERE m.project=? AND m.email=? AND m.enabled=1 AND m.role=? AND p.active=1 AND p.client=? AND p.revision=?`)
-      .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision).first();
-    if(!active)return reply(403);
+  const permitted=roles?["owner","viewer","contributor"]:["owner"];
+  if(!project||!permitted.includes(project.role))return reply(403,online?"This plan is unavailable for the current account.":null);
+  const allowed=availableTabs(JSON.parse(project.document));
+  if(access){
+    if(!roles||project.role!=="owner")return reply(403);
+    if(access[2])return preview(request,env,project,allowed,access);
+    return permissions(request,env,actor,project,allowed);
   }
-  const activity=target&&project.role==="owner"&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
+  const owner=project.role==="owner";
+  const tabs=owner?null:effectiveTabs(allowed,project.tabs);
+  if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
+  if(request.method==="POST")return save(request,env,actor,project,tabs);
+  const plan=await hydrate(env.FILES,project.slug,owner?project.document:visibleDocument(project.document,tabs));
+  const active=await env.DB.prepare(`SELECT 1 FROM members m JOIN projects p ON p.slug=m.project
+    LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+    WHERE m.project=? AND m.email=? AND m.enabled=1 AND m.role=? AND p.active=1 AND p.client=?
+      AND p.revision=? AND coalesce(a.revision,0)=?`)
+    .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision,project.grantRevision).first();
+  if(!active)return reply(403);
+  const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
+  const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
+  return page(plan,project,tabs,activity+managerId+controls);
+}
+
+async function permissions(request,env,actor,project,allowed){
+  if(request.method==="GET")return reply(200,JSON.stringify(await readPermissions(env.DB,env.CLIENT,project,allowed)),"application/json");
+  if(Number(request.headers.get("content-length"))>65536)return reply(413);
+  let input;
+  try{input=await changeBody(request)}catch{return reply(400)}
+  if(!input)return reply(400);
+  const {status,data}=await setPermissions(env.DB,env.CLIENT,actor,project,allowed,input);
+  return reply(status,JSON.stringify(data??{}),"application/json");
+}
+
+async function preview(request,env,project,allowed,access){
+  if(request.method!=="GET")return reply(405);
+  const tabs=await previewTabs(env.DB,env.CLIENT,project.slug,Number(access[2]),allowed,access[3]);
+  if(!tabs)return reply(404);
+  if(!tabs.length)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan.");
+  const plan=await hydrate(env.FILES,project.slug,visibleDocument(project.document,tabs));
+  return page(plan,{...project,role:"viewer"},tabs,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
+}
+
+function page(plan,project,tabs,attributes){
+  const scope=tabs?' data-visible-tabs="'+tabs.join(" ")+'"':"";
   const html=PROJECTS_EDITOR.replace('data-project-host="cloudflare"',
-    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+activity+managerId).replace('id="baseline">null</script>',()=>
+    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+attributes).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
   return reply(200,html,"text/html");
 }
