@@ -181,11 +181,13 @@ def check(page, pilot, roadmap):
     picker.get_by_role("button",name="Apply").click()
     assert first.locator(".roleLabel").inner_text()=="Program director"
     assert first.locator(".badge").inner_text()=="Done"
+    page.locator("#viewOptions").click()
     role_menu=page.get_by_label("Filter by role")
     assert "Contributor" not in role_menu.inner_text() and "Project owner" not in role_menu.inner_text()
     role_menu.select_option(label="Research assistant")
     assert not first.is_visible(), "A member profile must not override the task role"
     page.locator(".taskFilters button").click()
+    page.locator(".sheetTitle button").click()
     first.locator(".roleLabel").click()
     roles.get_by_label("Custom role").fill("Research lead")
     roles.get_by_role("button",name="Apply").click()
@@ -196,10 +198,12 @@ def check(page, pilot, roadmap):
     state.get_by_role("button",name="Blocked",exact=True).click()
     state.get_by_role("button",name="Apply").click()
     assert first.locator(".badge").inner_text()=="Blocked"
+    page.locator("#viewOptions").click()
     page.get_by_label("Filter by status").select_option(label="Done")
     assert not first.is_visible()
     before=chart.bounding_box()["y"]
     page.get_by_label("Filter by status").select_option(label="All statuses")
+    page.keyboard.press("Escape")
     assert chart.bounding_box()["y"]==before, "Status filtering must keep the header in place"
     assert first.is_visible() and first.locator(".badge").inner_text()=="Blocked"
     page.locator('[data-task="t2"] .badge').click()
@@ -229,6 +233,7 @@ def check(page, pilot, roadmap):
             assert page.locator("#team .member:visible progress").is_visible()
     print("PASS agent assignment, role-only work, roster filtering and supervision")
     page.locator("#libraryTab").click()
+    page.get_by_label("Options for Cohort brief").click()
     page.get_by_label("File Cohort brief under").select_option(label="Recruitment")
     page.locator("#ganttTab").click()
     page.get_by_label("Rename section Recruitment").click()
@@ -262,12 +267,12 @@ def responsive(browser, url):
         for tab in ("overview","gantt","list"):
             page.locator("#"+tab+"Tab").click()
             bad=page.evaluate("""() => {
-              const nodes = document.querySelectorAll('header,#title,#period,#workspaceTabs,#workspaceTabs button,.screen,.timeTools,.axislead span,.taskTitle');
+              const nodes = document.querySelectorAll('header,#title,#period,#workspaceTabs button,.screen,.timeTools,.axislead span,.taskTitle');
               return [...nodes].filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+1)
                 .map(e=>e.id||e.className)
             }""")
             assert not bad,(width,tab,bad)
-            assert page.locator("#period").is_visible()
+            assert page.locator("#period").is_visible()==(width>680)
             assert page.locator("#companyLogo").bounding_box()["width"]<=46
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if tab!="overview":

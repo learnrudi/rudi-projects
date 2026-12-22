@@ -53,7 +53,7 @@
 @media screen and (pointer:fine) {
   #chart .job:is(:hover,.dragging,:focus-within) .grip::after {opacity:.9}
 }
-@media screen and (pointer:coarse) {
+@media screen and (min-width:681px) and (pointer:coarse) {
   #chart .grip::after {opacity:.85}
 }
 @media screen and (max-width:680px) {
@@ -66,7 +66,6 @@
   .timeCustom {flex-wrap:wrap}
   .timeCustom input {width:calc(50% - 12px)}
   .timeCustom .applyTime {width:100%}
-  #chart .grip::after {opacity:.85}
   #chart:not(.listing) #months span b {margin-inline:0;left:8px}
 }
 @media print {.timeTools {display:none}}

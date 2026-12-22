@@ -542,7 +542,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .tabMove:enabled:hover {background:var(--wash);color:var(--deep-teal)}
 .tabAdd {grid-column:1/-1;justify-self:start;margin-block:0;min-height:40px}
 .tabAdd::before {content:"+ ";font-size:16px}
-.tabItem input:checked + button b {text-decoration:line-through;color:var(--sub)}
 @media (max-width:520px) {
   .tabOption {gap:4px}
   .tabName {font-size:16px}

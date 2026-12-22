@@ -55,7 +55,11 @@ def run(browser, info):
     def details(p, tab="list", key="child"):
         p.locator("#"+tab+"Tab").click()
         if key=="child" and not row(p).is_visible():
+            if p.locator("#viewOptions").is_visible():
+                p.locator("#viewOptions").click()
             p.locator("#expandAll").click()
+            if p.locator(".scheduleSheet").is_visible():
+                p.locator(".sheetTitle button").click()
         row(p, key).locator(".name").click()
         p.locator(".assignedLine").wait_for()
         assert p.locator("#panel").evaluate("el=>el.scrollWidth<=el.clientWidth+1")

@@ -61,9 +61,10 @@ const launch=read('launch-preview.html')
   .replace('__PREVIEW__',()=>read('launch-form.mjs'));
 const server=createServer((req,res)=>{
   const sample=examples.get(req.url);
-  if(req.method!=='GET'||(!sample&&req.url!=='/launch')){res.writeHead(404);return res.end()}
+  const gallery=req.url==='/'||req.url.startsWith('/?');
+  if(req.method!=='GET'||(!gallery&&!sample&&req.url!=='/launch')){res.writeHead(404);return res.end()}
   const edition=req.url==='/projects'?'projects-build-v2':'fellowship-'+req.url.slice(1);
-  const html=sample?build({snapshot:encodePlan(sample,edition),mode:'editor'}):launch;
+  const html=gallery?build():sample?build({snapshot:encodePlan(sample,edition),mode:'editor'}):launch;
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
   res.end(html);
 });
@@ -71,5 +72,5 @@ server.listen(0,'127.0.0.1',()=>{
   const origin='http://127.0.0.1:'+server.address().port;
   examples.get('/projects').links.unshift({id:'preview',title:'Preview Cloudflare setup',url:origin+'/launch',
     description:'Local demo only. This link expires when the demo server stops.'});
-  for(const route of [...examples.keys(),'/launch'])console.log(origin+route);
+  for(const route of [...examples.keys(),'/launch','/'])console.log(origin+route);
 });

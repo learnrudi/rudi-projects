@@ -57,6 +57,7 @@ function updateRow(t) {
   owner.classList.toggle("muted",!t.assignee);
   owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
   owner.title=owner.textContent;
+  parts.compactRange.textContent=cloudRange(t);
   from.textContent=shortDate(t.start);
   to.textContent=shortDate(t.end);
   badge.textContent=t.status;
@@ -182,10 +183,11 @@ function renderTask(line,t) {
     }
   }
   const when=add(lane,"span","when");
+  const compactRange=add(row,"span","compactRange");
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
-  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark};
+  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
   rows.set(t.id,parts);
   updateRow(t);
   if(editing)enableDragging(t,parts);

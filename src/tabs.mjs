@@ -121,7 +121,9 @@ function drawTabItems(root,top,tab){
   tab.items.forEach((item,index)=>{
     if(!visible(item))return;
     const row=add(root,"div","tabItem");
-    const check=add(row,"input");
+    const state=add(row,"label","decisionState");
+    const check=add(state,"input");
+    add(state,"span","",item.done?"Done":"Open");
     check.type="checkbox";
     check.disabled=!writable;
     check.checked=item.done;

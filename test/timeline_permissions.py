@@ -6,7 +6,11 @@ def run_timeline(info, owner, session, api, control, button, field, details, pro
     viewer=session("viewer",390)
     for p in [owner,editor,viewer]:
         p.locator("#ganttTab").click()
+        if p==viewer:
+            p.locator("#viewOptions").click()
         p.locator("#expandAll").click()
+        if p==viewer:
+            p.locator(".sheetTitle button").click()
     def bar(p,key="child"):
         return p.locator('[data-task="'+info[key]+'"] .mark')
     def chart(p):
@@ -67,7 +71,9 @@ def run_timeline(info, owner, session, api, control, button, field, details, pro
     chart(owner).select_option("fit")
     assert control()==snapshot
     proof("month through five years, navigation, custom range, fit and zoom are view-only")
+    viewer.locator("#viewOptions").click()
     for p in [editor,owner,viewer]:chart(p).select_option("1")
+    viewer.locator(".sheetTitle button").click()
     editor.screenshot(path="output/playwright/timeline-month.png")
     viewer.screenshot(path="output/playwright/timeline-mobile.png")
     for p in [editor,viewer]:
@@ -105,7 +111,9 @@ def run_timeline(info, owner, session, api, control, button, field, details, pro
     assert item()["due"]=="2032-02-07" and control()["document"]["revision"]==5
     viewer.reload()
     viewer.locator("#ganttTab").click()
+    viewer.locator("#viewOptions").click()
     chart(viewer).select_option("fit")
+    viewer.locator(".sheetTitle button").click()
     assert viewer.locator("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     viewer.screenshot(path="output/playwright/timeline-mobile-fit.png")
     proof("a multi-year finish survives a reload and fit includes the final day")
