@@ -59,6 +59,68 @@ test("publish once, update every registered Worker, preserve branding and grants
   assert.ok(clients.every(client=>client.version==="v2"));
 });
 
+test("a base-only publication never stages, changes or migrates other organizations",async t=>{
+  const {run,base,one,two}=fleet(t,{guests:true});
+  const results=await run(true,"base update",true);
+  assert.deepEqual(results,[{worker:base.target.worker,status:"published"}]);
+  assert.equal(base.data.resources.sharedApp,"guest");
+  for(const site of [one,two]){
+    assert.equal(site.staged,0);
+    assert.equal(site.version,"before");
+    assert.equal(site.db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name='original_tab_layouts'").get().n,0);
+  }
+});
+
+test("guest sign-in is opt-in for base only, survives releases and preserves guest limits",async t=>{
+  const {run,writes,clients,base}=fleet(t,{guests:true});
+  const audience=c=>c.config.bindings.find(b=>b.name==="SHARED_AUD")?.text;
+  const email="guest@client.example";
+  const slug="w-"+"1".repeat(64);
+  base.db.prepare("INSERT INTO projects SELECT ?,'rudi-online',revision,document,active,edited_by,edited_at FROM projects")
+    .run(slug);
+  base.db.prepare("INSERT INTO workspace_invites VALUES (?,?,?,'viewer','accepted',0)").run(slug,email,"sample");
+  base.db.prepare("INSERT INTO members VALUES (?,?,'viewer',1)").run(slug,email);
+  base.db.prepare("INSERT INTO project_tab_access VALUES (?,?,NULL,?,1,'owner','today')").run(slug,email,'["overview"]');
+  const before=records(base);
+  await run(false);
+  assert.deepEqual(writes,[]);
+  assert.equal(audience(base),undefined);
+  await run();
+  assert.deepEqual(clients.map(audience),["shared",undefined,undefined]);
+  assert.equal(base.data.resources.sharedApp,"guest");
+  assert.deepEqual((await run()).map(row=>row.status),["current","current","current"]);
+  await run(true,"new code");
+  assert.deepEqual(records(base),before);
+  assert.ok(!writes.some(path=>path.startsWith("/access/")));
+  delete base.data.sharedAccess;
+  await assert.rejects(run(),/guest registration/);
+});
+
+test("unapproved guest sign-in fails preflight, and a bad first release restores the original bindings",async t=>{
+  for(const mutate of [
+    f=>f.guestApp.allowed_idps.push("other"),
+    f=>f.guestApp.domain=f.base.target.host+"/workspace",
+    f=>f.guestRule.include=[{everyone:{}}],
+    f=>f.guestRule.decision="bypass",
+    f=>f.guestApp.aud=f.base.data.sharedAccess.audience="workspace",
+    f=>delete f.base.data.sharedAccess
+  ]){
+    const f=fleet(t,{guests:true});
+    mutate(f);
+    await assert.rejects(f.run());
+    assert.deepEqual(f.writes,[]);
+  }
+  const {run,base}=fleet(t,{guests:true});
+  base.wrongCode=true;
+  await assert.rejects(run(),/Previous Worker confirmed/);
+  assert.equal(base.version,"before");
+  assert.equal(base.data.resources.sharedApp,undefined);
+  assert.equal(base.config.bindings.some(b=>b.name==="SHARED_AUD"),false);
+  base.wrongCode=false;
+  await run();
+  assert.equal(base.data.resources.sharedApp,"guest");
+});
+
 test("a staged upload can differ from live traffic but cannot mask an unexpected active version",async t=>{
   const {run,one,writes}=fleet(t);
   one.latest="unpublished";

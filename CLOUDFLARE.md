@@ -6,7 +6,26 @@ The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Cho
 
 The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical submissions find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
 
-Select **Invite team** on the online copy, enter a verified RUDI teammate's `@learnrudi.com` address and create a link. Deliver the link separately. It is valid for seven days, requires the matching signed-in email and can be accepted once. New viewers and contributors start with the project's shared defaults. Additional tabs require an owner grant. Contributors can edit the schedule through Gantt or Tasks. Select **Manage tab access** before sharing the link to change this. A team profile or an agent assignment grants no login. Revoking a link or removing a member blocks subsequent requests. It cannot recall copies already downloaded.
+### Share a project by email
+
+On a saved online project, the owner can choose **Share project**. Campaigns and roles use **Invite team**. With guest sign-in enabled, anyone with an individual email address can be invited to a single plan. No client organization, Team profile or additional storage is needed. The original owner-only pilot projects stay private.
+
+1. Enter the email and choose **View only** or **Contributor**. A new outside viewer starts with Overview. A new outside contributor starts with Overview and Tasks. Select the tabs this person should see. Tasks or Gantt includes the full schedule and comments. Contributors can edit the shared schedule. Library includes all its files.
+2. Select **Create link**. Check the saved tabs, then use **Copy link** and deliver it directly to the intended recipient. The app sends no invitation email. Use **Manage tab access** to adjust or preview access before sharing. Returning guests keep their previous limits, including hidden tabs.
+3. The recipient verifies the same email and chooses **Accept invitation** within seven days. The invitation works once. Guests can bookmark the project or request its **Project link** from the owner. A project link requires active access. It does not grant membership.
+4. Choose **Revoke** for a pending link or **Remove** for a member. This blocks subsequent requests for this project. Already loaded pages and downloaded files cannot be recalled.
+
+RUDI teammates at `@learnrudi.com` continue to use workspace invitations and existing tab defaults. Assigning someone to a task or linking a profile never grants sign-in access. Without a registered guest application the form accepts only teammates.
+
+### Guest sign-in for the base workspace
+
+Guest sharing is opt-in once per base deployment. The local fixtures simulate Access, D1 and R2. A local build never provisions an application. The following operator setup is separate from creating a project and requires approval for live changes.
+
+- Protect only `rudi-projects.learnrudi.com/shared` with a dedicated [Access application path](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/). Keep the existing pilot and workspace policies unchanged. Use a self-hosted application hidden from the launcher, an eight-hour session, and a distinct audience. Restrict the application to the [one-time PIN provider](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/). Attach one reusable Allow policy with a single [Login Method rule](https://developers.cloudflare.com/api/zero-trust/access/policies/methods/get/) for that provider.
+- This lets external addresses verify email at the guest sign-in page. The Worker checks the exact invitation and account before accepting. It requires an accepted invitation, enabled membership and explicit tabs on the requested plan to serve content. The guest audience cannot access the workspace, private projects, permissions, activity history or automation.
+- For approved initial setup, run `node cloudflare/keychain.mjs --setup-guest-access` from the configured release checkout. This creates the dedicated policy and application described above using the existing PIN provider. It checks the registration and sign-in redirects and records the provider resource IDs under `sharedAccess` in the private RUDI launch journal. It refuses unrelated applications and never changes existing login methods. If a response is interrupted, check the recorded resources before retrying.
+- Run `node cloudflare/keychain.mjs --plan-base` to check the base deployment. With publication approval for base only, use `node cloudflare/keychain.mjs --publish-base` and repeat the check. Other organizations and reviewed sites stay on their existing versions. Only the base Worker receives `SHARED_AUD`. Releases never create a sign-in policy or add individual emails to Cloudflare.
+- Before distributing real links, verify a permitted guest and a different signed-in address against a sample project. Local tests use signed test identities and do not exercise real email delivery.
 
 ### Per-project tab access
 

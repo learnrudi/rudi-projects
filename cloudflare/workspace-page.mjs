@@ -1,5 +1,6 @@
-// This page is served only after Access verifies the workspace audience.
-const home="/workspace";
+// The two Access audiences have separate paths. Guests only see the invitation.
+const guestPortal=location.pathname.startsWith("/shared/");
+const home=guestPortal?"/shared":"/workspace";
 const path=location.pathname.slice(home.length).split("/").filter(Boolean);
 const account=document.querySelector("#account");
 const root=document.querySelector("main");
@@ -41,6 +42,7 @@ async function request(action,fields={}){
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);
+  if(res.status===409&&body?.savedTabs&&fields.keepRevision===undefined)return body;
   if(res.status===409&&body?.slug)return {...body,changed:true};
   if(!res.ok||!body)throw Error(({
     401:"Sign in again with your approved email address and select Send login code.",
@@ -72,7 +74,7 @@ function saveScreen(){
         "Your private copy is ready. Continue there to share updates with your team.");
       const row=node(root,"div",undefined,"actions");
       link(row,"Open "+plan.type,dest,"primary");
-      link(row,"Invite team",home+"/members/"+result.slug);
+      link(row,plan.type==="project"?"Share project":"Invite team",home+"/members/"+result.slug);
       if(!result.changed)window.opener?.postMessage({kind:"rudi.saved",slug:result.slug},PUBLIC_GALLERY);
     },"primary");
   }
@@ -105,59 +107,6 @@ function saveScreen(){
   details.open=path[0]==="import";
 }
 
-function showLink(parent,code){
-  const box=node(parent,"div",undefined,"share");
-  const input=node(box,"input");
-  input.value=location.origin+home+"/join/"+code;
-  input.readOnly=true;
-  input.setAttribute("aria-label","Invitation link");
-  input.onclick=()=>input.select();
-  button(box,"Copy link",async()=>{
-    try{await navigator.clipboard.writeText(input.value);message("Link copied. Share it with the invited person.")}
-    catch{input.select();message("Copy the selected invitation link.")}
-  });
-}
-
-async function members(slug){
-  const data=await request("members",{slug});
-  heading("Invite team","Only the invited email can accept. New tabs stay owner-only until shared. Check tabs and files before sharing the link. Contributors can edit a shared schedule.");
-  link(root,"← "+data.name,destination(slug));
-  link(root,"Manage tab access",destination(slug)+"#permissions");
-  const form=node(root,"form");
-  const email=node(form,"input");
-  email.type="email";email.required=true;email.placeholder="name@"+data.domain;
-  email.setAttribute("aria-label","Teammate email");
-  const role=node(form,"select");
-  role.setAttribute("aria-label","Permission");
-  for(const key of ["viewer","contributor"])node(role,"option",labels[key]).value=key;
-  const send=node(form,"button","Create link","primary");
-  form.onsubmit=async event=>{
-    event.preventDefault();send.disabled=true;
-    try{
-      await request("invite",{slug,email:email.value,role:role.value});
-      await members(slug);
-      message("Share the link with "+email.value+". It expires in seven days. No email was sent.");
-    }catch(error){message(error.message,true)}finally{send.disabled=false}
-  };
-  node(root,"h2","Invitations and members");
-  if(!data.members.length)node(root,"p","Only you have access.");
-  for(const m of data.members){
-    const group=node(root,"section");
-    const row=node(group,"div",undefined,"row");
-    const identity=node(row,"div");
-    node(identity,"b",m.email);
-    const pending=m.state==="pending";
-    const expired=pending&&m.expires<=Date.now();
-    node(identity,"p",labels[m.role]+" · "+(expired?"Expired":pending?"Pending":"Joined"));
-    button(row,pending?"Revoke":"Remove",async()=>{
-      if(!confirm("Remove access for "+m.email+"?"))return;
-      await request("revoke",{slug,email:m.email,code:m.code});
-      await members(slug);
-      message("Access removed.");
-    });
-    if(pending&&!expired)showLink(group,m.code);
-  }
-}
 function accountMenu(email,creator){
   const menu=document.querySelector("#accountMenu");
   const toggle=menu.querySelector("summary");
@@ -167,7 +116,7 @@ function accountMenu(email,creator){
   toggle.title=email;
   menu.hidden=false;
   document.querySelector("#profileEmail").textContent=email;
-  document.querySelector("#profileRole").textContent=creator?"RUDI workspace owner":"RUDI workspace guest";
+  document.querySelector("#profileRole").textContent=creator?"RUDI workspace owner":guestPortal?"Project guest":"RUDI workspace guest";
   function closeMenu(){
     menu.open=false;
     toggle.focus({preventScroll:true});
@@ -177,7 +126,7 @@ function accountMenu(email,creator){
     dialog.showModal();
   };
   dialog.querySelector("button").onclick=()=>dialog.close();
-  menu.querySelector("a").onclick=closeMenu;
+  menu.querySelector("a")?.addEventListener("click",closeMenu);
   document.querySelector("#signOut").onclick=()=>{
     closeMenu();
     if(confirm("Sign out of all apps on RUDI’s Cloudflare Access account? Save your work in other tabs first.")){
@@ -201,10 +150,18 @@ async function start(){
   const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
   if(recovered)history.replaceState(null,"",home+location.hash);
   const {email,creator,plans}=await request(path.length?"identity":"list");
+  if(guestPortal){
+    document.title="Project invitation · RUDI Projects";
+    const brand=document.querySelector(".workspaceLink");
+    brand.removeAttribute("href");
+    brand.lastChild.textContent="Shared project";
+    document.querySelector("#accountMenu a").remove();
+  }
   accountMenu(email,creator);
   if(path[0]==="members")return members(path[1]);
   if(path[0]==="join"){
-    heading("Join a plan","Accept only if you expected an invitation for "+email+".");
+    heading(guestPortal?"Open your shared project":"Join a plan","Accept only if you expected an invitation for "+email+".");
+    if(guestPortal)node(root,"p","This link works once. Bookmark the project after you open it.");
     return button(root,"Accept invitation",async()=>{
       const {slug}=await request("accept",{code:path[1]});
       location.replace(destination(slug));
