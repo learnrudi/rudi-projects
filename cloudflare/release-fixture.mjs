@@ -53,7 +53,7 @@ function deployment(t,target){
   return {target,db,data,store,config,app,policy,access,version:"before",staged:0};
 }
 
-export function fleet(t){
+export function fleet(t,{guests=false}={}){
   const clients=[pilot,clientTarget("one","sample"),clientTarget("two","sample")].map(target=>deployment(t,target));
   const [base,one,two]=clients;
   const lookup=id=>clients.find(c=>c.target.client===id);
@@ -61,6 +61,10 @@ export function fleet(t){
   const workApp={...base.app,id:"workspace",name:"RUDI Projects online workspace",domain:pilot.host+"/workspace",
     aud:"workspace",policies:[{id:"workspace"}]};
   const workPolicy={name:workApp.name,decision:"allow",include:[{email_domain:{domain:pilot.zone}}]};
+  const guestApp={...workApp,id:"guest",aud:"shared",domain:pilot.host+"/shared",
+    policies:[{id:"guest"}],allowed_idps:["otp"]};
+  const guestRule={id:"guest",decision:"allow",include:[{login_method:{id:"otp"}}]};
+  if(guests)base.data.sharedAccess={app:"guest",policy:"guest",audience:"shared"};
   const writes=[];
   async function api(path,{method="GET",body,binary}={}){
     if(path.startsWith("/zones?"))return [zone];
@@ -77,7 +81,10 @@ export function fleet(t){
     if(path.endsWith("/domains/custom"))return {domains:[]};
     if(path==="/workers/domains")return domains;
     if(path==="/workers/scripts")return clients.map(c=>({id:c.target.worker,etag:c.latest??c.version}));
-    if(path.startsWith("/access/apps?"))return [...clients.map(c=>c.app),workApp];
+    if(path.startsWith("/access/apps?"))return [...clients.map(c=>c.app),workApp,...(guests?[guestApp]:[])];
+    if(path==="/access/apps/guest"&&guests)return guestApp;
+    if(path==="/access/policies/guest"&&guests)return guestRule;
+    if(path==="/access/identity_providers"&&guests)return [{type:"onetimepin",id:"otp"}];
     if(path==="/access/apps/workspace")return workApp;
     if(path==="/access/policies/workspace")return workPolicy;
     if(path.startsWith("/access/apps/"))return lookup(path.split("/").pop()).app;
@@ -102,6 +109,10 @@ export function fleet(t){
       return {id,resources:{script:{etag:id},bindings,script_runtime:{compatibility_date}}};
     }
     if(path.endsWith("/deployments")&&method==="POST"){
+      if(client===base&&guests){
+        client.original??=client.config;
+        client.config=body.versions[0].version_id==="before"?client.original:client.candidate;
+      }
       client.version=body.versions[0].version_id;
       client.switches=(client.switches??0)+1;
       client.onSwitch?.();
@@ -111,9 +122,9 @@ export function fleet(t){
     throw Error("Unexpected operation "+path);
   }
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
-  const run=(apply=true,source="synthetic worker")=>rollout({api,email,account:"account"},{
-    apply,source,anchor,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
+  const run=(apply=true,source="synthetic worker",baseOnly=false)=>rollout({api,email,account:"account"},{
+    apply,source,anchor,baseOnly,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
     request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302)
   });
-  return {run,clients,one,two,base,writes,domains};
+  return {run,clients,one,two,base,writes,domains,guestApp,guestRule};
 }

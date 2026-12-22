@@ -1,3 +1,4 @@
+import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
 import {effectiveTabs,availableTabs,hasSchedule} from "./permissions.mjs";
 import {appendEvents} from "./activity.mjs";
 import {bounds,validatePlan} from "../src/plan.mjs";
@@ -5,18 +6,6 @@ import {checksum,decompose,hydrate,storeFiles} from "./storage.mjs";
 
 const client="rudi-online";
 const encoder=new TextEncoder();
-const validEmail=value=>typeof value==="string"&&value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-const result=(status,data={})=>({status,data});
-const denied=()=>result(403);
-const audit=(db,slug,actor,event,subject)=>db.prepare(`INSERT INTO workspace_activity(project,actor,event,subject)
-  SELECT ?,?,?,? WHERE changes()=1`).bind(slug,actor.sub,event,subject);
-
-export function canCreate(env,actor){
-  return validEmail(actor.email)&&actor.email===env.WORKSPACE_OWNER;
-}
-function invitedDomain(env,email){
-  return validEmail(email)&&email.endsWith("@"+env.WORKSPACE_DOMAIN);
-}
 
 async function create(env,actor,input){
   if(!canCreate(env,actor))return denied();
@@ -53,67 +42,6 @@ async function create(env,actor,input){
   const copy=await hydrate(env.FILES,slug,saved.document);
   const same=JSON.stringify(copy)===JSON.stringify(plan);
   return result(same?200:409,{slug});
-}
-
-async function accept(env,actor,code){
-  if(typeof code!=="string"||!invitedDomain(env,actor.email))return denied();
-  const db=env.DB;
-  const now=Date.now();
-  const row=await db.prepare(`SELECT i.project FROM workspace_invites i JOIN projects p ON p.slug=i.project
-    WHERE p.client=? AND p.active=1 AND i.email=? AND i.code=? AND i.state='pending' AND i.expires>?`)
-    .bind(client,actor.email,code,now).first();
-  if(!row)return denied();
-  const [grant]=await db.batch([
-    db.prepare(`INSERT INTO members(project,email,role,enabled)
-      SELECT i.project,i.email,i.role,1 FROM workspace_invites i JOIN projects p ON i.project=p.slug
-      WHERE p.client=? AND p.active=1 AND i.code=? AND i.email=? AND i.state='pending' AND i.expires>?
-      ON CONFLICT(project,email) DO UPDATE SET role=excluded.role,enabled=1 WHERE members.role!='owner' AND members.enabled=0`)
-      .bind(client,code,actor.email,Date.now()),
-    db.prepare("UPDATE workspace_invites SET state='accepted' WHERE code=? AND changes()=1").bind(code),
-    audit(db,row.project,actor,"accept",actor.email)
-  ]);
-  return grant.meta.changes===1?result(200,{slug:row.project}):denied();
-}
-
-async function manage(env,actor,input){
-  const db=env.DB;
-  const {action,slug,role}=input;
-  if(!canCreate(env,actor)||typeof slug!=="string")return denied();
-  const owner=`SELECT p.slug FROM projects p JOIN members m ON m.project=p.slug
-    WHERE p.client=? AND p.slug=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'`;
-  const keys=[client,slug,actor.email];
-  if(!await db.prepare(owner).bind(...keys).first())return denied();
-  if(action==="members"){
-    const {results}=await db.prepare(`SELECT email,role,state,expires,code FROM workspace_invites
-      WHERE project=? AND state!='revoked' ORDER BY email`).bind(slug).all();
-    const {name}=await db.prepare("SELECT json_extract(document,'$.name') AS name FROM projects WHERE slug=?").bind(slug).first();
-    return result(200,{members:results,name,domain:env.WORKSPACE_DOMAIN});
-  }
-  const email=typeof input.email==="string"?input.email.trim().toLowerCase():"";
-  if(!invitedDomain(env,email)||email===actor.email)return result(400);
-  if(action==="invite"&&["viewer","contributor"].includes(role)){
-    const code=crypto.randomUUID();
-    const [sent]=await db.batch([
-      db.prepare(`INSERT INTO workspace_invites(project,email,code,role,state,expires)
-        SELECT ?,?,?,?,'pending',? WHERE EXISTS (${owner}) AND NOT EXISTS
-        (SELECT 1 FROM members WHERE project=? AND email=? AND enabled=1)
-        ON CONFLICT(project,email) DO UPDATE SET code=excluded.code, role=excluded.role, state='pending', expires=excluded.expires`)
-        .bind(slug,email,code,role,Date.now()+7*86400000,...keys,slug,email),
-      audit(db,slug,actor,"invite-"+role,email)
-    ]);
-    return sent.meta.changes===1?result(200,{code}):result(409);
-  }
-  if(action!=="revoke"||typeof input.code!=="string")return result(400);
-  const [revoked]=await db.batch([
-    db.prepare(`UPDATE workspace_invites SET state='revoked' WHERE project=? AND email=? AND code=?
-      AND state!='revoked' AND EXISTS (${owner})`).bind(slug,email,input.code,...keys),
-    audit(db,slug,actor,"revoke",email),
-    db.prepare("DELETE FROM project_signin_links WHERE project=? AND email=? AND changes()=1").bind(slug,email),
-    db.prepare(`UPDATE members SET enabled=0 WHERE project=? AND email=? AND role!='owner'
-      AND EXISTS (SELECT 1 FROM workspace_invites WHERE code=? AND project=? AND email=? AND state='revoked')
-      AND EXISTS (${owner})`).bind(slug,email,input.code,slug,email,...keys)
-  ]);
-  return revoked.meta.changes===1?result(200):result(409);
 }
 
 // The dashboard reads summaries, never the library, notes, email grants or invitation codes.
@@ -160,7 +88,7 @@ async function listPlans(env,actor,creator){
 }
 
 export async function workspaceAction(env,actor,input){
-  if(!canCreate(env,actor)&&!invitedDomain(env,actor.email))return denied();
+  if(!workspaceUser(env,actor))return denied();
   if(input?.action==="identity"||input?.action==="list"){
     const creator=canCreate(env,actor);
     const identity={email:actor.email,creator};

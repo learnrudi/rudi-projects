@@ -33,7 +33,7 @@ function inviteTeam(){
 }
 function onlineControls(start){
   const hosted=cloudflareProject&&location.origin===workspaceHost;
-  if(!publicStarter&&!hosted)return;
+  if(guestPlan||!publicStarter&&!hosted)return;
   const accountLabel=publicStarter?"Sign in":"Workspace";
   let control=get("onlineAction");
   if(!control){
@@ -48,7 +48,7 @@ function onlineControls(start){
   const saved=onlineCopy&&onlineCopy.draft===JSON.stringify(plan);
   const owner=onlinePlan&&document.body.dataset.projectRole==="owner";
   const home=start||hosted&&!owner;
-  const label=home?accountLabel:owner?"Invite team":saved?"Open online":"Save online";
+  const label=home?accountLabel:owner?(plan.type==="project"?"Share project":"Invite team"):saved?"Open online":"Save online";
   control.textContent=label;
   control.hidden=!!previewSession&&!previewSession.hosted;
   control.title=publicStarter&&!home&&!saved?"RUDI pilot · Sign in to save a private copy":label;

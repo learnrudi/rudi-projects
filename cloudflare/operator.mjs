@@ -1,3 +1,4 @@
+import {setupGuests} from "./setup-guests.mjs";
 import {activateWorkspace} from "./workspace-deploy.mjs";
 import {publish} from "./publish.mjs";
 import {enableSchedule} from "./activity-operator.mjs";
@@ -13,6 +14,8 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
+  else if(mode==="--setup-guest-access")await setupGuests(connect());
+  else if(["--plan-base","--publish-base"].includes(mode))await publish(connect(),mode==="--publish-base",{baseOnly:true});
   else if(mode==="--setup-workspace")await activateWorkspace(connect());
   else if(["--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode)){
     const operator=connect();

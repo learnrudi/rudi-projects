@@ -51,7 +51,19 @@ input{flex:1}
 .actions,form{flex-wrap:wrap;gap:16px;margin:24px 0}
 .share{margin-top:12px}
 .share input{font-size:13px}
-#message{color:#116d62;font-weight:500}
+#message{color:#116d62;font-weight:500;overflow-wrap:anywhere}
+.inviteLinks{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;overflow-wrap:anywhere}
+.inviteForm{padding:20px 0;border-block:1px solid #dedbd3;gap:12px}
+.inviteForm>input{flex:2 1 220px}
+.inviteForm>select{flex:1 1 140px}
+.inviteForm>.primary{margin-left:auto}
+.shareTabs{flex:1 1 100%;min-width:0;border:0;padding:0;margin:4px 0}
+.shareTabs legend{font-weight:600;padding:0;margin-bottom:5px}
+.shareTabs>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:4px 12px}
+.shareTabs label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;overflow-wrap:anywhere}
+.shareTabs input{flex:none;accent-color:#116d62;width:17px;height:17px;margin:0}
+.shareTabs p{font-size:14px;margin:8px 0 0}
+@media(max-width:590px){.inviteForm>input{flex-basis:100%}.inviteForm>.primary{flex:auto}.shareTabs label{min-height:44px}}
 #message.warning{color:#983822}
 @media(max-width:590px){form{gap:10px}form input{flex:1 1 100%}form select{flex:auto}.row{flex-wrap:wrap}.row>div{max-width:100%}.workspaceLink{font-size:14px}header img{height:13px}}
 DASHBOARD_CSS

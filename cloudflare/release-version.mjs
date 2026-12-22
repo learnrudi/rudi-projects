@@ -53,7 +53,7 @@ export async function promote(entry,source,version,verify){
       if(active===version)await switchVersion(entry,version,previous);
       else if(active!==previous)throw Error("Unrecognized deployment");
       await requireVersion(entry,previous);
-      const tag=await workerTag(entry,previous);
+      const tag=await workerTag({...entry,config:entry.liveConfig??entry.config},previous);
       if(tag!==entry.state.workerTag)throw Error("Previous version differs from its receipt");
     }catch{
       throw Error("Release stopped. Could not confirm recovery. Inspect current traffic and receipts before retrying.",{cause:error});
