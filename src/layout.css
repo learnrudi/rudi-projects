@@ -209,6 +209,11 @@ body:has(dialog[open]) {overflow:hidden}
 #notice:not([hidden]) {display:flex;align-items:center;gap:18px}
 #undo {color:var(--teal);font-weight:650;padding:3px}
 #storageNote {max-width:640px}
+header .actions #onlineAction {width:auto;flex:none;color:var(--action);font-size:13px;font-weight:600;padding:5px 9px;min-height:34px;white-space:nowrap;border:0;background:transparent;border-radius:6px}
+header .actions #onlineAction:hover {background:var(--active-wash)}
+.branded header .actions #onlineAction {color:var(--brand-foreground)}
+@media(max-width:680px){header .actions #onlineAction {font-size:12px;min-height:42px;padding:0 5px}}
+@media print {#onlineAction {display:none}}
 .assigneeLabel {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statusMark {margin-right:6px;font-size:13px;font-weight:650}
 .statusMark:empty,.clash[hidden] {display:none}

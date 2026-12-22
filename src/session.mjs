@@ -1,4 +1,5 @@
-const cloudflareProject=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
+const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
+const cloudflareProject=onlinePlan||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
 const shared=cloudflareProject||location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
 let revision,failed=false,pending=Promise.resolve();
 function saveShared(snapshot){
@@ -6,7 +7,7 @@ function saveShared(snapshot){
   storageMessage("Saving shared plan…");
   pending=pending.then(async()=>{
     if(failed)return;
-    const res=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
+    const res=await fetch(location.pathname,{method:"POST",redirect:"error",mode:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
     if(!res.ok)throw Error("Not saved");
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");
@@ -19,6 +20,15 @@ function saveShared(snapshot){
   });
 }
 if(openPlan()){
+  const linkedTask=cloudflareProject&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
+  if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
+  if(cloudflareProject&&location.hash==="#team")section="team";
   render();
+  if(publicStarter&&pristinePlan()){
+    const kind=new URLSearchParams(location.search).get("new");
+    if(planTypes.includes(kind))showProject(kind);
+  }
+  if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
+  if(linkedTask)showTask(linkedTask);
   if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&plan.type==="project"&&!pristinePlan())openManager();
 }

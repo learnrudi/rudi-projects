@@ -6,8 +6,14 @@ import {query} from "./provision.mjs";
 const projectURL=target=>"https://"+target.host+"/projects/"+target.slug;
 export const address=projectURL(pilot);
 
-function metadata(db,access,target){
+function metadata(db,access,target,workspace){
   const vars={CLIENT:target.client,HOST:target.host};
+  if(workspace){
+    if(target.host!==pilot.host||!workspace.WORKSPACE_AUD||workspace.WORKSPACE_AUD===access?.audience||
+      workspace.WORKSPACE_DOMAIN!==pilot.zone||!workspace.WORKSPACE_OWNER)throw Error("Expected dedicated workspace settings");
+    const {WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN}=workspace;
+    Object.assign(vars,{WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN});
+  }
   if(target.client!==pilot.client)vars.PROJECT_ROLES="v1";
   if(access)Object.assign(vars,{ACCESS_ISSUER:access.issuer,ACCESS_AUD:access.audience});
   return {
@@ -24,20 +30,21 @@ export function upload(connection,receipt,access){
 }
 
 // The original pilot has its own explicit operator action. Launch never redeploys a live Worker.
-export async function updatePilotEditor(connection,receipt,access){
+export async function updatePilotEditor(connection,receipt,access,workspace){
   const {state}=receipt;
   if(connection.target||!state.live||!state.configured||!state.domain||!state.workerTag||!access?.audience)
     throw Error("Expected the attached RUDI pilot");
   await checkWorker(connection,state,access);
-  await publishWorker(connection,receipt,access,true);
+  if(state.workspaceActive&&!workspace)throw Error("Use the workspace release command for this pilot");
+  await publishWorker(connection,receipt,access,true,workspace);
 }
 
-async function publishWorker({api,target=pilot},{state,save},access,approvedPilotUpdate){
+async function publishWorker({api,target=pilot},{state,save},access,approvedPilotUpdate,workspace){
   const root="/workers/scripts/"+target.worker;
   if(!state.seeded||!state.db||!state.bucketCreated)throw Error("Storage verification required");
   if(!access&&(state.domain||state.live||state.configured))throw Error("Cannot stage over an activated Worker");
   const source=await workerBundle();
-  const config=metadata(state.db,access,target);
+  const config=metadata(state.db,access,target,workspace);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   if(state.build!==build){
     if(state.domain&&!approvedPilotUpdate)throw Error("An attached Worker requires separate update approval");
@@ -51,12 +58,12 @@ async function publishWorker({api,target=pilot},{state,save},access,approvedPilo
     save({workerTag:deployed.etag,build,configured:Boolean(access)});
     if(!approvedPilotUpdate)await api(root+"/subdomain",{method:"POST",body:{enabled:false,previews_enabled:false}});
   }
-  await checkWorker({api,target},state,access);
+  await checkWorker({api,target},state,access,workspace);
 }
 
-export async function checkWorker({api,target=pilot},state,access){
+export async function checkWorker({api,target=pilot},state,access,workspace){
   const root="/workers/scripts/"+target.worker;
-  const config=metadata(state.db,access,target);
+  const config=metadata(state.db,access,target,workspace);
   const flags=await api(root+"/subdomain");
   if(flags.enabled!==false||flags.previews_enabled!==false)throw Error("Alternate Worker routes must be disabled");
   const settings=await api(root+"/settings");

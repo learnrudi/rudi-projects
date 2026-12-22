@@ -14,6 +14,22 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. Edits stay in this browser, separately for each example. Choose **More → Reset this example** to restore the original sample. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
 
+### Open the RUDI workspace
+
+Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://rudi-projects.learnrudi.com/workspace). Overview lists your saved plans, progress and next tasks. Projects, Campaigns and Roles have separate searchable lists. Team shows the people and agents assigned to your plans. Settings shows your permissions and links to branding and invitations where available.
+
+Open the email menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
+
+**New** starts a separate browser draft. Choose **Save online** to review and add it to the workspace. Signing in alone leaves drafts and examples in the browser.
+
+### Save a browser draft online
+
+In the [public demo](https://rudi-projects-demo.pages.dev/), create a plan or open an example without signing in. **Save online** opens a private sign-in tab. The RUDI pilot owner can review the plan and choose **Save private copy**. Open the online version for shared edits. The original draft stays in its browser and does not receive online updates. Closing the sign-in tab leaves the draft intact.
+
+To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://rudi-projects.learnrudi.com/workspace). Team profiles are descriptive. Only **Invite team** on a saved online plan grants access after an invited teammate verifies their email and accepts the invitation. See [RUDI online pilot](CLOUDFLARE.md#rudi-online-pilot) for permissions and recovery.
+
+### Plan recurring work
+
 Choose **New role** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the role began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the role.
 
 Use **Repeat** on a standalone one-day task or dated deliverable for weekdays, weekly work or the last weekday of each month. Each occurrence is independently editable. Repeats have no quarterly end date. Opening a week reads the saved schedule and fills in any missing occurrences without duplicating edits. New copies keep assignments and sources or acceptance criteria. Notes, links, review results and approvals start empty. Existing one-off work and started exceptions carry forward until resolved. Untouched planned repeats stay in their scheduled weeks. Use **More → Save copy** for a portable backup of local work.

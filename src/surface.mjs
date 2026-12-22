@@ -224,6 +224,7 @@ function drawTeam(){
   const controls=viewHeading(root,"Team");
   const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
+    if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
     viewAction(controls,"Add human",()=>showMember(null,"human"),"plus","Human");
     viewAction(controls,"Add agent",()=>showMember(null,"agent"),"plus","Agent");
   }

@@ -1,0 +1,256 @@
+"""Chrome exercises the real paired origins. Route every request to an isolated local Worker."""
+import json
+import sys
+from pathlib import Path
+from subprocess import Popen, PIPE, run
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright
+
+root=Path(__file__).resolve().parents[1]
+demo="https://rudi-projects-demo.pages.dev"
+host="https://rudi-projects.learnrudi.com"
+def exercise(browser,pipe,folder):
+    issues=[]
+    def session(email):
+        ctx=browser.new_context(viewport={"width":390,"height":820},service_workers="block")
+        ctx.set_default_timeout(7000)
+        def handle(route):
+            req=route.request
+            if req.url.split("?")[0]==demo+"/" and req.method=="GET":
+                headers=dict(row.strip().split(": ",1) for row in (folder/"_headers").read_text().splitlines()[1:])
+                return route.fulfill(path=folder/"index.html",headers=headers,content_type="text/html; charset=utf-8")
+            if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":
+                return route.fulfill(status=200,content_type="text/html",body="Simulated Access logout")
+            if not req.url.startswith((host+"/workspace",host+"/projects/")):
+                issues.append("Unexpected network request")
+                return route.abort()
+            info=dict(path=urlsplit(req.url).path,email=email,origin=req.headers.get("origin"))
+            if req.method=="POST": info["body"]=req.post_data_json
+            print(json.dumps(info),file=pipe.stdin,flush=True)
+            res=json.loads(pipe.stdout.readline())
+            route.fulfill(**res)
+        ctx.route("**/*",handle)
+        ctx.on("page",lambda page: page.on("pageerror",lambda err:issues.append(str(err))))
+        return ctx
+    def click(p,text):
+        p.get_by_role("button",name=text,exact=True).click()
+    def screenshot(p,name):
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), name
+        if len(sys.argv)>1:
+            target=Path(sys.argv[1])
+            target.mkdir(parents=True,exist_ok=True)
+            p.screenshot(path=target/(name+".png"))
+    owner=session("owner@example.org")
+    start=owner.new_page()
+    start.goto(demo+"/")
+    screenshot(start,"sign-in")
+    with owner.expect_page() as popup:click(start,"Sign in")
+    home=popup.value
+    home.locator(".planRow").first.wait_for()
+    assert home.url==host+"/workspace"
+    assert home.locator(".planRow").count()==2
+    assert home.locator(".planRow").first.get_attribute("href")=="/projects/building-rudi-projects"
+    for width in [320,390,768,1280]:
+        home.set_viewport_size({"width":width,"height":820})
+        screenshot(home,"workspace-"+str(width))
+    def switch(tab,name):
+        tab.locator("nav").get_by_role("link",name=name,exact=True).click()
+        tab.get_by_role("heading",name=name,exact=True).wait_for()
+    def account_checks(page):
+        toggle=page.locator("#accountMenu summary")
+        signout=page.get_by_role("button",name="Sign out",exact=True)
+        toggle.click()
+        signout.wait_for()
+        screenshot(page,"account-menu")
+        page.keyboard.press("Escape")
+        assert not signout.is_visible()
+        toggle.press("Enter")
+        click(page,"My profile")
+        page.get_by_role("dialog",name="My profile").wait_for()
+        assert page.locator("#profileEmail").inner_text()=="owner@example.org"
+        click(page,"Close")
+        toggle.click()
+        page.get_by_role("heading",name="Projects",exact=True).click()
+        assert not signout.is_visible()
+        toggle.click()
+        page.get_by_role("link",name="Workspace settings").click()
+        page.get_by_role("heading",name="Settings",exact=True).wait_for()
+        assert not signout.is_visible()
+        switch(page,"Projects")
+        page.set_viewport_size({"width":320,"height":800})
+        toggle.click()
+        screenshot(page,"mobile-account-menu")
+        prompts=[]
+        def cancel(d):
+            prompts.append(d.message)
+            d.dismiss()
+        page.once("dialog",cancel)
+        signout.click()
+        assert len(prompts)==1 and "all apps" in prompts[0]
+        assert page.url==host+"/workspace#projects"
+        assert not signout.is_visible()
+        toggle.click()
+        page.once("dialog",lambda d:d.accept())
+        signout.click()
+        page.wait_for_url(host+"/cdn-cgi/access/logout")
+        assert page.get_by_text("Simulated Access logout").is_visible()
+        print("PASS account menu, keyboard, profile, settings, cancel and same-origin Cloudflare logout routing")
+    switch(home,"Projects")
+    screenshot(home,"originals-compact")
+    switch(home,"Campaigns")
+    home.get_by_text("No campaigns yet").wait_for()
+    screenshot(home,"no-campaigns")
+    home.get_by_text("New campaign",exact=True).click()
+    home.get_by_label("Campaign name",exact=True).fill("My new draft")
+    home.locator("#panel .saveEdit").click()
+    home.get_by_role("button",name="Save online",exact=True).wait_for()
+    home.reload()
+    assert home.locator("#title").inner_text()=="My new draft"
+    assert not home.locator("#panel").is_visible()
+    home.goto(host+"/workspace")
+    home.locator(".planRow").first.click()
+    assert home.locator("#title").inner_text()=="Building RUDI Projects"
+    assert home.locator("#onlineAction").inner_text()=="Workspace"
+    assert not home.get_by_role("button",name="Invite team").count()
+    screenshot(home,"original-editor")
+    home.goto(host+"/workspace")
+    home.locator(".dueRow").first.click()
+    home.locator("#panel .taskEditor").wait_for()
+    home.goto(host+"/workspace#settings")
+    home.get_by_text("Branding",exact=True).first.click()
+    home.get_by_label("Workspace name",exact=True).wait_for()
+    home.close()
+    print("PASS public sign-in, original owner projects, responsive dashboard, drafts, next tasks and branding")
+    for kind in ["project","campaign","role"]:
+        p=owner.new_page()
+        p.goto(demo+"/?example="+kind)
+        p.locator("#projectSettings").click()
+        name="Saved "+kind
+        p.get_by_label(kind.capitalize()+" name",exact=True).fill(name)
+        p.locator("#panel .saveEdit").click()
+        screenshot(p,kind+"-local")
+        with owner.expect_page() as popup:click(p,"Save online")
+        q=popup.value
+        q.get_by_role("heading",name=name).wait_for()
+        screenshot(q,kind+"-review")
+        click(q,"Save private copy")
+        q.get_by_role("heading",name="Saved online").wait_for()
+        p.get_by_role("button",name="Open online").wait_for()
+        screenshot(q,kind+"-saved")
+        q.get_by_text("Open "+kind,exact=True).click()
+        q.get_by_role("button",name="Invite team",exact=True).first.wait_for()
+        assert q.locator("#title").inner_text()==name
+        screenshot(q,kind+"-online")
+        q.locator("#projectSettings").click()
+        q.get_by_label(kind.capitalize()+" name",exact=True).fill(name+" updated")
+        q.locator("#panel .saveEdit").click()
+        q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
+        q.reload()
+        assert q.locator("#title").inner_text()==name+" updated"
+        p.reload()
+        assert p.locator("#title").inner_text()==name
+        print("PASS "+kind+" in local, online and reloaded copies")
+        p.close()
+        if kind!="project":
+            q.close()
+            continue
+        with owner.expect_page() as popup:q.locator("#onlineAction").click()
+        people=popup.value
+        people.get_by_label("Teammate email").fill("friend@example.org")
+        click(people,"Create link")
+        url=people.get_by_label("Invitation link").input_value()
+        screenshot(people,"invite")
+        other=session("other@example.org").new_page()
+        other.goto(url)
+        click(other,"Accept invitation")
+        other.get_by_text("This account does not have access",exact=False).wait_for()
+        friend=session("friend@example.org").new_page()
+        friend.goto(url)
+        click(friend,"Accept invitation")
+        friend.locator("#overviewTab").wait_for()
+        assert friend.locator("#projectSettings").is_disabled()
+        assert not friend.get_by_role("button",name="Invite team").count()
+        viewer_home=friend.context.new_page()
+        viewer_home.goto(host+"/workspace")
+        viewer_home.locator(".planRow").first.wait_for()
+        assert viewer_home.locator(".planRow").count()==1
+        assert not viewer_home.locator(".createActions").count()
+        switch(viewer_home,"Projects")
+        assert viewer_home.get_by_label("Search projects").is_visible()
+        assert not viewer_home.locator(".createActions").count()
+        switch(viewer_home,"Settings")
+        assert not viewer_home.locator(".accessLinks").count()
+        people.reload()
+        people.once("dialog",lambda d:d.accept())
+        click(people,"Remove")
+        people.get_by_text("Access removed.").wait_for()
+        assert friend.reload().status==403
+        viewer_home.goto(host+"/workspace")
+        viewer_home.get_by_text("No plans yet").wait_for()
+        print("PASS invitation, wrong recipient, read-only grant and removal")
+    home=owner.new_page()
+    home.goto(host+"/workspace")
+    rows=home.locator(".planRow")
+    rows.first.wait_for()
+    assert rows.count()==5
+    screenshot(home,"all-plans")
+    home.set_viewport_size({"width":1280,"height":850})
+    screenshot(home,"all-plans-wide")
+    home.get_by_label("Search plans").fill("LAUNCH")
+    assert rows.count()==1
+    home.get_by_label("Search plans").fill("missing")
+    home.get_by_text("No matches.",exact=False).wait_for()
+    for name,count in [("Projects",3),("Campaigns",1),("Roles",1)]:
+        switch(home,name)
+        assert rows.count()==count
+        assert home.locator(".planRow").filter(has_text="Saved "+name[:-1].lower()+" updated").count()==1
+        assert home.locator(".category h2").count()==0
+        query=home.get_by_label("Search "+name.lower(),exact=True)
+        query.fill("saved")
+        assert rows.count()==1
+        query.fill("")
+        for width in [320,390,600,701,768,1280]:
+            home.set_viewport_size({"width":width,"height":820})
+            assert home.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            top=rows.first.bounding_box()["y"]
+            assert top<245,(width,name,top)
+            title=home.locator("h1").bounding_box()
+            actions=home.locator(".createActions").bounding_box()
+            assert title["x"]+title["width"]<=actions["x"],(width,name)
+            assert home.locator("h1").evaluate("h=>h.scrollHeight < 35"),(width,name)
+            if width>700:
+                field=query.bounding_box()
+                assert abs(field["y"]-actions["y"])<3 and field["x"]+field["width"]<actions["x"]
+            if width in [320,390,768,1280]:screenshot(home,"compact-"+name.lower()+"-"+str(width))
+        print("PASS",name,"desktop list starts at",round(top),"px")
+    switch(home,"Team")
+    assert home.locator(".profile").count()>0
+    screenshot(home,"workspace-team")
+    home.locator(".profile a").first.click()
+    home.locator('#teamTab[aria-pressed=true]').wait_for()
+    home.goto(host+"/workspace#settings")
+    home.locator(".accessRow").first.wait_for()
+    assert home.get_by_text("Invite team",exact=True).count()==3
+    assert home.get_by_text("Owner only",exact=True).count()==2
+    screenshot(home,"workspace-settings")
+    home.set_viewport_size({"width":320,"height":800})
+    for title in ["Settings","Team","Campaigns","Roles","Projects","Overview"]:
+        switch(home,title)
+        screenshot(home,"mobile-"+title.lower())
+    print("PASS all six views, search, assignments, plan access, mobile layouts and direct links")
+    switch(home,"Projects")
+    home.set_viewport_size({"width":1280,"height":800})
+    account_checks(home)
+    assert not issues,issues
+
+with TemporaryDirectory() as temp,sync_playwright() as pw:
+    folder=Path(temp)/"site"
+    run(["node","scripts/package-demo.mjs",folder],cwd=root,check=True)
+    pipe=Popen(["node","cloudflare/workspace-bridge.mjs"],cwd=root,stdin=PIPE,stdout=PIPE,text=True)
+    b=pw.chromium.launch(channel="chrome")
+    try:exercise(b,pipe,folder)
+    finally:
+        b.close()
+        pipe.stdin.close()
+        pipe.wait(timeout=10)

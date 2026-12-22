@@ -489,6 +489,7 @@ function editorControls(start){
   get("exportPlan").hidden=start;
   get("saveCopy").hidden=start;
   get("print").hidden=start;
+  onlineControls(start);
 }
 get("projectSettings").onclick=()=>showProject();
 get("startCampaign").onclick=()=>showProject("campaign");

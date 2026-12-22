@@ -1,0 +1,120 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {examplePlans} from "../../scripts/examples.mjs";
+import {fixture,owner,origin} from "../workspace-fixture.mjs";
+
+const viewer="viewer@example.org",editor="editor@example.org";
+const api="/workspace/api";
+const page=slug=>"/workspace/plans/"+slug;
+const snapshot=async response=>{
+  assert.equal(response.status,200);
+  return JSON.parse((await response.text()).split('id="baseline">')[1].split("</script>")[0]);
+};
+test("online copies preserve every plan and file, reject wrong audiences and protect the private pilot",async t=>{
+  const {send,db,bucket,dispose}=await fixture();
+  t.after(dispose);
+  assert.equal((await send("/workspace","")).status,401);
+  assert.equal((await send("/workspace",owner,undefined,origin,"pilot")).status,401);
+  assert.equal((await send("/projects/building-rudi-projects")).status,401);
+  assert.equal((await send(api,owner,{action:"list"},"https://example.org")).status,403);
+  assert.equal((await send(api,owner,{action:"save",plan:{}})).status,422);
+  for(const plan of examplePlans()){
+    const body={action:"save",plan};
+    assert.equal((await send(api,viewer,body)).status,403);
+    const created=await send(api,owner,body);
+    assert.equal(created.status,200);
+    const {slug}=await created.json();
+    assert.equal((await (await send(api,owner,body)).json()).slug,slug);
+    const saved=await snapshot(await send(page(slug)));
+    assert.deepEqual(saved.plan,plan);
+    assert.equal((await send(page(slug),viewer)).status,403);
+    assert.equal((await send("/projects/"+slug,owner,undefined,origin,"pilot")).status,403);
+    const edit={revision:saved.edition,plan:{...plan,objective:"Verify the online copy"}};
+    assert.equal((await send(page(slug),owner,edit)).status,200);
+    assert.equal((await send(page(slug),owner,edit)).status,409);
+    assert.equal((await send(api,owner,body)).status,409);
+    assert.equal((await snapshot(await send(page(slug)))).plan.objective,edit.plan.objective);
+  }
+  assert.equal((await (await send(api,owner,{action:"list"})).json()).plans.length,3);
+  assert.equal((await db.prepare("SELECT count(*) n FROM workspace_activity WHERE event='create'").first()).n,3);
+  assert.equal((await db.prepare("SELECT count(*) n FROM edits").first()).n,3);
+  assert.ok((await bucket.list()).objects.length>0);
+});
+
+test("invitations require the right account, live membership and an allowed role",async t=>{
+  const {send,db,dispose}=await fixture();
+  t.after(dispose);
+  const plan=examplePlans()[0];
+  const {slug}=await (await send(api,owner,{action:"save",plan})).json();
+  const issue=(email,role,actor=owner)=>send(api,actor,{action:"invite",email,slug,role});
+  const join=(email,code)=>send(api,email,{action:"accept",code});
+  const remove=(email,code)=>send(api,owner,{action:"revoke",email,code,slug});
+  assert.equal((await issue(viewer,"owner")).status,400);
+  assert.equal((await issue("other@example.net","viewer")).status,400);
+  assert.equal((await issue(owner,"viewer")).status,400);
+  assert.equal((await issue(editor,"contributor",viewer)).status,403);
+  const old=await (await issue(viewer,"viewer")).json();
+  await db.prepare("UPDATE workspace_invites SET expires=0 WHERE project=?").bind(slug).run();
+  assert.equal((await join(viewer,old.code)).status,403);
+  for(const [email,role] of [[viewer,"viewer"],[editor,"contributor"]]){
+    const {code}=await (await issue(email,role)).json();
+    assert.ok(code);
+    assert.equal((await remove(email,old.code)).status,409);
+    assert.equal((await join("other@example.org",code)).status,403);
+    assert.equal((await send(page(slug),email)).status,403);
+    assert.equal((await join(email,code)).status,200);
+    assert.equal((await join(email,code)).status,403);
+    assert.equal((await send(api,email,{action:"members",slug})).status,403);
+    const copy=await snapshot(await send(page(slug),email));
+    const save=value=>send(page(slug),email,{plan:value,revision:copy.edition});
+    assert.equal((await save({...plan,name:"Not permitted"})).status,403);
+    copy.plan.tasks[0].name="Contributor task";
+    assert.equal((await save(copy.plan)).status,role==="viewer"?403:200);
+    assert.equal((await remove(email,code)).status,200);
+    assert.equal((await send(page(slug),email)).status,403);
+    assert.equal((await save(copy.plan)).status,403);
+  }
+  assert.equal((await db.prepare("SELECT count(*) n FROM workspace_activity WHERE event='accept'").first()).n,2);
+  const pending=await (await issue(viewer,"viewer")).json();
+  assert.equal((await remove(viewer,pending.code)).status,200);
+  assert.equal((await join(viewer,pending.code)).status,403);
+});
+
+test("workspace lists only enabled plans and owner-authorized originals with minimal summaries",async t=>{
+  const {send,db,dispose}=await fixture();
+  t.after(dispose);
+  const [project,campaign,role]=examplePlans();
+  const list=async who=>(await send(api,who,{action:"list"})).json();
+  for(const [slug,client,active,enabled,grant] of [
+    ["building-rudi-projects","rudi",1,1,"owner"],["launch-verification","rudi",1,1,"owner"],
+    ["elsewhere","unrelated",1,1,"owner"],["archived","rudi",0,1,"owner"],
+    ["removed","rudi",1,0,"owner"],["other-owner","rudi",1,1,"viewer"]
+  ]){
+    await db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'r',?,?)")
+      .bind(slug,client,JSON.stringify({...project,name:slug}),active).run();
+    await db.prepare("INSERT INTO members VALUES(?,?,?,?),(?,?,'owner',1)").bind(slug,owner,grant,enabled,slug,viewer).run();
+  }
+  for(const plan of [project,campaign,role])assert.equal((await send(api,owner,{action:"save",plan})).status,200);
+  const {plans}=await list(owner);
+  assert.equal(plans.length,5);
+  assert.equal(plans.find(p=>p.type==="role").finish,null);
+  assert.equal(plans.find(p=>p.type==="campaign").finish,"2027-03-31");
+  assert.deepEqual(plans.filter(p=>p.original).map(p=>p.slug),["building-rudi-projects","launch-verification"]);
+  const first=plans.find(p=>p.original);
+  assert.equal(first.total,project.tasks.length);
+  assert.equal(first.done,project.tasks.filter(t=>t.status==="Done").length);
+  assert.equal(first.blocked,project.tasks.filter(t=>t.status==="Blocked").length);
+  assert.equal(first.nextTask.due,project.tasks.filter(t=>t.status!=="Done").map(t=>t.end).sort()[0]);
+  assert.deepEqual(first.team,project.team.map(({name,type,role})=>({name,type,role})));
+  assert.doesNotMatch(JSON.stringify(plans),/"(?:document|library|notes|files|access|objective|strategy|comments|skills|edited_by)":/);
+  assert.equal((await send(api,owner,{action:"members",slug:first.slug})).status,403);
+  assert.deepEqual((await list(viewer)).plans,[]);
+  assert.deepEqual(await (await send(api,owner,{action:"identity"})).json(),{email:owner,creator:true});
+  const {slug}=plans.find(p=>p.type==="campaign");
+  const {code}=await (await send(api,owner,{action:"invite",slug,email:viewer,role:"viewer"})).json();
+  assert.deepEqual((await list(viewer)).plans,[]);
+  assert.equal((await send(api,viewer,{action:"accept",code})).status,200);
+  assert.deepEqual((await list(viewer)).plans.map(p=>p.slug),[slug]);
+  assert.equal((await send(api,owner,{action:"revoke",slug,email:viewer,code})).status,200);
+  assert.deepEqual((await list(viewer)).plans,[]);
+});

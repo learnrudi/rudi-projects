@@ -36,7 +36,9 @@ export async function inspect({api,account,target=pilot},{state}){
   }
   const existing=await api("/access/apps?per_page=100");
   if(state.app&&!existing.some(app=>app.id===state.app))throw Error("The recorded Access app is missing");
-  if(existing.some(app=>app.id!==state.app&&coversHost(app,target.host)))
+  const approvedWorkspace=app=>target.host===pilot.host&&state.workspaceApp&&app.id===state.workspaceApp&&
+    app.domain===pilot.host+"/workspace"&&app.id!==state.app;
+  if(existing.some(app=>app.id!==state.app&&!approvedWorkspace(app)&&coversHost(app,target.host)))
     throw Error("An Access policy already covers this host");
   console.log("Verified RUDI account, zone and resource ownership.");
   return zone;
