@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
+import {releaseInventory} from "../portal-store.mjs";
 import {prepare} from "../request.mjs";
 import {activateProject} from "../launch.mjs";
 import {openLaunch} from "../journal.mjs";
@@ -38,16 +39,27 @@ function provider(){
     if(path==="/r2/buckets")return body?add(state.buckets,{...body,creation_date:"today"}):{buckets:state.buckets};
     if(path.endsWith("/domains/managed"))return {enabled:false};
     if(path.endsWith("/domains/custom"))return {domains:[]};
+    if(path.includes("/objects/")){
+      state.files??=new Map();
+      if(body)state.files.set(path,body);
+      return state.files.get(path);
+    }
+    if(path.endsWith("/schedules"))return {schedules:[]};
+    if(path.includes("/deployments?"))return {deployments:[{versions:[{version_id:state.workers[0].etag,percentage:100}]}]};
+    if(path.includes("/versions/"))return {id:state.workers[0].etag,resources:{script:state.workers[0],bindings:state.metadata.bindings}};
     if(path==="/workers/scripts")return state.workers;
     if(path==="/workers/domains")return state.domains;
     if(path.startsWith("/access/policies?"))return state.policies;
     if(path.startsWith("/access/apps?"))return state.apps;
-    if(path==="/access/policies")return add(state.policies,{...body,id:"policy"});
+    if(path==="/access/policies")return add(state.policies,{...body,id:state.policies.length?"owner":"policy"});
+    if(path==="/access/policies/owner")return state.policies[1];
+    if(path.startsWith("/access/apps/app/policies?"))return [state.policies[0]];
     if(path==="/access/policies/policy"){
       if(body)Object.assign(state.policies[0],body);
       return state.policies[0];
     }
-    if(path==="/access/apps")return add(state.apps,{...body,id:"app",aud:"audience"});
+    if(path==="/access/apps")return add(state.apps,{...body,id:state.apps.length?"editor":"app",aud:state.apps.length?"private":"audience"});
+    if(path==="/access/apps/editor")return state.apps[1];
     if(path==="/access/apps/app")return state.apps[0];
     if(path==="/workers/scripts/sample-studio-projects"){
       state.metadata=JSON.parse(body.get("metadata"));
@@ -65,8 +77,33 @@ function provider(){
   const store={read:()=>structuredClone(receipt),write:value=>{receipt=structuredClone(value)}};
   const signIn=async url=>Response.redirect(anchor.access.issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302);
   const run=(request=input,probe=signIn)=>activateProject({...operator,api},prepare(request,email),anchor,store,probe);
-  return {db,state,run};
+  return {db,state,run,store};
 }
+
+test("a branded portal needs both audiences and preserves existing choices when resumed",async t=>{
+  const {run,state,db,store}=provider();
+  t.after(()=>db.close());
+  const launch={...input,action:"portal",portal:{brief:"Reviewed brief"}};
+  const gate=url=>Response.redirect(anchor.access.issuer+"/login?kid="+(new URL(url).pathname.startsWith("/projects/")?"private":"audience"));
+  await assert.rejects(run(launch,()=>Response.redirect(anchor.access.issuer+"/login?kid=audience")),/challenge/);
+  assert.equal(db.prepare("SELECT active FROM projects").get().active,0);
+  assert.equal(state.apps.length,2);
+  assert.equal((await run(launch,gate)).viewerURL,"https://sample-studio-projects.learnrudi.com/first-pilot/");
+  assert.deepEqual(db.prepare("SELECT role FROM members").all().map(m=>m.role),["owner"]);
+  assert.equal(db.prepare("SELECT tabs FROM viewer_access").get().tabs,'["overview"]');
+  db.exec("UPDATE viewer_access SET tabs='[]',revision=2");
+  const count=state.writes.length;
+  assert.equal((await run(launch,gate)).existing,true);
+  assert.equal(db.prepare("SELECT tabs FROM viewer_access").get().tabs,"[]");
+  assert.equal(state.writes.length,count);
+  const {standard,portals}=await releaseInventory(["sample-studio"],()=>store);
+  assert.equal(standard.length,0);
+  assert.equal(portals[0].build,portals[0].prior.build);
+  assert.ok(!portals[0].source.includes("Reviewed brief"));
+  await assert.rejects(run({...input,action:"reuse"}),/portal/);
+  state.files.values().next().value[0]=0;
+  await assert.rejects(run(launch,gate),/Unverified portal profile/);
+});
 
 test("a new client stays disabled on failed login, retries safely, then reuses isolated storage",async t=>{
   const {run,state,db}=provider();

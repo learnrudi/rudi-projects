@@ -1,0 +1,70 @@
+// Expose dates, dependencies and status only for previously reviewed IDs.
+// Never serialize new tasks, comments, private labels, members or file records.
+export function publicPlan(config,plan,preview){
+  const reviewed=structuredClone(config.review);
+  const byId=new Map(plan.tasks.map(task=>[task.id,task]));
+  const visible=new Set(reviewed.rows.filter(row=>byId.get(row.id)?.kind===row.kind).map(row=>row.id));
+  reviewed.rows=reviewed.rows.filter(row=>visible.has(row.id)).map(row=>{
+    const {start,end,needs,status}=byId.get(row.id);
+    const early=row.id===config.earlier?.id&&start===reviewed.first&&end===config.earlier.through;
+    return {...row,start:early?config.earlier.start:start,end,status,needs:needs.filter(id=>visible.has(id))};
+  });
+  const reviews={};
+  for(const meeting of config.meetings){
+    const task=byId.get(meeting.id);
+    if(task?.kind!=="meeting")continue;
+    reviews[task.start]=[reviews[task.start],meeting.title].filter(Boolean).join(" · ");
+  }
+  reviewed.workspace.reviews=reviews;
+  reviewed.meetings=Object.keys(reviews).sort();
+  if(preview)for(const doc of reviewed.workspace.documents){
+    const url=new URL(doc.url);
+    url.pathname="/projects"+url.pathname;
+    doc.url=url.href;
+  }
+  return reviewed;
+}
+
+// Apply the saved selection to the already-reviewed snapshot before serialization.
+// Tasks and Gantt share the same reviewed schedule. A hidden Library has no links.
+function restrict(data,tabs){
+  for(const key of Object.keys(data.tabs))if(!tabs.includes(key))data.tabs[key]="hidden";
+  if(data.tabs.overview!=="view"){
+    data.objective="";
+    data.meetings=[];
+    for(const field of ["strategy","target","sections","reviews"])delete data.workspace[field];
+  }
+  if(data.tabs.team!=="view")data.workspace.team=[];
+  if(data.tabs.library!=="view")data.workspace.documents=[];
+  if(data.tabs.gantt!=="view"&&data.tabs.tasks!=="view"){
+    data.rows=[];
+    data.groups=[];
+    data.caveat="";
+  }
+}
+
+export function renderView(config,record,preview,tabs,bits){
+  const data=publicPlan(config,JSON.parse(record.document),preview);
+  if(!preview||tabs)restrict(data,tabs??[]);
+  if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
+  if(record.edited_at)data.updated=record.edited_at.slice(0,10);
+  const encoded=JSON.stringify(data).replaceAll("<","\\u003c");
+  return config.page.replace("~REVIEWED_DATA~",()=>encoded);
+}
+
+export function route(url,{origin,slug,pdf,editorPath:editor}){
+  if(url.origin!==origin||url.search)return;
+  const path=url.pathname,view="/"+slug+"/";
+  if([view,view.slice(0,-1),view+"index.html"].includes(path))return {page:"view"};
+  const owner=path.startsWith("/projects/");
+  const key=owner?path.slice("/projects".length):path;
+  if(Object.hasOwn(pdf,key))return {page:"pdf",private:owner,digest:pdf[key]};
+  if(/^\/projects\/task-manager\/[1-9]\d*$/.test(path))return {page:"editor",private:true};
+  if(!path.startsWith(editor))return;
+  const tail=path.slice(editor.length);
+  if(!tail||/^\/activity(?:\/[1-9]\d{0,14})?$/.test(tail))return {page:"editor",private:true};
+  if(tail==="/permissions")return {page:"permissions",private:true};
+  if(tail==="/preview")return {page:"view",private:true};
+  const match=tail.match(/^\/preview\/([1-9]\d{0,14})(?:\/draft\/([01]{5}))?$/);
+  if(match)return {page:"view",private:true,previewId:Number(match[1]),bits:match[2]};
+}

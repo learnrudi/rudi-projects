@@ -15,7 +15,19 @@ label small{display:block;margin-top:4px;font-weight:400}
 fieldset{border:none;margin:0;padding:0;min-width:0}
 textarea{width:100%;display:block;border-radius:7px;border:1px solid #c6c8c3;background:#fffdf8;
   padding:10px;font:inherit;font-weight:400;resize:vertical;min-height:55px;margin-top:5px}
-#logo{font-size:12px}
+#logo,#snapshot{font-size:12px}
+[hidden]{display:none!important}
+#portalSettings{border-block:1px solid var(--line);margin:2px 0 20px;padding:18px 0}
+#portalSettings p,#viewerAddress{font-size:14px;margin:8px 0 15px}
+#portalSettings input[type=color]{padding:5px;cursor:pointer}
+.choices{display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0 12px}
+.choices label,#approval label{display:flex;align-items:center;gap:7px;margin:0;font-weight:400;overflow-wrap:anywhere}
+#portalSettings input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;flex:none;accent-color:var(--accent)}
+#approval details{margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-radius:7px}
+#approval label{margin-top:9px}
+#approval summary{font-weight:600;cursor:pointer}
+#sample>*{min-width:0}
+#sample #mark{max-width:26%}
 #mark{max-width:80px;max-height:40px}
 #sample.standard{background:#faf8f3;color:#171a1d;border-bottom:1px solid var(--line)}
 #sample.standard small{color:#535959}
@@ -33,24 +45,43 @@ textarea{width:100%;display:block;border-radius:7px;border:1px solid #c6c8c3;bac
 <p>Use a private workspace for each company. Each project has its own members and files.</p>
 <form id="setup" autocomplete="off">
 <fieldset id="inputs" disabled>
-<label>Workspace<select id="mode"><option value="reuse">Existing client</option><option value="create">New client</option></select></label>
+<label>Workspace<select id="mode"><option value="reuse">Existing client</option><option value="create">New client</option><option value="portal">New branded client portal</option></select></label>
 <label>Client<input id="client" value="RUDI" required maxlength="48"></label>
 <label>Project<input id="project" required maxlength="80" placeholder="Project name"></label>
 <div class="row">
 <label>Starting month<input type="month" id="month" required></label>
-<label>Branding<select id="accent"><option value="">RUDI default</option><option value="#116c62">Teal</option><option value="#30569a">Blue</option><option value="#453567">Plum</option><option value="#212529">Charcoal</option></select></label>
+<label id="preset">Branding<select id="accent"><option value="">RUDI default</option><option value="#116c62">Teal</option><option value="#30569a">Blue</option><option value="#453567">Plum</option><option value="#212529">Charcoal</option></select></label>
+</div>
+<div id="portalSettings" hidden>
+<h2>Client view</h2>
+<p>Give viewers a separate read-only page. Only the signed-in owner can open the editor.</p>
+<div class="row"><label>Header color<input type="color" id="headerColor" value="#20364c"><small>Choose a dark color for white text.</small></label>
+<label>Accent color<input type="color" id="accentColor" value="#30569a"></label></div>
+<label>Client brief<textarea id="brief" rows="3" maxlength="600" placeholder="What should clients know about this project?"></textarea></label>
+<strong>Starting tabs</strong>
+<div class="choices" id="startTabs">
+<label><input type="checkbox" value="overview" checked>Overview</label><label><input type="checkbox" value="team">Team</label>
+<label><input type="checkbox" value="gantt">Gantt</label><label><input type="checkbox" value="tasks">Tasks</label>
+<label><input type="checkbox" value="library">Library</label>
+</div>
+<p>Adjust individual access later in Team. New tabs start owner-only.</p>
+<label>Project export <small>Optional RUDI Project JSON. The owner gets the full plan. Select what viewers may see below.</small>
+<input type="file" id="snapshot" accept=".json,application/json"></label>
+<div id="approval"></div>
+<small>Only approved names, roles, activities and PDFs can appear. Dates, status and dependencies stay current. Notes and later additions stay private.</small>
 </div>
 <label>Logo <small>Add a custom PNG up to 256 KB</small><input id="logo" type="file" accept="image/png"></label>
 <label>Owner name<input id="name" required maxlength="100" value="Brandon Z. Hoff"></label>
 <label>Owner email<input id="owner" required type="email" maxlength="254"></label>
 <div id="members" hidden>
-<label>Contributors<small>Edit tasks and sections when the schedule is shared.</small><textarea id="contributors" rows="2" placeholder="Comma-separated email addresses"></textarea></label>
-<label>Viewers<small>Start with standard tabs and files. Owners share additional tabs in Team.</small><textarea id="viewers" rows="2" placeholder="Comma-separated email addresses"></textarea></label>
+<label id="writers">Contributors<small>Edit tasks and sections when the schedule is shared.</small><textarea id="contributors" rows="2" placeholder="Comma-separated email addresses"></textarea></label>
+<label>Viewers<small id="viewerNote">Start with standard tabs and files. Owners share additional tabs in Team.</small><textarea id="viewers" rows="2" placeholder="Comma-separated email addresses"></textarea></label>
 </div>
 </fieldset>
 <aside aria-live="polite">
 <section id="sample"><img id="mark" alt="" hidden><strong id="brand">RUDI</strong><div><h2 id="title">Project</h2><small>Private project</small></div></section>
 <p id="address">Enter a project name</p>
+<p id="viewerAddress" hidden></p>
 <dl>
 <div><dt>Worker</dt><dd id="worker"></dd></div>
 <div><dt>D1 · SQLite</dt><dd id="db"></dd></div>

@@ -1,5 +1,7 @@
 """Local browser regression test. No Cloudflare account, credentials or deployment."""
 from pathlib import Path
+import json
+import sys
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright, expect
 
@@ -9,6 +11,12 @@ import {localServer} from './cloudflare/server.mjs';
 import {prepare} from './cloudflare/request.mjs';
 const server=localServer({email:"owner@example.org"},"fixture",async(operator,input)=>{
   const request=prepare(input,operator.email);
+  if(request.action==="portal"){
+    if(request.members.length!==2||request.tabs.join(",")!=="overview,team"||!request.viewerURL||
+      request.profile.review.workspace.team.length!==1||request.plan.branding.header!=="#20364c")
+      throw Error("Wrong preview");
+    return {url:request.url,viewerURL:request.viewerURL};
+  }
   if(request.members.length!==3)throw Error("Expected three grants");
   return {url:request.url,existing:false};
 });
@@ -38,6 +46,37 @@ try:
         page.locator("#project").fill("Building RUDI Projects")
         assert page.locator("#save").is_disabled()
         assert "protected" in page.locator("#warning").inner_text()
+        page.locator("#mode").select_option("portal")
+        page.locator("#client").fill("Sample Studio")
+        page.locator("#project").fill("Design pilot")
+        page.locator("#brief").fill("Initial brief")
+        page.locator("#viewers").fill("reader@example.org")
+        expect(page.locator("#writers")).to_be_hidden()
+        expect(page.locator("#owner")).to_have_value("owner@example.org")
+        expect(page.locator("#viewerAddress")).to_contain_text("sample-studio-projects.learnrudi.com/design-pilot/")
+        page.locator("#review").check()
+        page.locator("#startTabs input[value=team]").check()
+        assert not page.locator("#review").is_checked()
+        for width in (320,390,768,1280):
+            page.set_viewport_size({"width":width,"height":780})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+        if "--portal" in sys.argv:
+            project={"version":1,"edition":"example","plan":{"type":"project","name":"Example","month":"2026-12",
+                "tasks":[],"team":[{"name":"Ariel","type":"human","role":"Lead"}]}}
+            page.locator("#snapshot").set_input_files({"name":"example.json","mimeType":"application/json",
+                "buffer":json.dumps(project).encode()})
+            page.locator("#people summary").click()
+            page.locator("#people input").check()
+            expect(page.locator("#people summary")).to_contain_text("1 of 1 approved")
+            page.locator("#review").check()
+            page.locator("#save").click()
+            page.locator("#result").wait_for()
+            expect(page.locator("#viewerAddress")).to_contain_text("sample-studio-projects.learnrudi.com/design-pilot/")
+            assert not errors, errors
+            print("PASS portal intake, approval reset, separate viewer address, owner and starting selections")
+            browser.close()
+            sys.exit(0)
+        page.locator("#client").fill("RUDI")
         page.locator("#mode").select_option("create")
         page.locator("#client").fill("Sample Studio")
         page.locator("#project").fill("Design pilot")

@@ -1,0 +1,65 @@
+import {changeSignin} from "./signin-links.mjs";
+// The operator enrolls the verified viewer allowlist separately. The owner UI
+// can narrow an existing sign-in, never create a login or change its email.
+import {portalTabs as areas} from "./portal-profile.mjs";
+const available=review=>areas.filter(key=>review.tabs[key]==="view");
+function valid(tabs,allowed){
+  return Array.isArray(tabs)&&tabs.length<=allowed.length&&new Set(tabs).size===tabs.length&&
+    tabs.every(key=>allowed.includes(key));
+}
+function selected(row,allowed){
+  if(!row)return [];
+  // Existing approved reviewers keep the reviewed set until individually configured.
+  if(row.tabs===null)return allowed;
+  const tabs=JSON.parse(row.tabs);
+  return valid(tabs,allowed)?tabs:[];
+}
+
+export async function viewerTabs(db,review,project,email,previewId,bits){
+  const row=previewId===undefined?
+    await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND email=?").bind(project,email).first():
+    await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND id=?").bind(project,previewId).first();
+  const allowed=available(review);
+  if(previewId!==undefined){
+    if(!row||bits&&bits.length!==allowed.length)return;
+    if(bits)return allowed.filter((key,index)=>bits[index]==="1");
+  }
+  return selected(row,allowed);
+}
+
+export async function permissions(request,db,actor,record,review,origin){
+  const allowed=available(review);
+  if(request.method==="GET"){
+    const {results}=await db.prepare(`SELECT v.id,v.email,l.member,l.link_id AS linkId,v.tabs,v.revision
+      FROM viewer_access v LEFT JOIN project_signin_links l ON l.project=v.project AND l.email=v.email
+      WHERE v.project=? ORDER BY v.email`)
+      .bind(record.slug).all();
+    const viewers=results.map(row=>({...row,tabs:selected(row,allowed)}));
+    return {data:{viewers,allowed,owner:actor.email,projectRevision:record.revision}};
+  }
+  if(request.headers.get("origin")!==origin||request.headers.get("content-type")!=="application/json")return {status:403};
+  const length=Number(request.headers.get("content-length"));
+  if(!Number.isSafeInteger(length)||length<=0||length>4096)return {status:413};
+  const input=await request.json().catch(()=>null);
+  if(input?.action){
+    const result=await changeSignin(db,actor,record,record.client,"viewer_access",input);
+    return result.status===200?{data:result.data}:result;
+  }
+  if(!input||typeof input!=="object"||Object.keys(input).some(k=>!["id","revision","projectRevision","member","tabs","email","confirmHideAll","linkId"].includes(k))||
+    !Number.isSafeInteger(input.id)||!Number.isSafeInteger(input.revision)||
+    typeof input.email!=="string"||(input.linkId!==null&&typeof input.linkId!=="string")||!valid(input.tabs,allowed)||(!input.tabs.length&&input.confirmHideAll!==true))return {status:400};
+  if(input.projectRevision!==record.revision)return {status:409};
+  if(input.member!==null&&!JSON.parse(record.document).team.some(m=>m.type==="human"&&m.name===input.member))return {status:400};
+  // The email stays fixed across profile renames. Recheck the writer and both
+  // revisions in the same statement so another session cannot overwrite a change.
+  // The legacy constraint needs a non-null placeholder for configured rows.
+  const saved=await db.prepare(`UPDATE viewer_access SET member='',tabs=?,revision=revision+1,
+      changed_by=?,changed_at=? WHERE project=? AND id=? AND email=? AND revision=? AND EXISTS (
+      SELECT 1 FROM projects p JOIN members m ON m.project=p.slug
+      LEFT JOIN project_signin_links l ON l.project=p.slug AND l.email=viewer_access.email
+      WHERE l.member IS ? AND l.link_id IS ? AND p.slug=viewer_access.project AND p.client=? AND p.active=1 AND p.revision=?
+        AND m.email=? AND m.role='owner' AND m.enabled=1) RETURNING revision`)
+    .bind(JSON.stringify(input.tabs),actor.sub,new Date().toISOString(),record.slug,input.id,input.email,
+      input.revision,input.member,input.linkId,record.client,record.revision,actor.email).first();
+  return saved?{data:saved}:{status:409};
+}

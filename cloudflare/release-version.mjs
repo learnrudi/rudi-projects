@@ -27,10 +27,10 @@ async function switchVersion(entry,from,to){
   await requireVersion(entry,to);
 }
 
-async function workerTag({operator:{api},target,config},expected){
+async function workerTag({operator:{api},target,config},expected,bindings=config.bindings){
   const live=await deployedWorker(api,target);
   if(live.id!==expected)throw Error("Worker changed during verification");
-  verifyBindings(live.bindings,config.bindings);
+  verifyBindings(live.bindings,bindings);
   return live.tag;
 }
 
@@ -53,7 +53,7 @@ export async function promote(entry,source,version,verify){
       if(active===version)await switchVersion(entry,version,previous);
       else if(active!==previous)throw Error("Unrecognized deployment");
       await requireVersion(entry,previous);
-      const tag=await workerTag(entry,previous);
+      const tag=await workerTag(entry,previous,entry.previousConfig?.bindings);
       if(tag!==entry.state.workerTag)throw Error("Previous version differs from its receipt");
     }catch{
       throw Error("Release stopped. Could not confirm recovery. Inspect current traffic and receipts before retrying.",{cause:error});

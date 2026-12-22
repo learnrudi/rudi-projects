@@ -5,10 +5,16 @@ if(cloudflareProject&&document.body.dataset.activity==="enabled"&&plan){
   command.setAttribute("aria-haspopup","dialog");
   get("workspaceSettings").after(command);
   if(plan.type==="project"){
-    const settings=action(more.querySelector(".commands"),"GitHub repository",openRepository,"");
-    settings.setAttribute("aria-haspopup","dialog");
-    command.after(settings);
-    if(location.hash==="#github")openRepository();
+    if(document.body.dataset.clientPortal==="true"){
+      const preview=action(more.querySelector(".commands"),"Preview client view",
+        ()=>window.open(location.pathname+"/preview","_blank","noopener"),"");
+      command.after(preview);
+    }else{
+      const settings=action(more.querySelector(".commands"),"GitHub repository",openRepository,"");
+      settings.setAttribute("aria-haspopup","dialog");
+      command.after(settings);
+      if(location.hash==="#github")openRepository();
+    }
   }
   if(location.hash==="#activity")openHistory();
 }

@@ -1,3 +1,4 @@
+import {verifyProfile} from "./portal-store.mjs";
 import {pilot} from "./account.mjs";
 import {signature} from "./client-access.mjs";
 import {deployedWorker,ensureStorage,inspect,query} from "./provision.mjs";
@@ -5,8 +6,9 @@ import {livePilotVersion,verifyBindings} from "./deploy.mjs";
 import {checksum} from "./storage.mjs";
 import {stageVersion,promote,requireVersion} from "./release-version.mjs";
 
-function metadata(receipt,email,target){
+export function portalMetadata(receipt,email,target,digest){
   const vars={ACCESS_ISSUER:receipt.issuer,ACCESS_AUD:receipt.editorAud,VIEW_AUD:receipt.viewerAud,WORKSPACE_OWNER:email};
+  if(digest)vars.PORTAL_DIGEST=digest;
   return {main_module:"worker.mjs",compatibility_date:"2026-08-01",bindings:[
     {type:"d1",name:"DB",id:receipt.db},{type:"r2_bucket",name:"FILES",bucket_name:target.bucket},
     ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))]};
@@ -36,12 +38,13 @@ async function policies({operator:{api,email},target:{host},receipt}){
   return app.id;
 }
 
-export async function reviewedSnapshot(run,{target,receipt,defaults},email){
+export async function reviewedSnapshot(run,{target,receipt,defaults,initial},email){
   const plans=await run("SELECT slug,client,active,revision FROM projects");
   const members=await run("SELECT * FROM members ORDER BY project,email");
   const ids=await run("SELECT plan_id,project FROM plan_ids ORDER BY project");
+  const links=await run("SELECT * FROM project_signin_links ORDER BY project,email");
   const [plan]=plans,[owner]=members;
-  if(plans.length!==1||!plan.active||plan.slug!==target.slug||plan.client!==target.client||
+  if(plans.length!==1||(!plan.active&&(!initial||plan.revision!==initial))||plan.slug!==target.slug||plan.client!==target.client||
     members.length!==1||owner.project!==target.slug||owner.email!==email||owner.role!=="owner"||!owner.enabled||
     ids.length!==1||ids[0].project!==target.slug||!(ids[0].plan_id>0))throw Error("Unexpected reviewed project or owner");
   const viewers=await run("SELECT * FROM viewer_access ORDER BY email");
@@ -52,7 +55,7 @@ export async function reviewedSnapshot(run,{target,receipt,defaults},email){
        new Set(tabs).size!==tabs.length||(row.member===null)!==(row.tabs===null))throw Error("Unverified viewer selection");
     return tabs;
   });
-  return {hash:signature([plans,members,ids,viewers,access]),viewers:viewers.length,
+  return {hash:signature([plans,members,ids,viewers,access,links]),viewers:viewers.length,
     configured:viewers.filter(v=>v.tabs!==null).length};
 }
 
@@ -70,7 +73,7 @@ async function challenges({target,receipt,pdf,request,defaults}){
   }));
 }
 
-async function verify(entry,workerTag){
+async function verify(entry,workerTag,active=false){
   const {operator,target,receipt,root,config,pdf}=entry;
   const {api,account,email}=operator;
   const hosts=(await api("/workers/domains")).filter(d=>d.service===target.worker);
@@ -85,7 +88,10 @@ async function verify(entry,workerTag){
   }};
   await inspect(connection,{state},receipt.editorApp);
   await ensureStorage(connection,{state});
-  verifyBindings((await api(root+"/settings")).bindings,config.bindings);
+  const deployed=await deployedWorker(api,target);
+  if(deployed.tag!==workerTag||!active&&deployed.id!==entry.previous)throw Error("Unexpected active portal Worker");
+  verifyBindings(deployed.bindings,active?config.bindings:entry.previousConfig.bindings);
+  if(entry.digest)await verifyProfile(api,entry);
   const flags=await api(root+"/subdomain");
   if(flags.enabled!==false||flags.previews_enabled!==false||(await api(root+"/schedules")).schedules.length)
     throw Error("Reviewed site routes or schedules changed");
@@ -108,8 +114,10 @@ export async function prepareReviewed(operator,site,issuer,request){
   const {id:previous,tag:workerTag,bindings}=await deployedWorker(operator.api,target);
   if(previous!==prior.deployed||!workerTag||prior.workerTag&&prior.workerTag!==workerTag)
     throw Error("Unexpected reviewed site revision");
-  const entry={...site,operator,request,root,previous,state:{workerTag},config:metadata(receipt,operator.email,target)};
-  verifyBindings(bindings,entry.config.bindings);
+  const previousConfig=portalMetadata(receipt,operator.email,target,prior.digest);
+  const config=portalMetadata(receipt,operator.email,target,site.digest);
+  const entry={...site,operator,request,root,previous,state:{workerTag},previousConfig,config};
+  verifyBindings(bindings,previousConfig.bindings);
   entry.before=await verify(entry,workerTag);
   console.log(target.worker,"reviewed viewer checks passed",entry.before.viewers,"approved",entry.before.configured,
     "customized",Object.keys(entry.pdf).length,"documents",entry.before.hash.slice(0,16));
@@ -123,7 +131,7 @@ export async function applyReviewed(entry){
   if(entry.change){
     const version=await stageVersion(entry,source);
     await verify(entry,state.workerTag);
-    await promote(entry,source,version,tag=>verify(entry,tag));
+    await promote(entry,source,version,tag=>verify(entry,tag,true));
   }else await verify(entry,state.workerTag);
   console.log(entry.target.worker,"verified version",await livePilotVersion(entry.operator.api,entry.target),
     "preserved",entry.before.hash.slice(0,16));
