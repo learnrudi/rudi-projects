@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {collect,publish} from "../scripts/publish-merge-feed.mjs";
+import {collect,publish,destination} from "../scripts/publish-merge-feed.mjs";
 
 const project={id:1502514107,full_name:"learnrudi/rudi-projects",private:false,default_branch:"main"};
 const branch="refs/heads/merge-feed";
@@ -80,4 +80,28 @@ test("full history includes earlier PRs merged late and spans multiple pages",as
   });
   assert.equal(data.merges.length,101);
   assert.equal(data.merges[0].number,1);
+});
+
+test("copied publisher binds to the Actions repository and default branch, including a first empty feed",async()=>{
+  const repository={id:42,full_name:"Example/Product",default_branch:"stable/v2",private:false};
+  const env={GITHUB_REPOSITORY:repository.full_name,GITHUB_REPOSITORY_ID:"42",GITHUB_REF:"refs/heads/stable/v2",GITHUB_EVENT_NAME:"push"};
+  const target=destination(env,{repository});
+  for(const change of [{id:24},{private:true},{full_name:"Other/Repo"},{default_branch:"other"}])
+    assert.throws(()=>destination(env,{repository:{...repository,...change}}));
+  for(const change of [{GITHUB_EVENT_NAME:"pull_request"},{GITHUB_REF:"refs/heads/merge-feed"}])
+    assert.throws(()=>destination({...env,...change},{repository}));
+  const {api,rows,read}=remote();
+  const request=(route,...args)=>{
+    if(route==="")return repository;
+    if(route.startsWith("/pulls?"))assert.match(route,/base=stable%2Fv2&/);
+    return api(route,...args);
+  };
+  rows.length=0;
+  await publish(request,null,target);
+  assert.deepEqual(read(),{version:1,...target,merges:[]});
+  rows.push({...pull(1),base:{repo:repository,ref:repository.default_branch}});
+  await publish(request,1,target);
+  assert.equal(read().merges[0].number,1);
+  rows.length=0;
+  await assert.rejects(publish(request,null,target),/Incomplete/);
 });

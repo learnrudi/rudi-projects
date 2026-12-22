@@ -2,14 +2,12 @@ import {readFileSync} from "node:fs";
 import {setTimeout as delay} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 
-const repo="learnrudi/rudi-projects";
-const repoId=1502514107;
-const branch="main";
+const projects={repo:"learnrudi/rudi-projects",repoId:1502514107,branch:"main"};
 const ref="heads/merge-feed";
 const path="merges.json";
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{40}$/.test(value);
 
-async function github(route,method="GET",body){
+async function github(repo,route,method="GET",body){
   const response=await fetch("https://api.github.com/repos/"+repo+route,{
     method,redirect:"error",signal:AbortSignal.timeout(30000),
     headers:{Authorization:"Bearer "+process.env.GITHUB_TOKEN,"User-Agent":"RUDI-merge-feed",
@@ -21,14 +19,15 @@ async function github(route,method="GET",body){
   return response.json();
 }
 
-export async function collect(api){
+export async function collect(api,target=projects){
+  const {repo,repoId,branch}=target;
   const project=await api("");
   if(project.id!==repoId||project.full_name!==repo||project.private!==false||project.default_branch!==branch)
-    throw Error("Expected the public Projects repository");
+    throw Error("Expected the configured public repository");
   const merges=[];
   const seen=new Set();
   for(let page=1;;page++){
-    const rows=await api("/pulls?state=closed&base=main&sort=created&direction=asc&per_page=100&page="+page);
+    const rows=await api("/pulls?state=closed&base="+encodeURIComponent(branch)+"&sort=created&direction=asc&per_page=100&page="+page);
     if(!Array.isArray(rows))throw Error("Invalid GitHub response");
     for(const pr of rows){
       const {number,title,merged_at,merge_commit_sha}=pr;
@@ -43,12 +42,12 @@ export async function collect(api){
     }
     if(rows.length<100)break;
   }
-  if(!merges.length)throw Error("Refusing to publish empty history");
+  if(!merges.length&&repoId===projects.repoId)throw Error("Refusing to publish empty history");
   merges.sort((a,b)=>a.number-b.number);
   return {version:1,repo,repoId,branch,merges};
 }
 
-async function previous(api){
+async function previous(api,{repo,repoId,branch}){
   const head=await api("/git/ref/"+ref);
   if(!head)return null;
   if(head.ref!=="refs/"+ref||head.object?.type!=="commit"||!hash(head.object.sha))throw Error("Unexpected feed ref");
@@ -64,14 +63,14 @@ async function previous(api){
   return {sha,feed};
 }
 
-export async function publish(api,expectedNumber){
-  const last=await previous(api);
-  let feed=await collect(api);
+export async function publish(api,expectedNumber,target=projects){
+  const last=await previous(api,target);
+  let feed=await collect(api,target);
   // A push event can arrive before the corresponding PR appears in closed results.
   for(let attempt=0;expectedNumber&&!feed.merges.some(pr=>pr.number===expectedNumber);attempt++){
     if(attempt>=4)throw Error("New merge not visible yet. Rerun this workflow.");
     await delay(5000);
-    feed=await collect(api);
+    feed=await collect(api,target);
   }
   const byNumber=new Map(feed.merges.map(pr=>[pr.number,pr.merge_commit_sha]));
   if(last?.feed.merges.some(pr=>byNumber.get(pr.number)!==pr.merge_commit_sha))
@@ -89,11 +88,24 @@ export async function publish(api,expectedNumber){
   return "Published "+feed.merges.length+" merges";
 }
 
+export function destination(env,event){
+  const repo=env.GITHUB_REPOSITORY;
+  const repoId=Number(env.GITHUB_REPOSITORY_ID);
+  const branch=event.repository?.default_branch;
+  if(!repo||!Number.isSafeInteger(repoId)||repoId<1||!branch||branch==="merge-feed"||
+    env.GITHUB_REF!=="refs/heads/"+branch||event.repository.private!==false||
+    event.repository.full_name!==repo||event.repository.id!==repoId||
+    !["push","workflow_dispatch"].includes(env.GITHUB_EVENT_NAME))
+    throw Error("Only run on the public repository's default branch");
+  if(repo===projects.repo&&(repoId!==projects.repoId||branch!==projects.branch))
+    throw Error("Unexpected Projects identity");
+  return {repo,repoId,branch};
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REF!=="refs/heads/main"||
-    !process.env.GITHUB_TOKEN||!["push","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME))
-    throw Error("Only run on the trusted main workflow");
+  if(!process.env.GITHUB_TOKEN)throw Error("GitHub Actions token required");
   const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));
+  const target=destination(process.env,event);
   const number=/^Merge pull request #(\d+) /.exec(event.head_commit?.message??"")?.[1];
-  console.log(await publish(github,Number(number)));
+  console.log(await publish(github.bind(null,target.repo),Number(number),target));
 }

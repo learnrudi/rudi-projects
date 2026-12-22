@@ -71,7 +71,8 @@ test("one owner update contract for projects, campaigns and roles, including ret
     assert.match(await (await send(page)).text(),/data-activity="enabled"/);
     const history=await (await send(page+"/activity")).json();
     assert.equal(history.github,false);
-    assert.equal(history.rows.length,2);
+    assert.equal(history.rows.length,3);
+    assert.equal(history.rows[2].details.kind,"create");
     assert.equal(history.rows[0].details.taskId,taskId);
     assert.match(history.rows[0].details.changes[0],/→ Done/);
     assert.doesNotMatch(JSON.stringify(history),/Checked an example|@example|filename/);
@@ -131,7 +132,7 @@ test("a revoked source or owner between read and commit leaves no comment or eve
     assert.equal(result.status,409);
     assert.deepEqual(await read(slug),before);
     const count=await db.prepare("SELECT count(*) AS n FROM plan_activity WHERE project=?").bind(slug).first();
-    assert.equal(count.n,0);
+    assert.equal(count.n,1); // Only the creation event remains.
     if(sql.startsWith("DELETE"))await grant(planId);
   }
 });
@@ -149,7 +150,7 @@ test("a failed log append rolls back the update and concurrent attempts leave on
   const attempts=await Promise.all([post(),post()]);
   assert.ok(attempts.some(r=>r.ok)&&attempts.every(r=>r.ok||r.status===409));
   for(const table of ["plan_activity","edits"]){
-    assert.equal((await db.prepare("SELECT count(*) n FROM "+table+" WHERE project=?").bind(slug).first()).n,1);
+    assert.equal((await db.prepare("SELECT count(*) n FROM "+table+" WHERE project=?").bind(slug).first()).n,table==="edits"?1:2);
   }
   assert.equal(JSON.parse((await read(slug)).document).tasks.find(t=>t.id==="reply").comments.length,1);
 });

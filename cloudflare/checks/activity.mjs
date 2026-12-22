@@ -2,11 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {projectsExample} from "../../scripts/projects-example.mjs";
 import {fixture,owner,origin} from "../workspace-fixture.mjs";
-import {connections} from "../activity.mjs";
+import {initialFeed as target,prepareLog} from "../activity-operator.mjs";
 import {database,sync,cadence} from "../github.mjs";
 import {decompose,storeFiles} from "../storage.mjs";
 
-const [target]=connections;
 const {slug,repo,repoId}=target;
 const path="/projects/"+slug;
 const feedFor=merges=>({version:1,repo,repoId,branch:"main",merges});
@@ -25,9 +24,10 @@ async function setup(t,feed){
   await storeFiles(bucket,files);
   await db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,'rudi','first',?,1)").bind(slug,document).run();
   await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,owner).run();
+  await prepareLog((sql,params=[])=>database(db).rows(sql,params),owner);
   const request=(suffix="",email=owner,body)=>send(path+suffix,email,body,origin,"pilot");
   const load=async()=>db.prepare("SELECT document,revision FROM projects WHERE slug=?").bind(slug).first();
-  const check=async(list,io=database(db))=>sync(io,target,owner,async()=>Response.json(feedFor(list)));
+  const check=async(list,io=database(db))=>sync(io,target,owner,async()=>Response.json(feedFor(list)),false,Date.parse("2091-01-01"));
   return {...app,input,load,request,check};
 }
 
@@ -108,7 +108,7 @@ test("changed owner, collision, bad origin, network outage and failed event appe
 });
 
 test("repeat setup preserves original receipts and never replaces unrelated timers",async t=>{
-  const {prepareLog,enableSchedule}=await import("../activity-operator.mjs");
+  const {enableSchedule}=await import("../activity-operator.mjs");
   const {db}=await setup(t);
   const io=database(db);
   await db.prepare("UPDATE projects SET revision='second',edited_at='2026-12-22',edited_by='test'").run();
