@@ -7,6 +7,10 @@ body.dashboard{max-width:1112px;--rule:#e6e4de;--muted:#50575c;--teal:#196f65;--
 .dashboard nav a span{font-size:12px;font-variant-numeric:tabular-nums}
 .dashboard nav a[aria-current],.dashboard nav a:hover{color:var(--teal);text-decoration:none}
 .dashboard nav a[aria-current]{box-shadow:inset 0 -2px currentColor;font-weight:650}
+.dashboard .signInTip{display:flex;align-items:center;gap:16px;margin-top:12px;padding:0 12px;background:#e9efea;border-radius:6px;font-size:14px}
+.signInTip span{flex:1;padding-block:10px}
+.signInTip button{min-height:44px}
+.dashboard .signInTip+main{padding-top:16px}
 .dashboard main{padding-top:20px}
 .dashboard h1{font-size:24px;letter-spacing:-.025em}
 .dashboard h2{font-size:19px}

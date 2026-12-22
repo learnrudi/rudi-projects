@@ -10,6 +10,34 @@ const snapshot=async response=>{
   assert.equal(response.status,200);
   return JSON.parse((await response.text()).split('id="baseline">')[1].split("</script>")[0]);
 };
+test("workspace recognizes only the Cloudflare membership return and still checks Access",async t=>{
+  const {send,dispose}=await fixture();
+  t.after(dispose);
+  const marker="?__cf_access_message=membership_restricted";
+  const back="/workspace"+marker;
+  for(const path of ["/workspace",back]){
+    const page=await send(path);
+    assert.equal(page.status,200);
+    assert.match(await page.text(),/id="accountMenu"/);
+    for(const denied of [await send(path,""),await send(path,owner,undefined,origin,"pilot")]){
+      assert.equal(denied.status,401);
+      assert.match(denied.headers.get("content-type"),/^text\/html/);
+      assert.match(denied.headers.get("cache-control"),/no-store/);
+      const html=await denied.text();
+      assert.match(html,/Send login code/);
+      assert.match(html,/href="\/workspace"/);
+      assert.doesNotMatch(html,/<script|accountMenu|@example\.org/);
+    }
+  }
+  for(const path of [back+"&next=elsewhere",back+"&"+marker.slice(1),"/workspace?other=1",
+    "/workspace?__cf_access_message=other","/workspace/save"+marker,"/workspace/plans/w-"+"0".repeat(64)+marker,
+    "/projects/building-rudi-projects"+marker]){
+    assert.equal((await send(path)).status,404,path);
+  }
+  assert.equal((await send(back,owner,{action:"list"})).status,404);
+  assert.equal((await send("/workspace/api"+marker,owner,{action:"list"})).status,404);
+});
+
 test("online copies preserve every plan and file, reject wrong audiences and protect the private pilot",async t=>{
   const {send,db,bucket,dispose}=await fixture();
   t.after(dispose);

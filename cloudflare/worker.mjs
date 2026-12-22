@@ -86,7 +86,10 @@ async function workspace(request,env,actor,path){
 
 async function serve(request,env){
   const url=new URL(request.url);
-  if(url.origin!=="https://"+env.HOST||url.search)return reply(404);
+  if(url.origin!=="https://"+env.HOST)return reply(404);
+  const workspaceHome=request.method==="GET"&&url.pathname==="/workspace";
+  // Access can keep this marker on the return URL after a successful email login.
+  if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const path=feed?feed[1]:url.pathname;
@@ -102,7 +105,7 @@ async function serve(request,env){
   if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
     request.headers.get("Content-Type")!=="application/json"))return reply(403);
   const actor=await identify(request,env).catch(()=>null);
-  if(!actor)return reply(401);
+  if(!actor)return workspaceHome?reply(401,WORKSPACE_SIGN_IN,"text/html"):reply(401);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
   const target=connection(env,match[1]);
   if(feed){

@@ -43,6 +43,7 @@ async function request(action,fields={}){
   const body=await res.json().catch(()=>null);
   if(res.status===409&&body?.slug)return {...body,changed:true};
   if(!res.ok||!body)throw Error(({
+    401:"Sign in again with your approved email address and select Send login code.",
     403:"This account does not have access, or the invitation is no longer valid.",
     400:"Check the email address and selected permission.",
     409:"Access has already changed. Reload to see the latest list.",
@@ -187,7 +188,17 @@ function accountMenu(email,creator){
   document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.open=false});
 }
 
+function signInTip(){
+  const tip=document.createElement("div");
+  tip.className="signInTip";
+  node(tip,"span","You’re signed in. If Cloudflare asks for account membership next time, choose Email and select Send login code.").setAttribute("role","status");
+  button(tip,"Dismiss",()=>tip.remove()).setAttribute("aria-label","Dismiss sign-in tip");
+  root.before(tip);
+}
+
 async function start(){
+  const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
+  if(recovered)history.replaceState(null,"",home+location.hash);
   const {email,creator,plans}=await request(path.length?"identity":"list");
   accountMenu(email,creator);
   if(path[0]==="members")return members(path[1]);
@@ -203,6 +214,7 @@ async function start(){
     return saveScreen();
   }
   dashboard(plans,creator);
+  if(recovered)signInTip();
 }
 // Revalidate the session when restoring a private page from browser history.
 window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});

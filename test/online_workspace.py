@@ -25,7 +25,9 @@ def exercise(browser,pipe,folder):
             if not req.url.startswith((host+"/workspace",host+"/projects/")):
                 issues.append("Unexpected network request")
                 return route.abort()
-            info=dict(path=urlsplit(req.url).path,email=email,origin=req.headers.get("origin"))
+            url=urlsplit(req.url)
+            path=url.path+("?"+url.query if url.query else "")
+            info=dict(path=path,email=email,origin=req.headers.get("origin"))
             if req.method=="POST": info["body"]=req.post_data_json
             print(json.dumps(info),file=pipe.stdin,flush=True)
             res=json.loads(pipe.stdout.readline())
@@ -60,7 +62,43 @@ def exercise(browser,pipe,folder):
             columns(page,"planGrid",["Name"]+meta+["Tasks done","Finish","Updated"],
                     [".planName"]+fields+[".completion",".finish",".changed"])
         assert page.locator(".planRow .changed").first.is_visible()
+    workspace=host+"/workspace"
+    restricted=workspace+"?__cf_access_message=membership_restricted"
+    guest=session("")
+    recovery=guest.new_page()
+    assert recovery.goto(restricted).status==401
+    recovery.get_by_role("heading",name="Sign in with email").wait_for()
+    assert recovery.get_by_text("Send login code",exact=True).is_visible()
+    for width in (320,768,1280):
+        recovery.set_viewport_size({"width":width,"height":820})
+        screenshot(recovery,"workspace-sign-in-"+str(width))
+    recovery.get_by_role("link",name="Continue to workspace").click()
+    assert recovery.url==workspace
+    guest.close()
+
     owner=session("owner@example.org")
+    restored=owner.new_page()
+    assert restored.goto(restricted+"#projects").status==200
+    restored.locator(".planRow").first.wait_for()
+    assert restored.url==workspace+"#projects"
+    restored.get_by_role("heading",name="Projects",exact=True).wait_for()
+    assert restored.get_by_role("status").filter(has_text="Send login code").is_visible()
+    screenshot(restored,"workspace-signed-in")
+    restored.get_by_role("button",name="Dismiss sign-in tip").click()
+    restored.reload()
+    restored.locator(".planRow").first.wait_for()
+    assert not restored.get_by_text("Send login code",exact=False).count()
+    # Simulate a session expiring between loading the page and requesting the plans.
+    restored.route(workspace+"/api",lambda route:route.fulfill(status=401,body=""),times=1)
+    restored.goto(restricted)
+    restored.get_by_text("Sign in again with your approved email address",exact=False).wait_for()
+    retry=restored.get_by_role("link",name="Try again")
+    assert retry.get_attribute("href")==workspace
+    retry.click()
+    restored.locator(".planRow").first.wait_for()
+    assert restored.url==workspace
+    restored.close()
+    print("PASS sign-in instructions, clean retry after session expiry, verified return and tab restoration")
     start=owner.new_page()
     start.goto(demo+"/")
     screenshot(start,"sign-in")
