@@ -243,6 +243,12 @@
       "title": "Preview Library files before downloading in Projects and client portals",
       "merged_at": "2026-12-22T19:48:28Z",
       "merge_commit_sha": "7be1e5b1ca1be45dc14d63243c5aeef9d027b513"
+    },
+    {
+      "number": 41,
+      "title": "Add people with optional email invitations in the base workspace",
+      "merged_at": "2026-12-22T19:57:01Z",
+      "merge_commit_sha": "c2fa9c2272b17f1a5fb1169a05a49e5277434154"
     }
   ]
 }
