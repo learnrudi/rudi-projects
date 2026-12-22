@@ -213,6 +213,12 @@
       "title": "Share individual projects with verified guests and support base-only releases",
       "merged_at": "2026-12-22T18:05:33Z",
       "merge_commit_sha": "ca8aeea2a8317933129d954f31cb00cd3b4b6b72"
+    },
+    {
+      "number": 36,
+      "title": "Link approved sign-ins and set tab access in Add human",
+      "merged_at": "2026-12-22T18:09:21Z",
+      "merge_commit_sha": "7e888566b12947d9473cc842e78a84ab136664af"
     }
   ]
 }
