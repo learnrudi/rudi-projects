@@ -1,0 +1,55 @@
+/* Share the task panel's positioning, sticky header and motion. */
+@media screen {
+  :root {--member-width:clamp(354px,40vw,420px)}
+  #panel.memberDrawer {width:var(--member-width);z-index:12;scroll-behavior:auto}
+  #panel.memberDrawer .panelhead {gap:8px;padding:5px 12px 5px 20px}
+  #panel.memberDrawer .panelbody {padding:20px 22px max(22px,env(safe-area-inset-bottom))}
+  #panel.memberDrawer #eyebrow {display:flex;align-items:center;flex:1;gap:2px;font-family:inherit}
+  #panel.memberDrawer .panelhead button {min-height:var(--control);min-width:var(--control)}
+  .memberDrawer .memberStep {font:normal 24px/1 sans-serif;color:var(--sub)}
+  .memberDrawer .memberStep:first-child {margin-left:auto}
+  .memberDrawer .memberStep:disabled {opacity:.32;cursor:default}
+  .memberDrawer .panelhead .memberBack {width:auto;color:var(--action);gap:9px;padding-inline:5px}
+  .memberBack::before {content:"";width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 0 1.5px 1.5px}
+  .memberDrawer .subhead {font-size:14px;font-weight:400}
+  .memberDrawer .memberProfile {font-size:14px;overflow-wrap:anywhere}
+  .memberFacts {display:grid;grid-template-columns:minmax(85px,29%) minmax(0,1fr);gap:10px 14px;
+    border-top:1px solid var(--line);margin:16px 0 12px;padding-top:16px}
+  .memberFacts dt,.memberWeek {font-size:13px;color:var(--sub)}
+  .memberFacts dd {margin:0;white-space:pre-wrap}
+  .memberDrawer .memberHint {font-size:12px;line-height:1.45;margin-bottom:8px}
+  .memberProfile .viewActions {flex-wrap:wrap;gap:4px 14px}
+  .memberProfile .viewAction {padding-inline:0}
+  .memberWork {margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+  .memberWorkHeading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px}
+  .memberWorkHeading h3 {font-size:15px;margin:0}
+  .memberWorkHeading button {margin:0;min-height:var(--control);font-size:13px;color:var(--action)}
+  .memberWork .memberLoad {display:block;color:var(--sub);margin:6px 0 12px;font-variant-numeric:tabular-nums}
+  .memberWork .loadLabel {font-size:13px}
+  .memberWork .loadDetail,.memberTask [data-state=Blocked] {color:#a2432b}
+  .memberTask {display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;
+    min-height:44px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .memberTask small {flex:none;color:var(--sub);font-size:12px}
+  .memberTask [data-state=Done] {color:var(--action)}
+  .memberTask:is(:hover,:focus-visible) {background:var(--active-wash)}
+  .memberDrawer .editor:not(.taskEditor) {grid-template-columns:minmax(0,1fr);margin:0;padding-inline:0}
+}
+@media screen and (min-width:681px) {
+  body:has(#panel.memberDrawer[open]) {padding-right:var(--member-width)}
+  .branded body:has(#panel.memberDrawer[open]) header::before {width:calc(100vw - var(--member-width))}
+}
+@media screen and (min-width:681px) and (max-width:1100px) {
+  body:has(#panel.memberDrawer[open]) header:has(#weekPicker) #workspaceTabs {margin-right:0}
+  body:has(#panel.memberDrawer[open]) .weekPicker {grid-column:1/-1;grid-row:3;justify-self:start;width:100%;max-width:310px}
+  body:has(#panel.memberDrawer[open]) #period {display:none}
+  body:has(#panel.memberDrawer[open]) #exampleNav span {display:none}
+  body:has(#panel.memberDrawer[open]) #exampleNav a {padding-inline:5px}
+  #team .viewHeading,#team .viewActions {flex-wrap:wrap}
+  #team .viewActions {flex-shrink:1;gap:4px}
+}
+@media screen and (max-width:680px) {
+  #panel.memberDrawer {width:100vw;border:0}
+  #panel.memberDrawer .panelhead {padding:2px 8px 2px 14px}
+  #panel.memberDrawer .panelbody {padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+  #panel.memberDrawer .editActions button {min-height:44px}
+}

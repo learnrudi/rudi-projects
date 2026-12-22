@@ -1,0 +1,164 @@
+"""Browser regression for the member sidebar in all three bundled examples."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+url = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
+
+
+def check_panel(page, width):
+    panel = page.locator("#panel.memberDrawer[open]")
+    box = panel.bounding_box()
+    assert box and box["height"] == 780 and abs(box["x"] + box["width"] - width) < 1, box
+    assert panel.evaluate("e => e.scrollWidth <= e.clientWidth"), width
+    if width <= 680:
+        assert box["width"] == width and panel.evaluate("e => e.matches(':modal')")
+    else:
+        team = page.locator("#team")
+        for element in (team, page.locator("header")):
+            rect = element.bounding_box()
+            assert rect["x"] + rect["width"] <= box["x"] + 1, (width, rect)
+            assert element.evaluate("e => e.scrollWidth <= e.clientWidth"), width
+        assert 350 <= box["width"] <= 440
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_plan(page, kind):
+    page.goto(url + "?example=" + kind)
+    find = page.locator
+    panel = find("#panel")
+    agents = find('#team [data-type="agent"] button.memberHeading')
+    first = agents.first
+    name = first.locator(".memberName").text_content()
+    find("#overview .workLink").filter(has_text=name).first.click()
+    assert find("#detail-title").inner_text() == name
+    assert panel.locator(".memberFacts").get_by_text("Supervisor").is_visible()
+    if kind == "role":
+        assert panel.locator(".memberWeek").inner_text() == find("#weekStart option:checked").inner_text()
+    check_panel(page, 1280)
+    agents.nth(1).click()
+    assert find("#detail-title").inner_text() == agents.nth(1).locator(".memberName").inner_text()
+    assert find("#team [aria-current]").count() == 1
+    page.keyboard.press("Escape")
+    page.wait_for_function("document.activeElement.matches('button.memberHeading')")
+    find('.teamChoice[value="agent"]').click()
+    first.press("Enter")
+    for width in (1024, 768, 681, 680, 390, 320):
+        page.set_viewport_size({"width": width, "height": 780})
+        page.wait_for_function("document.querySelector('#panel').matches(':modal') === (innerWidth<=680)")
+        check_panel(page, width)
+        assert panel.get_by_role("button", name="Previous member").is_disabled()
+    panel.get_by_role("button", name="Next member").tap()
+    panel.get_by_role("button", name="Previous member").tap()
+    assert find("#detail-title").inner_text() == name
+    task = panel.locator(".memberTask").first
+    title = task.locator("span").inner_text()
+    task.tap()
+    check_panel(page, 320)
+    assert panel.get_by_label("Work item name").input_value() == title
+    panel.get_by_role("button", name="Back to member").tap()
+    assert task.evaluate("e => document.activeElement === e")
+    assert find("#detail-title").inner_text() == name
+    panel.get_by_role("button", name="Edit profile").tap()
+    check_panel(page, 320)
+    panel.get_by_role("button", name="Back to member").tap()
+    panel.get_by_role("button", name="View assigned work").tap()
+    assert panel.is_hidden() and find("#listTab").get_attribute("aria-pressed") == "true"
+    assert page.get_by_label("Filter by assignee").input_value() == name
+    find("#teamTab").tap()
+    assert find('.teamChoice[value="agent"]').get_attribute("aria-pressed") == "true"
+    first.tap()
+    page.set_viewport_size({"width": 1280, "height": 780})
+    page.wait_for_function("!document.querySelector('#panel').matches(':modal')")
+    panel.locator(".memberTask").first.click()
+    assert panel.evaluate("e => e.matches(':modal')")
+    panel.get_by_role("button", name="Back to member").click()
+    assert not panel.evaluate("e => e.matches(':modal')")
+    find("#overviewTab").click()
+    assert panel.is_hidden()
+    print("PASS", kind, "overview, filters, keyboard, switching, resize, touch, task and back")
+
+
+def check_gantt_return(page, kind):
+    """A docked profile must release its space and keep the selected schedule."""
+    page.goto(url + "?example=" + kind)
+    find = page.locator
+    for width, height in ((820,1180), (1180,820), (681,980), (507,1024)):
+        page.set_viewport_size({"width": width, "height": height})
+        find("#ganttTab").tap()
+        toolbar = find("#schedule .timeTools")
+        chart = find("#chart")
+        before = (toolbar.bounding_box(), chart.bounding_box())
+        if kind == "role":
+            week = find("#weekStart").input_value()
+        find("#teamTab").tap()
+        find("button.memberHeading").first.tap()
+        assert find("#panel.memberDrawer").is_visible()
+        if kind == "role":
+            assert find("header #weekStart").input_value() == week
+        if width <= 680:
+            find("#closeDetails").tap()
+        find("#ganttTab").tap()
+        assert find("#panel").is_hidden()
+        assert (toolbar.bounding_box(), chart.bounding_box()) == before, (kind, width)
+        assert toolbar.evaluate("e => e.scrollWidth <= e.clientWidth+1")
+        if kind == "role":
+            assert toolbar.locator("#weekStart").input_value() == week
+        find("#viewOptions").tap()
+        assert find(".scheduleSheet .taskFilters").is_visible()
+        find(".sheetTitle button").tap()
+        find(".job:visible .name").first.tap()
+        assert find("#panel.taskDrawer:not(.memberDrawer)").is_visible()
+        assert not find("#panel .memberBack").count()
+        find("#closeDetails").tap()
+    page.set_viewport_size({"width": 1280, "height": 780})
+    print("PASS", kind, "Gantt geometry, filters and task panel after Team on tablet and split screen")
+
+
+def check_access(page):
+    page.goto(url + "?example=project")
+    find = page.locator
+    panel = find("#panel")
+    find("#teamTab").click()
+    row = find('#team [data-type="human"] button.memberHeading').first
+    row.click()
+    panel.get_by_role("button", name="Edit profile").click()
+    field = panel.get_by_label("Name", exact=True)
+    field.fill("Alex, Rivera")
+    panel.locator(".saveEdit").click()
+    assert panel.locator(".editInfo.warning").is_visible()
+    field.fill("Alex Smith")
+    panel.locator(".saveEdit").click()
+    page.wait_for_function("document.activeElement.textContent.includes('Alex Smith') && document.activeElement.matches('.memberHeading')")
+    page.set_viewport_size({"width": 320, "height": 780})
+    row.tap()
+    labels = panel.locator(".viewAction span")
+    assert labels.all_inner_texts() == ["Edit profile", "Permissions"]
+    assert labels.evaluate_all("items => items.every(e => e.offsetWidth > 50 && getComputedStyle(e).clipPath === 'none')")
+    panel.get_by_role("button", name="Permissions").tap()
+    check_panel(page, 320)
+    for label in ("Gantt", "Tasks"):
+        panel.get_by_label(label, exact=True).select_option("hidden")
+    panel.locator(".saveEdit").click()
+    find("#accessSettings").click()
+    panel.get_by_label("Preview as Alex Smith").click()
+    row.click()
+    assert panel.get_by_text("View only", exact=True).is_visible()
+    assert not panel.locator(".memberWork, .viewAction").count()
+    assert not find("#team .memberLoad").count()
+    page.keyboard.press("Escape")
+    print("PASS invalid name, saved rename, focus restoration and restricted team preview")
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel="chrome")
+    page = browser.new_page(viewport={"width": 1280, "height": 780}, has_touch=True, reduced_motion="reduce")
+    page.clock.set_fixed_time("2027-01-13T18:00:00Z")
+    page.set_default_timeout(3500)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    for plan_type in ("project", "role", "campaign"):
+        check_plan(page, plan_type)
+        check_gantt_return(page, plan_type)
+    check_access(page)
+    assert not errors, errors
+    browser.close()

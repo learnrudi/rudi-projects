@@ -14,7 +14,7 @@ function openExample(){
   document.body.prepend(nav);
   nav.hidden=false;
   // Only the gallery has a reset command. Reuse the store's stale-tab guard.
-  action(get("moreActions").querySelector(".commands"),"Reset this example",()=>{
+  const reset=action(get("moreActions").querySelector(".commands"),"Reset this example",()=>{
     if(!confirm("Restore the original "+type+" example? This replaces your edits to this example in this browser."))return;
     if(storeForPage&&!storeForPage.save(validatePlan(sample))){
       storageMessage("Could not reset. Save a copy and reload before trying again.",true);
@@ -23,6 +23,7 @@ function openExample(){
     unsaved=false;
     location.reload();
   },"resetExample");
+  controlIcon(reset,"reset");
   get("backToExamples").href="?draft="+crypto.randomUUID();
   nav.querySelector('a[href="?example='+type+'"]').setAttribute("aria-current","page");
   return "example-"+type+"-v1";
@@ -469,6 +470,7 @@ function renderEditorControls(pristine,phases){
   get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
 }
 function editorControls(start){
+  placeWeekPicker();
   if(!start&&plan.type==="role"&&section==="overview")drawRoleBrief();
   get("startCampaign").hidden=!start;
   const canWrite=tabLevel(section)==="edit";
@@ -507,6 +509,9 @@ window.addEventListener("beforeunload",event=>{
   if (unsaved) { event.preventDefault(); event.returnValue=true; }
 });
 const more = get("moreActions");
+for(const [id,icon] of Object.entries({workspaceSettings:"settings",customizeTabs:"tabs",saveCopy:"copy",exportPlan:"export",print:"print",newPlan:"plus"})){
+  controlIcon(get(id),icon);
+}
 function closeCommands() {
   more.open = false;
   more.querySelector("summary").focus({preventScroll:true});
@@ -541,6 +546,7 @@ function showMember(member,type){
     for(const [key,el] of Object.entries(inputs))next[key]=el.value;
     const updated=putMember(plan,next,member?.name);
     if(!member&&rosterFilter!=="all")rosterFilter=type;
+    if(memberView)memberView.name=next.name.trim();
     commit(updated);
   },agent?"Reference connector names only. Never enter credentials.":"");
   inputs.name.focus();

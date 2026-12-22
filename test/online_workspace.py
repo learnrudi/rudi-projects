@@ -41,6 +41,25 @@ def exercise(browser,pipe,folder):
             target=Path(sys.argv[1])
             target.mkdir(parents=True,exist_ok=True)
             p.screenshot(path=target/(name+".png"))
+    def columns(page, layout, labels, selectors):
+        head=page.locator(".listLabels."+layout).first
+        visible=head.locator(":scope > span:visible")
+        assert visible.all_text_contents()==labels,(layout,visible.all_text_contents())
+        row=page.locator("."+layout+":not(.listLabels)").first
+        for title,selector in zip(visible.all(),selectors,strict=True):
+            field=row.locator(selector).first
+            assert abs(title.bounding_box()["x"]-field.bounding_box()["x"])<1,(layout,selector)
+    def plan_columns(page, width, category=False):
+        if width<=800:
+            columns(page,"planGrid",["Name","Tasks done"],[".planName",".completion"])
+            assert page.locator(".planRow").first.locator(".phoneLabel").evaluate_all(
+                "items=>items.every(e=>e.offsetWidth>1 && e.getBoundingClientRect().right<=innerWidth)")
+        else:
+            meta=["Access"] if category else ["Type","Access"]
+            fields=[".planMeta>span:last-child"] if category else [".planMeta>span:first-child",".planMeta>span:last-child"]
+            columns(page,"planGrid",["Name"]+meta+["Tasks done","Finish","Updated"],
+                    [".planName"]+fields+[".completion",".finish",".changed"])
+        assert page.locator(".planRow .changed").first.is_visible()
     owner=session("owner@example.org")
     start=owner.new_page()
     start.goto(demo+"/")
@@ -51,9 +70,26 @@ def exercise(browser,pipe,folder):
     assert home.url==host+"/workspace"
     assert home.locator(".planRow").count()==2
     assert home.locator(".planRow").first.get_attribute("href")=="/projects/building-rudi-projects"
-    for width in [320,390,768,1280]:
+    for width in [320,390,600,601,768,800,801,1280]:
         home.set_viewport_size({"width":width,"height":820})
+        plan_columns(home,width)
+        if width<=600:
+            columns(home,"dueGrid",["Task","Due"],["strong",":scope>span:last-child"])
+        else:
+            columns(home,"dueGrid",["Task","Plan","Due"],["strong",".duePlan",":scope>span:last-child"])
         screenshot(home,"workspace-"+str(width))
+        if width in (320,1280):
+            trigger=home.locator(".createMenu summary")
+            trigger.press("Enter")
+            menu=home.locator(".createMenu>div")
+            assert menu.locator("a:visible").all_text_contents()==["New project","New campaign","New role"]
+            assert menu.evaluate("""e=>{
+                const r=e.getBoundingClientRect()
+                return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight
+            }""")
+            screenshot(home,"new-menu-"+str(width))
+            home.keyboard.press("Escape")
+            assert menu.is_hidden() and trigger.evaluate("e=>e===document.activeElement")
     def switch(tab,name):
         tab.locator("nav").get_by_role("link",name=name,exact=True).click()
         tab.get_by_role("heading",name=name,exact=True).wait_for()
@@ -114,6 +150,14 @@ def exercise(browser,pipe,folder):
     assert home.locator("#onlineAction").inner_text()=="Workspace"
     assert not home.get_by_role("button",name="Invite team").count()
     screenshot(home,"original-editor")
+    home.locator("#moreActions summary").click()
+    screenshot(home,"hosted-commands")
+    home.set_viewport_size({"width":320,"height":740})
+    screenshot(home,"hosted-commands-mobile")
+    with owner.expect_page() as workspace:click(home,"All plans")
+    workspace.value.locator(".planRow").first.wait_for()
+    assert workspace.value.url==host+"/workspace"
+    workspace.value.close()
     home.goto(host+"/workspace")
     home.locator(".dueRow").first.click()
     home.locator("#panel .taskEditor").wait_for()
@@ -181,6 +225,7 @@ def exercise(browser,pipe,folder):
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Settings")
         assert not viewer_home.locator(".accessLinks").count()
+        columns(viewer_home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
         people.reload()
         people.once("dialog",lambda d:d.accept())
         click(people,"Remove")
@@ -201,6 +246,9 @@ def exercise(browser,pipe,folder):
     assert rows.count()==1
     home.get_by_label("Search plans").fill("missing")
     home.get_by_text("No matches.",exact=False).wait_for()
+    assert not home.locator(".planList .listLabels").is_visible()
+    home.get_by_label("Search plans").fill("")
+    plan_columns(home,1280)
     for name,count in [("Projects",3),("Campaigns",1),("Roles",1)]:
         switch(home,name)
         assert rows.count()==count
@@ -213,6 +261,11 @@ def exercise(browser,pipe,folder):
         for width in [320,390,600,701,768,1280]:
             home.set_viewport_size({"width":width,"height":820})
             assert home.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            plan_columns(home,width,category=True)
+            home.wait_for_function("""() => {
+                const active=document.querySelector('nav [aria-current]').getBoundingClientRect()
+                return active.left>=-1 && active.right<=innerWidth+1
+            }""")
             top=rows.first.bounding_box()["y"]
             assert top<245,(width,name,top)
             title=home.locator("h1").bounding_box()
@@ -226,6 +279,7 @@ def exercise(browser,pipe,folder):
         print("PASS",name,"desktop list starts at",round(top),"px")
     switch(home,"Team")
     assert home.locator(".profile").count()>0
+    columns(home,"teamGrid",["Name","Role","Plan"],["strong",":scope>div>span","a"])
     screenshot(home,"workspace-team")
     home.locator(".profile a").first.click()
     home.locator('#teamTab[aria-pressed=true]').wait_for()
@@ -233,10 +287,16 @@ def exercise(browser,pipe,folder):
     home.locator(".accessRow").first.wait_for()
     assert home.get_by_text("Invite team",exact=True).count()==3
     assert home.get_by_text("Owner only",exact=True).count()==2
+    columns(home,"accessGrid",["Plan","Access","Actions"],[":scope>a",":scope>span",".accessLinks"])
     screenshot(home,"workspace-settings")
     home.set_viewport_size({"width":320,"height":800})
     for title in ["Settings","Team","Campaigns","Roles","Projects","Overview"]:
         switch(home,title)
+        if title=="Team":
+            columns(home,"teamGrid",["Name","Plan"],["strong","a"])
+            assert home.locator(".profile .phoneLabel").first.inner_text().strip()=="Role ·"
+        if title=="Settings":
+            columns(home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
         screenshot(home,"mobile-"+title.lower())
     print("PASS all six views, search, assignments, plan access, mobile layouts and direct links")
     switch(home,"Projects")

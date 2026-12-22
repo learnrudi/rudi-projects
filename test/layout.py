@@ -292,10 +292,16 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                     if count:
                         check_phase_colors(page)
                 if tab.get_attribute("id") == "teamTab" and count:
-                    page.locator(".member summary").first.click()
                     assert page.locator("#team").evaluate("el => el.scrollHeight > el.clientHeight")
                     check_scroll(page)
-                    page.locator(".member summary").first.click()
+                    last = page.locator("#team button.memberHeading").last
+                    last.scroll_into_view_if_needed()
+                    scroll = page.locator("#team").evaluate("el => el.scrollTop")
+                    last.click()
+                    assert page.locator("#panel.memberDrawer").is_visible()
+                    page.keyboard.press("Escape")
+                    page.wait_for_function('document.activeElement?.closest(".member")?.dataset.name==="Member 15"')
+                    assert page.locator("#team").evaluate("el => el.scrollTop") == scroll
                 check_scroll(page)
                 actual = measure(page)
                 assert actual == initial, (kind, width, tab.inner_text(), initial, actual)

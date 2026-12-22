@@ -43,13 +43,14 @@ function documentTable(root,items,lib){
       toggle.setAttribute("aria-expanded","false");
     }
     const location=add(row,"td","filing");
+    add(location,"span","fieldLabel","Section / folder");
     if(lib){
       const select=add(location,"select");
       select.setAttribute("aria-label","File "+doc.title+" under");
       filingOptions(select,lib,filingValue(doc));
       select.title=(doc.section?"Section · ":doc.folder?"Folder · ":"")+select.selectedOptions[0].textContent;
       select.onchange=()=>refileDocument(lib,doc,select.value);
-    }else location.textContent=doc.section||doc.folder||(hosted?"—":wholePlanLabel());
+    }else location.append(doc.section||doc.folder||(hosted?"—":wholePlanLabel()));
     const cell=add(row,"td");
     if(doc.url){
       const link=add(cell,"a","",doc.url);

@@ -6,8 +6,28 @@ function viewHeading(root,title){
   return add(heading,"div","viewActions");
 }
 
-function viewAction(controls,label,run,icon="plus",short=label){
+// Expandable summaries and whole-row buttons keep their native keyboard behavior.
+// Use the same grid for the visible labels and the values beneath them.
+function columnHead(parent,layout,labels){
+  const head=add(parent,"div","columnHead "+layout);
+  for(const [cls,label] of labels)add(head,"span",cls,label);
+  return head;
+}
+function labeledValue(parent,tag,cls,label,value){
+  const cell=add(parent,tag,cls);
+  add(cell,"span","fieldLabel",label+" · ");
+  add(cell,"span","fieldValue",value);
+  return cell;
+}
+
+function controlIcon(control,icon){
   const paths={
+    workspace:"M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z",
+    settings:"M4 4h16v16H4zM4 10h16M10 10v10",
+    copy:"M9 8h11v13H9zM15 5V3H4v13h2",
+    export:"M8 5H6v5l-2 2 2 2v5h2M16 5h2v5l2 2-2 2v5h-2M13 9l-2 6",
+    print:"M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1",
+    reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6",
     filters:"M3 5h18M6 12h12M10 19h4",
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",
@@ -17,16 +37,20 @@ function viewAction(controls,label,run,icon="plus",short=label){
     manager:"M4 5h16v14H4zM7 10l1.5 1.5L11 9m2 1h4M7 15h10",
     tabs:"M3 5h18v14H3zM9 5v14M15 5v14"
   };
-  const control=button(controls,"viewAction",label,run);
-  control.title=label;
-  control.setAttribute("aria-haspopup","dialog");
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
   svg.setAttribute("aria-hidden","true");
   svg.setAttribute("viewBox","0 0 24 24");
   const path=document.createElementNS(svg.namespaceURI,"path");
   path.setAttribute("d",paths[icon]);
   svg.append(path);
-  control.append(svg);
+  control.prepend(svg);
+}
+
+function viewAction(controls,label,run,icon="plus",short=label){
+  const control=button(controls,"viewAction",label,run);
+  control.title=label;
+  control.setAttribute("aria-haspopup","dialog");
+  controlIcon(control,icon);
   add(control,"span","",short);
   return control;
 }

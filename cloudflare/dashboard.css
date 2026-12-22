@@ -1,4 +1,4 @@
-body.dashboard{max-width:1112px;--rule:#dfded6;--muted:#5b6266;--teal:#116d62}
+body.dashboard{max-width:1112px;--rule:#e6e4de;--muted:#50575c;--teal:#196f65;--wash:#f2f0ea}
 .dashboard header{padding:12px 0 4px;border:0}
 .dashboard header .workspaceLink{display:flex;align-items:center;gap:12px}
 .dashboard header img{margin:0;padding-right:14px;border-right:1px solid #d3d4ce}
@@ -7,50 +7,66 @@ body.dashboard{max-width:1112px;--rule:#dfded6;--muted:#5b6266;--teal:#116d62}
 .dashboard nav a span{font-size:12px;font-variant-numeric:tabular-nums}
 .dashboard nav a[aria-current],.dashboard nav a:hover{color:var(--teal);text-decoration:none}
 .dashboard nav a[aria-current]{box-shadow:inset 0 -2px currentColor;font-weight:650}
-.dashboard main{padding-top:clamp(24px,4vw,42px)}
-.dashboard h1{font-size:clamp(25px,3vw,31px)}
-.dashboard h2{font-size:18px}
-.dashboard :is(.pageHeading,.listTools,.dueRow,.accessRow,.createActions,.accessLinks,.summaryLine){display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dashboard main{padding-top:20px}
+.dashboard h1{font-size:24px;letter-spacing:-.025em}
+.dashboard h2{font-size:19px}
+.dashboard :is(.pageHeading,.listTools,.createActions,.accessLinks,.summaryLine){display:flex;align-items:center;justify-content:space-between;gap:16px}
 .dashboard :is(.createActions,.accessLinks){font-size:14px;flex:none}
 .dashboard .createActions>a:last-child,.createMenu summary{background:var(--teal);color:#fff;border-radius:6px;font-weight:600;line-height:36px;padding:0 14px;display:block;margin:0;list-style:none}
 .createMenu summary::-webkit-details-marker{display:none}
 .createMenu{position:relative;padding:0;margin:0;border:0}
-.createMenu>div{position:absolute;right:0;top:calc(100% + 5px);min-width:168px;padding:5px;background:#fffefa;border:1px solid var(--rule);box-shadow:0 6px 22px #132a2314;border-radius:9px;z-index:2}
-.createMenu a{display:block;color:#232c2b;padding:10px 12px;font-weight:500;border-radius:6px}
-.createMenu a:hover{background:#e9efea;text-decoration:none}
+.createMenu>div,.dashboard .accountOptions{
+ position:absolute;right:0;top:calc(100% + 4px);width:min(226px,88vw);padding:5px;background:#fffdf8;
+ border:1px solid var(--rule);box-shadow:0 6px 22px #132a2314;border-radius:9px;z-index:4;
+ max-height:calc(100dvh - 165px);overflow:auto;overscroll-behavior:contain
+}
+.createMenu a,.dashboard .accountOptions>*{display:flex;align-items:center;min-height:40px;color:#15181f;padding:6px 11px;font-size:14px;font-weight:500;border-radius:6px}
+.createMenu a:is(:hover,:focus-visible),.dashboard .accountOptions>*:is(:hover,:focus-visible){color:var(--teal);background:#e9efea;text-decoration:none}
 .dashboard .summaryLine{justify-content:start;color:var(--muted);gap:0;font-size:14px;margin-top:8px;flex-wrap:wrap}
 .summaryLine span+span::before{content:"·";color:#989994;margin:0 9px}
 .summaryLine .blocked,.dueRow>.overdue{color:#9d4520}
 .listTools,.nextTasks,.dashboard .groupTitle{margin-top:32px}
 .dashboard .listTools input{flex:none;font-size:14px;background:transparent;border-color:#d8d6ce;width:min(225px,46%);height:36px}
 .planList{margin-top:12px}
-.planRow,.listLabels{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(124px,20%) 15% 15% 18px;gap:14px}
-.planList p{margin-top:16px}
-.listLabels{font-weight:500;color:var(--muted);font-size:13px;padding:6px 0}
-.planRow,.dueRow,.profile,.accessRow{border-top:1px solid var(--rule);padding:15px 0;color:#1e262b;font-size:15px;font-weight:400;overflow-wrap:anywhere}
-.planList,.nextTasks{border-bottom:1px solid var(--rule)}
-.planRow small{font-size:12px;letter-spacing:.015em;margin-bottom:3px;text-transform:capitalize;color:var(--muted);font-weight:500}
-.planName strong{font-size:17px;letter-spacing:-.02em;font-weight:600}
+.planList p{margin:12px 9px}
+.listLabels[hidden]{display:none}
+.planGrid,.dueGrid,.teamGrid,.accessGrid{
+ display:grid;align-items:center;gap:12px;padding:11px 9px;border-bottom:1px solid var(--rule);
+ color:#15181f;font-size:14px;font-weight:400;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+.listLabels{font-weight:550;color:var(--muted);font-size:12px;min-height:34px;padding-block:6px;background:var(--wash);border-bottom:0}
+.planGrid{grid-template-columns:minmax(0,1fr) 80px 92px minmax(140px,17%) 100px 100px 18px}
+.category .planGrid{grid-template-columns:minmax(0,1fr) 92px minmax(140px,17%) 100px 100px 18px}
+.planMeta,.planDates{display:contents}
+.planName,.profile strong,.dueRow strong{font-weight:600}
 .arrow{color:var(--teal);font-size:18px;text-align:right}
-.planRow:hover,.dueRow:hover{background:#12695f06;text-decoration:none}
+.planRow:hover,.dueRow:hover{background:#196f6510;text-decoration:none}
 .planRow:hover strong,.dueRow:hover strong{color:var(--teal);text-decoration:underline}
-.completion{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.completion,.changed,.finish,.dueRow span,.profile span,.accessRow span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.completion progress{width:clamp(54px,8vw,104px);height:6px;appearance:none;border:none;background:#e1e4dc;border-radius:8px;overflow:hidden;accent-color:var(--teal)}
+.completion{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.completion,.planMeta,.planDates,.dueRow span,.profile span,.accessRow span{font-size:13px;color:var(--muted)}
+.completion progress{min-width:0;width:52%;height:6px;appearance:none;border:none;background:#e1e4dc;border-radius:8px;overflow:hidden;accent-color:var(--teal)}
 progress::-webkit-progress-bar{background:#e1e4dc}
 progress::-webkit-progress-value{background:var(--teal);border-radius:8px}
-.nextTasks h2,.dashboard .groupTitle{margin-bottom:14px}
-.dueRow>span{flex:none}
-.dueRow strong,.accessRow>div:first-child>*{display:block}
-.profile,.profile>div>div{display:grid;grid-template-columns:32% 1fr;gap:12px}
-.profile>div>div{grid-template-columns:40% 1fr;align-items:center}
-.profile>div>div+div{margin-top:8px}
-.phoneLabel{display:none}
+.nextTasks h2,.dashboard .groupTitle{margin-bottom:12px}
+.dueGrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 162px}
+.teamGrid{grid-template-columns:30% 28% minmax(0,1fr)}
+.profile{align-items:baseline;row-gap:8px}
+.profile>div{display:grid;grid-column:2/-1;grid-template-columns:subgrid;align-items:baseline;row-gap:8px}
+.accessGrid{grid-template-columns:minmax(0,1fr) 32%}
+.accessGrid.canManage{grid-template-columns:minmax(0,1fr) 28% 192px}
+.dashboard .accessLinks{justify-content:start;flex-wrap:wrap}
+.phoneLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .dashboard .empty{margin-top:32px;padding:32px 0}
 .dashboard a:focus-visible,.dashboard summary:focus-visible{outline:2px solid #18796b;outline-offset:2px}
-@media(max-width:780px){
- .planRow,.listLabels{grid-template-columns:minmax(0,1fr) 128px 110px 18px}
- .changed,.listLabels span:nth-child(4){display:none}
+@media(max-width:800px){
+ .planGrid,.category .planGrid{grid-template-columns:minmax(0,1fr) clamp(88px,26vw,140px);gap:5px 10px}
+ .planGrid.listLabels>span:not(:first-child,:nth-last-child(3)),.arrow{display:none}
+ .planMeta,.planDates{display:grid;grid-column:1/-1;grid-template-columns:46% 1fr;gap:2px 8px}
+ .completion{grid-area:1/2;gap:6px}
+ .phoneLabel{position:static;width:auto;height:auto;clip-path:none}
+ .planMeta,.planDates,.completion{font-size:12px}
+ .dueGrid{grid-template-columns:minmax(0,1fr) 30% minmax(94px,24%)}
+ .dueGrid .phoneLabel,.profile .phoneLabel{display:none}
 }
 @media(max-width:600px){
  .dashboard header{padding:6px 0 0}
@@ -61,64 +77,51 @@ progress::-webkit-progress-value{background:var(--teal);border-radius:8px}
  .dashboard :is(.pageHeading,.createActions,.accessLinks){gap:12px}
  .dashboard .pageHeading{flex-wrap:wrap}
  .dashboard .createActions{font-size:13px}
- .dashboard .createActions>a:last-child,.createMenu summary{padding:0 11px;line-height:40px}
+ .dashboard .createActions>a:last-child,.createMenu summary{padding:0 11px;line-height:44px}
+ .createMenu a,.dashboard .accountOptions>*{min-height:44px}
  .dashboard .summaryLine{font-size:13px}
  .listTools,.nextTasks,.dashboard .groupTitle{margin-top:26px}
  .dashboard .listTools input{font-size:16px;height:40px}
- .listLabels{display:none}
- .planRow{grid-template-columns:1fr auto;gap:10px 8px}
- .planName{grid-column:1/-1}
- .planRow small{margin:0}
- .planName strong{font-size:16px}
- .finish{grid-row:2;grid-column:1}
- .completion{grid-row:2;grid-column:2;gap:7px}
- .arrow{display:none}
- .phoneLabel{display:inline}
- .dashboard .dueRow{display:grid;grid-template-columns:1fr;gap:4px}
- .dueRow div{display:grid;gap:3px}
- .profile{grid-template-columns:1fr;gap:4px}
- .profile>div>div{font-size:14px}
- .dashboard .accessRow{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:11px 0}
- .dashboard .accessLinks{justify-content:start;gap:20px}
- .accessLinks a{line-height:36px}
+ .planGrid,.dueGrid,.accessGrid,.teamGrid{padding-inline:6px}
+ .dueGrid{grid-template-columns:minmax(0,1fr) 102px;gap:4px 10px;align-items:start}
+ .duePlan{grid-row:2;grid-column:1/-1}
+ .dueGrid.listLabels>:nth-child(2),.teamGrid.listLabels>:nth-child(2),.accessGrid.listLabels>:nth-child(3){display:none}
+ .dueGrid .phoneLabel,.profile .phoneLabel{display:inline}
+ .teamGrid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+ .profile>div{row-gap:2px}
+ .profile a{grid-row:1}
+ .accessGrid,.accessGrid.canManage{grid-template-columns:minmax(0,1fr) 38%;gap:0 10px;align-items:baseline}
+ .dashboard .accessLinks{grid-column:1/-1;gap:0 20px}
+ .accessLinks a{line-height:44px}
+ .accessRow:has(.accessLinks){padding-bottom:1px}
 }
 @media(max-width:380px){
- .dashboard main:not(.category) .createActions>a:first-child{display:none}
+ .dashboard .importSuffix{display:none}
  .dashboard #accountMenu{max-width:48%}
  .dashboard .listTools{gap:8px}
  .listTools h2{font-size:16px}
 }
 /* Category lists keep the title, search and creation actions together. */
-.dashboard main.category{padding-top:20px}
 .dashboard .category .pageHeading{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 16px}
-.category h1{font-size:24px;grid-area:1/1}
+.category h1{grid-area:1/1}
 .category .summaryLine{grid-area:2/1;margin:0;font-size:13px}
 .category .planSearch{grid-area:1/2/3/3;width:clamp(150px,21vw,220px);height:36px;font-size:14px;background:transparent;border-color:#d8d6ce}
 .category .createActions{grid-area:1/3/3/4}
 .category .planList{margin-top:14px}
-.category .planRow{padding:12px 0;min-height:56px}
-.category .planName{display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap}
-.category .planName strong{font-size:16px;min-width:0}
-.category .planName small{margin:0;font-size:13px;text-transform:none;letter-spacing:0}
 .category .empty{margin-top:16px;padding-top:20px}
 @media(max-width:700px){
- .dashboard main.category{padding-top:14px}
- .dashboard .category .pageHeading{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
- .category h1{font-size:21px}
+ .dashboard main{padding-top:14px}
+ .dashboard .category .pageHeading{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+ .dashboard h1{font-size:21px}
  .category .createActions{grid-area:1/2;justify-self:end}
  .category .planSearch{grid-area:2/2;justify-self:end;width:clamp(102px,31vw,185px);height:38px;font-size:16px}
- .category .planList{margin-top:10px}
- .category .planRow{gap:5px 10px;padding:11px 0}
- .category .planName{justify-content:space-between}
- .category .planName strong{font-size:15px}
- .category .planName small{font-size:12px}
+ .category .planList{margin-top:8px}
  .category .summaryLine span{white-space:nowrap}
  .category .summaryLine:has(.blocked){flex-direction:column;align-items:start}
  .category .summaryLine .blocked::before{content:none}
 }
 @media(max-width:380px){
  .dashboard .category .createActions{gap:9px}
- .category .importSuffix{display:none}
  .dashboard .category .createActions>a:last-child{padding:0 9px}
- .category h1{font-size:20px}
+ .dashboard h1{font-size:20px}
 }

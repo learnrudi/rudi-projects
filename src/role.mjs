@@ -31,7 +31,7 @@ function drawRoleBrief(){
     add(team,"h3","",label);
     const people=plan.team.filter(m=>m.type===type);
     for(const member of people){
-      const link=button(team,"workLink roleMember","View "+member.name+" on Team",()=>openRoleMember(member.name));
+      const link=button(team,"workLink roleMember","View "+member.name+" on Team",()=>openTeamMember(member.name));
       add(link,"strong","",member.name);
       add(link,"span","",member.role||type);
       if(member.supervisor)add(link,"small","","Supervised by "+member.supervisor);
@@ -39,15 +39,6 @@ function drawRoleBrief(){
     if(!people.length&&tabLevel("team")==="edit")action(team,type==="human"?"Add human":"Add agent",()=>showMember(null,type));
   }
   if(plan.team.length)action(team,"Manage team →",()=>selectSection("team"));
-}
-
-function openRoleMember(name){
-  selectSection("team");
-  const member=[...get("team").querySelectorAll(".member")].find(row=>row.dataset.name===name);
-  if(!member)return;
-  member.open=true;
-  member.querySelector("summary").focus();
-  member.scrollIntoView({block:"nearest"});
 }
 
 // The shared timeline creates fresh rows on each render. Only a role has this extra column.
@@ -136,7 +127,12 @@ function makeWeekPicker(){
   const select=add(group,"select");
   select.id="weekStart";
   select.setAttribute("aria-label","Week starting Monday");
-  select.onchange=()=>selectWeek(select.value);
+  // The narrow toolbar offers the calendar through the week menu.
+  select.onchange=()=>{
+    if(select.value!=="date")return selectWeek(select.value);
+    select.value=chosenWeek;
+    jump.click();
+  };
   const next=button(group,"weekStep","Next week",()=>step(1));
   next.id="nextWeek";
   next.textContent="›";
@@ -152,6 +148,20 @@ function makeWeekPicker(){
   jump.title="Go to date";
   jump.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg>';
   return group;
+}
+
+// Keep the week controls available on every tab. In the compact Gantt
+// toolbar they take the place of the project's period navigator.
+function placeWeekPicker(){
+  const picker=get("weekPicker");
+  if(!picker)return;
+  const tools=get("schedule").querySelector(".compactTools");
+  const inline=tools&&section==="gantt"&&get("empty").hidden;
+  const parent=inline?tools:get("workspaceTabs").parentElement;
+  if(picker.parentElement!==parent){
+    if(inline)parent.prepend(picker);
+    else parent.append(picker);
+  }
 }
 
 function drawWeekPicker(){
@@ -175,6 +185,8 @@ function drawWeekPicker(){
     const label=date===today?"This week · ":"Week of ";
     add(select,"option","",label+shortDate(date)).value=date;
   }
+  add(select,"option","","Go to date…").value="date";
+  group.dataset.week=chosenWeek?shortDate(chosenWeek).split(",")[0]:"All weeks";
   select.value=chosenWeek;
   group.firstElementChild.disabled=!chosenWeek||chosenWeek<=first;
   get("nextWeek").disabled=!chosenWeek||chosenWeek>="9999-12-20";

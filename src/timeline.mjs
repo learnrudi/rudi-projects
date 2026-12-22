@@ -234,7 +234,7 @@ function bindFilter(phases){
   add(filter,"option","","All sections").value="all";
   phases.forEach((name,i)=>add(filter,"option","",name).value=String(i));
   filter.hidden=phases.length<2;
-  get("workLabel").hidden=!filter.hidden;
+  get("workLabel").hidden=!!get("details")&&!filter.hidden;
   get("foldActions").hidden=filter.hidden&&!branches.size;
   if(!editing)filter.setAttribute("aria-label","Workstream");
   if(filter.hidden||!phaseRows.has(activePhase))activePhase="";

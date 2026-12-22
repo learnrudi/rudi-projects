@@ -26,47 +26,80 @@
   header #workspaceTabs button {font-size:14px;min-height:44px;padding:0 12px}
   header #workspaceTabs button[aria-pressed=true]::after {inset-inline:9px}
 
-  /* Work controls stay on one line. The dialog owns the existing controls at this width. */
-  #schedule .timeTools {flex-wrap:nowrap;gap:0;padding:5px 0}
   .timeTools .periodNav {flex:1;gap:0;max-width:none}
   .timeTools .periodNav strong {line-height:1.25}
-  .timeTools .periodNav .step {min-height:44px;flex:0 0 clamp(24px,8vw,44px);padding:0}
-  #schedule .timeTools .workActions {margin:0}
-  #schedule:has(.listing,.rolePlan) .matchCount {display:flex;align-items:center;flex:1;min-width:0}
-  #viewOptions {display:flex;justify-content:center;position:relative;min-height:44px;width:44px;min-width:44px;color:var(--sub)}
-  #viewOptions span,.timeTools .filterCaption,#schedule:has(.listing,.rolePlan) .sheetTimeline {display:none}
-  .timeTools:has(.taskFilters button:not([hidden])) #viewOptions::after {content:"";position:absolute;right:8px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--action)}
+  .timeTools .periodNav .step {min-height:44px;flex:0 0 44px;padding:0}
+}
+
+/* The schedule keeps a single action row. Filters move into View options on
+   tablets and phones, and the range controls join them on narrow screens. */
+@media screen {
+  #schedule .compactTools {align-items:center;justify-content:start;gap:4px;padding:5px 0}
+  #schedule .compactTools .workActions {flex:none;margin:0;gap:2px}
+  #schedule:has(.listing,.rolePlan) .compactTools .matchCount {display:flex;align-items:center;min-width:0}
+  .compactTools #viewOptions {display:flex;justify-content:center;position:relative;min-height:44px;min-width:44px;margin-left:auto;color:var(--action)}
+  .compactTools .filterCaption,#schedule:has(.listing,.rolePlan) .sheetTimeline {display:none}
+  .compactTools:has(.taskFilters button:not([hidden])) #viewOptions::after {content:"";position:absolute;right:3px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--action)}
+  .compactTools :is(.timeOptions,.timeCustom,.periodNav) :is(select,button,input),
+  .compactTools .workActions button {height:44px}
+  .compactTools .periodNav .step {width:44px}
+  .compactTools .timeOptions {gap:2px}
+  .compactTools .timeOptions select {padding-inline:5px}
+  .compactTools :is(.timeOptions,.timeCustom) :is(select,input) {border-bottom:1px solid var(--line);border-radius:0}
   .scheduleSheet {width:min(100%,460px);max-width:100%;max-height:92dvh;overflow-y:auto;margin:auto auto 0;
     border-radius:16px 16px 0 0;padding:12px 20px max(20px,env(safe-area-inset-bottom));font-size:15px}
   .scheduleSheet .sheetTitle {position:sticky;top:0;z-index:1;background:var(--paper);display:flex;align-items:center;justify-content:space-between}
   .scheduleSheet h2 {font-size:18px;margin:0}
   .scheduleSheet h3 {font-size:13px;color:var(--sub);margin:12px 0 4px}
   .scheduleSheet .taskFilters {display:block}
+  .scheduleSheet .taskFilters #filter {max-width:none;min-height:44px}
+  .compactTools .scheduleSheet .taskFilters select {height:44px;font-size:16px;max-width:none}
   .scheduleSheet :is(select,input,button),.scheduleSheet #filter,.scheduleSheet #foldActions button {
-    min-height:44px;font-size:15px;padding-inline:6px
+    height:44px;min-height:44px;font-size:16px;padding-inline:6px
   }
   .scheduleSheet button,.scheduleSheet #foldActions button {color:var(--action);font-weight:550}
   .scheduleSheet #foldActions {justify-content:space-between;margin:4px 0}
   .scheduleSheet select,.scheduleSheet #filter {display:block;width:100%;max-width:none;border-radius:0;border-bottom:1px solid var(--line)}
   .scheduleSheet .timeOptions {display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
-  .scheduleSheet .timeCustom {padding-top:8px}
-  .scheduleSheet .timeCustom input {background:var(--wash);font-size:14px}
+  .scheduleSheet .timeCustom {padding-top:8px;flex-wrap:wrap}
+  .scheduleSheet .timeCustom input {width:calc(50% - 15px);background:var(--wash)}
   .scheduleSheet .fitTime {grid-column:1/-1}
   .timeTools .scheduleSheet [hidden] {display:none!important}
-  .page:not(:has(#details)) #chart .axisname {display:none}
+}
+@media screen and (min-width:681px) {
+  .scheduleSheet {margin:auto;border-radius:12px;padding:16px 22px}
+  .compactTools #viewOptions {padding-inline:10px;font-size:13px}
+  .compactTools .periodNav {gap:2px}
+  .compactTools>.timeOptions :is(button,select) {font-size:13px}
+  .compactTools .workActions button {min-width:44px}
+  .compactTools .timeCustom:not([hidden]) {justify-content:flex-start}
+}
+@media screen and (min-width:960px) {
+  .compactTools .workActions button {width:auto;padding-inline:9px}
+  .compactTools .workActions span {display:inline}
+}
+@media screen and (max-width:680px) {
+  #schedule .compactTools {flex-wrap:nowrap;gap:0}
+  .compactTools #viewOptions {width:44px}
+  .compactTools #viewOptions span {display:none}
+  .page:not(:has(#details)) #chart:not(.listing) .axisname {display:none}
   .page:not(:has(#details)) #chart.listing .sticky {display:block}
   #chart.listing .job :is(.fromCell,.endCell) {display:none}
-  #chart.listing .taskLine:not(.contextOnly) .compactRange {display:block;grid-area:2/3;text-align:right;color:var(--sub);font-size:12px}
-  #chart.listing .taskLine .job .lead {grid-column:1/3}
+  #chart.listing .taskLine:not(.contextOnly) .compactRange {display:block;grid-area:3/1/4/-1;padding-left:calc(var(--indent) + 3px);color:var(--sub);font-size:12px}
+  #chart.listing .subtask .compactRange {margin-left:10px}
+  #chart.listing .compactRange::before {content:"Dates · ";font-weight:550}
+  #chart.listing .taskLine .job .lead {grid-column:1/-1}
   /* Both views reserve the same title, assignment and timeline height. */
   #chart {--lane-height:26px}
   #chart:not(:has(.taskFold)) {--indent:8px}
   #chart .taskLine .job {min-height:calc(51px + var(--lane-height))}
-  #chart.listing .taskLine .job {grid-template-columns:minmax(0,1fr) 0 minmax(0,max-content);grid-template-rows:auto auto;row-gap:0;padding:4px 6px}
-  #chart.listing .job .compactRange {max-width:31vw;line-height:1.4}
+  #chart.listing .taskLine .job {grid-template-columns:minmax(0,1fr) 0 minmax(0,max-content);grid-template-rows:auto auto minmax(20px,auto);row-gap:2px;padding:3px 0 0}
+  #chart.listing .job .statusCell {padding-right:6px}
+  #chart.listing .job .name {min-height:24px}
+  #chart.listing .job .compactRange {line-height:1.4;align-self:start}
   .page:not(:has(#details)) #chart.listing .axis {display:flex;align-items:center;justify-content:space-between;padding-inline:12px;min-height:54px;color:var(--sub)}
-  .page:not(:has(#details)) #chart.listing .axis::before {content:"Work item"}
-  .page:not(:has(#details)) #chart.listing .axis::after {content:"Status";border:none;height:auto}
+  .page:not(:has(#details)) #chart.listing .axisname {display:flex;padding:0}
+  .page:not(:has(#details)) #chart.listing .axis .statusHeading {display:flex;padding:0}
 
   /* A clean bar at rest, with independent hit areas and feedback while resizing. */
   #chart:not(.listing) .taskLine .job .track {height:var(--lane-height);--date-gap:18px}
@@ -84,7 +117,7 @@
   #chart .job.dragging .when {color:var(--ink);font-weight:600}
 
   /* A document has one visible name. Tapping it follows the original target. */
-  #records .documentTable tbody tr {grid-template-columns:minmax(0,1fr) minmax(98px,30%);gap:0 8px;min-height:48px;padding:2px 0}
+  #records .documentTable .fieldLabel {display:block;font-size:11px;font-weight:550}
   #records .documentTable tbody :is(td,th) {padding:0}
   #records .documentTable .docType {display:flex;align-items:center;justify-content:space-between;color:var(--sub);grid-area:1/2}
   #records .docOptions {display:grid;flex:none;width:44px}
@@ -99,11 +132,13 @@
   #records .documentTable .docName {display:block;font-size:var(--value-size);font-weight:550;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
   #records .documentTable a .docName::after {content:" ↗";font-size:12px;color:var(--action);font-weight:400}
   #records .documentTable :is(a,button):is(:focus-visible,:hover) .docName {color:var(--action);text-decoration:underline}
-  #records .tabItem {grid-template-columns:minmax(0,1fr) 64px 44px;gap:0 2px;min-height:49px}
+  #records .itemGrid {grid-template-columns:minmax(0,1fr) 64px 44px;gap:0 2px}
+  #records .tabItem {min-height:49px}
   #records .decisionState {gap:8px}
   #records .tabItem .workLink {padding-right:10px}
 
   /* People and agents share a name/role column and one progress indicator. */
+  #team {--phone-team:1}
   #team.permissionsTeam .member .teamLine {display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding-block:9px}
   #team.permissionsTeam .teamLine>.caption {grid-area:1/1;width:auto}
   #team.permissionsTeam .teamLine>span {grid-area:1/2;overflow-wrap:anywhere}
@@ -111,17 +146,27 @@
   #team.permissionsTeam .teamLine .teamBadges {display:none}
   #team.permissionsTeam .teamLine button.textAction {grid-area:2/2;justify-self:start}
   #team.permissionsTeam .teamLine button.secondary {grid-area:2/3;justify-self:end}
-  #team .member .memberHeading:not(.teamLine) {grid-template-columns:46px minmax(0,1fr) 64px 16px;gap:4px 8px}
-  #team .member .memberHeading:not(.teamLine) .caption {width:auto;grid-area:1/1;font-size:10px}
-  #team .member .memberHeading:not(.teamLine)>span {grid-area:1/2}
-  #team .member .memberHeading:not(.teamLine) .memberLoad {grid-area:1/3;align-self:center}
-  #team .member summary.memberHeading::after {grid-area:1/4}
-  #team .member summary .memberAccess {grid-area:2/2/3/-1;text-align:left}
-  #team details:not([open]) .memberAccess,#team .memberHeading:not(.teamLine) .loadUnit {display:none}
-  #team .memberHeading:not(.teamLine) .loadDetail {display:block}
-  #team .memberHeading:not(.teamLine) .loadDetail::before {content:none}
-  #team details:not([open]) .loadLabel {display:flex;align-items:center;justify-content:end;gap:5px;white-space:nowrap}
-  #team details:not([open]) .loadLabel .loadDetail {flex:none;order:-1;width:6px;height:6px;border-radius:50%;background:#ca5639;overflow:hidden;text-indent:10px;white-space:nowrap}
+}
+@container (max-width:640px) or style(--phone-team: 1) {
+  #team .teamGrid {
+    grid-template-columns:45px minmax(0,1fr) var(--progress-track,) var(--toggle-track,);
+    gap:1px 6px;padding-inline:6px
+  }
+  #team .teamGrid:has(.memberLoad) {--progress-track:72px}
+  #team .teamGrid.memberHeading {padding-block:8px}
+  #team .teamGrid>.caption {grid-area:1/1/3/2;font-size:10px}
+  #team .teamGrid .memberName {grid-area:1/2}
+  #team .teamGrid .memberRole {grid-area:2/2}
+  #team .teamGrid .memberLoad {grid-area:1/3/3/4}
+  #team .teamGrid.columnHead .memberLoad {grid-row:1;white-space:nowrap}
+  #team .teamGrid.columnHead :is(.memberRole,.supervisor,.memberAccess),
+  #team .teamGrid .notApplicable,#team button.teamGrid :is(.supervisor,.memberAccess),#team .teamGrid .loadUnit {display:none}
+  #team .teamGrid .fieldLabel {display:inline;position:static;clip-path:none;width:auto;height:auto;white-space:normal}
+  #team .teamGrid :is(.supervisor,.memberAccess) {grid-area:3/2/4/-1;margin-top:4px}
+  #team .teamGrid.memberHeading>small:not(.caption) {font-size:12px}
+  #team button.teamGrid::after {grid-area:1/-2/3/-1}
+  #team .teamGrid .loadDetail {display:block;color:#a2432b}
+  #team .teamGrid .loadDetail::before {content:none}
 }
 @media screen and (max-width:360px) {
   header .identity {gap:7px}

@@ -35,12 +35,25 @@ function planSummary(parent,plans,kind){
   node(stats,"span",done+" of "+total+" tasks done");
   if(blocked)node(stats,"span",blocked+" blocked","blocked");
 }
+// Headings share their grid with the clickable rows. Fields that wrap on
+// narrow screens carry their label with them.
+function listHead(parent,layout,titles){
+  const head=node(parent,"div",undefined,"listLabels "+layout);
+  for(const title of titles)node(head,"span",title);
+  return head;
+}
+function detail(parent,label,text,cls){
+  const cell=node(parent,"span",undefined,cls);
+  node(cell,"span",label+" · ","phoneLabel");
+  node(cell,"span",text);
+  return cell;
+}
 function planRow(list,p,kind){
-  const row=link(list,"",planHref(p),"planRow");
-  const title=node(row,"div",undefined,"planName");
-  if(!kind)node(title,"small",p.type+" · "+labels[p.role]);
-  node(title,"strong",p.name);
-  if(kind)node(title,"small",labels[p.role]);
+  const row=link(list,"",planHref(p),"planRow planGrid");
+  node(row,"strong",p.name,"planName");
+  const meta=node(row,"div",undefined,"planMeta");
+  if(!kind)detail(meta,"Type",p.type[0].toUpperCase()+p.type.slice(1));
+  detail(meta,"Access",labels[p.role]);
   const progress=node(row,"div",undefined,"completion");
   if(p.total){
     const bar=node(progress,"progress");
@@ -49,10 +62,9 @@ function planRow(list,p,kind){
     bar.setAttribute("aria-label","Completed tasks");
     node(progress,"span",p.done+" / "+p.total);
   }else node(progress,"span","No tasks");
-  const finish=node(row,"span",undefined,"finish");
-  node(finish,"span",p.finish?"Ends ":"","phoneLabel");
-  node(finish,"span",dayLabel(p.finish));
-  node(row,"span",updatedLabel(p.edited_at),"changed");
+  const dates=node(row,"div",undefined,"planDates");
+  detail(dates,"Finish",dayLabel(p.finish),"finish");
+  detail(dates,"Updated",updatedLabel(p.edited_at),"changed");
   node(row,"span","→","arrow").setAttribute("aria-hidden","true");
 }
 function planList(parent,plans,kind,creator,top){
@@ -71,8 +83,7 @@ function planList(parent,plans,kind,creator,top){
   search.placeholder="Search";
   search.setAttribute("aria-label","Search "+(kind?planKinds[kind].toLowerCase():"plans"));
   const list=node(parent,"div",undefined,"planList");
-  const fields=node(list,"div",undefined,"listLabels");
-  for(const title of ["Name","Tasks done","Finish","Updated"])node(fields,"span",title);
+  const fields=listHead(list,"planGrid",["Name",...(kind?[]:["Type"]),"Access","Tasks done","Finish","Updated"]);
   const rows=node(list,"div");
   const status=node(list,"p");
   status.setAttribute("role","status");
@@ -80,6 +91,7 @@ function planList(parent,plans,kind,creator,top){
     rows.replaceChildren();
     const query=search.value.toLowerCase().trim();
     for(const p of plans)if(p.name.toLowerCase().includes(query))planRow(rows,p,kind);
+    fields.hidden=!rows.childElementCount;
     status.hidden=!!rows.childElementCount;
     status.textContent=status.hidden?"":"No matches. Try a different name.";
   };
@@ -92,14 +104,14 @@ function upcoming(parent,plans){
   const day=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const group=node(parent,"div",undefined,"nextTasks");
   node(group,"h2","Next due by plan");
+  listHead(group,"dueGrid",["Task","Plan","Due"]);
   for(const p of next){
     const {name,due,id}=p.nextTask;
-    const row=link(group,"",planHref(p)+"#task-"+id,"dueRow");
-    const title=node(row,"div");
-    node(title,"strong",name);
-    node(title,"span",p.name);
+    const row=link(group,"",planHref(p)+"#task-"+id,"dueRow dueGrid");
+    node(row,"strong",name);
+    detail(row,"Plan",p.name,"duePlan");
     const when=due===day?"Today":dayLabel(due);
-    node(row,"span",due<day?"Overdue · "+when:when,due<day?"overdue":"");
+    node(row,"span",due<day?"Overdue · "+when:when,due<day?"overdue":"due");
   }
 }
 
@@ -116,13 +128,13 @@ function teamDirectory(parent,plans){
     const group=[...profiles.values()].filter(p=>p.type===type).sort((a,b)=>a.name.localeCompare(b.name));
     if(!group.length)continue;
     node(parent,"h2",label+" · "+group.length,"groupTitle");
+    listHead(parent,"teamGrid",["Name","Role","Plan"]);
     for(const person of group){
-      const row=node(parent,"div",undefined,"profile");
+      const row=node(parent,"div",undefined,"profile teamGrid");
       node(row,"strong",person.name);
-      const work=node(row,"div");
       for(const {plan,role} of person.work){
-        const item=node(work,"div");
-        node(item,"span",role||"Team member");
+        const item=node(row,"div");
+        detail(item,"Role",role||"Team member");
         link(item,plan.name,planHref(plan)+"#team");
       }
     }
@@ -132,11 +144,13 @@ function workspaceAccess(parent,plans,creator){
   node(parent,"p","Signed in through Cloudflare Access. Each plan has its own permissions.");
   node(parent,"h2","Plan access","groupTitle");
   if(!plans.length)node(parent,"p","No active memberships.");
+  const canManage=creator&&plans.some(p=>p.role==="owner");
+  const layout=canManage?"accessGrid canManage":"accessGrid";
+  if(plans.length)listHead(parent,layout,canManage?["Plan","Access","Actions"]:["Plan","Access"]);
   for(const p of plans){
-    const row=node(parent,"div",undefined,"accessRow");
-    const title=node(row,"div");
-    link(title,p.name,planHref(p));
-    node(title,"span",labels[p.role]+(p.original?" · Private pilot":""));
+    const row=node(parent,"div",undefined,"accessRow "+layout);
+    link(row,p.name,planHref(p));
+    node(row,"span",labels[p.role]+(p.original?" · Private pilot":""));
     if(creator&&p.role==="owner"){
       const controls=node(row,"div",undefined,"accessLinks");
       link(controls,"Branding",planHref(p)+"#branding");
@@ -162,12 +176,19 @@ function dashboard(plans,creator){
     if(Object.values(planKinds).includes(title))node(a,"span",group.length).setAttribute("aria-hidden","true");
     entries.set(key,a);
   }
+  function revealTab(){
+    const current=nav.querySelector("[aria-current]");
+    const {left,right}=current.getBoundingClientRect();
+    const box=nav.getBoundingClientRect();
+    if(left<box.left)nav.scrollLeft+=left-box.left;
+    else if(right>box.right)nav.scrollLeft+=right-box.right;
+  }
   function draw(){
     const tab=entries.has(location.hash.slice(1))?location.hash.slice(1):"overview";
     const kind=Object.keys(planKinds).find(key=>planKinds[key]===tabs[tab]);
     for(const entry of entries.values())entry.removeAttribute("aria-current");
     entries.get(tab).setAttribute("aria-current","page");
-    entries.get(tab).scrollIntoView({block:"nearest",inline:"nearest"});
+    revealTab();
     root.replaceChildren();
     root.classList.toggle("category",!!kind);
     document.title=tabs[tab]+" · RUDI Workspace";
@@ -183,6 +204,7 @@ function dashboard(plans,creator){
   }
   draw();
   window.addEventListener("hashchange",draw);
+  new ResizeObserver(revealTab).observe(nav);
   // Recheck grants on return without disturbing a search when nothing changed.
   const snapshot=JSON.stringify({email:account.textContent,creator,plans});
   document.addEventListener("visibilitychange",async()=>{

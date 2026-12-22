@@ -78,9 +78,23 @@
 
   /* Tables use the same header and baseline. Let individual cells grow for long names. */
   .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) {font-size:var(--label-size);font-variant-numeric:tabular-nums}
-  .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) thead th {
+  .columnHead,.screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) thead th {
     background:var(--wash);color:var(--sub);font-size:12px;font-weight:550;height:34px;padding:6px 9px
   }
+  .columnHead {height:auto;min-height:34px}
+  .screen .columnHead span {font:inherit}
+  .screen :is(.columnHead,.activityRow,.tabItem,.teamGrid) {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .screen :is(.activityRow,.tabItem,button.teamGrid):hover {background:var(--active-wash)}
+  .screen .fieldLabel {display:none;font:inherit;color:var(--sub)}
+  #chart .axis {color:var(--sub);font-size:12px;font-weight:550}
+  #chart .axisname {padding-inline:var(--indent) 6px}
+  #chart .axisname #workLabel {white-space:nowrap}
+  #chart .axisname:has(#filter:not([hidden])) {padding-inline:8px}
+  #chart .axisname #foldActions button {padding-inline:4px}
+  .taskFilters #filter {flex:0 1 auto;min-width:80px;max-width:140px;border-bottom:1px solid var(--line);min-height:34px;padding:6px 2px}
+  .taskFilters #filter:has(option:checked[value="all"]) {background:transparent;color:var(--ink);font-weight:400}
+  .taskFilters #filter:has(option:checked:not([value="all"])) {color:var(--action)}
+  .taskFilters #filter:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
   .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody tr {height:var(--row)}
   .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody tr:hover {background:var(--active-wash)}
   .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody :is(td,th) {padding:4px 9px}
@@ -102,14 +116,16 @@
   .teamChoice::after {content:attr(data-count);margin-left:6px;font-size:12px;font-variant-numeric:tabular-nums}
   .teamChoice:hover {background:var(--wash)}
   .teamChoice[aria-pressed=true] {background:var(--active-wash);color:var(--action);font-weight:600}
-  #team .memberHeading {min-height:var(--row)}
-  #team .memberHeading>span {font-size:var(--value-size);min-width:0}
+  #team .memberHeading {min-height:var(--row);text-align:left}
+  #team button.teamGrid[aria-current] {background:var(--active-wash);box-shadow:inset 3px 0 var(--action);color:var(--action)}
+  #team .teamLine>span {font-size:var(--value-size);min-width:0}
   #team .memberHeading b,.tabItem b {font-weight:550}
-  #team .memberInfo .helper {margin:0 0 6px}
-  #team .member summary::after,.noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
-  #team .member[open] summary::after,.noteToggle[aria-expanded=true]::after {transform:rotate(225deg);margin-block:3px 0}
-  .tabItem {display:grid;grid-template-columns:minmax(0,1fr) 80px var(--control);gap:0 6px;align-items:center;min-height:var(--row);border-bottom:1px solid var(--line)}
-  .tabItem:hover {background:var(--active-wash)}
+  #team button.teamGrid::after,.noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
+  #team button.teamGrid::after {transform:rotate(-45deg);margin-block:0}
+  .noteToggle[aria-expanded=true]::after {transform:rotate(225deg);margin-block:3px 0}
+  .itemGrid {display:grid;grid-template-columns:minmax(0,1fr) 80px 44px;gap:0 6px;align-items:center;padding-inline:9px}
+  .itemGrid.columnHead span:nth-child(3) {text-align:center}
+  .tabItem {min-height:var(--row);border-bottom:1px solid var(--line)}
   .decisionState {grid-area:1/2;display:flex;align-items:center;gap:10px;font-size:var(--label-size);min-height:var(--control)}
   .decisionState:has(:enabled) {cursor:pointer}
   .decisionState input {appearance:none;flex:none;width:7px;height:7px;background:var(--sub);border-radius:50%;margin:0;cursor:inherit}
@@ -117,8 +133,8 @@
   .decisionState:has(:focus-visible) {outline:2px solid var(--action)}
   .decisionState:has(:enabled):hover span {text-decoration:underline}
   #team .memberHeading .loadLabel span {font:inherit}
-  #team .loadDetail::before {content:" · "}
-  .tabItem .workLink {font-size:var(--value-size);padding:8px 0;text-align:left;min-height:var(--control)}
+  .memberLoad .loadDetail::before {content:" · "}
+  .tabItem .workLink {min-width:0;overflow-wrap:anywhere;font-size:var(--value-size);padding:8px 0;text-align:left;min-height:var(--control)}
   .tabItem .workLink:disabled {cursor:default;opacity:1;color:inherit}
   .tabItem .itemNotes {grid-column:1/-1;grid-row:2;white-space:pre-wrap;color:var(--sub);font-size:var(--label-size);padding-bottom:10px}
   .noteToggle {grid-column:3;grid-row:1;display:grid;place-items:center;height:var(--control);border-radius:5px}
@@ -135,14 +151,8 @@
   .page:has(#workspaceTabs[hidden]) #schedule .timeTools {display:none}
   .page:has(#workspaceTabs[hidden]) #schedule {grid-template-rows:minmax(0,1fr) auto}
 }
-@media screen and (min-width:681px) {
-  #team .memberHeading:not(.teamLine)>span {display:grid;grid-template-columns:1.05fr 1fr 1.25fr;align-items:center;gap:12px}
-  #team .memberHeading:not(.teamLine) .supervisor {grid-column:3}
-  #team .memberHeading:not(.teamLine) small {font-size:var(--label-size)}
-  #team .memberAccess {max-width:15%}
-  #team .memberHeading:not(.teamLine) .memberAccess {width:122px}
-  #team .member[data-type="agent"] .memberHeading:not(.teamLine)>span,
-  #team .member[data-type="unlinked"] .memberHeading:not(.teamLine)>span {margin-right:136px}
+@media screen and (min-width:681px) and (max-width:890px) {
+  #chart.listing .axis .listOnly {padding-inline:4px}
 }
 @media screen and (max-width:1160px) {
   .workActions span {display:none}
@@ -151,12 +161,13 @@
 @media screen and (max-width:1000px) {
   .workActions {order:1}
   .timeCustom {order:2}
-  #team .memberHeading:not(.teamLine)>span {grid-template-columns:1fr 1fr}
-  #team .memberHeading:not(.teamLine) .supervisor {grid-column:1/-1}
-  #team .member[data-type] .memberHeading:not(.teamLine)>span {margin-right:0}
 }
 @media screen and (max-width:780px) {
   .screen .deliveryTable tbody tr {height:auto}
+  .deliveryTable .fieldLabel {display:inline}
+  .screen .deliveryTable thead tr {position:relative}
+  .screen .deliveryTable thead th:nth-child(4) {grid-area:1/2}
+  .screen .deliveryTable thead th:not(:first-child,:nth-child(4)) {position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
   .screen .deliveryTable tbody :is(td,th) {padding:0}
   .screen .deliveryTable .itemState::before {left:1px}
 }
@@ -177,7 +188,9 @@
   .viewFilters input {grid-column:1/-1;font-size:16px}
   .viewFilters select {max-width:none;width:100%;min-height:38px}
   .viewFilters:not(:has(small)) {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .screen .documentTable tbody tr {height:auto;align-items:center;gap:0 5px;grid-template-columns:minmax(0,1fr) 18% 37%}
+  .screen .documentTable tbody tr {height:auto;align-items:center}
+  .screen .documentTable thead tr {position:relative}
+  .screen .documentTable thead th:nth-child(n+3) {position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
   .screen .documentTable tbody td {font-size:12px}
   .screen .documentTable tbody td:nth-child(4) {min-width:0}
   .screen .documentTable tbody td:nth-child(4) :is(a,button) {display:block;width:100%;text-align:left}
@@ -188,10 +201,13 @@
   .screen .documentTable button+button.textAction {margin:0}
   .screen .contributions table tbody :is(td,th),.screen .contributions table thead th {padding-inline:3px;font-size:12px}
   .screen .contributions table thead th {font-size:11px}
-  #team .memberHeading:not(.teamLine) {padding-block:9px;gap:2px 6px}
-  #team details:not([open]) .memberHeading .supervisor {display:none}
-  #team .memberHeading:not(.teamLine) .memberLoad {align-self:start}
-  #team .member .caption {font-size:10px;line-height:1.4}
+  .itemGrid,.activityGrid {padding-inline:6px}
+  .screen .activityGrid {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 8px}
+  .activityGrid .activityState {grid-area:1/2;text-align:right}
+  .activityGrid.columnHead :is(.activityOwner,.activityDate) {display:none}
+  .activityRow .activityOwner,.activityRow .activityDate {font-size:12px;color:var(--sub)}
+  .activityRow .activityDate {text-align:right}
+  .activityRow .fieldLabel {display:inline}
   .timeTools {gap:2px 4px;padding:5px 0}
   #chart .fold .seq {flex:none;white-space:nowrap}
   #chart .fold {padding-inline:6px;gap:6px}
@@ -212,7 +228,7 @@
   :root {--gutter:10px}
   header:has(#workspaceTabs:not([hidden])) {column-gap:2px}
   .viewAction:not(:only-child) span {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
-  #team .viewAction span {position:static;clip-path:none;width:auto;height:auto}
+  :is(#team,.memberProfile) .viewAction span {position:static;clip-path:none;width:auto;height:auto}
   .viewActions {gap:0}
   .viewAction:not(:only-child) svg {width:18px;height:18px}
   .screen .hero p {font-size:15px}

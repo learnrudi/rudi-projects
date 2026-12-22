@@ -28,12 +28,14 @@
         <details id="moreActions" hidden>
           <summary aria-label="More" title="More actions">More<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></summary>
           <div class="commands">
-          <button id="workspaceSettings" type="button" aria-haspopup="dialog">Workspace settings</button>
-          <button id="customizeTabs" type="button" aria-haspopup="dialog">Customize tabs</button>
+            <div class="commandLabel">This plan</div>
+            <button id="workspaceSettings" type="button" aria-haspopup="dialog">Workspace settings</button>
+            <button id="customizeTabs" type="button" aria-haspopup="dialog">Customize tabs</button>
+            <div class="commandLabel">Save &amp; export</div>
             <button id="saveCopy" type="button" title="Download an editable HTML file">Save copy</button>
             <button id="exportPlan" type="button" title="Download a .rudi.json file for CLI and MCP" hidden>Export JSON</button>
             <button id="print" type="button">Print</button>
-            <button id="newPlan" type="button" hidden>New</button>
+            <button id="newPlan" type="button" hidden>New plan</button>
           </div>
         </details>
 <!-- /EDIT -->
@@ -84,7 +86,7 @@
 <!-- /EDIT -->
           <div class="listOnly">Start</div>
           <div class="listOnly">Finish</div>
-          <div class="listOnly">Status</div>
+          <div class="listOnly statusHeading">Status</div>
           <div id="scale">
             <div class="months" id="months"></div>
             <div id="weeks" aria-label="Weeks starting Monday"></div>

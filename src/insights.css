@@ -83,8 +83,14 @@
 .reviewCoverage small {margin-top:4px}
 .analyticsReport .reviewList {border-top:1px solid var(--line);padding:6px 0 0}
 .reviewList summary {cursor:pointer;font-size:13px}
-.analyticsReport .activityRow {border-bottom:1px solid var(--line);font-size:13px;padding:7px 0}
-.analyticsReport .activityRow b {font-weight:550}
+.activityGrid {
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);
+  gap:10px;width:100%;text-align:left;align-items:center
+}
+.activityGrid>:last-child {text-align:right}
+.activityRow {border-bottom:1px solid var(--line);font-size:var(--label-size);padding:7px 9px}
+.activityRow small {display:block;color:var(--sub)}
+.activityRow b {font-weight:550;font-size:var(--value-size)}
 .outcomeChart {display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:baseline}
 .outcomeChart .metricRow,.outcomeChart .reportFoot {grid-column:1/-1}
 .outcomeChart .metrics {display:inline;font-size:12px;color:var(--sub);padding:0}

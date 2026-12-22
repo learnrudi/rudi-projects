@@ -56,11 +56,13 @@ function customizeTabs(){
   showPanel(plan.name,"Customize tabs","Overview, Team, Gantt and Tasks are always visible.",palette[0][0]);
   const draft=optionalTabs().map(tab=>({...tab}));
   const {form,finish}=editor();
-  const list=add(form,"div","tabOptions");
+  const options=add(form,"div","tabOptions");
+  columnHead(options,"tabGrid",[["","Show"],["","Tab name"],["","Order"]]);
+  const list=add(options,"div");
   function draw(){
     list.replaceChildren();
     draft.forEach((tab,index)=>{
-      const row=add(list,"div","tabOption");
+      const row=add(list,"div","tabOption tabGrid");
       tabOption(row,tab);
       const name=tab.name??get(tab.id+"Tab").textContent;
       for(const [direction,step,icon] of [["up",-1,"↑"],["down",1,"↓"]]){
@@ -75,11 +77,10 @@ function customizeTabs(){
         move.disabled=to<0||to>=draft.length;
       }
       if(tab.items?.length===0){
-        const remove=button(row,"tabMove","Remove empty tab",()=>{
+        action(row,"Remove empty tab",()=>{
           draft.splice(index,1);
           draw();
-        });
-        remove.textContent="×";
+        },"tabRemove");
       }
     });
   }
@@ -117,10 +118,17 @@ function drawTabItems(root,top,tab){
   const writable=tabLevel(tab.id)==="edit";
   if(writable)viewAction(top,"Add item",()=>editTabItem(tab,tab.items.length));
   const visible=item=>!chosenWeek||!item.date||monday(item.date)===chosenWeek;
-  if(!tab.items.some(visible))add(root,"p","helper",chosenWeek?"No items this week.":"Add your first item, then select its title to edit the details.");
+  const items=tab.items.filter(visible);
+  if(!items.length){
+    add(root,"p","helper",chosenWeek?"No items this week.":"Add your first item, then select its title to edit the details.");
+    return;
+  }
+  const labels=[["",tab.name==="Decisions"?"Decision":"Item"],["","Status"]];
+  if(items.some(item=>item.notes))labels.push(["","Notes"]);
+  columnHead(root,"itemGrid",labels);
   tab.items.forEach((item,index)=>{
     if(!visible(item))return;
-    const row=add(root,"div","tabItem");
+    const row=add(root,"div","tabItem itemGrid");
     const state=add(row,"label","decisionState");
     const check=add(state,"input");
     add(state,"span","",item.done?"Done":"Open");
