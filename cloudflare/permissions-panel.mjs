@@ -47,7 +47,9 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
   async function openPermissions(person){
     showPanel("Team permissions",person?.name??"Manage access",plan.name+" · New tabs start owner-only. Changes apply only to the selected sign-in on this plan.",palette[0][0]);
     if(ownerOnly){
-      add(content,"p","helper","This original project is owner-only. Use Save online to make a separate plan where you can invite teammates and choose their tabs.");
+      add(content,"p","helper",document.body.dataset.clientPortal==="true"?
+        "Only the portal owner can open this project. Team profiles do not grant access.":
+        "This original project is owner-only. Use Save online to make a separate plan where you can invite teammates and choose their tabs.");
       return;
     }
     const root=add(content,"div","editor permissionsEditor");

@@ -7,13 +7,13 @@ import {page} from "../src/shell.mjs";
 // The Worker contains no organization data. Every portal uses the same module.
 export async function portalBundle(){
   const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
-  const extra=read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs");
+  const extra=read("portal-switcher.mjs")+"\n"+read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs");
   if(/<\/script/i.test(extra))throw Error("Unsafe owner script");
   const theme="/* PORTAL_THEME */";
   const viewer=page({reviewed:{workspace:{}},theme,portal:true}).replace(/(id="schedule-data">)[^<]+/,"$1~REVIEWED_DATA~");
-  const editor=page({theme}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
+  const editor=page({theme:theme+read("portal-switcher.css")}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
     '<script type="module">'+script+"\n"+extra+"</script>").replace("<body>",
-    '<body data-project-host="cloudflare" data-client-portal="true" data-project-role="owner" data-permissions="enabled" data-activity="enabled" data-manager-id="~PLAN_NUMBER~">');
+    '<body data-project-host="cloudflare" data-client-portal="true" data-project-role="owner" data-permissions="~PORTAL_MODE~" data-activity="enabled" data-manager-id="~PLAN_NUMBER~"><!-- PORTAL PROJECTS -->');
   const js=editor.split('<script type="module">')[1].split("</script>")[0];
   const hash=createHash("sha256").update(js).digest("base64");
   const csp="default-src 'none'; connect-src 'self'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";

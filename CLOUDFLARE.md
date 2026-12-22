@@ -139,7 +139,7 @@ Setup adds the approval table and registers an email-code application for that p
 
 ### Branded client portals
 
-Choose **New branded client portal** in **Launch Project.command** for an organization with a private editor and a separate read-only client page. Every portal uses the same Worker. Each organization has its own Access applications, D1 database and private R2 bucket. This option creates one reviewed project for the organization. Use **New client** for a workspace with multiple editable projects and contributors.
+Choose **New branded client portal** in **Launch Project.command** for an organization with a private editor and a separate read-only client page. Every portal uses the same Worker. Each organization has its own Access applications, D1 database and private R2 bucket. This option creates one reviewed project for the organization. The operator can add private owner-only projects under the same portal. Use **New client** for a workspace with multiple editable projects and contributors.
 
 1. Enter an unused organization name and a project name. Choose a dark header, an accent color and an optional PNG logo. The signed-in operator owns the editor.
 2. Enter a brief and the viewer email addresses. Overview is selected initially. Choose which of Overview, Team, Gantt, Tasks and Library everyone can open at launch. Adjust each account later under **Team**.
@@ -148,6 +148,17 @@ Choose **New branded client portal** in **Launch Project.command** for an organi
 5. Dates, dependencies among approved rows and status follow the live project. The reviewed brief, labels, team, branding and file list stay fixed. New content, replacement documents, new viewer tabs and changes to those approved fields need a separate review. The initial setup form does not republish them. A portal started without an import shows the approved brief until additional content is approved.
 
 The launch record stores the profile digest. The Worker reads only that version of the approved data from its own bucket. The publisher checks the live version, profile, login gates, owner, viewer roles, profile links, saved tab choices and file digests before and after publication. A missing or changed profile blocks rollout. Portal upgrades leave existing project data and Access policies untouched.
+
+### Add an owner-only project to a branded portal
+
+The reviewed project keeps its viewer page, approved files, sign-in links and tab selections. Additional projects use the existing owner sign-in at `/projects/<slug>`. Only the owner sees **Projects** in the editor header. Switching from Gantt opens Gantt on the destination. A project can also open directly at `/projects/<slug>#gantt`. Private projects have no client page, invitations or viewer settings.
+
+Use the configured release Mac. The linked checkout reads the primary checkout’s operator registration and keeps the existing publication locks and launch journal. Verify the destination, the approved plan, the clean release baseline and the browser tests first. This action can update the selected portal Worker. It never publishes the other organizations.
+
+1. Supply a JSON object on standard input to `node cloudflare/keychain.mjs --plan-portal-project`. Include the registered `client`, exact `host`, existing reviewed project slug in `reviewed`, distinct new `slug` and a serialized private project export in `snapshot`. The export edition must match the new slug. Use a project without library attachments or account settings. Keep the request in memory and exclude private data from logs.
+2. Check the approval, live version, viewer summary, project identity and counts. The first read returns a proof for that exact selection. If authorized, submit the same request with its `proof` to `node cloudflare/keychain.mjs --add-portal-project`. Changes to the build, project or saved permissions require a fresh review. An existing slug stops creation.
+3. Repeat the read. Check that the project is present, the initial document matches, the owner can switch both ways and viewers still see only their approved content. Once the owner edits the new plan online the import snapshot is historical.
+4. After an interruption, inspect the recorded revision and launch journal before retrying. A pending import requires reconciliation of the intended project, its one owner, initial activity, live version and original viewer snapshot. Preserve newer edits. Never re-seed or remove a lock to resume.
 
 ### Migration and recovery
 

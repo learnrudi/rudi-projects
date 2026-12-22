@@ -1,4 +1,8 @@
 import test from "node:test";
+import {DatabaseSync} from "node:sqlite";
+import {insertPrivateProject,privateInput} from "../portal-project.mjs";
+import {signature} from "../client-access.mjs";
+import {reviewedSnapshot} from "../reviewed-release.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
@@ -80,6 +84,38 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   assert.equal((await send("/projects"+pdf,b)).status,401);
   assert.equal((await send("/projects"+pdf,a)).status,200);
   assert.match(await (await send(editor,a)).text(),/PRIVATE new work/);
+  const second="/projects/second";
+  const secondPlan=createPlan("PRIVATE second","2027-01");
+  const insert=async (key,partition,enabled)=>{
+    await db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'v2',?,1)")
+      .bind(key,partition,JSON.stringify(secondPlan)).run();
+    await db.prepare("INSERT INTO members VALUES(?,?,'owner',?)").bind(key,owner,enabled).run();
+  };
+  await insert("second",client,1);
+  await insert("disabled",client,0);
+  await insert("unrelated","other",1);
+  const open=await (await send(second,a)).text();
+  assert.match(open,/<body [^>]*data-permissions="owner-only"/);
+  assert.match(open,/PRIVATE second/);
+  assert.doesNotMatch(open,/PRIVATE new work/);
+  const choices=JSON.parse(open.split('id="portalProjects">')[1].split("</script>")[0]);
+  assert.deepEqual(choices.map(row=>row.slug),[slug,"second"]);
+  for(const path of [second,second+"/activity","/projects/task-manager/2"]){
+    assert.equal((await send(path,b)).status,401);
+    assert.equal((await send(path,await sign(reader,"owner"))).status,403);
+    assert.equal((await send(path,a)).status,200);
+  }
+  for(const path of ["/second/","/second",second+"/preview",second+"/permissions",second+"/library/test.pdf"]){
+    assert.equal((await send(path,a)).status,404);
+    assert.equal((await send(path,b)).status,404);
+  }
+  for(const path of ["/projects/disabled","/projects/unrelated","/projects/task-manager/3","/projects/task-manager/4"])
+    assert.equal((await send(path,a)).status,403);
+  assert.equal((await send(second,a,{revision:"v1",plan:secondPlan})).status,409);
+  assert.equal((await send(second,a,{revision:"v2",plan:secondPlan})).status,200);
+  assert.equal((await db.prepare("SELECT revision FROM projects WHERE slug=?").bind(slug).first()).revision,"v1");
+  assert.doesNotMatch(await (await send(editor+"/preview",a)).text(),/PRIVATE second/);
+  assert.match(await (await send(editor,a)).text(),/PRIVATE second/);
   const parse=html=>JSON.parse(html.split('id="schedule-data">')[1].split("</script>")[0]);
   const access=editor+"/permissions";
   const {viewers}=await (await send(access,a)).json();
@@ -130,12 +166,55 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   assert.deepEqual(portalTabs.filter(key=>parse(html).tabs[key]==="view"),["team"]);
   assert.equal((await send(pdf,b)).status,403);
   assert.match(await (await send(editor,a)).text(),/PRIVATE teammate/);
-  const second="second@example.org";
-  await db.prepare("INSERT INTO viewer_access(project,email) VALUES(?,?)").bind(slug,second).run();
+  const secondViewer="second@example.org";
+  await db.prepare("INSERT INTO viewer_access(project,email) VALUES(?,?)").bind(slug,secondViewer).run();
   const original=await db.prepare("SELECT * FROM viewer_access ORDER BY id").all();
-  assert.equal((await apply({projectRevision:revision,id:2,email:second,revision:1,member:"Another person",tabs:null})).status,200);
+  assert.equal((await apply({projectRevision:revision,id:2,email:secondViewer,revision:1,member:"Another person",tabs:null})).status,200);
   assert.deepEqual((await db.prepare("SELECT * FROM viewer_access ORDER BY id").all()).results,original.results);
   assert.deepEqual((await (await send(access,a)).json()).viewers[0],updated.viewers[0]);
   await db.prepare("UPDATE members SET enabled=0").run();
   assert.equal((await send(access,a)).status,403);
+});
+
+test("import once into a reviewed portal, preserve the original, and reject a conflicting replay",async t=>{
+  const db=new DatabaseSync(":memory:");
+  t.after(()=>db.close());
+  for(const name of ["schema","activity","manager","portal"])
+    db.exec(readFileSync(new URL("../"+name+".sql",import.meta.url),"utf8"));
+  const run=async(sql,params=[])=>db.prepare(sql).all(...params);
+  const client="example",slug="training",reviewed="reviewed",host="example.learnrudi.com";
+  const target={client,host,slug:reviewed,worker:"example",bucket:"files"};
+  const snapshot=encodePlan(createPlan("Training","2027-01"),slug);
+  const request={client,slug,reviewed,host,snapshot};
+  for(const patch of [{host:"other.example"},{client:"other"},{slug:reviewed},{reviewed:"other"},
+    {snapshot:encodePlan(createPlan("Role","2027-01","role"),slug)}])
+    assert.throws(()=>privateInput({...request,...patch},{target}));
+  const plan=privateInput(request,{target});
+  const {document}=await decompose(plan,slug);
+  const api=async(path,options)=>{
+    if(path==="/workers/scripts/example/deployments?per_page=100")
+      return {deployments:[{versions:[{version_id:"current",percentage:100}]}]};
+    assert.equal(path,"/d1/database/test/query");
+    return [{success:true,results:await run(options.body.sql,options.body.params)}];
+  };
+  await run("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'original','{}',1)",[reviewed,client]);
+  await run("INSERT INTO members VALUES(?,?,'owner',1)",[reviewed,owner]);
+  await run("INSERT INTO viewer_access(project,email) VALUES(?,?)",[reviewed,reader]);
+  const receipt={db:"test",viewerRoster:signature([reader])};
+  let saved={resources:receipt};
+  const store={read:()=>structuredClone(saved),write:value=>{saved=structuredClone(value)}};
+  const operator={api,email:owner};
+  const entry={target,operator,receipt,previous:"current",defaults:portalTabs};
+  entry.before=await reviewedSnapshot(run,entry,owner);
+  const args={operator,store,entry,plan,slug,document,run};
+  const row=await insertPrivateProject(args);
+  assert.equal(row.active,1);
+  assert.equal(row.creation,1);
+  assert.equal(row.id,2);
+  assert.deepEqual(saved.resources.privateProjects,[slug]);
+  entry.receipt=saved.resources;
+  assert.equal((await reviewedSnapshot(run,entry,owner)).reviewed,entry.before.reviewed);
+  await assert.rejects(insertPrivateProject(args),/unfinished launches/);
+  assert.equal((await run("SELECT * FROM plan_activity")).length,1);
+  assert.equal((await run("SELECT * FROM members WHERE project=?",[slug])).length,1);
 });

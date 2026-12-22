@@ -66,10 +66,13 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   const owner=path.startsWith("/projects/");
   const key=owner?path.slice("/projects".length):path;
   if(Object.hasOwn(pdf,key))return {page:"pdf",private:owner,digest:pdf[key]};
-  if(/^\/projects\/task-manager\/[1-9]\d*$/.test(path))return {page:"editor",private:true};
-  if(!path.startsWith(editor))return;
+  const manager=path.match(/^\/projects\/task-manager\/([1-9]\d{0,14})$/);
+  if(manager)return {page:"editor",private:true,number:Number(manager[1])};
+  const project=path.match(/^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])(?:\/activity(?:\/[1-9]\d{0,14})?)?$/);
+  if(project)return {page:"editor",private:true,ownerSlug:project[1]};
+  // Only the reviewed project has a preview, PDF routes and viewer controls.
+  if(!path.startsWith(editor+"/"))return;
   const tail=path.slice(editor.length);
-  if(!tail||/^\/activity(?:\/[1-9]\d{0,14})?$/.test(tail))return {page:"editor",private:true};
   if(tail==="/permissions")return {page:"permissions",private:true};
   if(tail==="/preview")return {page:"view",private:true};
   const match=tail.match(/^\/preview\/([1-9]\d{0,14})(?:\/draft\/([01]{5}))?$/);

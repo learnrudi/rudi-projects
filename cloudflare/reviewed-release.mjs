@@ -47,15 +47,20 @@ async function policies({operator:{api,email},target:{host},receipt}){
   return app.id;
 }
 
-export async function reviewedSnapshot(run,{target,receipt,defaults,initial,config},email){
-  const plans=await run("SELECT slug,client,active,revision FROM projects");
+export async function reviewedSnapshot(run,{target,receipt,defaults,initial,config,pendingSlug},email){
+  const plans=await run("SELECT slug,client,active,revision FROM projects ORDER BY slug");
   const members=await run("SELECT * FROM members ORDER BY project,email");
   const ids=await run("SELECT plan_id,project FROM plan_ids ORDER BY project");
   const links=await run("SELECT * FROM project_signin_links ORDER BY project,email");
-  const [plan]=plans,[owner]=members;
-  if(plans.length!==1||(!plan.active&&(!initial||plan.revision!==initial))||plan.slug!==target.slug||plan.client!==target.client||
-    members.length!==1||owner.project!==target.slug||owner.email!==email||owner.role!=="owner"||!owner.enabled||
-    ids.length!==1||ids[0].project!==target.slug||!(ids[0].plan_id>0))throw Error("Unexpected reviewed project or owner");
+  const expected=[target.slug,...(receipt.privateProjects??[])];
+  if(new Set(expected).size!==expected.length||plans.length!==expected.length||members.length!==expected.length||
+     ids.length!==expected.length||links.some(link=>link.project!==target.slug))throw Error("Unexpected portal inventory");
+  for(const slug of expected){
+    const plan=plans.find(p=>p.slug===slug),owner=members.find(m=>m.project===slug);
+    const ready=plan?.active===1||slug===(pendingSlug??target.slug)&&initial&&plan?.revision===initial;
+    if(!ready||plan.client!==target.client||owner?.email!==email||owner.role!=="owner"||owner.enabled!==1||
+       !ids.some(id=>id.project===slug&&id.plan_id>0))throw Error("Unexpected reviewed project or owner");
+  }
   const viewers=await run("SELECT * FROM viewer_access ORDER BY email");
   // An explicitly configured guest audience may add owner-approved viewers.
   // The original Access policy and its entire pinned roster still have to match.
@@ -80,7 +85,9 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
   });
   const state=[plans,members,ids,viewers,access,links];
   if(approvals.length)state.push(approvals);
-  return {hash:signature(state),viewers:viewers.length,
+  const reviewed=signature([plans.find(p=>p.slug===target.slug),members.find(m=>m.project===target.slug),
+    ids.find(i=>i.project===target.slug),viewers,access,links,approvals]);
+  return {hash:signature(state),reviewed,viewers:viewers.length,
     configured:viewers.filter(v=>v.tabs!==null).length};
 }
 
@@ -88,6 +95,7 @@ async function challenges({target,receipt,pdf,request,defaults}){
   const view="/"+target.slug+"/",editor="/projects/"+target.slug;
   const paths=["/",view,view+"index.html",view.slice(0,-1),editor,editor+"/permissions",editor+"/activity",
     editor+"/preview",editor+"/preview/1",editor+"/preview/1/draft/"+"0".repeat(defaults.length),
+    ...(receipt.privateProjects??[]).flatMap(slug=>["/projects/"+slug,"/projects/"+slug+"/activity"]),
     "/projects/task-manager/1",...Object.keys(pdf).flatMap(p=>[p,"/projects"+p])];
   await Promise.all(paths.map(async path=>{
     const res=await request("https://"+target.host+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});

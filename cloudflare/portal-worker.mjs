@@ -82,28 +82,50 @@ async function ownerPage(request,env,actor,record,path,config){
     return page?json(page):reply(403);
   }
   const plan=await hydrate(env.FILES,slug,record.document);
-  const html=config.editor.replace("~PLAN_NUMBER~",String(record.planId))
+  const choices=await ownerProjects(env.DB,actor.email,client);
+  const options=JSON.stringify(choices).replaceAll("<","\\u003c");
+  const html=config.editor.replace("~PORTAL_MODE~",config.privatePlan?"owner-only":"enabled")
+    .replace("~PLAN_NUMBER~",String(record.planId))
+    .replace("<!-- PORTAL PROJECTS -->",()=>'<script type="application/json" id="portalProjects">'+options+'</script>')
     .replace('id="baseline">null</script>',()=> 'id="baseline">'+encodePlan(plan,record.revision)+'</script>');
   return reply(200,html,"text/html; charset=utf-8",{"content-security-policy":config.csp});
 }
 
+// Only the signed-in owner can enumerate projects in this portal.
+// Read labels separately so no other plan's tasks or files enter an editor.
+async function ownerProjects(db,email,client){
+  const {results}=await db.prepare(`SELECT p.slug,json_extract(p.document,'$.name') AS name
+    FROM projects p JOIN members m ON m.project=p.slug JOIN plan_ids i ON i.project=p.slug
+    WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'
+    ORDER BY i.plan_id`).bind(client,email).all();
+  return results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
+}
+async function ownerRecord(db,actor,client,slug,number){
+  return db.prepare(`SELECT p.*,m.role,i.plan_id AS planId FROM projects p
+    JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
+    WHERE (CASE WHEN ? IS NULL THEN p.slug=? ELSE i.plan_id=? END)
+    AND p.client=? AND p.active=1 AND m.role='owner' AND m.enabled=1 AND m.email=?`)
+    .bind(number,slug,number,client,actor.email).first();
+}
 async function serve(request,env){
   const url=new URL(request.url);
   const config=await settings(env);
-  const {slug,client,editorPath:editor}=config;
+  const {slug,client}=config;
   const dest=route(url,config);
   const sharing=portalSharing(env,config);
   if(!dest||dest.guest&&!sharing)return reply(404);
+  const editor="/projects/"+(dest.ownerSlug??slug);
   if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions")))return reply(405);
   const actor=await authenticate(request,env,dest).catch(()=>null);
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
-  const record=dest.private?await env.DB.prepare(`SELECT p.*,m.role,i.plan_id AS planId FROM projects p
-    JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
-    WHERE p.slug=? AND p.client=? AND p.active=1 AND m.role='owner' AND m.enabled=1 AND m.email=?`)
-    .bind(slug,client,actor.email).first():
+  const record=dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):
     await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
   if(!record)return reply(403);
+  if(dest.page==="editor"){
+    return ownerPage(request,env,actor,record,url.pathname,{...config,slug:record.slug,
+      editorPath:"/projects/"+record.slug,privatePlan:record.slug!==slug});
+  }
   if(dest.page==="permissions"){
     const result=await permissions(request,env,actor,record,config);
     return result.data?json(result.data,result.status):reply(result.status);
@@ -123,7 +145,7 @@ async function serve(request,env){
     return reply(200,body,"application/pdf");
   }
   if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits,dest.guest),"text/html; charset=utf-8");
-  return ownerPage(request,env,actor,record,url.pathname,config);
+  return reply(404);
 }
 export default {async fetch(request,env){
   try{return await serve(request,env)}catch{return reply(503,"Project temporarily unavailable.")}

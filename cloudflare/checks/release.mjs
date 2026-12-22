@@ -398,3 +398,28 @@ test("never roll back over a concurrent deployment",async t=>{
   assert.equal(one.version,"unrelated");
   assert.equal(two.staged,0);
 });
+
+test("a reviewed portal accepts only recorded private projects with the original owner",async()=>{
+  const email="owner@example.org",client="example";
+  const site={target:{client,slug:"reviewed"},receipt:{viewerRoster:signature([])},defaults:[]};
+  const rows={projects:[],members:[],plan_ids:[],viewer_access:[],project_signin_links:[]};
+  const run=sql=>rows[sql.match(/FROM (\w+)/)[1]];
+  function insert(slug){
+    rows.projects.push({slug,client,revision:"v1",active:1});
+    rows.members.push({project:slug,email,role:"owner",enabled:1});
+    rows.plan_ids.push({plan_id:rows.projects.length,project:slug});
+  }
+  insert("reviewed");
+  const before=await reviewedSnapshot(run,site,email);
+  insert("private");
+  await assert.rejects(reviewedSnapshot(run,site,email));
+  site.receipt.privateProjects=["private"];
+  const after=await reviewedSnapshot(run,site,email);
+  assert.equal(before.reviewed,after.reviewed);
+  assert.notEqual(before.hash,after.hash);
+  rows.members[1].role="viewer";
+  await assert.rejects(reviewedSnapshot(run,site,email));
+  rows.members[1].role="owner";
+  rows.viewer_access.push({project:"private",email});
+  await assert.rejects(reviewedSnapshot(run,site,email));
+});
