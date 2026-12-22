@@ -267,6 +267,12 @@
       "title": "Support private owner projects alongside a reviewed portal",
       "merged_at": "2026-12-22T20:13:06Z",
       "merge_commit_sha": "c0068a0ab46c1c9b8580ff1f5bfb765c1d1174b2"
+    },
+    {
+      "number": 45,
+      "title": "Manage clients and multiple projects in the base RUDI workspace",
+      "merged_at": "2026-12-22T20:27:12Z",
+      "merge_commit_sha": "0a6d5f8e695961b5daffffc5f9b2183a90916288"
     }
   ]
 }
