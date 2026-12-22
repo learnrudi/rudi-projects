@@ -6,10 +6,11 @@
 #zoom button:last-child {margin-left:5px}
 #today {color:var(--action);font-weight:550}
 #grid {--label:clamp(390px,36vw,550px);width:max(100%,calc(var(--label) + var(--width,0px)))}
-.lane {display:grid;grid-template-columns:var(--label) minmax(0,1fr);min-height:var(--row);background:var(--page);font-size:13px}
+.lane {display:grid;grid-template-columns:var(--label) minmax(0,1fr);min-height:var(--row);font-size:13px}
+.stream,.task {background:var(--page)}
 .caption {position:sticky;left:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 95px;align-items:center;background:inherit;overflow-wrap:anywhere}
 .caption small {font-size:12px;font-weight:400;line-height:1.3;color:var(--sub);font-variant-numeric:tabular-nums}
-.lane.axis {min-height:48px;background:var(--wash);overflow:visible}
+.lane.axis {min-height:48px;overflow:visible}
 .lane.axis .caption {padding-left:30px}
 #calendar {overflow:hidden}
 .lane .track {background:linear-gradient(to right,var(--grid) 1px,transparent 1px) 0 0/var(--tick) 100%}
