@@ -10,13 +10,17 @@ export async function workerBundle(){
   if(/<\/script/i.test(portalScript))throw Error("Unsafe portal script");
   const portalHash=createHash("sha256").update(portalScript).digest("base64");
   const wordmark=Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64");
+  const fileScript=read("file-page.mjs");
+  if(/<\/script/i.test(fileScript))throw Error("Unsafe file script");
+  const fileHash=createHash("sha256").update(fileScript).digest("base64");
+  const fileHTML=read("file-page.html").replace("WORDMARK",wordmark).replace("FILES_SCRIPT",()=>fileScript);
   const signInHTML=read("workspace-signin.html").replace("WORDMARK",wordmark);
   const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css"))
     .replace("PORTAL_SCRIPT",()=>portalScript)
     .replace("WORDMARK",wordmark);
-  const activity=read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs");
+  const activity=read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");
   if(/<\/script/i.test(activity))throw Error("Unsafe activity script");
-  const template=page().replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
+  const template=page({theme:read("file-panel.css")}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
     '<script type="module">'+script+"\n"+activity+"</script>").replace("<body>",'<body data-project-host="cloudflare">');
   const source=template.split('<script type="module">')[1].split("</script>")[0];
   const scriptHash=createHash("sha256").update(source).digest("base64");
@@ -24,7 +28,8 @@ export async function workerBundle(){
     absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),
     entryPoints:[fileURLToPath(new URL("worker.mjs",import.meta.url))],
     bundle:true,format:"esm",platform:"browser",target:"es2022",write:false,
-    define:{WORKSPACE_SIGN_IN:JSON.stringify(signInHTML),PORTAL_HTML:JSON.stringify(portalHTML),
+    define:{FILES_HTML:JSON.stringify(fileHTML),FILES_HASH:JSON.stringify(fileHash),
+      WORKSPACE_SIGN_IN:JSON.stringify(signInHTML),PORTAL_HTML:JSON.stringify(portalHTML),
       PORTAL_HASH:JSON.stringify(portalHash),PROJECTS_EDITOR:JSON.stringify(template),PROJECTS_SCRIPT_HASH:JSON.stringify(scriptHash)}
   });
   return result.outputFiles[0].text;

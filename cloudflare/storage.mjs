@@ -9,19 +9,23 @@ export async function checksum(bytes){
   return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
 }
 
-function fileKey(slug,digest){
+export function fileKey(slug,digest){
   if(!/^[a-f0-9]{64}$/.test(digest))throw Error("Invalid file reference");
   return "projects/"+slug+"/files/"+digest;
 }
 
 // The editable snapshot contains bytes. D1 stores metadata and immutable object references.
-export async function decompose(input,slug,expectedType="project"){
+export async function decompose(input,slug,expectedType="project",online=false){
   const plan=validatePlan(input);
   if(plan.type!==expectedType||encoder.encode(JSON.stringify(plan)).length>maxBody-256)
     throw Error("Unsupported project or size");
   const files=new Map();
   for(const item of plan.library?.items??[]){
     if(!item.filename)continue;
+    if(item.storedBytes){
+      if(!online)throw Error("Online files belong to the original workspace");
+      continue;
+    }
     const bytes=Uint8Array.from(atob(item.data),char=>char.charCodeAt(0));
     item.digest=await checksum(bytes);
     files.set(fileKey(slug,item.digest),bytes);
@@ -32,14 +36,19 @@ export async function decompose(input,slug,expectedType="project"){
   return {document,files};
 }
 
+export async function readFileBytes(bucket,slug,digest){
+  const object=await bucket.get(fileKey(slug,digest));
+  if(!object||object.size>1048576)throw Error("Missing file");
+  const bytes=new Uint8Array(await object.arrayBuffer());
+  if(await checksum(bytes)!==digest)throw Error("File integrity check failed");
+  return bytes;
+}
+
 export async function hydrate(bucket,slug,document){
   const plan=JSON.parse(document);
   for(const item of plan.library?.items??[]){
-    if(!item.filename)continue;
-    const object=await bucket.get(fileKey(slug,item.digest));
-    if(!object||object.size>1048576)throw Error("Missing file");
-    const bytes=new Uint8Array(await object.arrayBuffer());
-    if(await checksum(bytes)!==item.digest)throw Error("File integrity check failed");
+    if(!item.filename||item.storedBytes)continue;
+    const bytes=await readFileBytes(bucket,slug,item.digest);
     let raw="";
     for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
     item.data=btoa(raw);

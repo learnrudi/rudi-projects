@@ -390,10 +390,29 @@ function recordView(key){
 }
 const libraryState={folder:"",query:"",type:""};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
-function downloadFile(item){
-  const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
+function onlineFileURL(item){
+  const base=location.pathname.split("/preview/")[0];
+  if(!/^\/(?:workspace|shared)\/plans\/w-[a-f0-9]{64}$/.test(base))throw Error("Open the saved online plan.");
+  return location.origin+base+"/files/"+item.id;
+}
+async function downloadFile(item){
+  let blob;
+  if(item.storedBytes){
+    try{
+      const response=await fetch(onlineFileURL(item),{mode:"same-origin",redirect:"error",cache:"no-store"});
+      if(!response.ok||!response.headers.has("content-disposition"))throw Error("Unavailable");
+      blob=await response.blob();
+      if(blob.size!==item.storedBytes)throw Error("Changed file");
+    }catch{
+      alert("File unavailable. Refresh the saved plan and check your access.");
+      return;
+    }
+  }else{
+    const data=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));
+    blob=new Blob([data],{type:"application/octet-stream"});
+  }
   const link=document.createElement("a");
-  link.href=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
+  link.href=URL.createObjectURL(blob);
   link.download=item.filename;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);

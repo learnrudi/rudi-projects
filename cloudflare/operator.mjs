@@ -1,5 +1,6 @@
 import {setupGuests} from "./setup-guests.mjs";
 import {activateWorkspace} from "./workspace-deploy.mjs";
+import {setupFileSharing} from "./file-setup.mjs";
 import {publish} from "./publish.mjs";
 import {enableSchedule} from "./activity-operator.mjs";
 import {serve} from "./server.mjs";
@@ -16,6 +17,7 @@ try{
   if(mode==="--verify")await verify();
   else if(mode==="--setup-guest-access")await setupGuests(connect());
   else if(["--plan-base","--publish-base"].includes(mode))await publish(connect(),mode==="--publish-base",{baseOnly:true});
+  else if(mode==="--setup-file-sharing")await setupFileSharing(connect());
   else if(mode==="--setup-workspace")await activateWorkspace(connect());
   else if(["--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode)){
     const operator=connect();
