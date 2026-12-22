@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "repo": "learnrudi/rudi-projects",
+  "repoId": 1502514107,
+  "branch": "main",
+  "merges": [
+    {
+      "number": 1,
+      "title": "Release RUDI Projects with editable plans and read-only schedule exports",
+      "merged_at": "2026-12-18T20:19:59Z",
+      "merge_commit_sha": "35fd5b658bab4be5cdc18e865ecaaa64a2e2ecb3"
+    },
+    {
+      "number": 2,
+      "title": "Stabilize project headers and tab navigation",
+      "merged_at": "2026-12-18T20:57:21Z",
+      "merge_commit_sha": "3335c0da58e41197dc7294078b568bbaa1d0997a"
+    },
+    {
+      "number": 3,
+      "title": "Bring the schedule into the first screen",
+      "merged_at": "2026-12-18T21:17:40Z",
+      "merge_commit_sha": "df6d411f32e122556ad0d99ef8e360dbab9d6043"
+    },
+    {
+      "number": 4,
+      "title": "Remove redundant schedule borders and panels",
+      "merged_at": "2026-12-18T21:27:25Z",
+      "merge_commit_sha": "35f78ddf0aaff7ce920ae392f293118d6a53cae1"
+    },
+    {
+      "number": 5,
+      "title": "Scope plan discovery and support per-host MCP workspaces",
+      "merged_at": "2026-12-19T20:54:31Z",
+      "merge_commit_sha": "ec94f421e0e5dc926f58912dfb379e7d96706960"
+    },
+    {
+      "number": 6,
+      "title": "Customize optional tabs and lists per project or campaign",
+      "merged_at": "2026-12-19T23:28:03Z",
+      "merge_commit_sha": "2fedf28df8c2409ce52cbe2b2d4d99bbd834417b"
+    },
+    {
+      "number": 7,
+      "title": "Projects 0.5.0 adds phase colors, compact controls and tasks within phases",
+      "merged_at": "2026-12-20T23:56:16Z",
+      "merge_commit_sha": "d349157bfac5c191537261d4bf79faa7dbb2cfd7"
+    },
+    {
+      "number": 8,
+      "title": "Projects 0.6.0 adds empty sections, subtasks and scrolling within each view",
+      "merged_at": "2026-12-21T00:23:05Z",
+      "merge_commit_sha": "18429baeb6a47db10d84e8deb215baed23028364"
+    },
+    {
+      "number": 9,
+      "title": "Add project links, collapsible subtasks and automatic parent completion",
+      "merged_at": "2026-12-21T01:12:09Z",
+      "merge_commit_sha": "cb75ef2d90a5fa9ef1400c1027999f79775d273e"
+    },
+    {
+      "number": 10,
+      "title": "Projects 0.8.0 • Workspace branding, document library and reviewed viewer tabs",
+      "merged_at": "2026-12-21T01:30:57Z",
+      "merge_commit_sha": "dc99104c7326140c5669a85f564fb00acaf4d4b3"
+    },
+    {
+      "number": 11,
+      "title": "Projects 0.9.0 • One interface for local editors and reviewed workspaces",
+      "merged_at": "2026-12-21T01:57:19Z",
+      "merge_commit_sha": "f5595dbbdd3ceecc0998b9481c7ab15ec93dedab"
+    },
+    {
+      "number": 12,
+      "title": "Projects 0.9.1 • Prevent horizontal drift at the end of the Gantt",
+      "merged_at": "2026-12-21T02:07:24Z",
+      "merge_commit_sha": "1eb37e09703fc3ac9c5ac67b52e03cf38e92b840"
+    },
+    {
+      "number": 13,
+      "title": "Projects 0.9.2 • Compact narrow task views and filter by section",
+      "merged_at": "2026-12-21T02:37:06Z",
+      "merge_commit_sha": "8c49e0aa0f82cdcce21961c4ba7b342ddc99b069"
+    },
+    {
+      "number": 14,
+      "title": "Projects 0.9.3 · Right sidebar for tasks and reviewed schedules",
+      "merged_at": "2026-12-21T03:35:00Z",
+      "merge_commit_sha": "0efe4eb572c8b728e631a2c7cdff781aba2d943d"
+    },
+    {
+      "number": 15,
+      "title": "Projects 1.0 preview · Team permissions and connected task editing",
+      "merged_at": "2026-12-21T15:39:46Z",
+      "merge_commit_sha": "a0debdd1df2cc0bc91c36852eab3b3597f016896"
+    },
+    {
+      "number": 16,
+      "title": "Package Projects 1.0 for an internal Cloud workspace",
+      "merged_at": "2026-12-21T15:43:10Z",
+      "merge_commit_sha": "b2d72799db6548c331334bd4c83d82344c490df9"
+    },
+    {
+      "number": 17,
+      "title": "Add multi-year Gantt views and permission-checked date dragging in Cloud Projects",
+      "merged_at": "2026-12-21T20:21:38Z",
+      "merge_commit_sha": "a8f25a90b1ee6e0c40dec0de32938bdd8546aba2"
+    },
+    {
+      "number": 18,
+      "title": "Consolidate the Projects editor, ongoing roles, Deliverables and Task Manager",
+      "merged_at": "2026-12-22T01:49:01Z",
+      "merge_commit_sha": "5e4765c38dd52316337c70437d95e259ded63f08"
+    },
+    {
+      "number": 19,
+      "title": "Share tab layouts and controls across Projects, reviewed pages and the Cloud package",
+      "merged_at": "2026-12-22T02:06:47Z",
+      "merge_commit_sha": "f01aa70a8a6a7d30bea3bea6578a17827317e118"
+    },
+    {
+      "number": 20,
+      "title": "Bring the mobile design to Project, Campaign and Role demos",
+      "merged_at": "2026-12-22T02:43:18Z",
+      "merge_commit_sha": "dcae4b2e281b173a29382f857565609cf61c211d"
+    },
+    {
+      "number": 21,
+      "title": "Simplify the Campaign overview, contacts and pipeline and package the public demo",
+      "merged_at": "2026-12-22T03:25:00Z",
+      "merge_commit_sha": "cd00141fdf219fadd2645a0a6ef015b2e1b45cb4"
+    },
+    {
+      "number": 22,
+      "title": "Add the private RUDI workspace, online plans and team invitations",
+      "merged_at": "2026-12-22T04:45:37Z",
+      "merge_commit_sha": "78989c09ff9b7bbb4a485252b0a7c1623a089d96"
+    },
+    {
+      "number": 23,
+      "title": "Track merged pull requests and keep a private plan activity log",
+      "merged_at": "2026-12-22T05:42:34Z",
+      "merge_commit_sha": "05c302878d9371ef582c379b0de40a42b6e33cfe"
+    },
+    {
+      "number": 24,
+      "title": "Recover workspace sign-in and adapt project tabs and Gantt to iPad layouts",
+      "merged_at": "2026-12-22T06:21:15Z",
+      "merge_commit_sha": "27a66dbae841c58765fe04fc90e2bc762c62ba83"
+    },
+    {
+      "number": 25,
+      "title": "Publish a public GitHub merge feed for the scheduled Projects sync",
+      "merged_at": "2026-12-22T06:24:47Z",
+      "merge_commit_sha": "f0dc210c3c8d8d577275e9755133395b132ad458"
+    }
+  ]
+}
