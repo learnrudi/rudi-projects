@@ -17,7 +17,7 @@ function moduleText(name){
 export function page({reviewed,theme="",connected=false}={}){
   if(connected&&reviewed!==undefined)throw Error("A reviewed export cannot use the task service.");
   const editing=reviewed===undefined&&!connected;
-  const files=common.concat(editing||connected?["assignment.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
+  const files=common.concat(editing||connected?["assignment.mjs","tab-permissions.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
   const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
   const css=[read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),

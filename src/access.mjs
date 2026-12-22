@@ -1,8 +1,12 @@
 const projectRoles={owner:"Project owner",contributor:"Contributor",viewer:"View only"};
-const accessLabel=member=>projectRoles[member.access?.role]??"No profile";
-const accessHint="These profiles are saved with this editable copy. Only a signed-in host enforces permissions.";
+// A hosted owner editor may register its own server-backed permissions panel.
+// Portable profiles and their previews never act as sign-in grants.
+let viewerPermissions=null;
+const accessLabel=member=>viewerPermissions?"Viewer access by email":projectRoles[member.access?.role]??"No profile";
+const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
-  showPanel(plan.name,"Project settings",cloudflareProject?"Team profiles are previews. Only Cloudflare Access and server membership can grant sign-in.":accessHint,palette[0][0]);
+  const hint=viewerPermissions?"Choose Permissions to set the tabs for an approved viewer’s sign-in email.":accessHint;
+  showPanel(plan.name,"Project settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
   action(links,"Customize tabs",customizeTabs);
@@ -16,7 +20,7 @@ function projectAccessSettings(){
     const label=add(row,"span");
     add(label,"b","",person.name);
     add(label,"small","",accessLabel(person));
-    if(person.access){
+    if(person.access&&!viewerPermissions){
       const preview=action(row,"Preview",()=>startPreview(person));
       preview.setAttribute("aria-label","Preview as "+person.name);
     }
@@ -26,6 +30,7 @@ function projectAccessSettings(){
   action(content,"Add human",()=>showMember(null,"human"));
 }
 function memberSettings(person){
+  if(viewerPermissions)return viewerPermissions(person);
   showPanel("Project settings",person.name,accessHint,palette[0][0]);
   const {form,field,finish}=editor();
   const role=field("Project role","select",person.access?.role??"viewer",{choices:Object.entries(projectRoles),wide:true});
@@ -49,9 +54,10 @@ function memberSettings(person){
       if(role.value!=="viewer")add(menu,"option","","Edit").value="edit";
       menu.disabled=owner;
       const write=owner||role.value==="contributor"&&!["team","overview","analytics"].includes(key);
-      menu.value=saved?.[key]??(write?"edit":"view");
+      menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":"view";
       choices.set(key,menu);
     }
+    tabVisibilityControls(grid);
   }
   populate(person.access?.tabs);
   role.onchange=()=>populate();

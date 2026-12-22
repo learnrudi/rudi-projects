@@ -94,6 +94,11 @@ def run_team(info, owner, session, api, control, button, field, details, proof, 
     restricted=open_policy("External reviewer")
     assert not restricted.get_by_label("Internal comments").count()
     assert field(restricted,"Team").is_disabled() and field(restricted,"Gantt").is_disabled()
+    button(owner,"Hide all").click()
+    assert button(owner,"Save permissions").is_disabled()
+    button(owner,"Show all").click()
+    assert field(restricted,"Team").input_value()=="hidden" and field(restricted,"Gantt").input_value()=="hidden"
+    assert field(restricted,"Tasks").input_value()=="view"
     button(owner,"Cancel").click()
     button(owner,"Task access for External reviewer").click()
     field(owner,"Work item").select_option(info["child"])
@@ -105,6 +110,13 @@ def run_team(info, owner, session, api, control, button, field, details, proof, 
     proof("hidden parent blocks child in both routes and the owner preview respects partner restrictions")
     form=open_policy()
     assert button(owner,"Save permissions").is_disabled()
+    button(owner,"Hide all").click()
+    assert field(form,"Edit task fields").is_disabled() and field(form,"Internal comments").is_disabled()
+    assert button(owner,"Save permissions").is_disabled()
+    button(owner,"Show all").click()
+    assert field(form,"Tasks").input_value()=="view" and field(form,"Edit task fields").is_disabled()
+    button(owner,"Cancel").click()
+    form=open_policy()
     for name in ["Gantt","Team","Library","Analytics","Deliverables"]:
         field(form,name).select_option("hidden")
     field(form,"Edit task fields").select_option("no")
