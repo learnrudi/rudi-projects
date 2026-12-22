@@ -4,7 +4,17 @@
 
 The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI workspace](https://rudi-projects.learnrudi.com/workspace) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.
 
-The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical submissions find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
+The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical draft submissions within the same client selection find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
+
+### Organize work by client
+
+Open [Clients](https://rudi-projects.learnrudi.com/workspace#clients) as the designated RUDI workspace owner. Existing plans start under **Unassigned**. Create a client and choose **Add existing**, or choose **New project** for a fresh online project. You can also select a client during **Save online** or **Import plan**. Each direct creation starts a new project, even if another has the same name. Retrying a draft import with the same client selection preserves the first copy. Use **Move** to change placement on an existing copy. Search works across client and plan names.
+
+Client names and placements are workspace metadata. Only the base owner sees them. Moving a plan retains its team, file links, permissions, URL and private R2 path. Review active links and sign-ins before a change of audience. An original pilot stays owner-only. No client-level sign-in or access inheritance is created. Removing an empty client keeps all plans and files intact.
+
+This is separate from launching a dedicated organization or a branded portal. Those deployments keep their own authorization and storage. A matching name does not import, connect or migrate a portal. New clients inside the dashboard need no Cloudflare setup.
+
+The base publication applies the repeatable workspace schema. It adds `workspace_clients` and `workspace_client_plans` to the current D1 database. It leaves `projects.client` reserved for deployment ownership. Plan creation and placement commit in one batch. Stale client edits and competing moves require a refresh. Check with `node --test cloudflare/checks/workspace-clients.mjs` and `python3 -B test/workspace_clients.py`.
 
 ### Share a project by email
 

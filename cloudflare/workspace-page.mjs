@@ -42,6 +42,10 @@ async function request(action,fields={}){
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);
+  if(body?.reason==="reservedClient")throw Error("Unassigned is reserved for plans without a client. Choose another name.");
+  if(body?.reason==="clientName")throw Error("A client with this name already exists.");
+  if(body?.reason==="clientInput")throw Error("Enter a valid name and check your selections.");
+  if(body?.reason==="clientChanged")throw Error("The client or plan changed. Reload the workspace and try again.");
   if(res.status===409&&body?.savedTabs&&fields.keepRevision===undefined)return body;
   if(res.status===409&&body?.slug)return {...body,changed:true};
   if(!res.ok||!body)throw Error(({
@@ -55,7 +59,7 @@ async function request(action,fields={}){
   return body;
 }
 
-function saveScreen(){
+function saveScreen(clients){
   heading("Save online","Review the plan before saving it to your private RUDI workspace. Your original stays in this browser.");
   const stage=node(root,"section");
   function review(plan){
@@ -64,9 +68,10 @@ function saveScreen(){
     node(stage,"h2",plan.name);
     node(stage,"p",plan.tasks.length+" tasks · "+plan.team.length+" team members · "+(plan.library?.items?.length||0)+" documents");
     node(stage,"p","This includes all tabs and files. Nobody else gets access until you invite them. Changes to the two copies stay separate.");
+    const picker=clients?.length?clientPicker(stage,clients):null;
     button(stage,"Save private copy",async()=>{
       message("Saving and checking your files…");
-      const result=await request("save",{plan});
+      const result=await request("save",{plan,...clientRef(picker?.current())});
       message("");
       const dest=destination(result.slug);
       heading(result.changed?"Online copy has changed":"Saved online",result.changed?
@@ -149,7 +154,9 @@ function signInTip(){
 async function start(){
   const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
   if(recovered)history.replaceState(null,"",home+location.hash);
-  const {email,creator,plans}=await request(path.length?"identity":"list");
+  const saving=["import","save"].includes(path[0]);
+  const data=await request(path.length?"identity":"list",saving?{withClients:true}:{});
+  const {email,creator}=data;
   if(guestPortal){
     document.title="Project invitation · RUDI Projects";
     const brand=document.querySelector(".workspaceLink");
@@ -167,11 +174,11 @@ async function start(){
       location.replace(destination(slug));
     },"primary");
   }
-  if(["import","save"].includes(path[0])){
+  if(saving){
     if(!creator)return heading("RUDI pilot","Saving new plans is currently limited to the RUDI owner. Your draft remains in the original browser.");
-    return saveScreen();
+    return saveScreen(data.clients);
   }
-  dashboard(plans,creator);
+  dashboard(data);
   if(recovered)signInTip();
 }
 // Revalidate the session when restoring a private page from browser history.

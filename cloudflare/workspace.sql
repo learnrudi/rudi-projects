@@ -55,3 +55,27 @@ BEGIN
         FROM json_each(NEW.document,'$.library.items')
     ));
 END;
+
+
+-- Private workspace organization. Never change the deployment partition in projects.client.
+CREATE TABLE IF NOT EXISTS workspace_clients (
+  id TEXT PRIMARY KEY,
+  owner TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(owner,name_key),
+  UNIQUE(owner,id)
+);
+
+-- A NULL client retains a revision so an old tab cannot undo a later move.
+CREATE TABLE IF NOT EXISTS workspace_client_plans (
+  owner TEXT NOT NULL,
+  project TEXT NOT NULL REFERENCES projects(slug),
+  client_id TEXT,
+  revision INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY(owner,project),
+  FOREIGN KEY(owner,client_id) REFERENCES workspace_clients(owner,id)
+);
+
+CREATE INDEX IF NOT EXISTS workspace_client_contents ON workspace_client_plans(owner,client_id);
