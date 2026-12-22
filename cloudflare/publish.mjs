@@ -2,6 +2,7 @@ import {isDeepStrictEqual as same} from "node:util";
 import {readFileSync} from "node:fs";
 import {checkpoint,pilot} from "./account.mjs";
 import {guestAccess} from "./guest-access.mjs";
+import {inviteFrom,verifySender} from "./invite-sender.mjs";
 import {verifyFileDomain} from "./file-domain.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {clientAccess,signature} from "./client-access.mjs";
@@ -34,6 +35,8 @@ function readRecord(client,store,anchor){
   }else if(!state.schema||!state.admission||!projects.length||state.workspaceActive)
     throw Error("Expected a standard client deployment for "+client);
   const registration=data.sharedAccess;
+  if(state.inviteFrom!==undefined&&(!rudi||!registration||state.inviteFrom!==inviteFrom))
+    throw Error("Unexpected invitation sender registration");
   if((registration&&!rudi)||(state.sharedApp&&state.sharedApp!==registration?.app))
     throw Error("Unexpected change to guest registration");
   const target=rudi?pilot:clientTarget(client,projects[0].slug);
@@ -80,16 +83,21 @@ async function configuration(entry,workerTag,promoted=false){
   }else access=await clientAccess(connection,receipt,[],issuer,false);
   const original=workspace;
   if(entry.registration)workspace={...workspace,SHARED_AUD:await guestAccess(read,entry.registration,access.issuer,request)};
+  // The previous version may already have guest sign-in but no sender yet.
+  // Verify both sides of a first promotion, including an automatic rollback.
+  const previousWorkspace=entry.registration&&!state.sharedApp?original:workspace;
+  if(entry.enableInvites||state.inviteFrom){
+    if(!entry.registration||target.client!==pilot.client)throw Error("Invitation mail requires base guest sign-in");
+    workspace={...workspace,INVITE_FROM:await verifySender(read,zone.id)};
+  }
   const config=metadata(state.db,access,target,workspace);
-  // The first approved guest release adds one audience. Verify each version
-  // against its own complete binding list, including during rollback.
-  const enrolling=entry.registration&&!state.sharedApp&&!promoted;
+  const active=promoted||state.inviteFrom?workspace:previousWorkspace;
   const live=await deployedWorker(read,target);
   if(live.tag!==workerTag||!promoted&&state.releaseVersion&&state.releaseVersion!==live.id)
     throw Error("Recorded Worker version changed");
-  await checkWorker(connection,receipt.state,access,enrolling?original:workspace,live);
+  await checkWorker(connection,receipt.state,access,active,live);
   await verifyGate(target,access,request);
-  return {config,schedule,zoneId:zone.id,previous:live.id,previousConfig:enrolling?metadata(state.db,access,target,original):config};
+  return {config,schedule,zoneId:zone.id,previous:live.id,previousConfig:metadata(state.db,access,target,active)};
 }
 
 async function prepareEntry(entry,source){
@@ -153,14 +161,16 @@ async function verifyRegistry(api,clients,reviewed){
   }
 }
 
-export async function rollout(operator,{apply=false,clients,store,anchor,verify,request=fetch,source,reviewed=[],baseOnly=false}){
+export async function rollout(operator,{apply=false,clients,store,anchor,verify,request=fetch,source,reviewed=[],baseOnly=false,enableInvites=false}){
+  if(enableInvites&&!baseOnly)throw Error("Enable invitation email only during a base release");
   if(clients[0]!==pilot.client||new Set(clients).size!==clients.length)throw Error("Expected RUDI first and unique deployments");
   const {access}=await verify(operator);
   await verifyRegistry(operator.api,clients,reviewed);
   const entries=[];
   for(const client of baseOnly?[pilot.client]:clients){
     const record=readRecord(client,store(client),anchor);
-    const entry={...record,operator,verify,request,issuer:access.issuer};
+    const entry={...record,operator,verify,request,issuer:access.issuer,enableInvites};
+    if(enableInvites)entry.save=(patch,previous)=>record.save({...patch,inviteFrom},previous);
     entries.push(await prepareEntry(entry,source));
   }
   if(!baseOnly)for(const site of reviewed)entries.push(await prepareReviewed(operator,site,access.issuer,request));
@@ -182,13 +192,13 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
   return results;
 }
 
-export async function publish(operator,apply=false,{baseOnly=false}={}){
+export async function publish(operator,apply=false,{baseOnly=false,enableInvites=false}={}){
   const run=async()=>{
     const anchor=await checkpoint(operator,apply);
     const {standard:clients,portals}=await releaseInventory(registeredClients(),journal);
     const source=await workerBundle();
     const reviewed=baseOnly?portals:[...portals,...loadReviewed(journal(pilot.client).read()?.reviewedRegistry,portals)];
-    return rollout(operator,{apply,baseOnly,clients,store:journal,anchor,verify:verifyPilot,source,reviewed});
+    return rollout(operator,{apply,baseOnly,enableInvites,clients,store:journal,anchor,verify:verifyPilot,source,reviewed});
   };
   // A launch shares this lock so it cannot slip between enumeration and release.
   return apply?exclusive(".publish",()=>exclusive(pilot.client,run)):run();

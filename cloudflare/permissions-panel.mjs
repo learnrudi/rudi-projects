@@ -1,4 +1,4 @@
-// Hosted owners can link an approved sign-in on creation or from an existing profile.
+// Hosted owners can link approved sign-ins. Direct grants require a server capability.
 if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&document.body.dataset.permissions){
   const ownerOnly=document.body.dataset.permissions==="owner-only";
   const endpoint=location.pathname+"/permissions";
@@ -89,6 +89,85 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       if(onlinePlan)action(root,"Invite team",inviteTeam);
     }
   }
+  function grantReceipt(person,result,viewerOnly){
+    const sent=result.delivery==="sent",failed=result.delivery==="failed";
+    const title=failed?"Access saved, email unconfirmed":sent?"Invitation sent":"Access granted";
+    showPanel(plan.name,title,person+" can sign in now. "+(failed?
+      (viewerOnly?"Copy the link below to share it with them.":"Copy the link below or try sending it again from Share project."):sent?
+      "The invitation includes this project link.":"No email was sent. You can share this link whenever you’re ready."),palette[0][0]);
+    const box=add(content,"div","accessSummary grantReceipt");
+    const link=add(box,"input");
+    link.readOnly=true;
+    link.setAttribute("aria-label","Project link");
+    link.value=result.url;
+    link.onclick=()=>link.select();
+    const status=add(box,"p");
+    status.setAttribute("role","status");
+    const actions=add(box,"div","editActions");
+    action(actions,"Copy project link",async()=>{
+      try{await navigator.clipboard.writeText(link.value);status.textContent="Link copied."}
+      catch{link.select();status.textContent="Copy the selected link."}
+    });
+    action(actions,"Done",()=>panel.close(),"saveEdit");
+  }
+
+  // New addresses use explicit, per-project tabs. Existing accounts retain the
+  // original link-and-preview flow. Portals must opt in and are viewer-only.
+  function newAccess(root,viewer,data,choice,changed){
+    const {canEmail,viewerOnly}=data.sharing;
+    const label=add(root,"label","accessRow");
+    add(label,"span","","Project access");
+    const access=add(label,"select");
+    access.setAttribute("aria-label","Project access");
+    add(access,"option","","Team only").value="none";
+    add(access,"option","","View only").value="viewer";
+    if(!viewerOnly)add(access,"option","","Contributor").value="contributor";
+    access.value=choice.teamOnly?"none":"viewer";
+    const notify=add(root,"label","accessRow sendInvite");
+    add(notify,"span","","Send invite");
+    const check=add(notify,"input");
+    check.type="checkbox";
+    check.checked=choice.checked;
+    const note=add(root,"div","editInfo");
+    const tabsPanel=add(root,"details","grantTabs");
+    const summary=add(tabsPanel,"summary");
+    const grid=add(tabsPanel,"div","memberPermissions");
+    tabsPanel.open=!!viewerOnly;
+    let picker,edited=false;
+    function refresh(){
+      const tabs=picker?.selection()??[];
+      summary.textContent="Visible tabs · "+(tabs.length>3?tabs.length+" of "+data.allowed.length:names(tabs));
+      let text="They can sign in immediately. ";
+      if(check.checked&&!canEmail)text="Email delivery is unavailable. Uncheck Send invite to grant access without emailing.";
+      else text+=check.checked?"We’ll email the project link.":"No email will be sent.";
+      if(viewerOnly){
+        text="Saving approves this email for the client portal. "+text;
+        if(tabs.some(id=>["tasks","gantt","library"].includes(id)))text+=" Only reviewed content is visible.";
+      }else{
+        if(tabs.some(id=>id==="tasks"||id==="gantt"))
+          text+=viewer.role==="contributor"?" They can edit the full schedule.":" They can read the full schedule.";
+        if(tabs.includes("library"))text+=" Library includes every file.";
+      }
+      note.textContent=access.value==="none"?"Only the name and role will be saved. No sign-in or email.":text;
+      changed();
+    }
+    function choose(){
+      viewer.role=access.value;
+      choice.teamOnly=access.value==="none";
+      tabsPanel.hidden=notify.hidden=choice.teamOnly;
+      if(!tabsPanel.hidden){
+        viewer.tabs=edited?picker.selection():viewer.role==="contributor"?["overview","tasks"]:["overview"];
+        grid.replaceChildren();
+        picker=tabPicker(grid,viewer,data.allowed,()=>{edited=true;refresh()});
+      }
+      refresh();
+    }
+    check.onchange=()=>{choice.checked=check.checked;refresh()};
+    access.onchange=choose;
+    choose();
+    return {selection:()=>picker?.selection()??[],send:()=>check.checked,ready:()=>!check.checked||canEmail};
+  }
+
   // This replaces only the new human form for owners of shared projects.
   // The sign-in never enters the editable plan, exports or task-assignee data.
   if(!ownerOnly)viewerPermissions.addHuman=addHuman;
@@ -118,13 +197,30 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     const confirm=add(footer,"button","saveEdit","Confirm hide all");
     confirm.type="submit";
     let data,unavailable=false,viewer,picker,saving=false;
+    const choice={checked:true,teamOnly:false};
     const address=()=>email.value.trim().toLowerCase();
     const active=()=>form.isConnected&&panel.open;
     const eligible=row=>!row.member&&!row.pending;
     function update(){
+      if(saving)return;
+      save.textContent="Save member";
       cancel.hidden=save.hidden=false;
       back.hidden=confirm.hidden=true;
+      if(choice.teamOnly){
+        save.textContent="Add to team";
+        save.disabled=false;
+        status.textContent="";
+        return;
+      }
       save.disabled=!!address()&&!viewer;
+      if(viewer?.fresh){
+        if(!picker)return;
+        const tabs=picker.selection();
+        save.textContent=picker.send()?"Save and send invite":"Grant access";
+        save.disabled=!tabs.length||!picker.ready();
+        status.textContent=!tabs.length?"Select a tab or choose Team only.":tabs.length>3?viewer.email+" · "+names(tabs):"";
+        return;
+      }
       status.textContent=viewer?(picker.same()?"Keep saved tabs":"Save changes")+" · "+viewer.email+" · "+names(picker.selection()):"";
     }
     function match(){
@@ -133,12 +229,25 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       choices.replaceChildren();
       viewer=picker=null;
       const row=data?.viewers.find(item=>item.email===value);
-      if(!value)hint.textContent=data&&!data.viewers.some(eligible)?
+      if(!value&&data?.sharing)hint.textContent="Leave blank for Team only. Enter an email to choose access and whether to send an invite.";
+      else if(!value)hint.textContent=data&&!data.viewers.some(eligible)?
         "No unlinked, approved sign-ins available. Leave blank to add a profile only.":
         "Leave blank to add a profile only. An approved email links automatically when you save.";
       else if(unavailable)hint.textContent="Couldn’t check sign-ins. Reopen the form or clear the email to add a profile only.";
       else if(!data)hint.textContent="Checking approved sign-ins…";
+      else if(choice.teamOnly&&(row||value===data.owner)){
+        hint.textContent="Team only. This sign-in will stay unchanged.";
+        action(choices,"Review sign-in",()=>{choice.teamOnly=false;match()});
+      }
       else if(data.owner===value)hint.textContent="The owner already has full access. Use a different email or leave it blank.";
+      else if(!row&&data.sharing){
+        if(!email.validity.valid||!/^.+@[^@]+[.][^@]+$/.test(value))hint.textContent="Enter a full email address or clear it for Team only.";
+        else{
+          hint.textContent="";
+          viewer={fresh:true,email:value,revision:0};
+          picker=newAccess(choices,viewer,data,choice,update);
+        }
+      }
       else if(!row)hint.textContent="No approved match on this project. Check the address or clear it to add a profile only. No invitation will be sent.";
       else if(row.member)hint.textContent="Already linked to "+row.member+". Open their Permissions to review this sign-in.";
       else if(row.pending)hint.textContent="Invitation pending. They must accept it first. Use Manage access to set tabs before acceptance.";
@@ -158,17 +267,18 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     form.addEventListener("submit",async event=>{
       event.preventDefault();
       if(saving||!active())return;
-      if(address()!==(viewer?.email??"")){match();return}
+      if(!choice.teamOnly&&address()!==(viewer?.email??"")){match();return}
       let next;
       try{next=putMember(plan,{type:"human",name:name.value,role:role.value})}
       catch(error){status.textContent=error.message;return}
-      if(!viewer){
+      if(!viewer||choice.teamOnly){
         if(rosterFilter!=="all")rosterFilter="human";
         commit(next);
         panel.close();
         return;
       }
-      const tabs=picker.same()?null:picker.selection();
+      if(save.disabled)return;
+      const tabs=!viewer.fresh&&picker.same()?null:picker.selection();
       if(tabs?.length===0&&event.submitter!==confirm){
         status.textContent="Hide every tab for "+viewer.email+"? They won’t be able to open this plan or its files.";
         cancel.hidden=save.hidden=true;
@@ -184,15 +294,25 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       const prevent=event=>event.preventDefault();
       panel.addEventListener("cancel",prevent);
       const person=next.team.at(-1);
-      const body={action:"add",id:viewer.id,email:viewer.email,accessRole:viewer.role??"viewer",
-        member:person.name,role:person.role,revision:viewer.revision,projectRevision:data.projectRevision,
-        tabs,confirmHideAll:event.submitter===confirm};
+      const details=viewer.fresh?{action:"grantHuman",sendInvite:picker.send()}:
+        {action:"add",id:viewer.id,revision:viewer.revision,confirmHideAll:event.submitter===confirm};
+      const body={...details,email:viewer.email,accessRole:viewer.role??"viewer",
+        member:person.name,role:person.role,projectRevision:data.projectRevision,tabs};
       try{
         const res=await fetch(endpoint,{...options,method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
         if(res.status===409){
-          status.textContent="The project or sign-in changed. Nothing saved. Reload before trying again.";
+          status.textContent=viewer.fresh&&!data.sharing.viewerOnly?"Nothing saved. Reload to check changes. For an earlier invitation or removed sign-in, use Share project.":
+            "The project or sign-in changed. Nothing saved. Reload before trying again.";
           action(footer,"Reload project",()=>location.reload(),"cancel");
+          return;
+        }
+        if(viewer.fresh&&res.status===400){
+          for(const el of form.elements)el.disabled=false;
+          saving=false;
+          update();
+          hint.textContent="Check the email address and the selected tabs.";
+          email.focus();
           return;
         }
         if(!res.ok)throw Error("Member not saved");
@@ -205,12 +325,13 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
         const reread=await readRoster();
         const row=reread.viewers.find(item=>item.email===body.email);
         if(row?.linkId!==result.linkId||row.member!==person.name||
-          row.revision!==viewer.revision+(tabs===null?0:1)||
+          !viewer.fresh&&row.revision!==viewer.revision+(tabs===null?0:1)||
           JSON.stringify(row.tabs)!==JSON.stringify(tabs??viewer.tabs))throw Error("Check saved access");
         render();
         if(active())panel.close();
         storageMessage("Private project · Saved to Cloudflare");
-        notice("Added "+person.name+" · "+row.email+" · "+names(row.tabs));
+        if(viewer.fresh)grantReceipt(person.name,result,data.sharing.viewerOnly);
+        else notice("Added "+person.name+" · "+row.email+" · "+names(row.tabs));
       }catch{
         status.textContent="Couldn’t confirm this save. Reload to check Team and saved access before trying again.";
         action(footer,"Reload project",()=>location.reload(),"cancel");
@@ -223,6 +344,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     readRoster().then(current=>{
       if(!active())return;
       data=current;
+      if(data.sharing)email.placeholder="Optional · name@company.com";
       for(const row of data.viewers.filter(eligible))add(optionsList,"option").value=row.email;
       match();
     }).catch(()=>{if(active()){unavailable=true;match()}});
@@ -295,9 +417,12 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     }
   }
   function tabPicker(root,viewer,allowed,changed){
-    const controls=add(root,"div","accessPreviews");
-    const preview=action(controls,"Preview saved tabs",()=>openPreview());
-    const draft=action(controls,"Preview changes",()=>openPreview(selection()));
+    let preview,draft;
+    if(!viewer.fresh){
+      const controls=add(root,"div","accessPreviews");
+      preview=action(controls,"Preview saved tabs",()=>openPreview());
+      draft=action(controls,"Preview changes",()=>openPreview(selection()));
+    }
     const grid=add(root,"div","accessGrid");
     const menus=new Map();
     for(const key of allowed){
@@ -322,10 +447,10 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       return allowed.every(key=>viewer.tabs.includes(key)===tabs.includes(key));
     };
     function update(){
-      draft.hidden=same();
+      if(draft)draft.hidden=same();
       changed();
     }
-    draft.hidden=true;
+    if(draft)draft.hidden=true;
     tabVisibilityControls(grid,update);
     grid.addEventListener("change",update);
     return {selection,same,preview};

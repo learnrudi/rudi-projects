@@ -1,4 +1,5 @@
-import {availableTabs} from "./permissions.mjs";
+import {mailConfigured,individualEmail,sendProjectEmail} from "./project-email.mjs";
+import {availableTabs,effectiveTabs} from "./permissions.mjs";
 
 const client="rudi-online";
 const validEmail=value=>typeof value==="string"&&value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -26,10 +27,36 @@ export function sharingEnabled(env){
 }
 
 export function guestEmail(env,email){
-  if(!validEmail(email)||workspaceUser(env,{email})||email.includes(".."))return false;
-  const [local,domain]=email.split("@");
-  return /^[a-z0-9][a-z0-9._+-]{0,63}$/.test(local)&&!local.endsWith(".")&&
-    domain.split(".").every(part=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part));
+  return individualEmail(email)&&!workspaceUser(env,{email});
+}
+
+export function projectLink(env,slug,email){
+  const path=invitedDomain(env,email)?"workspace":"shared";
+  return "https://"+env.HOST+"/"+path+"/plans/"+slug;
+}
+
+// Read the current grant again before sending, including after a retry from
+// Share project. Neither the destination URL nor message comes from the form.
+export async function notifyMember(env,actor,slug,email,code){
+  const row=await env.DB.prepare(`SELECT p.document,i.role,a.tabs,b.layout FROM projects p
+    JOIN workspace_invites i ON i.project=p.slug AND i.email=? AND i.state='accepted' AND i.code=?
+    JOIN members m ON m.project=p.slug AND m.email=i.email AND m.role=i.role AND m.enabled=1
+    JOIN members o ON o.project=p.slug AND o.email=? AND o.role='owner' AND o.enabled=1
+    LEFT JOIN project_tab_access a ON a.project=p.slug AND a.email=i.email
+    LEFT JOIN original_tab_layouts b ON b.project=p.slug
+    WHERE p.client=? AND p.slug=? AND p.active=1`).bind(email,code,actor.email,client,slug).first();
+  if(!row||(!invitedDomain(env,email)&&row.tabs===null))return denied();
+  const plan=JSON.parse(row.document);
+  if(!effectiveTabs(availableTabs(plan),row.tabs,row.layout).length)return denied();
+  const url=projectLink(env,slug,email);
+  const access=row.role==="viewer"?"View only":"Contributor";
+  const signIn=invitedDomain(env,email)?"Sign in to your workspace with "+email+".":
+    "Sign in with "+email+" and enter the one-time code Cloudflare sends you.";
+  const delivery=await sendProjectEmail(env,{to:email,subject:"Your RUDI Projects invitation",
+    text:["You have access to "+plan.name+" in RUDI Projects.",access,"",
+      "Open your project",url,"",signIn,
+      "This link requires an approved account. If you weren’t expecting this invitation, you can ignore it."].join("\n")});
+  return result(200,{delivery});
 }
 
 export async function accept(env,actor,code){
@@ -108,11 +135,16 @@ export async function manage(env,actor,input){
       WHERE i.project=? AND i.state!='revoked' ORDER BY i.email`).bind(slug).all();
     const {name,type="project"}=JSON.parse(project.document);
     const members=results.map(row=>({...row,tabs:JSON.parse(row.tabs)??[]}));
-    return result(200,{members,name,type,domain:env.WORKSPACE_DOMAIN,guestTabs:enabled?guestChoices(project):null});
+    return result(200,{members,name,type,domain:env.WORKSPACE_DOMAIN,guestTabs:enabled?guestChoices(project):null,
+      canEmail:enabled&&mailConfigured(env)});
   }
   const email=typeof input.email==="string"?input.email.trim().toLowerCase():"";
   const external=guestEmail(env,email);
   if((!external&&!invitedDomain(env,email))||email===actor.email)return result(400);
+  if(action==="emailLink"){
+    if(!enabled||!individualEmail(email)||typeof input.code!=="string"||!mailConfigured(env))return denied();
+    return notifyMember(env,actor,slug,email,input.code);
+  }
   if(action==="invite"&&["viewer","contributor"].includes(role)){
     if(!external)return issue(db,actor,input,email,owner,keys);
     if(!enabled)return result(400);

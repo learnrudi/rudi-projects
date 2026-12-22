@@ -26,7 +26,7 @@ Open the email menu at the top right of the workspace to view **My profile**, op
 
 In the [public demo](https://rudi-projects-demo.pages.dev/), create a plan or open an example without signing in. **Save online** opens a private sign-in tab. The RUDI pilot owner can review the plan and choose **Save private copy**. Open the online version for shared edits. The original draft stays in its browser and does not receive online updates. Closing the sign-in tab leaves the draft intact.
 
-To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://rudi-projects.learnrudi.com/workspace). Team profiles are descriptive. On a saved online project, choose **Share project** to invite someone by email. With guest sign-in enabled, you can share selected tabs with an external guest without setting up a client organization. Use **Create link** and deliver the link separately. The guest verifies the invited email and accepts the invitation. See [Share a project by email](CLOUDFLARE.md#share-a-project-by-email) for roles, revocation and setup.
+To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://rudi-projects.learnrudi.com/workspace). On a saved online project with guest access, **Team → Add human** lets the owner add someone and grant access in one step. To require acceptance first, use **Share project → Create link** and send that link yourself. Guests verify their own email without a client organization. See [Share a project by email](CLOUDFLARE.md#share-a-project-by-email) for roles, revocation and setup.
 
 On hosted plans, new tabs are private to owners until someone shares them in **Team → Manage access**. A saved choice applies only to the selected project and sign-in. A [hosted release](CLOUDFLARE.md#publish-a-hosted-release) updates registered organizations together and preserves their branding and access settings.
 
@@ -66,7 +66,15 @@ In **Team**, switch between **All**, **Humans** and **Agents**. Select a member 
 
 Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
 
-In a [hosted shared plan](CLOUDFLARE.md#per-project-tab-access), owners can choose **Team → Add human** and enter an approved, unlinked **Sign-in email**. Check the saved tabs, make any changes and choose **Save member** to link the person and save their permissions together. Leave the email blank for a profile only. This form sends no invitations.
+On a saved RUDI plan with guest sharing, open **Team → Add human**. Enter a name and optionally a role on the team. For a new **Sign-in email**, **View only** starts with Overview. Choose **Contributor** to include Tasks and allow schedule edits. Expand **Visible tabs** to review or change what they can open.
+
+| What you want | What to choose |
+| --- | --- |
+| Give access and email the link | Leave **Send invite** checked and choose **Save and send invite**. This requires a configured sender. |
+| Give access without sending email | Uncheck **Send invite** and choose **Grant access**. Copy the link now or send it later. |
+| Add someone for assignments only | Leave the email blank or select **Team only**. The plan saves their name and role without a sign-in or email. |
+
+If the email already has access, check the saved tabs and choose **Save member** to link the profile. No new invitation goes out. [Hosted plans with preapproved sign-ins](CLOUDFLARE.md#per-project-tab-access) keep their existing approval rules.
 
 Use **Team → Manage access** to preview and save tabs for each approved email. Open **Team → person → Permissions** to confirm the linked email or link an approved sign-in. Links and tab choices are separate for every plan. Choose **Hide all → Save permissions → Confirm hide all** to block all tabs until you restore them.
 

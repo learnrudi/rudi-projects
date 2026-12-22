@@ -4,7 +4,7 @@ import {decompose,storeFiles} from './storage.mjs';
 import {createInterface} from 'node:readline';
 const test=await fixture(()=>({
   version:1,repo:"Example/Project",repoId:1234,branch:"main",merges:[]
-}),{manager:true,shared:"guests"});
+}),{manager:true,shared:"guests",mail:["jordan@client.example"]});
 for(const [slug,name] of [["building-rudi-projects","Building RUDI Projects"],["launch-verification","Launch verification"]]){
  const [project]=examplePlans();
  project.team.find(m=>m.type==="human").access={role:"owner",tabs:{}};

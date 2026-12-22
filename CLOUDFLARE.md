@@ -8,14 +8,36 @@ The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan
 
 ### Share a project by email
 
+#### Add a person with immediate access
+
+On a saved base RUDI plan with guest sign-in enabled, the owner can use **Team → Add human**. Enter a new **Sign-in email**, choose **View only** or **Contributor** and review **Visible tabs**. Viewers start with Overview. Contributors start with Overview and Tasks. Sharing Tasks or Gantt includes the full schedule and comments. Library includes all project files.
+
+- **Send invite** starts checked. **Save and send invite** grants access, then emails the project link. The recipient signs in with that address. There is no separate acceptance step.
+- Uncheck **Send invite** and choose **Grant access** to give the same access quietly. Copy the project link or use **Email project link** later from **Share project** or **Invite team**.
+- Choose **Team only** or leave the email blank for an assignment profile. The name and role are saved. No sign-in email is stored on the profile, no access is granted and no email goes out.
+
+Existing sign-ins keep their saved tabs unless you change them. Link an active account without sending another invitation. Pending invitations still require acceptance. Use the separate link flow below to reinvite someone whose access was removed, preserving any previous limits. Remove access from **Share project** or **Invite team**. Removing a profile alone leaves access in place.
+
+The Worker saves the profile, sign-in link, membership and tabs together. If the mail service fails after the save, the form reports that access is saved and offers the project link. Check the recipient before resending. A successful send confirms the provider accepted the message. It cannot confirm inbox delivery.
+
+#### Create a link that requires acceptance
+
 On a saved online project, the owner can choose **Share project**. Campaigns and roles use **Invite team**. With guest sign-in enabled, anyone with an individual email address can be invited to a single plan. No client organization, Team profile or additional storage is needed. The original owner-only pilot projects stay private.
 
 1. Enter the email and choose **View only** or **Contributor**. A new outside viewer starts with Overview. A new outside contributor starts with Overview and Tasks. Select the tabs this person should see. Tasks or Gantt includes the full schedule and comments. Contributors can edit the shared schedule. Library includes all its files.
-2. Select **Create link**. Check the saved tabs, then use **Copy link** and deliver it directly to the intended recipient. The app sends no invitation email. Use **Manage tab access** to adjust or preview access before sharing. Returning guests keep their previous limits, including hidden tabs.
+2. Select **Create link**. Check the saved tabs, then use **Copy link** and deliver it directly to the intended recipient. **Create link** sends no email. Use **Manage tab access** to adjust or preview access before sharing. Returning guests keep their previous limits, including hidden tabs.
 3. The recipient verifies the same email and chooses **Accept invitation** within seven days. The invitation works once. Guests can bookmark the project or request its **Project link** from the owner. A project link requires active access. It does not grant membership.
 4. Choose **Revoke** for a pending link or **Remove** for a member. This blocks subsequent requests for this project. Already loaded pages and downloaded files cannot be recalled.
 
-RUDI teammates at `@learnrudi.com` continue to use workspace invitations and existing tab defaults. Assigning someone to a task or linking a profile never grants sign-in access. Without a registered guest application the form accepts only teammates.
+This link flow keeps workspace invitations and existing tab defaults for RUDI teammates at `@learnrudi.com`. Assigning someone to a task or linking a profile never grants sign-in access. Without a registered guest application the form accepts only teammates.
+
+#### Invitation email configuration
+
+The local Worker tests use synthetic recipients and a simulated [Cloudflare email binding](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/). The Worker expects a server-side `send_email` binding named `PROJECT_INVITES` and an approved sender address in `INVITE_FROM`. The server derives the recipient and project URL from the grant. The invitation contains no sign-in code or acceptance token. Cloudflare Access handles sign-in separately.
+
+The first base release with email requires prior [Cloudflare sender domain setup](https://developers.cloudflare.com/email-service/configuration/subdomains/) for `notify.learnrudi.com`. Run `node cloudflare/keychain.mjs --plan-base-invites` to verify the existing guest application, sender domain and DNS. With publication approval use `--publish-base-invites` once, then verify with `--plan-base`. The publisher restricts the binding to `projects@notify.learnrudi.com` and records the sender after successful verification. Future releases recheck it. Other Workers do not receive the binding. These commands never provision DNS, change subscriptions or send a test message.
+
+Verify that the account supports the intended recipients. [Cloudflare’s free plan](https://developers.cloudflare.com/email-service/platform/pricing/) restricts sending to verified destinations. Without a configured sender the form explains how to grant access with **Send invite** unchecked. It cannot silently switch to a grant without email.
 
 ### Guest sign-in for the base workspace
 
@@ -31,7 +53,7 @@ Guest sharing is opt-in once per base deployment. The local fixtures simulate Ac
 
 Owners can open **Team → Manage access** to see every sign-in, including accounts without a profile. Open **Team → person → Permissions** to check a linked email and its saved tabs. Only the owner can manage permissions. Owner access stays full.
 
-For a new person, choose **Team → Add human**. Leave **Sign-in email** blank for a profile only, or enter an active, unlinked address approved for that project. A matching email loads its saved tabs. You can preview and adjust them before choosing **Save member**. Removing the last visible tab requires **Confirm hide all**. The profile, link and any tab changes save together. Keeping the same selection preserves the existing grant. An unknown address receives no invitation. A pending invite must be accepted first. For client portals, adding a profile leaves the reviewed public team list unchanged.
+For a new person, choose **Team → Add human**. Leave **Sign-in email** blank for a profile only, or enter an active, unlinked address approved for that project. A matching email loads its saved tabs. You can preview and adjust them before choosing **Save member**. Removing the last visible tab requires **Confirm hide all**. The profile, link and any tab changes save together. Keeping the same selection preserves the existing grant. Plans restricted to preapproved sign-ins reject unknown addresses. The base workspace with guest sharing also offers [immediate access for a new address](#add-a-person-with-immediate-access). A pending invite must be accepted first. For client portals, adding a profile leaves the reviewed public team list unchanged.
 
 To connect an existing profile, select an unlinked email, choose **Link sign-in** and check the address before choosing **Confirm link**. Each profile and email can have one link per project. To correct a match, **Unlink sign-in** and confirm before linking again. Renaming or removing a profile clears its link. Linking, unlinking and renaming leave sign-in eligibility and saved tab choices unchanged. Reopen an older panel if someone changes a link.
 

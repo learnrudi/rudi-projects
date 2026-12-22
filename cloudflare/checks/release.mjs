@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {realpathSync,mkdirSync,mkdtempSync,writeFileSync,symlinkSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {inviteBindings,inviteFrom} from "../invite-sender.mjs";
+import {verifyBindings} from "../deploy.mjs";
 import {fleet} from "../release-fixture.mjs";
 import {registeredClients} from "../journal.mjs";
 import {effectiveTabs} from "../permissions.mjs";
@@ -69,6 +71,49 @@ test("a base-only publication never stages, changes or migrates other organizati
     assert.equal(site.version,"before");
     assert.equal(site.db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name='original_tab_layouts'").get().n,0);
   }
+});
+
+test("a base-only sender upgrade preserves guest access, verifies the previous version and persists on later releases",async t=>{
+  const {run,base,one,two,writes}=fleet(t,{guests:true});
+  await run(true,"guest",true);
+  const previous=structuredClone(base.config.bindings);
+  const before=records(base);
+  writes.length=0;
+  await run(false,"invites",true,true);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(base.config.bindings,previous);
+  await run(true,"invites",true,true);
+  assert.deepEqual(records(base),before);
+  assert.deepEqual(base.config.bindings,[...previous,...inviteBindings()]);
+  assert.equal(base.data.resources.inviteFrom,inviteFrom);
+  assert.equal(one.staged+two.staged,0);
+  assert.equal((await run(false,"invites",true))[0].status,"current");
+  await run(true,"next");
+  assert.deepEqual(base.config.bindings,[...previous,...inviteBindings()]);
+  for(const site of [one,two])assert.ok(!site.config.bindings.some(b=>b.type==="send_email"||b.name==="INVITE_FROM"));
+});
+
+test("mail setup requires the verified sender, guest sign-in, scoped bindings and a base-only release",async t=>{
+  for(const change of [f=>f.sender.enabled=false,f=>f.sender.name="other.example",
+    f=>f.dns.status="pending",f=>f.dns.errors.push({code:"conflict"}),f=>delete f.base.data.sharedAccess]){
+    const f=fleet(t,{guests:true});
+    change(f);
+    await assert.rejects(f.run(true,"sender",true,true));
+    assert.deepEqual(f.writes,[]);
+  }
+  const f=fleet(t,{guests:true});
+  await assert.rejects(f.run(true,"mail",false,true),/base release/);
+  assert.deepEqual(f.writes,[]);
+  for(const mutation of [{allowed_sender_addresses:[]},{allowed_sender_addresses:[inviteFrom,"other@client.example"]},
+    {destination_address:"other@client.example"},{allowed_destination_addresses:["other@client.example"]}]){
+    const actual=inviteBindings();
+    Object.assign(actual[1],mutation);
+    assert.throws(()=>verifyBindings(actual,inviteBindings()));
+  }
+  f.base.wrongCode=true;
+  await assert.rejects(f.run(true,"mail",true,true),/Previous Worker confirmed/);
+  assert.equal(f.base.version,"before");
+  assert.equal(f.base.data.resources.inviteFrom,undefined);
 });
 
 test("guest sign-in is opt-in for base only, survives releases and preserves guest limits",async t=>{

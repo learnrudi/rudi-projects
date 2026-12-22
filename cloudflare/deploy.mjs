@@ -1,3 +1,4 @@
+import {inviteBindings,inviteFrom} from "./invite-sender.mjs";
 import {operatorRequest} from "./operator-request.mjs";
 import {pilot} from "./account.mjs";
 import {workerBundle} from "./bundle.mjs";
@@ -19,6 +20,8 @@ export function metadata(db,access,target,workspace){
     const {WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN}=workspace;
     Object.assign(vars,{WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN});
     if(workspace.TASK_MANAGER==="1")vars.TASK_MANAGER="1";
+    if(workspace.INVITE_FROM!==undefined&&(!workspace.SHARED_AUD||workspace.INVITE_FROM!==inviteFrom))
+      throw Error("Unexpected workspace invitation sender");
     if(workspace.SHARED_AUD){
       if(target.client!==pilot.client||[access?.audience,WORKSPACE_AUD].includes(workspace.SHARED_AUD))
         throw Error("Guest audience must be separate");
@@ -31,7 +34,8 @@ export function metadata(db,access,target,workspace){
     main_module:"worker.mjs",compatibility_date:"2026-08-01",
     bindings:[
       {type:"d1",name:"DB",id:db},{type:"r2_bucket",name:"FILES",bucket_name:target.bucket},
-      ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))
+      ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text})),
+      ...(workspace?.INVITE_FROM?inviteBindings():[])
     ]
   };
 }
@@ -93,7 +97,11 @@ export function verifyBindings(actual,expected,exact=true){
   if(!Array.isArray(actual)||exact&&actual.length!==expected.length)throw Error("Unrecognized Worker bindings");
   for(const expect of expected){
     const item=actual.find(row=>row.name===expect.name);
-    if(!item||Object.keys(expect).some(key=>item[key]!==expect[key]))throw Error("Binding mismatch for "+expect.name);
+    if(!item||Object.keys(expect).some(key=>Array.isArray(expect[key])
+      ?JSON.stringify(item[key])!==JSON.stringify(expect[key]):item[key]!==expect[key]))
+      throw Error("Binding mismatch for "+expect.name);
+    if(expect.type==="send_email"&&(item.destination_address||item.allowed_destination_addresses?.length))
+      throw Error("Unexpected invitation recipient restriction");
   }
 }
 

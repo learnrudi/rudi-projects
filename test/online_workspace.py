@@ -105,6 +105,93 @@ def exercise(browser,pipe,folder):
         people.get_by_text("Access removed.").wait_for()
         print("PASS external email, selected tabs, guest-only link, wrong account, phone, revocation and returning guest")
 
+    def check_add_human(q,people):
+        box=q.locator("#panel")
+        notify=box.get_by_role("checkbox",name="Send invite",exact=True)
+        access=box.get_by_label("Project access",exact=True)
+        def start(person,address):
+            q.reload()
+            click(q,"Team")
+            click(q,"Add human")
+            box.get_by_label("Name",exact=True).fill(person)
+            box.get_by_label("Role",exact=True).fill("Client")
+            box.get_by_label("Sign-in email",exact=True).fill(address)
+            assert access.input_value()=="viewer" and notify.is_checked()
+            assert box.get_by_label("Overview",exact=True).input_value()=="view"
+            assert box.get_by_label("Tasks",exact=True).input_value()=="hidden"
+        def verify(person,address,delivery):
+            title={"sent":"Invitation sent","silent":"Access granted","failed":"Access saved, email unconfirmed"}
+            click(box,"Grant access" if delivery=="silent" else "Save and send invite")
+            box.get_by_text(title[delivery],exact=True).wait_for()
+            if delivery=="silent":box.get_by_text("No email was sent.",exact=False).wait_for()
+            link=box.get_by_label("Project link",exact=True).input_value()
+            assert link.startswith(host+"/shared/plans/")
+            screenshot(q,"add-human-"+delivery)
+            click(box,"Done")
+            q.locator("#team .memberHeading").filter(has_text=person).get_by_text(address,exact=False).wait_for()
+            assert address not in q.locator("#baseline").text_content()
+            guest=session(address).new_page()
+            assert guest.goto(link).status==200
+            guest.locator("#overviewTab").wait_for()
+            tabs=guest.locator("#workspaceTabs button:visible").all_text_contents()
+            assert tabs==(["Overview","Tasks"] if delivery=="silent" else ["Overview"]),tabs
+            people.reload()
+            assert people.get_by_label("Project link").input_value()==link
+            if delivery=="sent":
+                people.once("dialog",lambda d:d.accept())
+                click(people,"Email project link")
+                people.get_by_text("Project link sent to "+address+".",exact=True).wait_for()
+            people.once("dialog",lambda d:d.accept())
+            click(people,"Remove")
+            people.get_by_text("Access removed.").wait_for()
+            assert guest.reload().status==403
+            guest.context.close()
+            return link
+        size=q.viewport_size
+        start("Jordan Lee","jordan@client.example")
+        for width in [320,390,1280]:
+            q.set_viewport_size({"width":width,"height":900})
+            box.evaluate("el=>el.scrollTop=0")
+            assert box.evaluate("el=>el.scrollWidth<=el.clientWidth")
+            screenshot(q,"add-human-invite-"+str(width))
+        box.get_by_text("Visible tabs · Overview",exact=True).click()
+        click(box,"Hide all")
+        assert box.get_by_role("button",name="Save and send invite").is_disabled()
+        box.get_by_label("Overview",exact=True).select_option("view")
+        link=verify("Jordan Lee","jordan@client.example","sent")
+        q.set_viewport_size(size)
+        start("Drew Lin","drew@client.example")
+        notify.uncheck()
+        access.select_option("contributor")
+        assert not notify.is_checked()
+        box.get_by_text("Visible tabs · Overview, Tasks",exact=True).click()
+        assert box.get_by_label("Tasks",exact=True).input_value()=="view"
+        verify("Drew Lin","drew@client.example","silent")
+        start("Robin Kim","robin@client.example")
+        verify("Robin Kim","robin@client.example","failed")
+        start("Taylor Kim","tayor@client.example")
+        access.select_option("none")
+        sign_in=box.get_by_label("Sign-in email",exact=True)
+        sign_in.fill("owner@example.org")
+        box.get_by_text("Team only. This sign-in will stay unchanged.").wait_for()
+        sign_in.fill("taylor@client.example")
+        assert access.input_value()=="none"
+        assert notify.is_hidden() and box.get_by_label("Overview",exact=True).is_hidden()
+        screenshot(q,"add-human-team-only")
+        click(box,"Add to team")
+        q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
+        q.reload()
+        click(q,"Team")
+        taylor=q.locator("#team .memberHeading").filter(has_text="Taylor Kim")
+        taylor.get_by_text("No linked sign-in",exact=True).wait_for()
+        assert "taylor@client.example" not in q.locator("#baseline").text_content()
+        people.reload()
+        people.get_by_role("heading",name="Share project").wait_for()
+        assert not people.get_by_text("taylor@client.example").count()
+        guest=session("taylor@client.example").new_page()
+        assert guest.goto(link).status==403
+        guest.context.close()
+        print("PASS Add human default invite, later email, silent contributor, mail failure, team only and revocation")
     def columns(page, layout, labels, selectors):
         head=page.locator(".listLabels."+layout).first
         visible=head.locator(":scope > span:visible")
@@ -473,8 +560,8 @@ def exercise(browser,pipe,folder):
         box.get_by_label("Name",exact=True).fill("Casey Smith")
         sign_in=box.get_by_label("Sign-in email",exact=True)
         sign_in.fill("unknown@example.org")
-        box.get_by_text("No approved match",exact=False).wait_for()
-        assert box.get_by_role("button",name="Save member").is_disabled()
+        assert box.get_by_label("Project access",exact=True).input_value()=="viewer"
+        assert box.get_by_role("checkbox",name="Send invite",exact=True).is_checked()
         sign_in.fill("OWNER@example.org")
         box.get_by_text("The owner already",exact=False).wait_for()
         sign_in.fill("FRIEND@example.org")
@@ -578,6 +665,7 @@ def exercise(browser,pipe,folder):
         viewer_home.goto(host+"/workspace")
         viewer_home.get_by_text("No plans yet").wait_for()
         print("PASS invitation, wrong recipient, read-only grant and removal")
+        check_add_human(q,people)
     home=owner.new_page()
     home.goto(host+"/workspace")
     rows=home.locator(".planRow")
