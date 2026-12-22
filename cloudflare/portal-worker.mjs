@@ -4,6 +4,7 @@ import {recordSave,history} from "./activity.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
 import {route,renderView} from "./portal-view.mjs";
+import {portalSharing} from "./portal-approvals.mjs";
 import {permissions,viewerTabs} from "./portal-permissions.mjs";
 import {decodeProfile,profileKey,themeCSS} from "./portal-profile.mjs";
 
@@ -32,14 +33,14 @@ function reply(status,body=null,type="text/plain; charset=utf-8",extra={}){
 }
 const json=(data,status=200)=>reply(status,JSON.stringify(data),"application/json");
 let keys;
-async function authenticate(req,env,owner){
+async function authenticate(req,env,dest){
   const token=req.headers.get("Cf-Access-Jwt-Assertion");
   const issuer=env.ACCESS_ISSUER;
   if(!token||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)||
      !env.ACCESS_AUD||!env.VIEW_AUD||env.ACCESS_AUD===env.VIEW_AUD)return;
   if(keys?.issuer!==issuer)keys={issuer,jwks:createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs"))};
   const {payload}=await jwtVerify(token,keys.jwks,{algorithms:["RS256"],issuer,
-    audience:owner?env.ACCESS_AUD:env.VIEW_AUD,requiredClaims:["sub","email","exp","iat"]});
+    audience:dest.private?env.ACCESS_AUD:dest.guest?env.PORTAL_GUEST_AUD:env.VIEW_AUD,requiredClaims:["sub","email","exp","iat"]});
   if(payload.type!=="app"||typeof payload.email!=="string"||!payload.email||
     typeof payload.sub!=="string"||!payload.sub)return;
   return {email:payload.email.toLowerCase(),sub:payload.sub};
@@ -89,11 +90,12 @@ async function ownerPage(request,env,actor,record,path,config){
 async function serve(request,env){
   const url=new URL(request.url);
   const config=await settings(env);
-  const {origin,slug,client,editorPath:editor}=config;
+  const {slug,client,editorPath:editor}=config;
   const dest=route(url,config);
-  if(!dest)return reply(404);
+  const sharing=portalSharing(env,config);
+  if(!dest||dest.guest&&!sharing)return reply(404);
   if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions")))return reply(405);
-  const actor=await authenticate(request,env,dest.private).catch(()=>null);
+  const actor=await authenticate(request,env,dest).catch(()=>null);
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
   const record=dest.private?await env.DB.prepare(`SELECT p.*,m.role,i.plan_id AS planId FROM projects p
@@ -103,12 +105,12 @@ async function serve(request,env){
     await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
   if(!record)return reply(403);
   if(dest.page==="permissions"){
-    const result=await permissions(request,env.DB,actor,record,config.review,origin);
-    return result.status?reply(result.status):json(result.data);
+    const result=await permissions(request,env,actor,record,config);
+    return result.data?json(result.data,result.status):reply(result.status);
   }
   let tabs;
   if(!dest.private||dest.previewId!==undefined){
-    tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits);
+    tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined);
     if(!tabs)return reply(404);
     if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan or any files.");
     if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the project owner.");
@@ -120,7 +122,7 @@ async function serve(request,env){
     if(await checksum(body)!==dest.digest)return reply(503);
     return reply(200,body,"application/pdf");
   }
-  if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits),"text/html; charset=utf-8");
+  if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits,dest.guest),"text/html; charset=utf-8");
   return ownerPage(request,env,actor,record,url.pathname,config);
 }
 export default {async fetch(request,env){

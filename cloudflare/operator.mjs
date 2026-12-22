@@ -1,3 +1,4 @@
+import {setupPortalGuests} from "./portal-guests.mjs";
 import {setupGuests} from "./setup-guests.mjs";
 import {activateWorkspace} from "./workspace-deploy.mjs";
 import {setupFileSharing} from "./file-setup.mjs";
@@ -16,6 +17,7 @@ try{
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
   else if(mode==="--setup-guest-access")await setupGuests(connect());
+  else if(mode==="--setup-portal-guests")await setupPortalGuests(connect(),JSON.parse(readFileSync(0,"utf8")));
   else if(["--plan-base","--publish-base"].includes(mode))await publish(connect(),mode==="--publish-base",{baseOnly:true});
   else if(["--plan-base-invites","--publish-base-invites"].includes(mode))
     await publish(connect(),mode==="--publish-base-invites",{baseOnly:true,enableInvites:true});

@@ -116,6 +116,27 @@ The first schema upgrade records the existing visible tab IDs once, including cu
 
 The publisher compares project revisions, membership, role, enabled state, invitation state, profile links, saved choices and effective tabs before migration, before switching traffic and after the switch. It checks the deployed Worker bytes, version, private storage and login redirects. It never re-seeds plans, replaces the Access list, uploads client files or restores an old database snapshot. The release uses additive schema changes so the previous Worker can still read the data.
 
+### Approve a new portal viewer
+
+This workflow is available to the owner of a portal enrolled for guest sign-in. It keeps the original approved viewer list and the editor sign-in separate.
+
+1. Under **Team → Add human**, enter a new email. **View only** starts with Overview. Select the reviewed tabs to share. Selecting Gantt or Tasks exposes the reviewed schedule. Library includes the approved documents.
+2. **Save and send invite** approves the address, links the person and submits the client link for delivery. An email failure leaves the grant saved and shows the link for manual delivery. Turn off **Send invite** and choose **Grant access** for the same access without a notification.
+3. For a profile with no sign-in, choose **Team only → Add to team** or leave the email blank. The profile stores the name and role only. An existing sign-in keeps its prior link and tab-selection workflow.
+4. Use **Permissions** to change the new viewer’s tabs later. Confirming **Hide all** denies the portal and file requests on refresh. Adding a profile does not publish it on the reviewed client-facing roster.
+
+Run `node --test cloudflare/checks/portal-approvals.mjs` and `python3 -B test/portal_approvals.py output/playwright/portal-approvals`. The fixtures use ten synthetic accounts, an isolated database, signed test identities, simulated mail and a browser that routes all requests locally. No production configuration or real recipients are involved.
+
+The returned link is `/shared/<slug>/` on that portal. Forwarding the link alone grants nothing. The server checks both the verified email and the project's owner approval on every view and document request. Original viewers continue to use `/<slug>/`.
+
+For authorized initial enrollment on the configured Mac, verify the existing portal and sender first. Run the release plan and check the registered client, hostname, slug and access summary. Supply that one target on standard input to the operator. Replace the example values with the verified registration.
+
+```sh
+printf '%s' '{"client":"example","host":"example.learnrudi.com","slug":"studio"}' | node cloudflare/keychain.mjs --setup-portal-guests
+```
+
+Setup adds the approval table and registers an email-code application for that portal’s `/shared` path. It checks the existing policy, the verified sender, every reviewed file route and the original grants before release. Existing viewers keep their original URL. The registration is saved separately from the active version. Run the release plan again and follow the hosted release procedure. After the switch, verify the owner form, the invitation, the selected tabs and denial with an unrelated identity. A later release checks the recorded application, approved email sender, original roster and owner-approved guest grants separately.
+
 ### Branded client portals
 
 Choose **New branded client portal** in **Launch Project.command** for an organization with a private editor and a separate read-only client page. Every portal uses the same Worker. Each organization has its own Access applications, D1 database and private R2 bucket. This option creates one reviewed project for the organization. Use **New client** for a workspace with multiple editable projects and contributors.

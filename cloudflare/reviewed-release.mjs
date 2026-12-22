@@ -1,3 +1,5 @@
+import {guestAccess} from "./guest-access.mjs";
+import {inviteBindings,verifySender} from "./invite-sender.mjs";
 import {verifyProfile} from "./portal-store.mjs";
 import {pilot} from "./account.mjs";
 import {signature} from "./client-access.mjs";
@@ -6,12 +8,19 @@ import {livePilotVersion,verifyBindings} from "./deploy.mjs";
 import {checksum} from "./storage.mjs";
 import {stageVersion,promote,requireVersion} from "./release-version.mjs";
 
-export function portalMetadata(receipt,email,target,digest){
+export function portalMetadata(receipt,email,target,digest,registration){
   const vars={ACCESS_ISSUER:receipt.issuer,ACCESS_AUD:receipt.editorAud,VIEW_AUD:receipt.viewerAud,WORKSPACE_OWNER:email};
   if(digest)vars.PORTAL_DIGEST=digest;
+  if(registration){
+    const {audience}=registration;
+    if(!digest||!audience||[receipt.editorAud,receipt.viewerAud].includes(audience)||target.slug==="shared")
+      throw Error("Invalid portal guest audience");
+    vars.PORTAL_GUEST_AUD=audience;
+  }
   return {main_module:"worker.mjs",compatibility_date:"2026-08-01",bindings:[
     {type:"d1",name:"DB",id:receipt.db},{type:"r2_bucket",name:"FILES",bucket_name:target.bucket},
-    ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text}))]};
+    ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text})),
+    ...(registration?inviteBindings():[])]};
 }
 
 async function policies({operator:{api,email},target:{host},receipt}){
@@ -38,7 +47,7 @@ async function policies({operator:{api,email},target:{host},receipt}){
   return app.id;
 }
 
-export async function reviewedSnapshot(run,{target,receipt,defaults,initial},email){
+export async function reviewedSnapshot(run,{target,receipt,defaults,initial,config},email){
   const plans=await run("SELECT slug,client,active,revision FROM projects");
   const members=await run("SELECT * FROM members ORDER BY project,email");
   const ids=await run("SELECT plan_id,project FROM plan_ids ORDER BY project");
@@ -48,14 +57,30 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial},ema
     members.length!==1||owner.project!==target.slug||owner.email!==email||owner.role!=="owner"||!owner.enabled||
     ids.length!==1||ids[0].project!==target.slug||!(ids[0].plan_id>0))throw Error("Unexpected reviewed project or owner");
   const viewers=await run("SELECT * FROM viewer_access ORDER BY email");
-  if(signature(viewers.map(row=>row.email))!==receipt.viewerRoster)throw Error("Approved sign-ins differ");
+  // An explicitly configured guest audience may add owner-approved viewers.
+  // The original Access policy and its entire pinned roster still have to match.
+  const guest=config?.bindings?.find(binding=>binding.name==="PORTAL_GUEST_AUD");
+  let approvals=[];
+  if(guest){
+    if(guest.type!=="plain_text"||!guest.text||[receipt.viewerAud,receipt.editorAud].includes(guest.text))
+      throw Error("Invalid portal guest audience");
+    approvals=await run("SELECT * FROM portal_approvals ORDER BY viewer_id");
+  }
+  const approved=new Set(approvals.map(row=>row.viewer_id));
+  const original=viewers.filter(row=>!approved.has(row.id));
+  if(approvals.some(row=>!row.approved_by||!row.approved_at)||
+     viewers.length!==original.length+approvals.length||
+     viewers.some(row=>approved.has(row.id)&&(row.tabs===null||row.email===email))||
+     signature(original.map(row=>row.email))!==receipt.viewerRoster)throw Error("Approved sign-ins differ");
   const access=viewers.map(row=>{
     const tabs=row.tabs===null?defaults:JSON.parse(row.tabs);
     if(row.project!==target.slug||!Array.isArray(tabs)||tabs.some(tab=>!defaults.includes(tab))||
        new Set(tabs).size!==tabs.length||(row.member===null)!==(row.tabs===null))throw Error("Unverified viewer selection");
     return tabs;
   });
-  return {hash:signature([plans,members,ids,viewers,access,links]),viewers:viewers.length,
+  const state=[plans,members,ids,viewers,access,links];
+  if(approvals.length)state.push(approvals);
+  return {hash:signature(state),viewers:viewers.length,
     configured:viewers.filter(v=>v.tabs!==null).length};
 }
 
@@ -86,7 +111,9 @@ async function verify(entry,workerTag,active=false){
     if(opts?.method)throw Error("Unexpected reviewed resource write");
     return api(path,opts);
   }};
-  await inspect(connection,{state},receipt.editorApp);
+  if(entry.registration)await guestAccess(connection.api,entry.registration,receipt.issuer,entry.request,entry);
+  const zone=await inspect(connection,{state},receipt.editorApp,entry.registration?.app);
+  if(entry.registration)await verifySender(connection.api,zone.id);
   await ensureStorage(connection,{state});
   const deployed=await deployedWorker(api,target);
   if(deployed.tag!==workerTag||!active&&deployed.id!==entry.previous)throw Error("Unexpected active portal Worker");
@@ -114,8 +141,8 @@ export async function prepareReviewed(operator,site,issuer,request){
   const {id:previous,tag:workerTag,bindings}=await deployedWorker(operator.api,target);
   if(previous!==prior.deployed||!workerTag||prior.workerTag&&prior.workerTag!==workerTag)
     throw Error("Unexpected reviewed site revision");
-  const previousConfig=portalMetadata(receipt,operator.email,target,prior.digest);
-  const config=portalMetadata(receipt,operator.email,target,site.digest);
+  const previousConfig=portalMetadata(receipt,operator.email,target,prior.digest,prior.guests?site.registration:undefined);
+  const config=portalMetadata(receipt,operator.email,target,site.digest,site.registration);
   const entry={...site,operator,request,root,previous,state:{workerTag},previousConfig,config};
   verifyBindings(bindings,previousConfig.bindings);
   entry.before=await verify(entry,workerTag);
