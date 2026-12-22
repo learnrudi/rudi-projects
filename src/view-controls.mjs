@@ -32,6 +32,7 @@ function controlIcon(control,icon){
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",
     link:"m9 15 6-6m-5-1 3.2-3.2a4.25 4.25 0 1 1 6 6L16 14m-2 2-3.2 3.2a4.25 4.25 0 1 1-6-6L8 10",
+    share:"M4 11v9h16v-9M12 15V3m-5 5 5-5 5 5",
     upload:"M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5",
     edit:"m4 16 12-12a2.83 2.83 0 0 1 4 4L8 20l-5 1ZM14 6l4 4",
     manager:"M4 5h16v14H4zM7 10l1.5 1.5L11 9m2 1h4M7 15h10",

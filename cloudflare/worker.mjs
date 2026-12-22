@@ -5,6 +5,9 @@ import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
 import {accept,guestEmail,sharingEnabled,workspaceUser} from "./invitations.mjs";
+import {baseWorkspace,manageShares} from "./library-shares.mjs";
+import {attachment,downloadBody,uploadFile,verifyNewFiles} from "./online-files.mjs";
+import {deliverFiles} from "./file-delivery.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -49,7 +52,7 @@ async function save(request,env,actor,project,tabs){
     if(!input)return reply(413);
     if(input.revision!==project.revision)return reply(409);
     const expectedType=env.CLIENT==="rudi-online"?JSON.parse(project.document).type:"project";
-    next=await decompose(input.plan,project.slug,expectedType);
+    next=await decompose(input.plan,project.slug,expectedType,env.CLIENT==="rudi-online");
   }catch{return reply(400)}
   if(project.role==="contributor"){
     // Compare the normalized stored records before allowing any object write.
@@ -65,8 +68,11 @@ async function save(request,env,actor,project,tabs){
     // Merge only the writable schedule into the complete plan, preserving hidden records.
     const full=await hydrate(env.FILES,project.slug,project.document);
     const {tasks,sections}=JSON.parse(next.document);
-    try{next=await decompose({...full,tasks,sections},project.slug,full.type)}catch{return reply(400)}
-  }else await storeFiles(env.FILES,next.files);
+    try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online")}catch{return reply(400)}
+  }else{
+    if(env.CLIENT==="rudi-online"&&!await verifyNewFiles(env.FILES,project,next.document))return reply(400);
+    await storeFiles(env.FILES,next.files);
+  }
   // The membership and revision must still match after the R2 writes.
   const revision=crypto.randomUUID();
   const update=env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
@@ -123,20 +129,25 @@ async function managerRequest(request,env,actor,id){
 
 async function serve(request,env){
   const url=new URL(request.url);
-  if(url.origin!=="https://"+env.HOST)return reply(404);
+  if(url.origin!=="https://"+env.HOST)return deliverFiles(request,env,url,changeBody);
   const workspaceHome=request.method==="GET"&&url.pathname==="/workspace";
   // Access can keep this marker on the return URL after a successful email login.
   if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);
   const guest=url.pathname.startsWith("/shared/");
   const online=url.pathname==="/workspace"||url.pathname.startsWith("/workspace/");
+  const links=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/file-links$/.exec(url.pathname);
+  const shareEnv=baseWorkspace(env)&&online?env:null;
+  const upload=shareEnv&&/^\/workspace\/plans\/(w-[a-f0-9]{64})\/uploads$/.exec(url.pathname);
+  const file=/^\/(?:workspace|shared)\/plans\/(w-[a-f0-9]{64})\/files\/([a-zA-Z0-9_-]{1,80})$/.exec(url.pathname);
+  if(file&&request.method!=="GET"||upload&&request.method!=="POST")return reply(405);
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
   const access=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/(?:permissions|preview\/([1-9]\d{0,14})(?:\/draft\/([01]+))?)$/.exec(url.pathname);
   const path=feed?.[1]??github?.[1]??access?.[1]??url.pathname;
   // Match guest URLs exactly. No subroutes for permissions, previews, history or automation.
-  const match=guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
-    /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path);
+  const match=file??(guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
+    /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path));
   if(github&&!match)return reply(404);
   if(feed&&(!match||request.method!=="GET"))return reply(404);
   if(guest){
@@ -146,7 +157,7 @@ async function serve(request,env){
   }else if(!match&&!manager)return reply(404);
   if(!["GET","POST"].includes(request.method))return reply(405);
   if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
-    request.headers.get("Content-Type")!=="application/json"))return reply(403);
+    request.headers.get("Content-Type")!==(upload?"application/octet-stream":"application/json")))return reply(403);
   const audience=guest?env.SHARED_AUD:online?env.WORKSPACE_AUD:env.ACCESS_AUD;
   const actor=await identify(request,env,audience).catch(()=>null);
   if(!actor)return workspaceHome?reply(401,WORKSPACE_SIGN_IN,"text/html"):reply(401);
@@ -156,6 +167,18 @@ async function serve(request,env){
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
   if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
+  if(upload)return reply(await uploadFile(request,shareEnv,actor,upload[1]));
+  if(links){
+    if(!shareEnv)return reply(404);
+    let input;
+    if(request.method==="POST"){
+      if(Number(request.headers.get("content-length"))>2048)return reply(413);
+      try{input=await changeBody(request)}catch{return reply(400)}
+      if(!input)return reply(400);
+    }
+    const {status,data}=await manageShares(shareEnv,actor,links[1],input);
+    return reply(status,JSON.stringify(data),"application/json");
+  }
   if(manager)return managerRequest(request,env,actor,manager[1]);
   if(online&&!match)return workspace(request,env,actor,url.pathname);
   if(github){
@@ -174,10 +197,10 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
-  return projectRequest(request,env,actor,match[1],access,guest);
+  return projectRequest(request,env,actor,match[1],access,guest,file?.[2]);
 }
 
-async function projectRequest(request,env,actor,slug,access,guest){
+async function projectRequest(request,env,actor,slug,access,guest,fileId){
   const target=hosted(env);
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
@@ -202,17 +225,23 @@ async function projectRequest(request,env,actor,slug,access,guest){
   const tabs=owner?null:effectiveTabs(allowed,project.tabs,project.layout);
   if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
   if(request.method==="POST")return save(request,env,actor,project,tabs);
-  const plan=await hydrate(env.FILES,project.slug,owner?project.document:visibleDocument(project.document,tabs));
+  const visible=owner?project.document:visibleDocument(project.document,tabs);
+  const file=fileId&&JSON.parse(visible).library?.items.find(item=>item.id===fileId&&item.storedBytes);
+  if(fileId&&!file)return reply(404);
+  const body=file&&await downloadBody(env.FILES,project.slug,file);
+  const plan=file?null:await hydrate(env.FILES,project.slug,visible);
   const active=await env.DB.prepare(`SELECT 1 FROM members m JOIN projects p ON p.slug=m.project
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     WHERE m.project=? AND m.email=? AND m.enabled=1 AND m.role=? AND p.active=1 AND p.client=?
       AND p.revision=? AND coalesce(a.revision,0)=?`)
     .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision,project.grantRevision).first();
   if(!active)return reply(403);
+  if(file)return body?attachment(body,file.filename,security):reply(404);
   const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
-  return page(plan,project,tabs,activity+managerId+controls);
+  const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
+  return page(plan,project,tabs,activity+managerId+controls+sharing);
 }
 
 async function permissions(request,env,actor,project,allowed){

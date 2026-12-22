@@ -18,3 +18,40 @@ CREATE TABLE IF NOT EXISTS workspace_activity (
   subject TEXT,
   recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- One verified delivery hostname for this workspace, never a public R2 domain.
+CREATE TABLE IF NOT EXISTS library_delivery (
+  singleton INTEGER PRIMARY KEY CHECK (singleton=1),
+  domain_id TEXT NOT NULL CHECK (length(domain_id)>0)
+);
+
+CREATE TABLE IF NOT EXISTS library_shares (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  project TEXT NOT NULL REFERENCES projects(slug),
+  owner TEXT NOT NULL,
+  folder TEXT,
+  files TEXT NOT NULL CHECK (json_valid(files) AND json_array_length(files)>0),
+  created INTEGER NOT NULL,
+  expires INTEGER NOT NULL,
+  revoked INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS library_by_project ON library_shares(project,revoked,expires);
+
+-- Preserve the exact reviewed set. Additions never expand a link. Moving,
+-- removing, renaming or replacing a shared file ends the link, even after undo.
+CREATE TRIGGER IF NOT EXISTS retire_library_shares AFTER UPDATE OF document,active,client ON projects
+WHEN OLD.client='rudi-online' AND (NEW.active=0 OR NEW.client!=OLD.client OR
+  json_extract(NEW.document,'$.library') IS NOT json_extract(OLD.document,'$.library'))
+BEGIN
+  UPDATE library_shares SET revoked=unixepoch()*1000
+    WHERE project=OLD.slug AND revoked IS NULL AND expires>unixepoch()*1000
+    AND (NEW.active=0 OR NEW.client!=OLD.client OR EXISTS (
+      SELECT value->>'$.id',value->>'$.digest',value->>'$.title',value->>'$.filename',value->>'$.folder',value->>'$.section'
+        FROM json_each(library_shares.files)
+      EXCEPT
+      SELECT value->>'$.id',value->>'$.digest',value->>'$.title',value->>'$.filename',value->>'$.folder',value->>'$.section'
+        FROM json_each(NEW.document,'$.library.items')
+    ));
+END;
