@@ -97,7 +97,7 @@ function invitationRow(slug,data,m){
   const pending=m.state==="pending";
   const expired=pending&&m.expires<=Date.now();
   const external=!m.email.endsWith("@"+data.domain);
-  const state=expired?"Expired":pending?"Pending":"Joined";
+  const state=expired?"Expired":pending?"Pending":"Active";
   node(identity,"p",(external?"Guest · ":"")+labels[m.role]+" · "+state);
   if(external&&data.guestTabs){
     node(identity,"p",tabNames(data,m.tabs));
@@ -110,7 +110,14 @@ function invitationRow(slug,data,m){
   });
   if(external&&!data.guestTabs)return;
   if(pending&&!expired)showLink(group,(external?"/shared":home)+"/join/"+m.code,"Invitation link");
-  if(external&&!pending)showLink(group,"/shared/plans/"+slug,"Project link");
+  if(!pending){
+    showLink(group,(external?"/shared":home)+"/plans/"+slug,"Project link");
+    if(data.canEmail)button(group,"Email project link",async()=>{
+      if(!confirm("Email the project link to "+m.email+"?"))return;
+      const result=await request("emailLink",{slug,email:m.email,code:m.code});
+      message(result.delivery==="sent"?"Project link sent to "+m.email+".":"Email not confirmed. You can copy the project link.",result.delivery!=="sent");
+    });
+  }
 }
 
 async function members(slug,first){

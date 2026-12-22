@@ -5,6 +5,8 @@ import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
 import {accept,guestEmail,sharingEnabled,workspaceUser} from "./invitations.mjs";
+import {grantHuman} from "./grant-human.mjs";
+import {mailConfigured} from "./project-email.mjs";
 import {baseWorkspace,manageShares} from "./library-shares.mjs";
 import {attachment,downloadBody,uploadFile,verifyNewFiles} from "./online-files.mjs";
 import {deliverFiles} from "./file-delivery.mjs";
@@ -166,7 +168,8 @@ async function serve(request,env){
     if(!match)return guestPortal(request,env,actor,url.pathname);
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
-  if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1"};
+  if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1",
+    directAccess:online&&sharingEnabled(env)&&actor.email===env.WORKSPACE_OWNER};
   if(upload)return reply(await uploadFile(request,shareEnv,actor,upload[1]));
   if(links){
     if(!shareEnv)return reply(404);
@@ -247,13 +250,16 @@ async function projectRequest(request,env,actor,slug,access,guest,fileId){
 async function permissions(request,env,actor,project,allowed){
   if(request.method==="GET"){
     const data=await readPermissions(env.DB,env.CLIENT,project,allowed);
-    return reply(200,JSON.stringify({...data,owner:actor.email}),"application/json");
+    const sharing=env.directAccess&&hosted(env)&&env.CLIENT==="rudi-online"?{canEmail:mailConfigured(env)}:null;
+    return reply(200,JSON.stringify({...data,owner:actor.email,sharing}),"application/json");
   }
   if(Number(request.headers.get("content-length"))>65536)return reply(413);
   let input;
   try{input=await changeBody(request)}catch{return reply(400)}
   if(!input)return reply(400);
-  const {status,data}=await setPermissions(env.DB,env.CLIENT,actor,project,allowed,input,hosted(env));
+  const {status,data}=input.action==="grantHuman"
+    ?await grantHuman(env,actor,project,allowed,input)
+    :await setPermissions(env.DB,env.CLIENT,actor,project,allowed,input,hosted(env));
   return reply(status,JSON.stringify(data??{}),"application/json");
 }
 
