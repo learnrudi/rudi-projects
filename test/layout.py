@@ -94,7 +94,7 @@ def check_sections(page):
     page.locator("#listTab").click()
     group = page.locator(".group").filter(has_text="Launch")
     assert group.is_visible() and group.locator(".job").count() == 0
-    assert group.locator(".sectionTotal").inner_text().startswith("0/0")
+    assert group.locator(".sectionTotal").inner_text() == "No tasks"
     assert not group.locator(".sectionCheck").count()
     group.locator(".phaseAdd").click()
     form.get_by_label("Work item name").fill("Publish")

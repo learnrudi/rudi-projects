@@ -39,7 +39,11 @@ def check_tree(page):
     assert picker.locator("option:checked").inner_text() == "All sections"
     folds.first.press("Space")
     assert visible.count() == 2
+    overall = page.locator("#scheduleProgress")
+    assert overall.locator(".sectionTotal").inner_text() == "1/6 done"
+    assert overall.locator(".completionPercent").inner_text() == "17%"
     picker.select_option(label="Phase 2")
+    assert overall.locator(".sectionTotal").inner_text() == "1/6 done"
     assert page.locator(".group:visible").count() == 1 and visible.count() == 0
     expand.press("Enter")
     assert visible.locator(".taskTitle").all_text_contents() == ["Test empty state"]
@@ -53,6 +57,8 @@ def check_tree(page):
     assert not page.locator(".job:visible").count()
     assert not page.locator('.fold[aria-expanded="true"],.taskFold[aria-expanded="true"]').count()
     counts = page.locator(".fold .sectionTotal")
+    assert page.locator(".fold .completionPercent").all_inner_texts() == ["25%", "0%"]
+    assert page.locator(".fold progress").first.evaluate("bar => bar.position") == 0.25
     assert counts.all_inner_texts() == ["1/4 done", "0/2 done"]
     picker.select_option(label="Phase 2")
     assert page.locator(".job:visible").count() == 1 and visible.count() == 0
@@ -82,6 +88,8 @@ def check_tree(page):
     page.locator("#panel .saveEdit").click()
     assert page.locator(".parentTask .childCount").first.inner_text()=="2 / 2"
     assert page.locator(".parentTask .statusCell").first.inner_text()=="Done"
+    assert overall.locator(".completionPercent").inner_text() == "43%"
+    assert page.locator(".fold .completionPercent").first.inner_text() == "60%"
     assert counts.first.inner_text() == "3/5 done", "Parent and subtask should both count"
     page.locator("#ganttTab").click()
     assert page.locator(".parentTask .statusMark").first.inner_text()=="✓"

@@ -68,9 +68,32 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .phaseHeading :is(.phaseAdd,.phaseRename) svg {display:none}
 .phaseAdd {flex:none;font-size:12px;font-weight:550;padding:0 12px;white-space:nowrap}
 .phaseAdd:hover {background:color-mix(in srgb, var(--tone) 12%, transparent)}
-.fold {background:inherit;color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.fold {container-type:inline-size;background:inherit;color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
 .fold::before {content:"";flex:none;width:3px;height:1em;background:var(--tone);border-radius:2px}
-.fold svg {margin-left:auto;transition:transform .16s ease}
+#scheduleProgress {display:flex;align-items:center;gap:8px;padding:7px 16px;font-size:12px;position:sticky;left:0;width:var(--chart-width,100%);--tone:var(--deep-teal)}
+.listing #scheduleProgress {display:none}
+.completion {display:flex;align-items:center;gap:8px;margin-left:auto;flex:none;font-variant-numeric:tabular-nums}
+.completion progress {width:clamp(60px,9vw,128px);height:8px;accent-color:var(--tone)}
+.completionPercent {font-size:12px;width:5ch;text-align:right;white-space:nowrap}
+@media(min-width:681px){
+  .completion .sectionTotal {min-width:14ch;text-align:right}
+}
+@media(max-width:680px){
+  .completion {gap:4px}
+  .completion progress {width:40px}
+  #scheduleProgress {padding-inline:6px}
+}
+@container(max-width:360px){
+  .fold .completion {display:grid;grid-template-columns:auto auto;row-gap:0}
+  .fold .completion progress {grid-column:1/-1;width:100%}
+}
+@container(max-width:230px){
+  .fold .completion {column-gap:2px;grid-template-columns:36px auto}
+  .fold .completion .sectionTotal {grid-column:1/-1;grid-row:1;min-width:0}
+  .fold .completion progress {grid-column:1}
+  .fold .completionPercent {font-size:10px;width:auto}
+}
+.fold svg {transition:transform .16s ease}
 .fold[aria-expanded=false] svg {transform:rotate(-90deg)}
 .fold:hover {filter:brightness(.97)}
 .sectionTotal {flex:none;white-space:nowrap;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--sub)}
@@ -2421,6 +2444,7 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
     </div>
 
     <section tabindex="0" id="chart" aria-label="Gantt chart">
+      <div id="scheduleProgress"></div>
       <div class="sticky">
         <div class="columns axis">
           <div class="axisname">
@@ -3198,6 +3222,7 @@ function renderSchedule() {
     const [ink,tint]=palette[i%palette.length];
     renderGroup({name,ink,tint},i,children);
   });
+  showScheduleProgress();
   bindFilter(phases);
   return {pristine,phases};
 }
@@ -3903,6 +3928,41 @@ function renderTask(line,t) {
     row.onclick=()=>showTask(t);
   }
 }
+function completionPercent(done,total){
+  const percent=Math.round(100*done/total);
+  if(percent===100&&done<total)return ">99";
+  return percent===0&&done?"<1":percent;
+}
+
+function showCompletion(parent,done,total){
+  const info=add(parent,"span","completion");
+  if(!total){
+    add(info,"small","sectionTotal","No tasks");
+    return;
+  }
+  const percent=completionPercent(done,total)+"%";
+  const bar=add(info,"progress");
+  bar.max=total;
+  bar.value=done;
+  bar.setAttribute("aria-hidden","true");
+  const count=add(info,"small","sectionTotal",done+"/"+total);
+  add(count,"span","doneLabel"," done");
+  if(done===total)add(count,"span","sectionCheck","✓").setAttribute("aria-hidden","true");
+  add(info,"strong","completionPercent",percent);
+}
+
+function showScheduleProgress(){
+  let done=0,total=0;
+  for(const group of phaseRows.values()){
+    done+=group.done;
+    total+=group.total;
+  }
+  const summary=get("scheduleProgress");
+  summary.replaceChildren();
+  add(summary,"strong","",plan.type==="project"?"Project progress":"Schedule progress");
+  showCompletion(summary,done,total);
+}
+
 function renderGroup(g,index,children) {
   const section = add(get("rows"),"section","group");
   section.dataset.group=String(index);
@@ -3924,9 +3984,7 @@ function renderGroup(g,index,children) {
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
     add(fold,"span","seq",String(index+1).padStart(2,"0"));
   add(fold,"span","sectionName",g.name);
-  const count=add(fold,"small","sectionTotal",done+"/"+total);
-  add(count,"span","doneLabel"," done");
-  if(total&&done===total)add(count,"span","sectionCheck","✓").setAttribute("aria-hidden","true");
+  showCompletion(fold,done,total);
   fold.setAttribute("aria-description",done+" of "+total+" tasks complete");
   addChevron(fold);
   if(editing){
@@ -7384,8 +7442,7 @@ function projectProgress(page,heading,{counts,total}){
   const panel=add(page,"div","statusFilters");
   panel.hidden=true;
   panel.id="overview-status";
-  const percent=Math.round(100*counts.Done/total);
-  const value=percent===100&&counts.Done<total?">99":percent===0&&counts.Done?"<1":percent;
+  const value=completionPercent(counts.Done,total);
   const label=counts.Done+" of "+total+" done";
   const toggle=button(heading,"progressToggle",value+"% complete, "+label+". Filter tasks by status",()=>{
     panel.hidden=!panel.hidden;

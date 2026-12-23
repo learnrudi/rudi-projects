@@ -60,9 +60,32 @@ h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .phaseHeading :is(.phaseAdd,.phaseRename) svg {display:none}
 .phaseAdd {flex:none;font-size:12px;font-weight:550;padding:0 12px;white-space:nowrap}
 .phaseAdd:hover {background:color-mix(in srgb, var(--tone) 12%, transparent)}
-.fold {background:inherit;color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
+.fold {container-type:inline-size;background:inherit;color:var(--ink);flex:1;min-width:0;min-height:32px;gap:10px;text-align:left;padding:4px 16px;font-size:13px;letter-spacing:.003em;font-weight:650}
 .fold::before {content:"";flex:none;width:3px;height:1em;background:var(--tone);border-radius:2px}
-.fold svg {margin-left:auto;transition:transform .16s ease}
+#scheduleProgress {display:flex;align-items:center;gap:8px;padding:7px 16px;font-size:12px;position:sticky;left:0;width:var(--chart-width,100%);--tone:var(--deep-teal)}
+.listing #scheduleProgress {display:none}
+.completion {display:flex;align-items:center;gap:8px;margin-left:auto;flex:none;font-variant-numeric:tabular-nums}
+.completion progress {width:clamp(60px,9vw,128px);height:8px;accent-color:var(--tone)}
+.completionPercent {font-size:12px;width:5ch;text-align:right;white-space:nowrap}
+@media(min-width:681px){
+  .completion .sectionTotal {min-width:14ch;text-align:right}
+}
+@media(max-width:680px){
+  .completion {gap:4px}
+  .completion progress {width:40px}
+  #scheduleProgress {padding-inline:6px}
+}
+@container(max-width:360px){
+  .fold .completion {display:grid;grid-template-columns:auto auto;row-gap:0}
+  .fold .completion progress {grid-column:1/-1;width:100%}
+}
+@container(max-width:230px){
+  .fold .completion {column-gap:2px;grid-template-columns:36px auto}
+  .fold .completion .sectionTotal {grid-column:1/-1;grid-row:1;min-width:0}
+  .fold .completion progress {grid-column:1}
+  .fold .completionPercent {font-size:10px;width:auto}
+}
+.fold svg {transition:transform .16s ease}
 .fold[aria-expanded=false] svg {transform:rotate(-90deg)}
 .fold:hover {filter:brightness(.97)}
 .sectionTotal {flex:none;white-space:nowrap;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--sub)}

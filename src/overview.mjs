@@ -25,8 +25,7 @@ function projectProgress(page,heading,{counts,total}){
   const panel=add(page,"div","statusFilters");
   panel.hidden=true;
   panel.id="overview-status";
-  const percent=Math.round(100*counts.Done/total);
-  const value=percent===100&&counts.Done<total?">99":percent===0&&counts.Done?"<1":percent;
+  const value=completionPercent(counts.Done,total);
   const label=counts.Done+" of "+total+" done";
   const toggle=button(heading,"progressToggle",value+"% complete, "+label+". Filter tasks by status",()=>{
     panel.hidden=!panel.hidden;
