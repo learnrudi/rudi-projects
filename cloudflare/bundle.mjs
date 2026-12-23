@@ -1,5 +1,6 @@
 import {build as bundle} from "esbuild";
 import {page} from "../src/shell.mjs";
+import {portfolioAssets,pickerScript,pickerStyles} from "./portfolio-assets.mjs";
 import {createHash} from "node:crypto";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
@@ -18,17 +19,19 @@ export async function workerBundle(){
   const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css")+"\n"+read("dashboard-clients.css")+"\n"+read("workspace-switcher.css"))
     .replace("PORTAL_SCRIPT",()=>portalScript)
     .replace("WORDMARK",wordmark);
-  const activity=read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");
+  const portfolio=portfolioAssets();
+  const activity=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");
   if(/<\/script/i.test(activity))throw Error("Unsafe activity script");
-  const template=page({theme:read("file-panel.css")}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
-    '<script type="module">'+script+"\n"+activity+"</script>").replace("<body>",'<body data-project-host="cloudflare">');
+  const template=page({theme:read("file-panel.css")+pickerStyles()}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
+    '<script type="module">'+script+"\n"+activity+"</script>").replace("<body>",'<body data-project-host="cloudflare"><!-- PROJECT CHOICES -->');
   const source=template.split('<script type="module">')[1].split("</script>")[0];
   const scriptHash=createHash("sha256").update(source).digest("base64");
   const result=await bundle({
     absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),
     entryPoints:[fileURLToPath(new URL("worker.mjs",import.meta.url))],
     bundle:true,format:"esm",platform:"browser",target:"es2022",write:false,
-    define:{FILES_HTML:JSON.stringify(fileHTML),FILES_HASH:JSON.stringify(fileHash),
+    define:{PORTFOLIO_HTML:JSON.stringify(portfolio.html),PORTFOLIO_CSP:JSON.stringify(portfolio.csp),
+      FILES_HTML:JSON.stringify(fileHTML),FILES_HASH:JSON.stringify(fileHash),
       WORKSPACE_SIGN_IN:JSON.stringify(signInHTML),PORTAL_HTML:JSON.stringify(portalHTML),
       PORTAL_HASH:JSON.stringify(portalHash),PROJECTS_EDITOR:JSON.stringify(template),PROJECTS_SCRIPT_HASH:JSON.stringify(scriptHash)}
   });

@@ -1,10 +1,31 @@
+.portfolioHome {display:inline-flex;align-items:center;text-decoration:none}
+.taskDrawer .workstreamItems h3 {font-size:13px;margin:18px 0 0}
+.taskDrawer .workstreamItems .workLink {font-size:13px;border-top:1px solid var(--line)}
+.taskDrawer .workstreamItems small {display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.taskDrawer .editActions {margin-top:14px}
+.taskDrawer .editActions .textAction {order:-1;margin-right:auto;color:var(--action)}
+.taskDrawer .editActions .primary {font-weight:600;min-height:36px;padding:0 10px}
+.taskDrawer .editActions .primary:not(:hover) {color:var(--brand-button,var(--ink))}
 .openProject {
   display:inline-flex;align-items:center;flex:none;padding-inline:12px;
   font-size:12px;font-weight:550;color:var(--action);text-decoration:none
 }
-.openProject:hover {text-decoration:underline}
+.phaseHeading .openProject:hover {text-decoration:underline}
+.editActions .openProject:hover {color:var(--brand-button,var(--paper))}
+@media screen and (max-width:440px) {
+  header #workspaceTabs:not([hidden]) {gap:2px}
+  header #workspaceTabs button[aria-controls=chart] {padding-inline:6px;font-size:13px}
+  header #workspaceTabs button[aria-pressed=true]::after {inset-inline:5px}
+}
+@media screen and (max-width:374px) {
+  /* The title already identifies this page. Keep the picker and all modes in view. */
+  header #workspaceTabs .portfolioLink[aria-current] {display:none}
+  header #workspaceTabs .projectPicker {display:flex;gap:3px;padding:0 4px}
+  header #workspaceTabs .projectPicker::before {content:""}
+}
 @media screen and (max-width:680px) {
   #chart .job :is(.roleLabel,.assigneeLabel)::before {content:none}
   #chart .job .assigneeLabel::before {content:"· "}
+  .taskDrawer .editActions :is(.primary,button) {min-height:44px}
   .phaseHeading .openProject {min-height:44px;padding-inline:6px}
 }

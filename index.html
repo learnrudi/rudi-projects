@@ -267,7 +267,7 @@ header .actions #onlineAction:hover {background:var(--active-wash)}
 .editField {display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600}
 .taskTitle,.editInfo {min-width:0;overflow-wrap:anywhere}
 .name .symbol,.name .clash {flex-shrink:0}
-.editField input,.editField select,.editField textarea {box-sizing:border-box;font:inherit;font-weight:400;font-family:inherit;font-size:13px;color:var(--ink);min-width:0;width:100%;height:36px;border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:4px 7px}
+.editField :is(input,select,textarea,dd) {box-sizing:border-box;font:inherit;font-weight:400;font-family:inherit;font-size:13px;color:var(--ink);min-width:0;width:100%;height:36px;border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:4px 7px}
 .editActions {display:flex;align-self:end;align-items:center;justify-content:end;gap:7px}
 .editActions button {padding:0 10px;font-weight:600;font-size:12px;min-height:36px;border-radius:6px}
 .cancel {color:var(--sub)}
@@ -317,7 +317,7 @@ header .actions #onlineAction:hover {background:var(--active-wash)}
 }
 @media screen and (max-width:550px) {
   .editor {grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
-  .editField input,.editField select,.editField textarea {font-size:16px;height:40px;padding-inline:4px}
+  .editField :is(input,select,textarea,dd) {font-size:16px;height:40px;padding-inline:4px}
   .editField input[type="date"] {font-size:14px}
   .editActions {grid-column:1/-1;order:1}
 }
@@ -754,7 +754,7 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .phaseHeading :is(.fold,.phaseAdd,.phaseRename),.subtasks>.addSubtask,
   #filter,#foldActions button {min-height:30px}
   .subtasks::before {bottom:15px}
-  .taskEditor .editField :is(input,select) {height:30px;font-size:13px;padding-block:2px}
+  .taskEditor .editField :is(input,select,dd) {height:30px;font-size:13px;padding-block:2px}
   .taskEditor .editActions button {min-height:32px}
   dialog:has(.taskEditor) .panelhead button {min-height:32px;height:32px}
 }
@@ -781,6 +781,8 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .taskDrawer .subhead {margin:4px 0 0;font-size:12px;color:var(--sub)}
   .taskDrawer .taskEditor {margin:12px 0 0;padding:0;gap:10px 8px}
   .taskDrawer .editField :is(input,textarea,select) {max-width:100%}
+  .taskDrawer .editField dd {display:flex;align-items:center;height:auto;min-height:36px;margin:0}
+  .taskDrawer .editField dd:has(time) {font-size:12px;font-variant-numeric:tabular-nums;padding-inline:3px}
   .editField :is(input,textarea,select):enabled:hover {border-color:var(--sub)}
   .editField :is(input,textarea,select):focus-visible,.customRole:focus-visible {
     outline:2px solid var(--deep-teal);outline-offset:0;border-radius:3px
@@ -2962,6 +2964,29 @@ function labeledValue(parent,tag,cls,label,value){
   add(cell,"span","fieldLabel",label+" · ");
   add(cell,"span","fieldValue",value);
   return cell;
+}
+
+// The editor supplies inputs. The portfolio supplies non-interactive values
+// and never loads the editor or its write handlers.
+function drawerField(area,label,wide,readOnly=false){
+  const wrap=add(area,readOnly?"div":"label","editField"+(wide?" wide":""));
+  add(wrap,readOnly?"dt":"span","",label);
+  return wrap;
+}
+function taskIdentityFields(field,t){
+  const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
+  const kind=field("Type","select",t.kind,{choices:kinds});
+  return {title,kind};
+}
+function taskDateFields(field,t){
+  const start=field("Start date","date",t.start,{required:true});
+  const end=field("Finish date","date",t.end,{required:true});
+  return {start,end};
+}
+function drawerActions(area,label){
+  const actions=add(area,"div","editActions");
+  action(actions,label,()=>panel.close(),"cancel");
+  return actions;
 }
 
 function controlIcon(control,icon){
@@ -6160,8 +6185,7 @@ function editor() {
   const info=add(form,"div","editInfo");
   info.setAttribute("aria-live","polite");
   function field(label,type,value,options={}) {
-    const wrap=add(form,"label","editField"+(options.wide?" wide":""));
-    add(wrap,"span","",label);
+    const wrap=drawerField(form,label,options.wide);
     const el=add(wrap,["select","textarea"].includes(type)?type:"input");
     if(el.tagName==="INPUT") el.type=type;
     if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
@@ -6180,8 +6204,7 @@ function editor() {
   function finish(text,save,hint="") {
     form.append(info);
     info.textContent=hint;
-    const actions=add(form,"div","editActions");
-    button(actions,"cancel","Cancel",()=>panel.close()).textContent="Cancel";
+    const actions=drawerActions(form,"Cancel");
     add(actions,"button","saveEdit",text).type="submit";
     form.addEventListener("submit",async event=>{
       event.preventDefault();
@@ -6326,9 +6349,8 @@ function showTask(item,owner="",group="",parent=null) {
   showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0],t.id);
   const {form,field,finish}=editor();
   form.classList.add("taskEditor");
-  const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
+  const {title,kind}=taskIdentityFields(field,t);
   title.placeholder="What needs to happen?";
-  const kind=field("Type","select",t.kind,{choices:kinds});
   let datesEdited=false;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
@@ -6350,8 +6372,7 @@ function showTask(item,owner="",group="",parent=null) {
     wide:true,max:600,suggestions:tasks.map(v=>v.sources).filter(Boolean)
   }):null;
   if(sources)sources.placeholder="e.g. Shared inbox, order records";
-  const start=field("Start date","date",t.start,{required:true});
-  const end=field("Finish date","date",t.end,{required:true});
+  const {start,end}=taskDateFields(field,t);
   function syncDates() {
     end.disabled=singleDay({kind:kind.value});
     if (end.disabled) end.value=start.value;

@@ -17,10 +17,25 @@ export function build(options) {
     if (options.mode!==undefined && options.mode!=="view") throw Error("Unknown export mode.");
     return viewer(options);
   }
+  return galleryPage();
+}
+
+export const exampleNav=()=>readFileSync(new URL("src/example-nav.html",root),"utf8").trim();
+export const exampleStyles=()=>readFileSync(new URL("src/examples.css",root),"utf8");
+
+export function galleryPage({styles="",script="",portfolio=false}={}){
   const examples=JSON.stringify(examplePlans()).replaceAll("<","\\u003c");
-  const gallery=readFileSync(new URL("src/examples.html",root),"utf8").replace("__EXAMPLE_DATA__",()=>examples);
-  const theme=readFileSync(new URL("src/examples.css",root),"utf8");
-  return page({theme}).replace("<!-- EXAMPLES -->",()=>gallery);
+  let gallery=readFileSync(new URL("src/examples.html",root),"utf8").replace("__EXAMPLE_DATA__",()=>examples);
+  gallery=gallery.replace("<!-- EXAMPLE NAV -->",exampleNav);
+  const theme=exampleStyles();
+  if(portfolio)gallery=gallery.replace("<span>Editable samples</span>",
+    '<a class="demoPortfolio" href="/portfolio">Portfolio Gantt <span aria-hidden="true">→</span></a>');
+  let html=page({theme:theme+styles}).replace("<!-- EXAMPLES -->",()=>gallery);
+  if(script){
+    if(/<\/script/i.test(script))throw Error("Unsafe gallery script");
+    html=html.replace(/(<script type="module">[\s\S]*?)<\/script>/,(_,start)=>start+"\n"+script+"</script>");
+  }
+  return html;
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {

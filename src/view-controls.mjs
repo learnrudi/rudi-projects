@@ -20,6 +20,29 @@ function labeledValue(parent,tag,cls,label,value){
   return cell;
 }
 
+// The editor supplies inputs. The portfolio supplies non-interactive values
+// and never loads the editor or its write handlers.
+function drawerField(area,label,wide,readOnly=false){
+  const wrap=add(area,readOnly?"div":"label","editField"+(wide?" wide":""));
+  add(wrap,readOnly?"dt":"span","",label);
+  return wrap;
+}
+function taskIdentityFields(field,t){
+  const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
+  const kind=field("Type","select",t.kind,{choices:kinds});
+  return {title,kind};
+}
+function taskDateFields(field,t){
+  const start=field("Start date","date",t.start,{required:true});
+  const end=field("Finish date","date",t.end,{required:true});
+  return {start,end};
+}
+function drawerActions(area,label){
+  const actions=add(area,"div","editActions");
+  action(actions,label,()=>panel.close(),"cancel");
+  return actions;
+}
+
 function controlIcon(control,icon){
   const paths={
     workspace:"M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z",

@@ -11,6 +11,7 @@ import {baseWorkspace,manageShares} from "./library-shares.mjs";
 import {attachment,downloadBody,uploadFile,verifyNewFiles} from "./online-files.mjs";
 import {deliverFiles} from "./file-delivery.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
+import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -176,6 +177,16 @@ async function serve(request,env){
     if(!match)return guestPortal(request,env,actor,url.pathname);
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
+  const portfolioOwner=!guest&&baseWorkspace(env)&&actor.email===env.WORKSPACE_OWNER;
+  if(url.pathname==="/workspace/portfolio"){
+    if(request.method!=="GET")return reply(405);
+    if(!portfolioOwner)return reply(403);
+    const data=await workspaceProjects(env.DB,actor.email,true);
+    if(data.projects.length<2)return reply(404,"Portfolio requires at least two active plans you own.");
+    const html=PORTFOLIO_HTML.replace("~PORTFOLIO_DATA~",()=>safeData(data));
+    return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8",
+      "Content-Security-Policy":PORTFOLIO_CSP}});
+  }
   if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1",
     directAccess:online&&sharingEnabled(env)&&actor.email===env.WORKSPACE_OWNER};
   if(upload)return reply(await uploadFile(request,shareEnv,actor,upload[1]));
@@ -208,10 +219,10 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
-  return projectRequest(request,env,actor,match[1],access,guest,file?.[2]);
+  return projectRequest(request,env,actor,match[1],access,guest,file?.[2],portfolioOwner);
 }
 
-async function projectRequest(request,env,actor,slug,access,guest,fileId){
+async function projectRequest(request,env,actor,slug,access,guest,fileId,portfolioOwner){
   const target=hosted(env);
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
@@ -252,7 +263,8 @@ async function projectRequest(request,env,actor,slug,access,guest,fileId){
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
-  return page(plan,project,tabs,activity+managerId+controls+sharing);
+  const choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email):null;
+  return page(plan,project,tabs,activity+managerId+controls+sharing,choices);
 }
 
 async function permissions(request,env,actor,project,allowed){
@@ -280,9 +292,15 @@ async function preview(request,env,project,allowed,access){
   return page(plan,{...project,role:"viewer"},tabs,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
 }
 
-function page(plan,project,tabs,attributes){
+function safeData(data){
+  return JSON.stringify(data).replaceAll("<","\\u003c");
+}
+
+function page(plan,project,tabs,attributes,choices){
+  const picker=choices?.projects.length>1&&choices.projects.some(p=>p.slug===project.slug)?
+    '<script type="application/json" id="portalProjects">'+safeData(choices)+'</script>':"";
   const scope=tabs?' data-visible-tabs="'+tabs.join(" ")+'"':"";
-  const html=PROJECTS_EDITOR.replace('data-project-host="cloudflare"',
+  const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker).replace('data-project-host="cloudflare"',
     'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+attributes).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
   return reply(200,html,"text/html");

@@ -1,8 +1,10 @@
 
+body:has(#projectSettings:disabled) #workspaceTabs :is(.portfolioLink,.projectPicker) {display:none}
 #workspaceTabs .portfolioLink {
   display:flex;align-items:center;flex:none;font-size:13px;font-weight:600;text-decoration:none;
   color:var(--action);padding-inline:6px 2px
 }
+#projectSettings[aria-controls=projectMenu] {cursor:pointer}
 #workspaceTabs .portfolioLink:hover {text-decoration:underline}
 #workspaceTabs .projectPicker {
   display:grid;place-items:center;color:var(--action);padding:0 6px;min-width:30px;
@@ -34,7 +36,7 @@
   content:"";width:12px;height:13px;flex:none;border:1.4px solid currentColor;border-radius:2px;
   background:linear-gradient(currentColor,currentColor) center 4px / 6px 1px no-repeat,linear-gradient(currentColor,currentColor) center 8px / 6px 1px no-repeat
 }
-.projectMenu .allProjects::before {
+.projectMenu .allProjects::before,#workspaceTabs .projectPicker::before {
   height:14px;width:15px;border:0;border-radius:0;
   background:linear-gradient(currentColor,currentColor) left top / 70% 3px no-repeat,
     linear-gradient(currentColor,currentColor) right center / 65% 3px no-repeat,
@@ -44,7 +46,8 @@
 .projectMenu [aria-current] {color:var(--action);background:var(--active-wash);font-weight:600}
 .projectMenu [aria-current]::after {content:"";margin-left:auto;width:9px;height:5px;flex:none;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .projectMenu :is(a,button):is(:hover,:focus-visible) {background:var(--wash);outline-offset:-2px}
-.projectMenu .editBrief {color:var(--action);font-size:13px;border-top:1px solid var(--line);margin-top:5px;border-radius:0}
+.projectMenu :is(.editBrief,.menuHome) {color:var(--action);font-size:13px}
+.projectMenu .editBrief {border-top:1px solid var(--line);margin-top:5px;border-radius:0}
 @media(max-width:680px){
   .branded header:has(.portfolioLink) .brandName {display:none}
   .branded header:has(.portfolioLink) .brandName:not([hidden])~.project {padding-left:0}

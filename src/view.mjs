@@ -145,8 +145,7 @@ function editor() {
   const info=add(form,"div","editInfo");
   info.setAttribute("aria-live","polite");
   function field(label,type,value,options={}) {
-    const wrap=add(form,"label","editField"+(options.wide?" wide":""));
-    add(wrap,"span","",label);
+    const wrap=drawerField(form,label,options.wide);
     const el=add(wrap,["select","textarea"].includes(type)?type:"input");
     if(el.tagName==="INPUT") el.type=type;
     if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
@@ -165,8 +164,7 @@ function editor() {
   function finish(text,save,hint="") {
     form.append(info);
     info.textContent=hint;
-    const actions=add(form,"div","editActions");
-    button(actions,"cancel","Cancel",()=>panel.close()).textContent="Cancel";
+    const actions=drawerActions(form,"Cancel");
     add(actions,"button","saveEdit",text).type="submit";
     form.addEventListener("submit",async event=>{
       event.preventDefault();
@@ -311,9 +309,8 @@ function showTask(item,owner="",group="",parent=null) {
   showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0],t.id);
   const {form,field,finish}=editor();
   form.classList.add("taskEditor");
-  const title=field("Work item name","text",t.name,{max:120,wide:true,required:true});
+  const {title,kind}=taskIdentityFields(field,t);
   title.placeholder="What needs to happen?";
-  const kind=field("Type","select",t.kind,{choices:kinds});
   let datesEdited=false;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
@@ -335,8 +332,7 @@ function showTask(item,owner="",group="",parent=null) {
     wide:true,max:600,suggestions:tasks.map(v=>v.sources).filter(Boolean)
   }):null;
   if(sources)sources.placeholder="e.g. Shared inbox, order records";
-  const start=field("Start date","date",t.start,{required:true});
-  const end=field("Finish date","date",t.end,{required:true});
+  const {start,end}=taskDateFields(field,t);
   function syncDates() {
     end.disabled=singleDay({kind:kind.value});
     if (end.disabled) end.value=start.value;

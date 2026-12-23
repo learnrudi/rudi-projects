@@ -1,5 +1,9 @@
 // The same title disclosure and destinations serve both the editor and portfolio.
-function projectMenu(projects,{gantt,canLeave,edit,trigger}){
+function projectPath(project){
+  return project.path??"/projects/"+project.slug;
+}
+// Both surfaces get the same Portfolio link, picker and title disclosure.
+function projectMenu(projects,{gantt,canLeave,edit,links={}}){
   const button=document.getElementById("projectSettings");
   const title=document.getElementById("title");
   const menu=document.createElement("nav");
@@ -8,7 +12,7 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
   menu.popover="auto";
   menu.setAttribute("aria-label","Project navigation");
   document.body.append(menu);
-  const portfolio="/projects/portfolio/gantt";
+  const portfolio=links.portfolio??"/projects/portfolio/gantt";
   const destinations=[];
   function append(tag,cls,text){
     const item=document.createElement(tag);
@@ -19,7 +23,7 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
   }
   function destination(path,name){
     const link=append("a","destination",name);
-    const current=location.pathname===path;
+    const current=location.pathname+location.search===path;
     link.href=path;
     if(current)link.setAttribute("aria-current","page");
     link.onclick=event=>{
@@ -29,12 +33,17 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
     destinations.push({link,path});
     return link;
   }
+  if(links.home){
+    const home=append("a","menuHome",links.label);
+    home.href=links.home;
+    home.onclick=event=>{if(!canLeave())event.preventDefault()};
+  }
   destination(portfolio,"Portfolio Gantt").classList.add("allProjects");
-  const heading=append("div","commandLabel","Projects");
+  const heading=append("div","commandLabel",links.sample?"Examples":"Projects");
   const search=projects.length>=8?append("input","projectSearch",""):null;
   const list=append("div","projectList","");
-  for(const project of projects)list.append(destination("/projects/"+project.slug,project.name));
-  const links=Array.from(list.children);
+  for(const project of projects)list.append(destination(projectPath(project),project.name));
+  const optionsList=Array.from(list.children);
   if(search){
     search.type="search";
     search.placeholder="Search projects";
@@ -44,7 +53,7 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
     search.oninput=()=>{
       const query=search.value.trim().toLowerCase();
       let matches=0;
-      for(const link of links){
+      for(const link of optionsList){
         link.hidden=!link.textContent.toLowerCase().includes(query);
         if(!link.hidden)matches++;
       }
@@ -57,7 +66,19 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
     action.type="button";
     action.onclick=()=>{menu.hidePopover();edit()};
   }
-  const triggers=trigger?[button,trigger]:[button];
+  const strip=get("workspaceTabs");
+  const jump=add(strip,"a","portfolioLink","Portfolio");
+  jump.href=portfolio;
+  jump.title="Open portfolio Gantt";
+  if(location.pathname===portfolio)jump.setAttribute("aria-current","page");
+  jump.onclick=event=>{if(!canLeave())event.preventDefault()};
+  const trigger=add(strip,"button","projectPicker");
+  trigger.type="button";
+  trigger.setAttribute("aria-label","Choose a project");
+  trigger.append(button.querySelector("svg").cloneNode(true));
+  strip.prepend(jump,trigger);
+  revealSelectedTab();
+  const triggers=[button,trigger];
   let anchor=button;
   function position(){
     const box=anchor.getBoundingClientRect();
@@ -101,7 +122,7 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
   const keys=event=>{
     if(event.target===search&&event.key==="Enter"){
       event.preventDefault();
-      links.find(link=>!link.hidden)?.click();
+      optionsList.find(link=>!link.hidden)?.click();
       return;
     }
     if(!["ArrowUp","ArrowDown"].includes(event.key))return;
@@ -112,7 +133,7 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
     }
     const options=Array.from(menu.querySelectorAll("a:not([hidden]),button,input"));
     if(event.target===search&&event.key==="ArrowDown"){
-      links.find(link=>!link.hidden)?.focus();
+      optionsList.find(link=>!link.hidden)?.focus();
       return;
     }
     const index=options.indexOf(event.target);
@@ -121,5 +142,4 @@ function projectMenu(projects,{gantt,canLeave,edit,trigger}){
   };
   for(const control of triggers)control.addEventListener("keydown",keys);
   menu.onkeydown=keys;
-  return portfolio;
 }

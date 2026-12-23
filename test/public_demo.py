@@ -4,7 +4,7 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 import sys
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 online=len(sys.argv)>1
@@ -19,13 +19,14 @@ def open_gallery(browser, files, width):
     page.on("console",lambda msg:errors.append(msg.text[:160]) if msg.type=="error" else None)
     def route(request):
         url=request.request.url
-        if request.request.method!="GET" or url.split("?")[0]!=origin+"/":
+        if request.request.method!="GET" or url.split("?")[0] not in (origin+"/",origin+"/portfolio"):
             errors.append("Unexpected request to "+urlsplit(url).path)
             return request.abort()
         if online:
             return request.continue_()
         headers=dict(line.strip().split(": ",1) for line in (files/"_headers").read_text().splitlines()[1:])
-        request.fulfill(path=files/"index.html",headers=headers,content_type="text/html; charset=utf-8")
+        file="portfolio.html" if url==origin+"/portfolio" else "index.html"
+        request.fulfill(path=files/file,headers=headers,content_type="text/html; charset=utf-8")
     page.route("**/*",route)
     reply=page.goto(origin+"/")
     assert reply.status==200 and page.url==origin+"/"
@@ -33,10 +34,75 @@ def open_gallery(browser, files, width):
     assert page.locator(".exampleGrid a").count()==3, errors
     return page
 
+def check_drawer(page,width):
+    find=page.locator
+    row=find(".job:visible").first
+    grid=find("#scale").bounding_box()
+    row.locator(".name").click()
+    drawer=find("#panel.taskDrawer")
+    expect(drawer.locator("h2")).to_have_text("Workstream details")
+    expect(drawer.locator(".workLink")).to_have_count(3)
+    expect(drawer.locator(".editField dd")).to_have_text([
+        "Build the shared editor","3 of 3 done","Done","Jan 4, 2027","Jan 11, 2027"
+    ])
+    drawer.locator(".workLink").first.click()
+    expect(drawer.locator(".editField dd").first).to_have_text("Define the human and agent handoff")
+    expect(drawer.locator("input,select,textarea,form,.saveEdit,[contenteditable]")).to_have_count(0)
+    expect(drawer.locator(".openProject")).to_have_attribute("href","/?example=project#gantt")
+    assert drawer.evaluate("el=>el.scrollWidth<=el.clientWidth && el.offsetHeight===innerHeight")
+    assert drawer.evaluate("el=>el.offsetWidth")==(width if width<=480 else 360)
+    assert find("#scale").bounding_box()==grid
+    drawer.get_by_role("button",name="Back to workstream").click()
+    expect(drawer.locator("h2")).to_have_text("Workstream details")
+    page.keyboard.press("Escape")
+    expect(row).to_be_focused()
+
+def check_portfolio(browser,files):
+    page=open_gallery(browser,files,1280)
+    find=page.locator
+    page.get_by_role("link",name="Portfolio Gantt").click()
+    page.wait_for_url(origin+"/portfolio")
+    expect(find("#chart .group")).to_have_count(3)
+    expect(find("#exampleNav")).to_be_visible()
+    expect(find("#exampleNav a").last).to_have_attribute("href","/?example=role")
+    expect(find("#workspaceTabs .portfolioLink")).to_have_attribute("aria-current","page")
+    for width in (1280,820,390,375,320):
+        page.set_viewport_size({"width":width,"height":800})
+        assert find("#chart .group").count()==3, errors
+        assert not find("#saveCopy,#addTask,#accessSettings").count()
+        for mode in ("All tasks","Milestones","Workstreams"):
+            page.get_by_role("button",name=mode,exact=True).click()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,mode)
+            assert find(".job:visible").count()>=3
+        assert find("#workspaceTabs").evaluate("el=>el.scrollWidth<=el.clientWidth+1"),width
+        assert not find(".projectPicker").get_attribute("aria-pressed")
+        check_drawer(page,width)
+    find(".projectPicker").click()
+    expect(find("#projectMenu .editBrief")).to_have_count(0)
+    page.get_by_role("link",name="Build RUDI Projects",exact=True).click()
+    page.wait_for_url(origin+"/?example=project#gantt")
+    assert find("#chart").is_visible()
+    find(".projectPicker").click()
+    page.get_by_role("link",name="Reach hiring teams",exact=True).click()
+    page.wait_for_url(origin+"/?example=campaign#gantt")
+    assert find("#chart").is_visible()
+    find("#projectSettings").click()
+    find(".editBrief:is(button)").click()
+    page.get_by_label("Campaign name",exact=True).fill("Local test campaign")
+    find("#panel .saveEdit").click()
+    find("a.portfolioLink").click()
+    page.get_by_role("link",name="Open Local test campaign Gantt").wait_for()
+    page.get_by_role("link",name="Open Inbox Coordinator Gantt").click()
+    page.wait_for_url(origin+"/?example=role#gantt")
+    assert find("#weekStart").input_value()==""
+    assert find("#chart").is_visible()
+    page.close()
+    print("PASS portfolio, all modes, mobile project menu, local edits and return to Gantt")
+
 def exercise(page):
     f=page.locator
     page.get_by_role("link",name="Open campaign example").click()
-    assert f(".followRow").count()==3
+    expect(f(".followRow")).to_have_count(3)
     assert "Drew Bell" in f(".followRow").first.inner_text()
     for width in (1280,900,780,681,390,320):
         page.set_viewport_size({"width":width,"height":800})
@@ -98,9 +164,11 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
     files=Path(temp)/"site"
     if not online:
         run(["node","scripts/package-demo.mjs",files],cwd=root,check=True)
-        assert sorted(f.name for f in files.iterdir())==["404.html","_headers","index.html"]
-        assert (files/"index.html").read_bytes()==(root/"index.html").read_bytes()
+        assert sorted(f.name for f in files.iterdir())==["404.html","_headers","index.html","portfolio.html"]
+        for name in ("index.html","portfolio.html"):
+            assert "Cedar Bay Supply" in (files/name).read_text()
     browser=pw.chromium.launch(channel="chrome")
+    check_portfolio(browser,files)
     first=open_gallery(browser,files,390)
     exercise(first)
     check_isolation(browser,files,first)

@@ -14,6 +14,10 @@ function moduleText(name){
     return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
   return source;
 }
+// The demo portfolio validates the same browser drafts as the sample editors.
+export function planReader(){
+  return ["weekly.mjs","plan.mjs"].map(moduleText).join("\n");
+}
 export function pageStyles({editing=false,connected=false,theme=""}={}){
   return [read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
