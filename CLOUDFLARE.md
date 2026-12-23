@@ -236,6 +236,8 @@ The original RUDI `/projects` routes remain owner-only. Its Worker, Access polic
 
 ## Operator configuration
 
+For routine release checks, a configured Mac can use the [per-application 1Password release service](tools/release-access/README.md). The service uses a separate Cloudflare Access reader and the original Wrangler sign-in. Existing release commands work from the primary checkout. Use `node cloudflare/keychain.mjs --access-inventory` to check application counts. The interactive path below still handles provisioning and policy changes.
+
 The operator needs Node 24, Wrangler signed in to the original RUDI account, the original private receipt and the 1Password CLI. Install the isolated dependencies with `npm ci --prefix cloudflare --ignore-scripts`. Keep the checkout and dependencies trusted.
 
 Create the [Cloudflare account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) only once, with [Access apps and policies edit plus organizations, identity providers and groups read](https://developers.cloudflare.com/fundamentals/api/reference/permissions/). It has account-wide authority over sign-in policies. Restrict the selected vault and rotate the token when access changes. Use a 1Password API Credentials item named **RUDI Projects Provisioner** with the token in its concealed credential field. Set only the vault name in the ignored file `private/cloudflare-operator.local.json` as `{"vault":"<approved vault>"}`.
