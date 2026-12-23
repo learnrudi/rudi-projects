@@ -303,6 +303,12 @@
       "title": "Use the shared project Gantt for owner portfolios",
       "merged_at": "2026-12-23T15:29:07Z",
       "merge_commit_sha": "6a2374fe023e6fe885dd5cf5342fb99f0ed827ce"
+    },
+    {
+      "number": 51,
+      "title": "Switch between RUDI and independently authorized owner workspaces",
+      "merged_at": "2026-12-23T15:37:27Z",
+      "merge_commit_sha": "c5f07df977df8c5dd912ca0c984a96b80901ef4a"
     }
   ]
 }
