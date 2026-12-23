@@ -315,6 +315,12 @@
       "title": "Share Portfolio navigation and task details across LearnRUDI and the public demo",
       "merged_at": "2026-12-23T16:11:00Z",
       "merge_commit_sha": "58131bf02bebfabf43c285824c2d323d80e38f19"
+    },
+    {
+      "number": 53,
+      "title": "Use a dedicated 1Password service for routine Projects releases on macOS",
+      "merged_at": "2026-12-23T17:36:06Z",
+      "merge_commit_sha": "88568e48c8994a96d2056949acf56a472e6d8c3b"
     }
   ]
 }
