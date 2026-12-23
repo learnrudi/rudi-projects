@@ -12,7 +12,7 @@ Use a role-aware editor and tools to open these files. Earlier builds reject the
 
 ### Sections and subtasks
 
-Use RUDI Projects 0.6.0 or later for every writer before using hierarchy.
+Use RUDI Workforce (formerly RUDI Projects) 0.6.0 or later for every writer before using hierarchy.
 Reopen existing editors. Older writers can discard empty sections and parent links.
 Existing plans keep their phase names and order. The editor still uses the
 version 1 file envelope with optional `sections` and `task.parentId` fields.

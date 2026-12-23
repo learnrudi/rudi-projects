@@ -1,4 +1,6 @@
-# RUDI Projects
+# RUDI Workforce
+
+RUDI Workforce brings Projects, Campaigns and Roles together in one workspace. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
 
@@ -8,7 +10,7 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 | Plan | What to try |
 | --- | --- |
-| **Project** · Build RUDI Projects | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
+| **Project** · Build RUDI Workforce | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
 | **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
 | **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 

@@ -1,4 +1,4 @@
-// Sample plans with static links to the public RUDI Projects history.
+// Sample plans with static links to the public RUDI Workforce history.
 import {scheduleSeries} from "../src/weekly.mjs";
 import {validatePlan} from "../src/plan.mjs";
 
@@ -67,7 +67,7 @@ function productBuild(){
     "Verify a viewer cannot save a change. Revoke an editor’s access and repeat the save.\n"+
     "Reopen the offline file with networking disabled. The edited task should still be there.";
   return validatePlan({
-    type:"project",month,name:"Build RUDI Projects",
+    type:"project",month,name:"Build RUDI Workforce",
     objective:"Give people and AI agents a shared plan where every task has an owner and every decision has a human reviewer.",
     strategy:"Build one editor for Tasks and Gantt. Let the team inspect an agent’s assignment, change dates and check who can edit. Test the connected version separately from the offline file.",
     target:"A reviewer can follow a task from assignment to approval, verify both views agree and confirm that a viewer cannot edit it.",
@@ -104,7 +104,7 @@ function outreach(){
     "Qualified openings, approved wording and prior replies","Draft only. Stop on a reply or opt-out. Alex reviews every invitation.");
   const prep=agent("Demo Agent","Demo preparation",rep.name,
     "Turn the posting into a role, sample inbox and human review queue.",
-    "RUDI Projects","Selected posting, fictional messages and review rules","Use sample data only. Never sign in to customer systems.");
+    "RUDI Workforce","Selected posting, fictional messages and review rules","Use sample data only. Never sign in to customer systems.");
   const qualify="Select hiring teams", invite="Prepare invitations", demo="Run the demo";
   const targets=[
     ["avery","Avery Chen","Cedar Bay Supply","Support manager","Inbox Coordinator","Outlook, order system","Demo booked","Walk through the Role example",15],
@@ -117,7 +117,7 @@ function outreach(){
   }));
   const sequences=[
     {id:"cedar",prospectId:"avery",name:"Inbox triage walkthrough",
-      connection:"Avery, your Inbox Coordinator opening mentions routing requests and drafting replies. Could we show you that workflow in RUDI Projects using a sample inbox?",
+      connection:"Avery, your Inbox Coordinator opening mentions routing requests and drafting replies. Could we show you that workflow in RUDI Workforce using a sample inbox?",
       followup:"In 20 minutes we can show a routine reply and a refund request that needs your approval. We’ll use fictional messages.",
       notes:"Example of the original invitation. A demo is booked. Stop follow-ups."},
     {id:"amber",prospectId:"robin",name:"Client requests and follow-up",
@@ -127,7 +127,7 @@ function outreach(){
   ];
   return validatePlan({
     type:"campaign",month,name:"Reach hiring teams",
-    objective:"Book two RUDI Projects demos with teams hiring for shared inbox work.",
+    objective:"Book two RUDI Workforce demos with teams hiring for shared inbox work.",
     strategy:"Start with job descriptions that mention sorting mail, drafting replies and escalating exceptions. Show each manager what their posting looks like as a role shared by people and AI agents.",
     target:"Book two 20-minute demos and agree on one workflow to test with a hiring team.",
     team:[lead,rep,research,writer,prep],prospects,sequences,

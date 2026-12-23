@@ -1,7 +1,7 @@
 {
   "id": "stack:rudi-projects",
   "kind": "stack",
-  "name": "RUDI Projects",
+  "name": "RUDI Workforce",
   "version": "0.9.3",
   "runtime": "node",
   "description": "Shared local project and campaign planning for people and AI agents.",

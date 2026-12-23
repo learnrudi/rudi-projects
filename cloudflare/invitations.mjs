@@ -52,8 +52,8 @@ export async function notifyMember(env,actor,slug,email,code){
   const access=row.role==="viewer"?"View only":"Contributor";
   const signIn=invitedDomain(env,email)?"Sign in to your workspace with "+email+".":
     "Sign in with "+email+" and enter the one-time code Cloudflare sends you.";
-  const delivery=await sendProjectEmail(env,{to:email,subject:"Your RUDI Projects invitation",
-    text:["You have access to "+plan.name+" in RUDI Projects.",access,"",
+  const delivery=await sendProjectEmail(env,{to:email,subject:"Your RUDI Workforce invitation",
+    text:["You have access to "+plan.name+" in RUDI Workforce.",access,"",
       "Open your project",url,"",signIn,
       "This link requires an approved account. If you weren’t expecting this invitation, you can ignore it."].join("\n")});
   return result(200,{delivery});

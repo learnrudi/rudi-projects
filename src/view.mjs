@@ -210,7 +210,7 @@ function briefDates(form,month,end,automatic){
 function showProject(type=plan.type) {
   const creating=pristinePlan();
   const label=type[0].toUpperCase()+type.slice(1);
-  showPanel("RUDI Projects",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
+  showPanel("RUDI Workforce",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
   const {form,field,finish}=editor();
   form.classList.add("briefEditor");
   const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});

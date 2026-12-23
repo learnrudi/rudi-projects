@@ -216,7 +216,7 @@ function dashboard(data){
     revealTab();
     root.replaceChildren();
     root.classList.toggle("category",!!kind);
-    document.title=tabs[tab]+" · RUDI Workspace";
+    document.title=tabs[tab]+" · RUDI Workforce";
     if(tab==="clients")return showClients(plans,clients,id,refresh,highlight);
     const top=node(root,"div",undefined,"pageHeading");
     node(top,"h1",tabs[tab]);

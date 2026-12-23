@@ -85,9 +85,9 @@ function renderSchedule() {
   get("rows").replaceChildren();
   grid=cloudGrid();
   const pristine=pristinePlan();
-  get("title").textContent=pristine?"Projects":plan.name;
+  get("title").textContent=pristine?"Workforce":plan.name;
   get("projectSettings").title=editing&&!previewSession?plan.name+" · Edit "+plan.type+" brief and dates":plan.name;
-  document.title=pristine?"RUDI Projects":plan.name+" · RUDI Projects";
+  document.title=pristine?"RUDI Workforce":plan.name+" · RUDI Workforce";
   const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
   get("chart").style.setProperty("--count",Math.max(tasks.length,1));
