@@ -2046,6 +2046,11 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   .compactTools .workActions button {min-width:44px}
   .compactTools .timeCustom:not([hidden]) {justify-content:flex-start}
 }
+/* The date label gives up spare width first, so wider text keeps one toolbar row. */
+@media screen and (min-width:760px) and (max-width:959px) {
+  .compactTools .periodNav {flex:1 1 200px;max-width:240px;min-width:0}
+  .compactTools .periodNav strong {flex:1;min-width:0}
+}
 @media screen and (min-width:960px) {
   .compactTools .workActions button {width:auto;padding-inline:9px}
   .compactTools .workActions span {display:inline}
