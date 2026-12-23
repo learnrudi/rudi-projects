@@ -327,6 +327,12 @@
       "title": "Align button sizes across Projects, Portfolio and the workspace",
       "merged_at": "2026-12-23T17:51:44Z",
       "merge_commit_sha": "884610113e7fe6fa0b642a654a29be9c40173037"
+    },
+    {
+      "number": 55,
+      "title": "Restore compact phone task rows and run browser checks on pull requests",
+      "merged_at": "2026-12-23T19:19:22Z",
+      "merge_commit_sha": "f6573a2d2e2642b0a8eb61d7d6e1e35395e8eb3f"
     }
   ]
 }
