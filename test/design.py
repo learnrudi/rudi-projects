@@ -2,6 +2,8 @@
 from pathlib import Path
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright
+
+from browser import launch_chrome
 import os
 
 def check_columns(pane, key, width):
@@ -205,7 +207,7 @@ demo = Popen(["node", "scripts/demo.mjs"], cwd=root, stdout=PIPE, text=True)
 try:
     _, _, url, _, gallery = [demo.stdout.readline().strip() for _ in range(5)]
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = launch_chrome(pw)
         page = browser.new_page()
         page.set_default_timeout(3200)
         errors = []

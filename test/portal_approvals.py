@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 ROOT=Path(__file__).resolve().parents[1]
 BRIDGE="""
 import {createInterface} from "node:readline";
@@ -164,7 +166,7 @@ if __name__=="__main__":
     with Popen(["node","-e",BRIDGE],cwd=ROOT,stdin=PIPE,stdout=PIPE,text=True) as proc:
         try:
             with sync_playwright() as playwright:
-                browser=playwright.chromium.launch(channel="chrome")
+                browser=launch_chrome(playwright)
                 exercise(browser,proc,Path(sys.argv[1]) if len(sys.argv)>1 else None)
                 browser.close()
         finally:

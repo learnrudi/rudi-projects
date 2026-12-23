@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+from browser import launch_chrome
+
 root = Path(__file__).resolve().parents[1]
 base = "https://rudi-projects.learnrudi.com"
 home = base + "/workspace"
@@ -123,7 +125,7 @@ with Popen(["node", "cloudflare/workspace-bridge.mjs", "--switch"], cwd=root,
            stdin=PIPE, stdout=PIPE, text=True) as bridge:
     try:
         with sync_playwright() as pw:
-            chrome = pw.chromium.launch(channel="chrome")
+            chrome = launch_chrome(pw)
             exercise(chrome, bridge)
             chrome.close()
     finally:

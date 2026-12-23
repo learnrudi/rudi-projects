@@ -3,6 +3,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 starter = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 sizes = [(320, 740), (375, 812), (459, 910), (460, 910), (507, 1024), (656, 944),
          (680, 980), (681, 980), (744, 1133), (759, 960), (760, 960), (768, 1024),
@@ -148,7 +150,7 @@ def wider_text(page):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch_chrome(pw)
     page = browser.new_page(has_touch=True, is_mobile=True)
     page.clock.set_fixed_time("2027-01-13T18:00:00Z")
     page.set_default_timeout(4000)

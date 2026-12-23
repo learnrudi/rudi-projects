@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 from contextlib import contextmanager
 from playwright.sync_api import sync_playwright, expect
 
+from browser import launch_chrome
+
 
 @contextmanager
 def server(*cmd):
@@ -116,7 +118,7 @@ def shared_plan(browser):
 
 
 with sync_playwright() as playwright:
-    chrome = playwright.chromium.launch(channel="chrome")
+    chrome = launch_chrome(playwright)
     offline_example(chrome)
     browser_copy(chrome)
     shared_plan(chrome)

@@ -2,6 +2,8 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 url = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 
 
@@ -238,7 +240,7 @@ def check_visibility(page):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch_chrome(pw)
     page = browser.new_page(viewport={"width": 1280, "height": 780}, has_touch=True, reduced_motion="reduce")
     page.clock.set_fixed_time("2027-01-13T18:00:00Z")
     page.set_default_timeout(3500)

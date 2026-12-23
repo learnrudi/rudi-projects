@@ -5,6 +5,8 @@ from subprocess import check_output
 import base64
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 
 def settings(page):
     page.locator("#moreActions summary").click()
@@ -117,7 +119,7 @@ with TemporaryDirectory() as folder, sync_playwright() as p:
       import {createPlan,encodePlan} from "./src/plan.mjs";
       process.stdout.write(build({mode:"editor",snapshot:encodePlan(createPlan("Studio","2027-01"),"studio")}));
     """]))
-    browser=p.chromium.launch(channel="chrome")
+    browser=launch_chrome(p)
     page=browser.new_page()
     page.set_default_timeout(2400)
     errors=[]

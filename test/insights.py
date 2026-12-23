@@ -2,6 +2,8 @@
 from pathlib import Path
 from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright, expect
+
+from browser import launch_chrome
 import os
 
 root = Path(__file__).resolve().parents[1]
@@ -9,7 +11,7 @@ server = Popen(["node", "scripts/demo.mjs"], stdout=PIPE, text=True, cwd=root)
 try:
     _, roadmap, projects, _ = [server.stdout.readline().strip() for _ in range(4)]
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = launch_chrome(pw)
         page = browser.new_page()
         page.set_default_timeout(4000)
         find = page.locator

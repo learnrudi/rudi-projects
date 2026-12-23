@@ -7,6 +7,8 @@ from subprocess import PIPE, Popen
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 root = Path(__file__).resolve().parents[1]
 host = "https://rudi-projects.learnrudi.com"
 files = "https://project-files.learnrudi.com"
@@ -135,7 +137,7 @@ def exercise(browser, pipe):
 
 with sync_playwright() as pw:
     pipe = Popen(["node", "cloudflare/workspace-bridge.mjs", "--files"], cwd=root, stdin=PIPE, stdout=PIPE, text=True)
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch_chrome(pw)
     try:
         exercise(browser, pipe)
     finally:

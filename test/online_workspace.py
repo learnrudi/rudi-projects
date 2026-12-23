@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
+from browser import launch_chrome
+
 root=Path(__file__).resolve().parents[1]
 demo="https://rudi-projects-demo.pages.dev"
 host="https://rudi-projects.learnrudi.com"
@@ -771,7 +773,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
     folder=Path(temp)/"site"
     run(["node","scripts/package-demo.mjs",folder],cwd=root,check=True)
     pipe=Popen(["node","cloudflare/workspace-bridge.mjs"],cwd=root,stdin=PIPE,stdout=PIPE,text=True)
-    b=pw.chromium.launch(channel="chrome")
+    b=launch_chrome(pw)
     try:exercise(b,pipe,folder)
     finally:
         b.close()

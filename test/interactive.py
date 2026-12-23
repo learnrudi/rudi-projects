@@ -4,6 +4,8 @@ from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 def check_phone_rows(page):
     """Both views share a compact row. The status target grows inside its own task."""
     row = page.locator('[data-task="t15"]')
@@ -382,7 +384,7 @@ server = Popen(["node","scripts/demo.mjs"],stdout=PIPE,text=True,cwd=Path(__file
 try:
     pilot,roadmap,projects,launch = [server.stdout.readline().strip() for _ in range(4)]
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = launch_chrome(pw)
         check(browser.new_page(viewport={"width":1340,"height":650}), pilot, roadmap)
         responsive(browser,projects)
         demo=browser.new_page(viewport={"width":820,"height":700})
