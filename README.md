@@ -70,7 +70,7 @@ The filter bar only changes the rows in view. **All statuses** removes the statu
 
 In **Team**, open a person and choose **Permissions**. Use **Hide all** and select the few tabs they need, or **Show all** to make every available tab visible. Newly visible tabs start at View. Existing Edit choices stay in place. Save to apply the changes. In a portable editor, **Save profile** changes only the preview. A host with individual access controls saves permissions separately for the signed-in account.
 
-In **Team**, switch between **All**, **Humans** and **Agents**. Select a member from Team or Overview to open their profile in a right sidebar. On phones the profile fills the screen. Use the arrows to move through the filtered roster. Open a task and use **Back to member** to return, or choose **View assigned work** to filter the schedule. A role shows work for the selected week or **All weeks**.
+In **Team**, switch between **All**, **Humans** and **Agents**. Select a member from Team or Overview to open their profile over the right side of the page. The roster stays in place, so you can select another member from the visible rows. On phones the profile fills the screen. Use the arrows to move through the filtered roster. Open a task and use **Back to member** to return, or choose **View assigned work** to filter the schedule. A role shows work for the selected week or **All weeks**.
 
 Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
 

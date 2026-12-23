@@ -5,6 +5,21 @@ from playwright.sync_api import sync_playwright
 url = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 
 
+def team_layout(page):
+    """Track header controls, columns and scroll position under the drawer."""
+    return page.evaluate("""() => {
+        const team = document.querySelector("#team");
+        const nodes = document.querySelectorAll(
+            "#exampleNav, #exampleNav a, header, #period, #weekPicker, #workspaceTabs, " +
+            "#team, #team .columnHead, #team .memberHeading, #team .memberHeading > *"
+        );
+        return [team.scrollTop, ...Array.from(nodes, node => {
+            const {x,y,width,height} = node.getBoundingClientRect();
+            return [x,y,width,height];
+        })];
+    }""")
+
+
 def check_panel(page, width):
     panel = page.locator("#panel.memberDrawer[open]")
     box = panel.bounding_box()
@@ -16,7 +31,7 @@ def check_panel(page, width):
         team = page.locator("#team")
         for element in (team, page.locator("header")):
             rect = element.bounding_box()
-            assert rect["x"] + rect["width"] <= box["x"] + 1, (width, rect)
+            assert rect["x"] < box["x"] < rect["x"] + rect["width"], (width, rect)
             assert element.evaluate("e => e.scrollWidth <= e.clientWidth"), width
         assert 350 <= box["width"] <= 440
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -69,8 +84,10 @@ def check_plan(page, kind):
     first.tap()
     page.set_viewport_size({"width": 1280, "height": 780})
     page.wait_for_function("!document.querySelector('#panel').matches(':modal')")
+    layout = team_layout(page)
     panel.locator(".memberTask").first.click()
     assert panel.evaluate("e => e.matches(':modal')")
+    assert team_layout(page) == layout
     panel.get_by_role("button", name="Back to member").click()
     assert not panel.evaluate("e => e.matches(':modal')")
     find("#overviewTab").click()
@@ -79,10 +96,10 @@ def check_plan(page, kind):
 
 
 def check_gantt_return(page, kind):
-    """A docked profile must release its space and keep the selected schedule."""
+    """Opening a profile must preserve the team layout and selected schedule."""
     page.goto(url + "?example=" + kind)
     find = page.locator
-    for width, height in ((820,1180), (1180,820), (681,980), (507,1024)):
+    for width, height in ((820,1180), (1180,820), (688,790), (681,980), (507,1024)):
         page.set_viewport_size({"width": width, "height": height})
         find("#ganttTab").tap()
         toolbar = find("#schedule .timeTools")
@@ -91,8 +108,20 @@ def check_gantt_return(page, kind):
         if kind == "role":
             week = find("#weekStart").input_value()
         find("#teamTab").tap()
-        find("button.memberHeading").first.tap()
+        rows = find("button.memberHeading")
+        layout = team_layout(page)
+        rows.first.tap()
         assert find("#panel.memberDrawer").is_visible()
+        assert team_layout(page) == layout, (kind, width, "roster moved on open")
+        if width > 680:
+            # The center of a full-width row can be covered on a narrow tablet.
+            rows.nth(1).tap(position={"x": 20, "y": 16})
+            assert find("#detail-title").inner_text() == rows.nth(1).locator(".memberName").inner_text()
+            assert team_layout(page) == layout, (kind, width, "roster moved on switch")
+        find("#closeDetails").tap()
+        page.wait_for_function("document.activeElement.matches('button.memberHeading')")
+        assert team_layout(page) == layout, (kind, width, "roster moved on close")
+        rows.first.tap()
         if kind == "role":
             assert find("header #weekStart").input_value() == week
         if width <= 680:

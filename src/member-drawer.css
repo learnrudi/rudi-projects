@@ -1,7 +1,6 @@
 /* Share the task panel's positioning, sticky header and motion. */
 @media screen {
-  :root {--member-width:clamp(354px,40vw,420px)}
-  #panel.memberDrawer {width:var(--member-width);z-index:12;scroll-behavior:auto}
+  #panel.memberDrawer {width:clamp(354px,40vw,420px);z-index:12;scroll-behavior:auto}
   #panel.memberDrawer .panelhead {gap:8px;padding:5px 12px 5px 20px}
   #panel.memberDrawer .panelbody {padding:20px 22px max(22px,env(safe-area-inset-bottom))}
   #panel.memberDrawer #eyebrow {display:flex;align-items:center;flex:1;gap:2px;font-family:inherit}
@@ -34,16 +33,7 @@
   .memberTask:is(:hover,:focus-visible) {background:var(--active-wash)}
   .memberDrawer .editor:not(.taskEditor) {grid-template-columns:minmax(0,1fr);margin:0;padding-inline:0}
 }
-@media screen and (min-width:681px) {
-  body:has(#panel.memberDrawer[open]) {padding-right:var(--member-width)}
-  .branded body:has(#panel.memberDrawer[open]) header::before {width:calc(100vw - var(--member-width))}
-}
 @media screen and (min-width:681px) and (max-width:1100px) {
-  body:has(#panel.memberDrawer[open]) header:has(#weekPicker) #workspaceTabs {margin-right:0}
-  body:has(#panel.memberDrawer[open]) .weekPicker {grid-column:1/-1;grid-row:3;justify-self:start;width:100%;max-width:310px}
-  body:has(#panel.memberDrawer[open]) #period {display:none}
-  body:has(#panel.memberDrawer[open]) #exampleNav span {display:none}
-  body:has(#panel.memberDrawer[open]) #exampleNav a {padding-inline:5px}
   #team .viewHeading,#team .viewActions {flex-wrap:wrap}
   #team .viewActions {flex-shrink:1;gap:4px}
 }
