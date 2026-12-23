@@ -1,7 +1,8 @@
 // The packager places these helpers in the editor's module scope.
 const coreViews=["overview","team","gantt","list"];
+const dormant=tab=>toolTabs.includes(tab.id)&&!enabled(plan,tab.id);
 function optionalTabs(){
-  const tabs=plan.tabs??builtInTabs(plan.type);
+  const tabs=plan.tabs?.filter(tab=>!dormant(tab))??builtInTabs(plan);
   if(tabs.some(t=>t.id==="library"||t.name?.toLowerCase()==="library"))return tabs;
   return [...tabs,{id:"library",visible:true}];
 }
@@ -91,7 +92,7 @@ function customizeTabs(){
     draw();
     list.children[pos].querySelector(".tabName").focus();
   },"textAction tabAdd");
-  finish("Save tabs",()=>commit(validatePlan({...plan,tabs:draft})),
+  finish("Save tabs",()=>commit(validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]})),
     "Hiding a tab keeps its records. Changes apply to this "+plan.type+" only.");
 }
 

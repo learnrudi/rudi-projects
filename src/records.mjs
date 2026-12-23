@@ -57,7 +57,7 @@ function recordForm(type,old,seed={}){
 }
 function drawMetrics(root){
   const a=analytics(scopedPlan);
-  metricStrip(root,plan.type==="campaign"?
+  metricStrip(root,a.stages?
     [["Prospects",a.prospects],["Drafts",a.sequences],["Replied",a.stages.Replied],["Booked",a.stages["Demo booked"]]]:
     [["Deliverables",a.total],["In review",a.states["In review"]],["Accepted",a.states.Accepted],["Blocked",a.states.Blocked]]);
 }

@@ -110,4 +110,21 @@ with TemporaryDirectory() as folder, sync_playwright() as driver:
     for kind in ("project", "campaign"):
         page.goto(fixture(folder, kind))
         check(page, kind)
+    # Switch a customized legacy outreach plan to delivery and back.
+    def tools(value):
+        page.locator("#projectSettings").click()
+        page.get_by_role("combobox", name="Plan tools", exact=True).select_option(value)
+        page.get_by_label("Domain", exact=True).fill("Marketing")
+        page.locator("#panel .saveEdit").click()
+        page.reload()
+
+    tools("deliverables")
+    assert page.locator("#deliverablesTab").is_visible()
+    assert page.locator("#prospectsTab").is_hidden()
+    assert page.get_by_role("button", name="Upcoming", exact=True).is_visible()
+    tools("outreach")
+    page.locator("#prospectsTab").click()
+    assert page.get_by_text("Contact", exact=True).is_visible()
+    assert page.locator("#sequencesTab").is_hidden()
+    print("PASS campaigns preserve hidden records and saved layout when switching tools")
     browser.close()
