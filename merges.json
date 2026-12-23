@@ -291,6 +291,18 @@
       "title": "Preserve the branded calendar header on the portfolio Gantt",
       "merged_at": "2026-12-22T20:46:39Z",
       "merge_commit_sha": "f1db2bf0de0ecdc9babdd019651dcb180bf64f97"
+    },
+    {
+      "number": 49,
+      "title": "Overlay Team profiles without resizing the roster or moving the header",
+      "merged_at": "2026-12-23T15:29:09Z",
+      "merge_commit_sha": "acec5bb14151c8b12b0b9e48d653c7c4b9a2e32b"
+    },
+    {
+      "number": 50,
+      "title": "Use the shared project Gantt for owner portfolios",
+      "merged_at": "2026-12-23T15:29:07Z",
+      "merge_commit_sha": "6a2374fe023e6fe885dd5cf5342fb99f0ed827ce"
     }
   ]
 }
