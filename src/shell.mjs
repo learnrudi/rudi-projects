@@ -21,11 +21,12 @@ export function pageStyles({editing=false,connected=false,theme=""}={}){
     editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css"):"",read("phone.css"),editing?read("overview.css"):"",theme].join("\n");
 }
 
-export function page({reviewed,theme="",connected=false,portal=false}={}){
+export function page({reviewed,theme="",connected=false,portal=false,scheduleAdapter=""}={}){
   if(connected&&reviewed!==undefined)throw Error("A reviewed export cannot use the task service.");
+  if(scheduleAdapter&&(connected||reviewed===undefined))throw Error("A schedule adapter requires a read-only page.");
   const editing=reviewed===undefined&&!connected;
-  const files=common.concat(editing||connected?["assignment.mjs","tab-permissions.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:["viewer.js"]);
-  const js="const editing="+editing+";\n"+files.map(moduleText).join("\n");
+  const files=common.concat(editing||connected?["assignment.mjs","tab-permissions.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:scheduleAdapter?[]:["viewer.js"]);
+  const js="const editing="+editing+";\n"+files.map(moduleText).join("\n")+(scheduleAdapter?"\n"+scheduleAdapter:"");
   const css=pageStyles({editing,connected,theme});
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");
   const access=connected?`<button id="projectAccess" type="button" title="Task access" aria-label="Access" aria-haspopup="dialog" hidden>
@@ -40,7 +41,7 @@ export function page({reviewed,theme="",connected=false,portal=false}={}){
     const csp=(connected||portal?"connect-src 'self'; ":"")+"default-src 'none'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; form-action 'none'";
     html=html.replace("<head>",()=>'<head>\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
       .replace("<body>",portal?'<body class="readOnly" data-library-portal="true">':'<body class="readOnly">')
-      .replace(/<button type="button" id="projectSettings"[^>]*>(.*?)<svg.*?<\/svg><\/button>/,'<span id="projectSettings">$1</span>')
+      .replace(/<button type="button" id="projectSettings"[^>]*>(.*?)<svg.*?<\/svg><\/button>/,scheduleAdapter?"$&":'<span id="projectSettings">$1</span>')
       .replace("<!-- VIEW ACTIONS -->",connected||reviewed.workspace?"":'<div class="actions"><button id="details" aria-expanded="false">Details</button></div>');
   }
   const data=editing||connected?"":'<script type="application/json" id="schedule-data">'+

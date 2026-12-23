@@ -1,86 +1,114 @@
-const {branding={},link,projects}=JSON.parse(element("data").textContent);
-const logo=element("companyLogo"),brand=element("brandName");
-if(branding.logo){
-  logo.alt=branding.name;
-  logo.src=branding.logo;
-  logo.hidden=false;
-  brand.hidden=true;
-}else brand.textContent=branding.name??"Projects";
-if(branding.name)document.title=branding.name+" · Portfolio Gantt";
-const theme=document.documentElement.style;
-theme.setProperty("--brand-header",branding.header??"#132c34");
-theme.setProperty("--brand-foreground",branding.foreground??"#fff");
-if(branding.accent)theme.setProperty("--brand-accent",branding.accent);
-if(link)theme.setProperty("--brand-link",link);
-projectMenu(projects,{gantt:()=>true,canLeave:()=>true});
+// A read-only data adapter. Projects and the portfolio share renderSchedule,
+// including its calendar, row layout, filters, expansion and time controls.
+const {branding,projects}=JSON.parse(get("schedule-data").textContent);
+const modes=["Workstreams","All tasks","Milestones"];
+const tabs=get("workspaceTabs");
+const allItems=projects.flatMap(project=>project.rows);
+const [begin,finish]=fitSchedule(allItems);
+const sections=[];
 for(const project of projects){
-  for(const item of project.rows){
-    item.from=day(item.start);
-    item.to=day(item.end);
+  let name=project.name;
+  if(projects.some(other=>other!==project&&other.name===name))name+=" · "+project.slug;
+  while(sections.includes(name))name+=" · "+project.slug;
+  sections.push(name);
+  project.rows.sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end));
+}
+plan={type:"project",name:"Portfolio Gantt",month:iso(Math.min(begin,Date.UTC(2099,11,1))).slice(0,7),
+  endDate:iso(finish),branding,sections,team:[],tasks:[]};
+
+function workstream(id,name,items){
+  const states=items.map(item=>item.status);
+  const status=states.includes("Blocked")?"Blocked":states.every(state=>state==="Done")?"Done":
+    states.every(state=>state==="Planned")?"Planned":"In progress";
+  const end=items.reduce((last,item)=>item.end>last?item.end:last,"");
+  const summary={id,name,kind:"work",lead:name,group:items[0].group,status,
+    start:items[0].start,end,assignee:"",needs:null};
+  for(const item of items)item.parentId=id;
+  summaries.set(summary,items);
+  return summary;
+}
+
+function projectTasks(project,index,mode){
+  const list=[];
+  // This schedule-only projection omits dependency data. Skip cross-project conflict scans.
+  const items=project.rows.map((item,i)=>({...item,id:"p"+index+"t"+i,group:sections[index],
+    lead:item.group,assignee:"",needs:null}));
+  if(mode==="Milestones")return items.filter(item=>item.kind==="decision");
+  if(mode==="All tasks")return items;
+  for(const [i,name] of project.groups.entries()){
+    const members=items.filter(item=>item.lead===name);
+    if(members.length)list.push(workstream("p"+index+"s"+i,name,members),...members);
   }
-  project.rows.sort(order);
+  return list;
 }
-const rows=projects.flatMap(project=>project.rows);
-const range=span(rows),timeline=calendar(range);
-const grid=element("grid"),pane=element("chart"),axis=element("calendar");
-element("range").textContent=projects.length+" projects";
-element("period").textContent=range?dates(range,true):"No scheduled work";
-element("counts").textContent=rows.length+" items · "+countDone(rows)+" done";
-element("today").hidden=element("todayKey").hidden=!timeline.hasToday;
-grid.classList.toggle("hasToday",timeline.hasToday);
 
-const tip=element("tip");
-function hideTip(){tip.hidden=true}
-function describe(node,text){
-  if(node.tagName==="BUTTON")node.setAttribute("aria-label",text);
-  function show(){
-    const box=node.getBoundingClientRect();
-    tip.textContent=text;
-    tip.hidden=false;
-    const left=Math.min(innerWidth-tip.offsetWidth-8,box.x+box.width/2-tip.offsetWidth/2);
-    tip.style.left=Math.max(8,left)+"px";
-    const top=box.top-tip.offsetHeight-8;
-    tip.style.top=Math.max(8,top<4?box.bottom+8:top)+"px";
+function projectLink(parent,index){
+  const link=add(parent,"a","openProject","Open Gantt");
+  link.href="/projects/"+projects[index].slug+"#gantt";
+  link.setAttribute("aria-label","Open "+sections[index]+" Gantt");
+}
+
+function showTask(t){
+  const index=sections.indexOf(t.group);
+  showPanel(t.group,t.name,rangeLabel(t),palette[index%palette.length][0],t.id);
+  const summary=add(content,"dl","taskSummary");
+  if(!summaries.has(t)){
+    add(summary,"dt","","Workstream");
+    add(summary,"dd","",t.lead);
   }
-  node.onmouseenter=node.onfocus=node.onclick=show;
-  node.onmouseleave=node.onblur=hideTip;
-}
-document.addEventListener("pointerdown",hideTip);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip()});
-document.addEventListener("scroll",hideTip,true);
-
-function choose(id,value){
-  for(const btn of element(id).children)btn.setAttribute("aria-pressed",String(btn.value===value));
+  add(summary,"dt","","Status");
+  add(summary,"dd","",t.status);
+  for(const item of summaries.get(t)??[])
+    action(content,item.name+" · "+rangeLabel(item),()=>showTask(item),"workLink");
+  projectLink(content,index);
 }
 
-function draw(mode){
-  choose("workspaceTabs",mode);
-  element("detailLabel").textContent=mode==="groups"?"Progress":"Status";
-  const body=element("rows");
-  body.replaceChildren();
-  projects.forEach((project,i)=>projectRows(body,project,i,mode));
-  pane.scrollTop=0;
+function scheduleLabels(grouped){
+  const filter=get("filter");
+  filter.setAttribute("aria-label","Filter by project");
+  filter.options[0].textContent="All projects";
+  filter.title=activePhase||"All projects";
+  workFilters.Assignee.hidden=true;
+  workFilters.Role.options[0].textContent="All workstreams";
+  workFilters.Role.setAttribute("aria-label","Filter by workstream");
+  document.querySelector(".axislead").firstElementChild.textContent=grouped?"Dates":"Workstream";
+  document.querySelector(".axislead").lastElementChild.textContent="Status";
+  for(const t of tasks){
+    const {owner,lead,name}=rows.get(t.id);
+    if(grouped)lead.textContent=lead.title=rangeLabel(t);
+    owner.textContent=owner.title=t.status;
+    owner.classList.remove("muted");
+    name.setAttribute("aria-label",[t.name,grouped?"":t.lead,rangeLabel(t),t.status,"view details"].filter(Boolean).join(", "));
+  }
 }
-let scale="fit";
-function zoom(next,center){
-  const width=pane.clientWidth-(grid.offsetWidth-axis.clientWidth);
-  const focus=center??(pane.scrollLeft+width/2)/axis.clientWidth;
-  scale=next;
-  choose("zoom",next);
-  const px={fit:0,weeks:12,days:34}[scale];
-  grid.style.setProperty("--width",timeline.days*px+"px");
-  drawAxis(axis,timeline,scale);
-  pane.scrollLeft=Math.max(0,focus*axis.clientWidth-width/2);
+
+function chooseMode(mode){
+  plan.tasks=projects.flatMap((project,i)=>projectTasks(project,i,mode));
+  renderSchedule();
+  scheduleLabels(mode==="Workstreams");
+  if(isFiltered())applyFilters(true);
+  for(const [i,name] of sections.entries()){
+    const {section,body,total}=phaseRows.get(name);
+    projectLink(section.querySelector(".phaseHeading"),i);
+    if(!total)body.querySelector(".emptySection").textContent=mode==="Milestones"?"No milestones":"No scheduled work";
+  }
+  for(const button of tabs.children)button.setAttribute("aria-pressed",String(button.textContent===mode));
+  get("chart").scrollTop=0;
+  revealSelectedTab();
+  refreshViewport();
 }
-for(const btn of element("workspaceTabs").children)btn.onclick=()=>draw(btn.value);
-for(const btn of element("zoom").children)btn.onclick=()=>zoom(btn.value);
-element("today").onclick=()=>zoom(scale==="fit"?"weeks":scale,(today+.5-timeline.first)/timeline.days);
-const layout=new ResizeObserver(()=>{
-  grid.style.setProperty("--visible",pane.clientWidth+"px");
-  drawAxis(axis,timeline,scale);
-});
-layout.observe(axis);
-layout.observe(pane);
+
+tabs.replaceChildren();
+tabs.hidden=false;
+tabs.setAttribute("aria-label","Portfolio view");
+for(const mode of modes)action(tabs,mode,()=>chooseMode(mode),"").setAttribute("aria-controls","chart");
+get("storageNote").textContent="Owner only · "+projects.length+" projects";
+get("progress").textContent=allItems.length+" items · "+allItems.filter(t=>t.status==="Done").length+" done";
+get("hint").textContent="Select a work item for details.";
+chooseMode(modes[0]);
+const fitButton=document.querySelector(".fitTime");
+fitButton.textContent="Fit portfolio";
+fitButton.setAttribute("aria-label",fitButton.textContent);
+document.querySelector('.timeOptions option[value="fit"]').textContent=fitButton.textContent;
+projectMenu(projects,{gantt:()=>true,canLeave:()=>true});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});
-draw("groups");
-zoom("fit");

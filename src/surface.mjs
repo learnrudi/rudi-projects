@@ -75,7 +75,7 @@ function action(parent,label,fn,cls="textAction"){
   control.textContent=label;
   return control;
 }
-function render() {
+function renderSchedule() {
   paintBrand();
   tasks=plan.tasks;
   if(editing)tasks=editorWindow().tasks;
@@ -101,6 +101,10 @@ function render() {
     renderGroup({name,ink,tint},i,children);
   });
   bindFilter(phases);
+  return {pristine,phases};
+}
+function render() {
+  const {pristine,phases}=renderSchedule();
   if(editing)renderEditorControls(pristine,phases);
   else get("progress").textContent=plan.caveat;
   if(editing)arrangeTabs();
@@ -111,7 +115,7 @@ function render() {
 }
 get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
 new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
-for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
+for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]'))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
 get("closeDetails").onclick=()=>panel.close();
 panel.addEventListener("click",event=>{
   if (event.target !== panel) return;
@@ -153,7 +157,7 @@ function selectSection(name){
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
   get("schedule").hidden=!start&&!["gantt","list"].includes(name);
-  for(const tab of get("workspaceTabs").querySelectorAll("button")){
+  for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]')){
     const key=tab.id.slice(0,-3);
     tab.hidden=!allowed.includes(key);
     tab.setAttribute("aria-pressed",String(key===name));

@@ -2,7 +2,7 @@ import {build} from "esbuild";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {page,pageStyles} from "../src/shell.mjs";
+import {page} from "../src/shell.mjs";
 
 // The Worker contains no organization data. Every portal uses the same module.
 export async function portalBundle(){
@@ -20,12 +20,13 @@ export async function portalBundle(){
   const csp="default-src 'none'; connect-src 'self'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
   if(!viewer.includes("~REVIEWED_DATA~")||!editor.includes("~PLAN_NUMBER~")||!editor.includes('id="baseline">null</script>'))
     throw Error("Unexpected portal template");
-  const script=navigation+read("portfolio-calendar.mjs")+"\n"+read("portfolio-chart.mjs")+"\n"+read("portfolio.mjs");
-  if(/<\/script/i.test(script))throw Error("Unsafe portfolio script");
+  const portfolio=page({reviewed:{workspace:{}},scheduleAdapter:navigation+read("portfolio.mjs"),
+    theme:theme+read("portal-switcher.css")+read("portfolio.css")})
+    .replace(/(id="schedule-data">)[^<]+/,"$1~PORTFOLIO_DATA~");
+  if(!portfolio.includes("~PORTFOLIO_DATA~"))throw Error("Unexpected schedule template");
+  const script=portfolio.split('<script type="module">')[1].split("</script>")[0];
   const digest=createHash("sha256").update(script).digest("base64");
   const portfolioCsp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+digest+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
-  const styles=pageStyles({theme:theme+read("portal-switcher.css")+read("portfolio.css")});
-  const portfolio=read("portfolio.html").replace("/* CSS */",()=>styles).replace("/* JS */",()=>script);
   const result=await build({entryPoints:[fileURLToPath(new URL("portal-worker.mjs",import.meta.url))],
     absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),bundle:true,write:false,platform:"browser",
     format:"esm",target:"es2022",define:{PORTAL_TEMPLATES:JSON.stringify({editor,viewer,csp,portfolio,portfolioCsp})}});

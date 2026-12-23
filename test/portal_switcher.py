@@ -31,7 +31,23 @@ try{
     const response=await send(path);
     pages[path]={html:await response.text(),csp:response.headers.get("Content-Security-Policy")};
   }
-  console.log(JSON.stringify({pages,editor,second,portfolio}));
+  const large={};
+  const writes=[];
+  for(let i=3;i<=100;i++){
+    const slug="work-"+i;
+    const plan=createPlan("Program "+i,"2027-01");
+    plan.branding=project.branding;
+    plan.tasks=Array.from({length:25},(_,n)=>({...task,id:"t"+n,name:"Workshop "+n,group:"Module "+n%5}));
+    writes.push(db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'v1',?,1)")
+      .bind(slug,client,JSON.stringify(plan)),db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,owner.email));
+  }
+  await db.batch(writes);
+  for(const path of [editor,"/projects/work-100",portfolio]){
+    const response=await send(path);
+    if(!response.ok)throw Error("Large portfolio fixture failed");
+    large[path]={html:await response.text(),csp:response.headers.get("Content-Security-Policy")};
+  }
+  console.log(JSON.stringify({pages,editor,second,portfolio,large}));
 }finally{await site.dispose()}
 """
 data = json.loads(check_output(["node", "--eval", fixture], cwd=root, timeout=60))
@@ -87,19 +103,27 @@ with sync_playwright() as pw:
                 expect(page.locator("#title")).to_contain_text("Private project")
         axis_style = "el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]"
         editor_axis = page.locator("#chart .axis").evaluate(axis_style)
+        axis_layout = "el => [el.getBoundingClientRect().x, el.offsetWidth, el.offsetHeight]"
+        editor_scale = page.locator("#scale").evaluate(axis_layout)
+        editor_bar = page.locator(".job .mark").first.evaluate("el => el.style.width")
         assert editor_axis == ["rgb(23, 39, 56)", "rgb(255, 255, 255)"]
         page.get_by_role("button", name="Tasks", exact=True).click()
+        page.get_by_role("button", name="Choose a project").click()
+        expect(menu).to_be_visible()
+        expect(menu.get_by_role("searchbox")).to_have_count(0)
+        page.keyboard.press("Escape")
         page.get_by_role("link", name="Portfolio", exact=True).click()
         page.wait_for_url("**"+data["portfolio"])
-        expect(page.locator(".total")).to_have_count(2)
+        assert not errors, errors
+        expect(page.locator("#chart .group")).to_have_count(2)
         assert page.locator("#chart .axis").evaluate(axis_style) == editor_axis
-        assert page.locator("#calendar").evaluate(axis_style) == editor_axis
-        assert page.locator("#calendar .month").last.evaluate(axis_style) == editor_axis
-        expect(page.locator(".stream")).to_have_count(4)
-        assert page.locator("#range").evaluate("el => el.offsetHeight <= 24")
-        assert page.locator(".seq").evaluate_all("els => els.every(el => el.offsetHeight < 20)")
-        assert page.locator("#workspaceTabs").evaluate("el => el.scrollWidth <= el.clientWidth+1")
-        expect(page.locator(".projectDates").last).to_have_text("Jan 6 – Feb 8")
+        assert page.locator("#scale").evaluate(axis_layout) == editor_scale
+        assert page.locator(".parentTask .mark").first.evaluate("el => el.style.width") == editor_bar
+        expect(page.locator("#months")).to_be_visible()
+        expect(page.locator("#weeks")).to_be_visible()
+        expect(page.locator(".parentTask .job")).to_have_count(4)
+        expect(page.locator(".sectionTotal").last).to_contain_text("2/4")
+        expect(page.locator(".job:visible")).to_have_count(4)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
         assert page.locator("#chart").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         if environ.get("PORTFOLIO_SCREENSHOTS"):
@@ -108,18 +132,69 @@ with sync_playwright() as pw:
             expect(menu).to_be_visible()
             page.screenshot(path=f"output/menu-{width}.png")
             page.keyboard.press("Escape")
-        page.get_by_role("button", name="Course design", exact=False).click()
-        expect(page.locator(".taskName").filter(has_text="Plan workshops")).to_be_visible()
-        page.get_by_role("button", name="All tasks", exact=True).click()
-        expect(page.locator(".task")).to_have_count(5)
-        page.get_by_role("button", name="Days", exact=True).click()
-        assert page.locator("#chart").evaluate("el => el.scrollWidth > el.clientWidth")
+
+        def options():
+            if page.locator("#viewOptions").is_visible():
+                page.locator("#viewOptions").click()
+
+        def close_options():
+            sheet = page.locator(".scheduleSheet")
+            if sheet.is_visible():
+                sheet.get_by_role("button", name="Done", exact=True).click()
+
+        def mode(label):
+            button = page.get_by_role("button", name=label, exact=True)
+            button.click()
+            expect(button).to_have_attribute("aria-pressed", "true")
+
+        chart = page.locator("#chart")
+        start = chart.get_attribute("data-range-start")
+        end = chart.get_attribute("data-range-end")
+        marker = page.locator(".parentTask .mark.decision").last
+        expect(marker).to_be_visible()
+        page.locator('.taskFold[aria-label*="Course design"]').click()
+        expect(page.locator(".taskTitle").filter(has_text="Plan workshops")).to_be_visible()
+        position = "el => [el.style.left, el.style.width]"
+        assert marker.evaluate(position) == page.locator(".subtask .mark.decision").last.evaluate(position)
+        options()
+        page.locator('[aria-label="Filter by status"]').select_option("In progress")
+        close_options()
+        expect(page.locator(".job:visible")).to_have_count(2)
+        expect(page.locator(".matchCount")).to_have_text("1 of 5 work items")
+        options()
+        page.locator('[aria-label="Filter by status"]').select_option("")
+        close_options()
+        options()
+        page.locator("#filter").select_option("1")
+        close_options()
+        mode("All tasks")
+        expect(page.locator(".job:visible")).to_have_count(4)
+        options()
+        page.locator("#filter").select_option("all")
+        close_options()
+        expect(page.locator(".job:visible")).to_have_count(5)
+        expect(page.locator(".grip, #saveCopy, #addTask")).to_have_count(0)
+        if environ.get("PORTFOLIO_SCREENSHOTS"):
+            page.screenshot(path=f"output/tasks-{width}.png")
+        options()
+        page.locator('[aria-label="Timeline scale"]').select_option("day")
+        close_options()
+        assert chart.evaluate("el => el.scrollWidth > el.clientWidth")
+        mode("Milestones")
+        expect(page.locator('[aria-label="Timeline scale"]')).to_have_value("day")
+        options()
         page.get_by_role("button", name="Fit portfolio", exact=True).click()
-        page.get_by_role("button", name="Milestones", exact=True).click()
-        expect(page.locator(".mark")).to_have_count(1)
-        page.locator(".mark").click()
-        expect(page.get_by_role("tooltip")).to_contain_text("Design review")
-        page.locator("a.open").filter(has_text="Private project").click()
+        close_options()
+        assert chart.get_attribute("data-range-start") == start
+        assert chart.get_attribute("data-range-end") == end
+        expect(page.locator(".job .mark")).to_have_count(1)
+        expect(page.locator("#chart .emptySection").first).to_have_text("No milestones")
+        page.locator(".job .name").click()
+        expect(page.locator("#detail-title")).to_have_text("Design review")
+        page.keyboard.press("Escape")
+        mode("Workstreams")
+        expect(page.locator(".taskTitle").filter(has_text="Plan workshops")).to_be_visible()
+        page.locator(".phaseHeading .openProject").last.click()
         page.wait_for_url("**"+data["second"]+"#gantt")
         expect(page.locator("#chart")).to_be_visible()
         switch_to(data["portfolio"])
@@ -130,4 +205,42 @@ with sync_playwright() as pw:
         assert not errors, errors
         print(width, "px, two-way project switch and Gantt navigation passed")
         page.close()
+    data["pages"] = data["large"]
+    page = browser.new_page(viewport={"width": 1440, "height": 840}, service_workers="block")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/*", respond)
+    page.set_default_timeout(10000)
+    page.goto("https://studio.example.org"+data["portfolio"])
+    expect(page.locator("#rows .group")).to_have_count(100)
+    assert not errors, errors
+    print("100 projects, 2455 activities, browser load", page.evaluate("Math.round(performance.now())"), "ms")
+    picker = page.get_by_role("button", name="Switch project")
+    picker.click()
+    menu = page.get_by_role("navigation", name="Project navigation")
+    search = menu.get_by_role("searchbox", name="Search projects")
+    expect(menu.locator(".projectList a")).to_have_count(100)
+    expect(search).to_be_visible()
+    search.fill("missing")
+    expect(menu.get_by_text("No matching projects")).to_be_visible()
+    expect(menu.locator(".projectList a:visible")).to_have_count(0)
+    search.fill("PROGRAM 100")
+    expect(menu.locator(".projectList a:visible")).to_have_count(1)
+    search.press("ArrowDown")
+    expect(menu.get_by_role("link", name="Program 100")).to_be_focused()
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/projects/work-100#gantt")
+    page.set_viewport_size({"width": 390, "height": 720})
+    page.get_by_role("button", name="Choose a project").click()
+    expect(search).to_have_value("")
+    expect(menu.locator(".projectList a:visible")).to_have_count(100)
+    assert menu.evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+    if environ.get("PORTFOLIO_SCREENSHOTS"):
+        page.screenshot(path="output/large-menu.png")
+    search.fill("Studio Launch")
+    search.press("Enter")
+    page.wait_for_url("**"+data["editor"]+"#gantt")
+    expect(picker).to_be_visible()
+    assert not errors, errors
+    print("PASS search and keyboard navigation across 100 owner projects")
     browser.close()

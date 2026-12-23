@@ -1,16 +1,31 @@
 
 #workspaceTabs .portfolioLink {
   display:flex;align-items:center;flex:none;font-size:13px;font-weight:600;text-decoration:none;
-  color:var(--action);border-right:1px solid var(--line);padding-inline:6px 13px;margin-right:3px
+  color:var(--action);padding-inline:6px 2px
 }
 #workspaceTabs .portfolioLink:hover {text-decoration:underline}
-#projectSettings[aria-expanded=true] svg {transform:rotate(180deg)}
+#workspaceTabs .projectPicker {
+  display:grid;place-items:center;color:var(--action);padding:0 6px;min-width:30px;
+  border-right:1px solid var(--line);margin-right:3px
+}
+#workspaceTabs .projectPicker:hover {background:var(--wash)}
+#workspaceTabs .projectPicker svg {width:16px;height:16px}
+#workspaceTabs .projectPicker[aria-expanded=true] svg,#projectSettings[aria-expanded=true] svg {transform:rotate(180deg)}
 .projectMenu.commands {
   position:fixed;inset:auto;margin:0;padding:6px;width:min(354px,100vw - 16px);max-width:none;
   background:var(--paper);color:var(--ink);max-height:calc(100dvh - 68px);
   font-size:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 22px #132a231a
 }
-.projectMenu:not(:popover-open) {display:none}
+.projectMenu:not(:popover-open),.projectMenu .projectList [hidden] {display:none}
+.projectMenu:popover-open {display:flex;flex-direction:column}
+.projectMenu>* {flex-shrink:0}
+.projectMenu .projectList {flex-shrink:1;min-height:44px;overflow:auto;overscroll-behavior:contain}
+.projectMenu .projectList:not(:has(a:not([hidden]))) {display:none}
+.projectMenu .projectSearch {
+  margin:5px 6px 7px;padding:8px 10px;color:var(--ink);background:var(--paper);
+  font:inherit;min-width:0;border:1px solid var(--line);border-radius:6px
+}
+.projectMenu .projectSearch:focus {outline:2px solid var(--action);outline-offset:-2px}
 .projectMenu :is(a,button) {
   display:flex;align-items:center;gap:12px;padding:9px 11px;min-height:41px;width:100%;
   font-weight:500;color:inherit;line-height:1.35;text-decoration:none;overflow-wrap:anywhere;text-align:left;border-radius:6px
@@ -36,4 +51,6 @@
   .branded header:has(.portfolioLink) .brandName:not([hidden])~.project::before {display:none}
   #projectSettings[aria-controls=projectMenu] #title {white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px}
   .projectMenu :is(a,button) {min-height:46px}
+  .projectMenu .projectSearch {font-size:16px}
+  #workspaceTabs .projectPicker {min-width:42px}
 }

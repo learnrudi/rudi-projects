@@ -8,7 +8,9 @@ function monthOffset(time,offset){
   return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+offset,1);
 }
 function visibleSchedule(items){
-  if(!hosted)return bounds(plan).map(Date.parse);
+  return hosted?fitSchedule(items):bounds(plan).map(Date.parse);
+}
+function fitSchedule(items){
   const dates=items.flatMap(t=>[t.start,t.end]).filter(Boolean).map(Date.parse).filter(Number.isFinite);
   const start=within(dates.length?Math.min(...dates):Date.now());
   const end=within(dates.length?Math.max(...dates):start);
@@ -257,6 +259,10 @@ timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
 function placeSchedule(parts,t){
+  if(parts.segments){
+    for(const segment of parts.segments)placeSchedule(segment,segment.task);
+    return;
+  }
   const {bar,when}=parts;
   const [raw,length]=t.start&&t.end?span(t.start,t.end):[0,0];
   const left=Math.max(0,raw),right=Math.min(days,raw+length);
@@ -269,6 +275,7 @@ function placeSchedule(parts,t){
   bar.style.width=point?"":percent(Math.max(0,right-left));
   bar.classList.toggle("cutStart",raw<0);
   bar.classList.toggle("cutEnd",raw+length>days);
+  if(!when)return;
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;

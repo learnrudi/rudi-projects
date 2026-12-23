@@ -1,5 +1,3 @@
-import {contrast} from "../src/display.mjs";
-
 // Both navigation and the timeline use the same tenant and membership checks.
 // Editors receive only names. The owner portfolio never hydrates file bodies.
 export async function ownerProjects(db,email,client,schedule=false){
@@ -21,8 +19,6 @@ export async function portfolioPage(db,email,config,template){
   const records=await ownerProjects(db,email,config.client,true);
   if(records.length<2||!records.some(record=>record.slug===config.slug))return;
   const {branding}=config.review.workspace;
-  const accent=branding?.accent;
-  const link=accent&&contrast(accent,"#ffffff")>=4.5?accent:undefined;
-  const data=JSON.stringify({branding,link,projects:records.map(scheduleOnly)}).replaceAll("<","\\u003c");
+  const data=JSON.stringify({branding,projects:records.map(scheduleOnly)}).replaceAll("<","\\u003c");
   return template.replace("~PORTFOLIO_DATA~",()=>data);
 }
