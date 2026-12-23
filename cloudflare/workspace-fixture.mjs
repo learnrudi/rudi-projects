@@ -37,7 +37,7 @@ export async function fixture(github,{manager=false,shared,mail=false}={}){
     const headers={"Cf-Access-Jwt-Assertion":token};
     if(upload)return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,
       "Content-Type":"application/octet-stream","X-File-SHA256":upload.digest,"X-Plan-Revision":upload.revision},body});
-    if(body===undefined)return mf.dispatchFetch(origin+path,{headers});
+    if(body===undefined)return mf.dispatchFetch(origin+path,{headers,redirect:"manual"});
     return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,"Content-Type":"application/json"},
       body:JSON.stringify(body)});
   }

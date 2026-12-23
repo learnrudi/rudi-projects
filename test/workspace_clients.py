@@ -58,7 +58,9 @@ def exercise(browser, pipe):
         page.get_by_label("Start month").fill("2027-03")
         click("Create project")
         page.get_by_text("Project created.", exact=True).wait_for()
-        return page.locator(".justFiled a").first.get_attribute("href")
+        # A preceding creation can still have the same success message while the list refreshes.
+        row = page.locator(".justFiled").filter(has_text=title)
+        return row.locator("a").first.get_attribute("href")
 
     def fit(name):
         for width in (320, 390, 615, 801, 1280):

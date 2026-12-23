@@ -1,4 +1,5 @@
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
+import {memberships,choices,selectedWorkspace} from "./workspace-memberships.mjs";
 import {effectiveTabs,availableTabs,hasSchedule} from "./permissions.mjs";
 import {appendEvents} from "./activity.mjs";
 import {clientsQuery,directoryOwner,organize,clientExists,destinationArgs,clientConflict,validId} from "./workspace-clients.mjs";
@@ -112,6 +113,11 @@ async function listPlans(env,actor,creator){
 
 export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
+  if(input?.action==="workspace"){
+    if(!validId(input.id))return denied();
+    const view=selectedWorkspace(await memberships(env,actor),input.id);
+    return view?result(200,{email:actor.email,...view}):denied();
+  }
   if(input?.action==="identity"||input?.action==="list"){
     const creator=canCreate(env,actor);
     const identity={email:actor.email,creator};
@@ -120,7 +126,8 @@ export async function workspaceAction(env,actor,input){
         identity.clients=(await clientsQuery(env.DB,actor).all()).results;
       return result(200,identity);
     }
-    return result(200,{...identity,...await listPlans(env,actor,creator)});
+    const [plans,spaces]=await Promise.all([listPlans(env,actor,creator),memberships(env,actor)]);
+    return result(200,{...identity,...plans,...(spaces.length?{workspaces:choices(spaces)}:{})});
   }
   if(input?.action==="save"||input?.action==="clientProject")return create(env,actor,input);
   if(["createClient","renameClient","removeClient","filePlan"].includes(input?.action))return organize(env,actor,input);

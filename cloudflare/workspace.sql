@@ -79,3 +79,20 @@ CREATE TABLE IF NOT EXISTS workspace_client_plans (
 );
 
 CREATE INDEX IF NOT EXISTS workspace_client_contents ON workspace_client_plans(owner,client_id);
+
+-- Navigation membership only. Each portal independently checks Access and
+-- project membership. There are no project files or login credentials here.
+CREATE TABLE IF NOT EXISTS workspace_memberships (
+  id TEXT PRIMARY KEY,
+  issuer TEXT NOT NULL,
+  email TEXT NOT NULL,
+  role TEXT NOT NULL CHECK(role='owner'),
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
+  name TEXT NOT NULL,
+  host TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  project TEXT NOT NULL,
+  portfolio INTEGER NOT NULL CHECK(portfolio IN (0,1)),
+  UNIQUE(issuer,email,host),
+  UNIQUE(issuer,email,name COLLATE NOCASE)
+);
