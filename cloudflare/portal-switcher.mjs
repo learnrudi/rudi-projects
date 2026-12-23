@@ -10,11 +10,15 @@ if(cloudflareProject&&plan&&get("portalProjects")){
       notice("Finish saving before switching projects.",false);
       return false;
     };
-    const portfolio=projectMenu(projects,{gantt:()=>section==="gantt",canLeave,edit:showProject});
+    const trigger=add(get("workspaceTabs"),"button","projectPicker");
+    trigger.type="button";
+    trigger.setAttribute("aria-label","Choose a project");
+    trigger.append(get("projectSettings").querySelector("svg").cloneNode(true));
+    const portfolio=projectMenu(projects,{gantt:()=>section==="gantt",canLeave,edit:showProject,trigger});
     const jump=add(get("workspaceTabs"),"a","portfolioLink","Portfolio");
     jump.title="Open portfolio Gantt";
     jump.href=portfolio;
-    get("workspaceTabs").prepend(jump);
+    get("workspaceTabs").prepend(jump,trigger);
     jump.onclick=event=>{if(!canLeave())event.preventDefault()};
   }
 }

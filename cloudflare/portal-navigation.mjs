@@ -1,5 +1,5 @@
 // The same title disclosure and destinations serve both the editor and portfolio.
-function projectMenu(projects,{gantt,canLeave,edit}){
+function projectMenu(projects,{gantt,canLeave,edit,trigger}){
   const button=document.getElementById("projectSettings");
   const title=document.getElementById("title");
   const menu=document.createElement("nav");
@@ -30,22 +30,48 @@ function projectMenu(projects,{gantt,canLeave,edit}){
     return link;
   }
   destination(portfolio,"Portfolio Gantt").classList.add("allProjects");
-  append("div","commandLabel","Projects");
-  for(const project of projects)destination("/projects/"+project.slug,project.name);
+  const heading=append("div","commandLabel","Projects");
+  const search=projects.length>=8?append("input","projectSearch",""):null;
+  const list=append("div","projectList","");
+  for(const project of projects)list.append(destination("/projects/"+project.slug,project.name));
+  const links=Array.from(list.children);
+  if(search){
+    search.type="search";
+    search.placeholder="Search projects";
+    search.setAttribute("aria-label",search.placeholder);
+    search.autocomplete="off";
+    heading.setAttribute("aria-live","polite");
+    search.oninput=()=>{
+      const query=search.value.trim().toLowerCase();
+      let matches=0;
+      for(const link of links){
+        link.hidden=!link.textContent.toLowerCase().includes(query);
+        if(!link.hidden)matches++;
+      }
+      heading.textContent=matches?"Projects · "+matches:"No matching projects";
+      list.scrollTop=0;
+    };
+  }
   if(edit){
     const action=append("button","editBrief","Edit project brief and dates");
     action.type="button";
     action.onclick=()=>{menu.hidePopover();edit()};
   }
+  const triggers=trigger?[button,trigger]:[button];
+  let anchor=button;
   function position(){
-    const box=button.getBoundingClientRect();
+    const box=anchor.getBoundingClientRect();
+    menu.style.maxHeight="max(80px, calc(100dvh - "+(box.bottom+14)+"px))";
     menu.style.left=Math.max(8,Math.min(box.left-10,innerWidth-menu.offsetWidth-8))+"px";
     menu.style.top=box.bottom+6+"px";
   }
   button.onclick=null;
-  button.popoverTargetElement=menu;
   button.removeAttribute("aria-haspopup");
-  button.setAttribute("aria-controls",menu.id);
+  for(const control of triggers){
+    control.popoverTargetElement=menu;
+    control.setAttribute("aria-controls",menu.id);
+    control.addEventListener("click",()=>{anchor=control});
+  }
   const label=()=>{
     button.title="Switch project";
     button.setAttribute("aria-label","Switch project, "+title.textContent);
@@ -54,25 +80,46 @@ function projectMenu(projects,{gantt,canLeave,edit}){
   new MutationObserver(label).observe(title,{childList:true});
   menu.onbeforetoggle=event=>{
     const open=event.newState==="open";
-    button.setAttribute("aria-expanded",String(open));
+    for(const control of triggers)control.setAttribute("aria-expanded",String(open&&control===anchor));
     if(!open)return;
+    list.scrollTop=0;
     for(const {link,path} of destinations){
       link.href=path+(path!==portfolio&&gantt()?"#gantt":"");
       if(link.hasAttribute("aria-current"))link.textContent=title.textContent;
     }
-    requestAnimationFrame(position);
+    if(search){
+      search.value="";
+      search.oninput();
+    }
+    requestAnimationFrame(()=>{
+      if(!menu.matches(":popover-open"))return;
+      position();
+      if(search&&!menu.contains(document.activeElement)&&matchMedia("(pointer:fine)").matches)search.focus();
+    });
   };
   window.addEventListener("resize",()=>{if(menu.matches(":popover-open"))position()});
-  const options=Array.from(menu.querySelectorAll("a,button"));
   const keys=event=>{
+    if(event.target===search&&event.key==="Enter"){
+      event.preventDefault();
+      links.find(link=>!link.hidden)?.click();
+      return;
+    }
     if(!["ArrowUp","ArrowDown"].includes(event.key))return;
     event.preventDefault();
-    if(!menu.matches(":popover-open"))menu.showPopover({source:button});
+    if(!menu.matches(":popover-open")){
+      anchor=event.currentTarget;
+      menu.showPopover({source:anchor});
+    }
+    const options=Array.from(menu.querySelectorAll("a:not([hidden]),button,input"));
+    if(event.target===search&&event.key==="ArrowDown"){
+      links.find(link=>!link.hidden)?.focus();
+      return;
+    }
     const index=options.indexOf(event.target);
     const step=event.key==="ArrowDown"?1:-1;
     options[index<0?(step>0?0:options.length-1):(index+step+options.length)%options.length].focus();
   };
-  button.addEventListener("keydown",keys);
+  for(const control of triggers)control.addEventListener("keydown",keys);
   menu.onkeydown=keys;
   return portfolio;
 }

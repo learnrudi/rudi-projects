@@ -3139,7 +3139,7 @@ function action(parent,label,fn,cls="textAction"){
   control.textContent=label;
   return control;
 }
-function render() {
+function renderSchedule() {
   paintBrand();
   tasks=plan.tasks;
   if(editing)tasks=editorWindow().tasks;
@@ -3165,6 +3165,10 @@ function render() {
     renderGroup({name,ink,tint},i,children);
   });
   bindFilter(phases);
+  return {pristine,phases};
+}
+function render() {
+  const {pristine,phases}=renderSchedule();
   if(editing)renderEditorControls(pristine,phases);
   else get("progress").textContent=plan.caveat;
   if(editing)arrangeTabs();
@@ -3175,7 +3179,7 @@ function render() {
 }
 get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
 new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
-for(const tab of get("workspaceTabs").querySelectorAll("button"))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
+for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]'))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
 get("closeDetails").onclick=()=>panel.close();
 panel.addEventListener("click",event=>{
   if (event.target !== panel) return;
@@ -3217,7 +3221,7 @@ function selectSection(name){
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
   get("schedule").hidden=!start&&!["gantt","list"].includes(name);
-  for(const tab of get("workspaceTabs").querySelectorAll("button")){
+  for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]')){
     const key=tab.id.slice(0,-3);
     tab.hidden=!allowed.includes(key);
     tab.setAttribute("aria-pressed",String(key===name));
@@ -3613,7 +3617,10 @@ function openBranches(){
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
   const matching=new Set(),parents=new Set(),groups=new Set();
+  let total=0;
   for(const t of tasks){
+    if(summaries.has(t))continue;
+    total++;
     if(activePhase&&t.group!==activePhase)continue;
     const people=peopleFor(t);
     if(person===" "&&people.length)continue;
@@ -3628,15 +3635,16 @@ function applyFilters(reset){
     filteredBranches.clear();
     filteredSections.clear();
   }
-  for(const [id,{row,contextLabel}] of rows){
-    const context=parents.has(id)&&!matching.has(id);
-    row.parentElement.hidden=!matching.has(id)&&!context;
+  for(const [id,{row,contextLabel,segments}] of rows){
+    if(segments)for(const {task,bar} of segments)bar.style.display=matching.has(task.id)?"":"none";
+    const context=!segments&&parents.has(id)&&!matching.has(id);
+    row.parentElement.hidden=!matching.has(id)&&!parents.has(id);
     row.parentElement.classList.toggle("contextOnly",context);
     contextLabel.hidden=!context;
     const branch=branches.get(id);
     if(branch){
       branch.control.hidden=isFiltered()&&!parents.has(id);
-      if(parents.has(id)&&(reset||context))filteredBranches.add(id);
+      if(isFiltered()&&parents.has(id)&&(reset||context))filteredBranches.add(id);
     }
   }
   for(const [name,{section}] of phaseRows){
@@ -3644,7 +3652,7 @@ function applyFilters(reset){
     foldSection(name,closedSections().has(name));
   }
   workFilters.clear.hidden=!isFiltered()&&!activePhase;
-  workFilters.count.textContent=matching.size+" of "+tasks.length+" work items";
+  workFilters.count.textContent=matching.size+" of "+total+" work items";
   get("chart").classList.toggle("filtered",isFiltered());
   get("noMatches").hidden=!isFiltered()||matching.size>0;
   syncFolds();
@@ -3661,6 +3669,8 @@ function span(start,end) {
   return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
 }
 const rows=new Map();
+// Only an in-memory view can add summary rows. They never become plan tasks.
+const summaries=new WeakMap();
 function scheduleIssues(task) {
   return tasks.filter(other =>
     (task.needs.includes(other.id) && other.end>=task.start) ||
@@ -3695,7 +3705,7 @@ function updateRow(t) {
   const parts=rows.get(t.id);
   const {row,lead,flag,owner,from,to,badge,statusMark}=parts;
   parts.title.textContent=t.name;
-  const issues=scheduleIssues(t);
+  const issues=t.needs===null?[]:scheduleIssues(t);
   const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
   const role=taskRoles(t).join(", ");
   lead.textContent=role||(editing?"No role":"—");
@@ -3826,7 +3836,9 @@ function renderTask(line,t) {
   const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
-  const bar=add(lane,"i","mark "+t.kind+(milestone?" symbol":""));
+  const mark=item=>add(lane,"i","mark "+item.kind+(singleDay(item)?" symbol":""));
+  const children=summaries.get(t);
+  const bar=children?null:mark(t);
   if(editing)bar.title=milestone?"Drag to move the date":"Drag to move · Pull either edge to resize";
   if (editing&&!milestone) {
     for (const edge of ["start","end"]) {
@@ -3841,6 +3853,15 @@ function renderTask(line,t) {
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
   const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
+  if(children){
+    when.hidden=true;
+    // Put points above spans. Each child uses the regular bar and clipping rules.
+    parts.segments=[...children].sort((a,b)=>singleDay(a)-singleDay(b)).map(task=>{
+      const bar=mark(task);
+      bar.title=task.name+" · "+rangeLabel(task)+" · "+task.status;
+      return {bar,task};
+    });
+  }
   rows.set(t.id,parts);
   updateRow(t);
   if(editing)enableDragging(t,parts);
@@ -3859,8 +3880,9 @@ function renderGroup(g,index,children) {
   body.id="phase-"+index;
   // Count the full section in the current schedule, including folded subtasks.
   const items=tasks.filter(t=>t.group===g.name);
-  const total=items.length;
-  const done=items.filter(t=>t.status==="Done").length;
+  const counted=items.filter(t=>!summaries.has(t));
+  const total=counted.length;
+  const done=counted.filter(t=>t.status==="Done").length;
   phaseRows.set(g.name,{section,body,fold,done,total});
   foldSection(g.name,closedSections().has(g.name));
   fold.setAttribute("aria-controls",body.id);
@@ -3905,7 +3927,7 @@ function bindFilter(phases){
   filter.value=activePhase?String(phases.indexOf(activePhase)):"all";
   populateFilters();
   function apply(reset=false){
-    filter.title=activePhase||"All sections";
+    filter.title=activePhase||filter.options[0].textContent;
     applyFilters(reset);
   }
   filter.onchange=()=>{
@@ -3927,7 +3949,9 @@ function monthOffset(time,offset){
   return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+offset,1);
 }
 function visibleSchedule(items){
-  if(!hosted)return bounds(plan).map(Date.parse);
+  return hosted?fitSchedule(items):bounds(plan).map(Date.parse);
+}
+function fitSchedule(items){
   const dates=items.flatMap(t=>[t.start,t.end]).filter(Boolean).map(Date.parse).filter(Number.isFinite);
   const start=within(dates.length?Math.min(...dates):Date.now());
   const end=within(dates.length?Math.max(...dates):start);
@@ -4176,6 +4200,10 @@ timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
 function placeSchedule(parts,t){
+  if(parts.segments){
+    for(const segment of parts.segments)placeSchedule(segment,segment.task);
+    return;
+  }
   const {bar,when}=parts;
   const [raw,length]=t.start&&t.end?span(t.start,t.end):[0,0];
   const left=Math.max(0,raw),right=Math.min(days,raw+length);
@@ -4188,6 +4216,7 @@ function placeSchedule(parts,t){
   bar.style.width=point?"":percent(Math.max(0,right-left));
   bar.classList.toggle("cutStart",raw<0);
   bar.classList.toggle("cutEnd",raw+length>days);
+  if(!when)return;
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;

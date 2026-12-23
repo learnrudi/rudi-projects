@@ -8,6 +8,8 @@ function span(start,end) {
   return [(Date.parse(start)-first)/DAY,(Date.parse(end)-Date.parse(start))/DAY+1];
 }
 const rows=new Map();
+// Only an in-memory view can add summary rows. They never become plan tasks.
+const summaries=new WeakMap();
 function scheduleIssues(task) {
   return tasks.filter(other =>
     (task.needs.includes(other.id) && other.end>=task.start) ||
@@ -42,7 +44,7 @@ function updateRow(t) {
   const parts=rows.get(t.id);
   const {row,lead,flag,owner,from,to,badge,statusMark}=parts;
   parts.title.textContent=t.name;
-  const issues=scheduleIssues(t);
+  const issues=t.needs===null?[]:scheduleIssues(t);
   const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
   const role=taskRoles(t).join(", ");
   lead.textContent=role||(editing?"No role":"—");
@@ -173,7 +175,9 @@ function renderTask(line,t) {
   const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
-  const bar=add(lane,"i","mark "+t.kind+(milestone?" symbol":""));
+  const mark=item=>add(lane,"i","mark "+item.kind+(singleDay(item)?" symbol":""));
+  const children=summaries.get(t);
+  const bar=children?null:mark(t);
   if(editing)bar.title=milestone?"Drag to move the date":"Drag to move · Pull either edge to resize";
   if (editing&&!milestone) {
     for (const edge of ["start","end"]) {
@@ -188,6 +192,15 @@ function renderTask(line,t) {
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
   const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
+  if(children){
+    when.hidden=true;
+    // Put points above spans. Each child uses the regular bar and clipping rules.
+    parts.segments=[...children].sort((a,b)=>singleDay(a)-singleDay(b)).map(task=>{
+      const bar=mark(task);
+      bar.title=task.name+" · "+rangeLabel(task)+" · "+task.status;
+      return {bar,task};
+    });
+  }
   rows.set(t.id,parts);
   updateRow(t);
   if(editing)enableDragging(t,parts);
@@ -206,8 +219,9 @@ function renderGroup(g,index,children) {
   body.id="phase-"+index;
   // Count the full section in the current schedule, including folded subtasks.
   const items=tasks.filter(t=>t.group===g.name);
-  const total=items.length;
-  const done=items.filter(t=>t.status==="Done").length;
+  const counted=items.filter(t=>!summaries.has(t));
+  const total=counted.length;
+  const done=counted.filter(t=>t.status==="Done").length;
   phaseRows.set(g.name,{section,body,fold,done,total});
   foldSection(g.name,closedSections().has(g.name));
   fold.setAttribute("aria-controls",body.id);
@@ -252,7 +266,7 @@ function bindFilter(phases){
   filter.value=activePhase?String(phases.indexOf(activePhase)):"all";
   populateFilters();
   function apply(reset=false){
-    filter.title=activePhase||"All sections";
+    filter.title=activePhase||filter.options[0].textContent;
     applyFilters(reset);
   }
   filter.onchange=()=>{

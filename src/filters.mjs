@@ -117,7 +117,10 @@ function openBranches(){
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
   const matching=new Set(),parents=new Set(),groups=new Set();
+  let total=0;
   for(const t of tasks){
+    if(summaries.has(t))continue;
+    total++;
     if(activePhase&&t.group!==activePhase)continue;
     const people=peopleFor(t);
     if(person===" "&&people.length)continue;
@@ -132,15 +135,16 @@ function applyFilters(reset){
     filteredBranches.clear();
     filteredSections.clear();
   }
-  for(const [id,{row,contextLabel}] of rows){
-    const context=parents.has(id)&&!matching.has(id);
-    row.parentElement.hidden=!matching.has(id)&&!context;
+  for(const [id,{row,contextLabel,segments}] of rows){
+    if(segments)for(const {task,bar} of segments)bar.style.display=matching.has(task.id)?"":"none";
+    const context=!segments&&parents.has(id)&&!matching.has(id);
+    row.parentElement.hidden=!matching.has(id)&&!parents.has(id);
     row.parentElement.classList.toggle("contextOnly",context);
     contextLabel.hidden=!context;
     const branch=branches.get(id);
     if(branch){
       branch.control.hidden=isFiltered()&&!parents.has(id);
-      if(parents.has(id)&&(reset||context))filteredBranches.add(id);
+      if(isFiltered()&&parents.has(id)&&(reset||context))filteredBranches.add(id);
     }
   }
   for(const [name,{section}] of phaseRows){
@@ -148,7 +152,7 @@ function applyFilters(reset){
     foldSection(name,closedSections().has(name));
   }
   workFilters.clear.hidden=!isFiltered()&&!activePhase;
-  workFilters.count.textContent=matching.size+" of "+tasks.length+" work items";
+  workFilters.count.textContent=matching.size+" of "+total+" work items";
   get("chart").classList.toggle("filtered",isFiltered());
   get("noMatches").hidden=!isFiltered()||matching.size>0;
   syncFolds();

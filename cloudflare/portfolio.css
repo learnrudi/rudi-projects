@@ -1,86 +1,10 @@
-/* Use the same frame, type scale, calendar and tab strip as the project editor. */
-#schedule {grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
-#range {white-space:nowrap;flex:none;font-weight:550;color:var(--sub)}
-#zoom {display:flex;align-items:center}
-#zoom button[aria-pressed=true] {font-weight:600;color:var(--action)}
-#zoom button:last-child {margin-left:5px}
-#today {color:var(--action);font-weight:550}
-#grid {--label:clamp(390px,36vw,550px);width:max(100%,calc(var(--label) + var(--width,0px)))}
-.lane {display:grid;grid-template-columns:var(--label) minmax(0,1fr);min-height:var(--row);font-size:13px}
-.stream,.task {background:var(--page)}
-.caption {position:sticky;left:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 95px;align-items:center;background:inherit;overflow-wrap:anywhere}
-.caption small {font-size:12px;font-weight:400;line-height:1.3;color:var(--sub);font-variant-numeric:tabular-nums}
-.lane.axis {min-height:48px;overflow:visible}
-.lane.axis .caption {padding-left:30px}
-#calendar {overflow:hidden}
-.lane .track {background:linear-gradient(to right,var(--grid) 1px,transparent 1px) 0 0/var(--tick) 100%}
-.tick,.month {position:absolute;overflow:hidden;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
-.tick {bottom:0;line-height:22px;font-size:11px}
-.month {top:0;line-height:26px;background:inherit;background-image:none;border-left:1px solid var(--line);font-size:13px}
-#calendar {background-color:inherit}
-.tick.current {font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.hasToday .track:not(#calendar)::after {content:"";position:absolute;inset:0 auto 0 var(--now);width:1px;background:var(--coral);z-index:1;pointer-events:none}
-.key i.now {height:12px;width:2px;background:var(--coral)}
-.portfolioGroup {--tint:color-mix(in srgb,var(--tone) 8%,var(--page));--edge:color-mix(in srgb,var(--tone) 68%,var(--ink))}
-.total {background:color-mix(in srgb,var(--tone) 5%,var(--page));border-top:1px solid var(--line);min-height:36px}
-.projectHeading {display:flex;align-items:center;gap:10px;padding:7px 12px 7px 16px}
-.projectHeading .seq {flex:none;white-space:nowrap}
-.projectHeading::before {content:"";flex:none;width:3px;height:1em;background:var(--tone);border-radius:2px}
-.open {font-weight:650;text-decoration:none;color:var(--ink);line-height:1.35}
-.open::after {content:" ↗";white-space:nowrap;color:var(--action)}
-.open:hover {color:var(--action);text-decoration:underline}
-.projectDates {display:block;font-size:11px;color:var(--sub);line-height:1.35;margin-top:2px}
-.toggle {display:flex;align-items:center;gap:8px;min-height:var(--row);padding:7px 12px 7px 10px;text-align:left;font-size:13px;font-weight:500}
-.toggle:hover {color:var(--action)}
-.chevron {display:inline-block;width:12px;flex:none;font:20px/16px Arial;color:var(--sub);text-align:center}
-[aria-expanded=true] .chevron {transform:rotate(90deg)}
-.task .caption {padding-block:7px}
-.taskName {padding:0 12px 0 42px;line-height:1.3}
-.taskDates {display:block;color:var(--sub);font-size:11px;margin-top:2px}
-.task .blocked {color:#a6301f;font-weight:600}
-.stream:hover,.task:hover {background:var(--tint)}
-.bar {position:absolute;top:50%;transform:translateY(-50%);height:15px;border-radius:4px;min-width:3px}
-.overall {background:color-mix(in srgb,var(--tone) 14%,var(--paper));outline:1px solid var(--tone);outline-offset:-1px;height:12px;overflow:hidden}
-.overall i {display:block;height:100%;background:var(--tone)}
-.bar.work {background:var(--tone)}
-.bar.done {opacity:.55}
-.bar.blocked {background:var(--coral)}
-#grid .track .mark {cursor:pointer;touch-action:auto;z-index:2;box-shadow:0 0 0 2px var(--page)}
-#grid .mark.meeting {background:var(--shell);width:11px;height:11px}
-#grid .mark.decision {background:var(--paper);box-shadow:inset 0 0 0 2.2px var(--edge),0 0 0 2px var(--page)}
-#grid .mark::before {content:"";position:absolute;inset:-5px}
-#grid .mark:focus-visible {z-index:3;outline:2px solid var(--ink);outline-offset:2px}
-#tip {position:fixed;z-index:9;pointer-events:none;white-space:pre-line;background:var(--ink);color:var(--paper);border-radius:6px;padding:8px 11px;max-width:min(340px,92vw);max-height:55vh;overflow:auto;overflow-wrap:anywhere;font-size:13px}
-@media(max-width:960px){
-  #grid {--label:clamp(295px,41vw,390px)}
-  .caption {grid-template-columns:minmax(0,1fr) 76px}
-  .projectHeading {padding-left:7px;gap:6px}
+.openProject {
+  display:inline-flex;align-items:center;flex:none;padding-inline:12px;
+  font-size:12px;font-weight:550;color:var(--action);text-decoration:none
 }
-@media(max-width:680px){
-  #schedule .timeTools {display:flex;justify-content:space-between;gap:2px;flex-wrap:nowrap;padding-block:3px}
-  #schedule .timeOptions {display:flex;width:auto;gap:0}
-  #schedule .timeTools button {font-size:12px;min-height:44px;padding-inline:6px}
-  #range {font-size:12px}
-  #grid {--label:0px}
-  .lane {grid-template-columns:1fr;min-height:0}
-  .lane.axis .caption {display:none}
-  .lane:not(.axis) {grid-template-rows:auto 22px;padding-bottom:2px}
-  .lane .caption {width:var(--visible,100%);grid-template-columns:minmax(0,1fr) 76px}
-  .lane .caption small {text-align:right;padding-inline-end:5px;font-size:11px}
-  .taskName,.toggle {padding-left:4px}
-  .toggle {min-height:32px;padding-block:4px}
-  .projectHeading {padding:6px 3px;gap:6px}
-  .projectHeading .seq {padding:0}
-  .bar {height:12px}
-  .month {font-size:12px}
-  #schedule .chartfoot {display:none}
-  #schedule {grid-template-rows:auto minmax(0,1fr)}
-  .guidance .platform {display:none}
-  .branded .guidance #storageNote {grid-column:1}
-  .branded .guidance {grid-template-columns:minmax(0,1fr) auto}
-}
-@media(max-width:360px){
-  #schedule .timeTools button {padding-inline:4px}
-  #zoom button:last-child {margin-left:0}
-  #workspaceTabs button {padding-inline:8px}
+.openProject:hover {text-decoration:underline}
+@media screen and (max-width:680px) {
+  #chart .job :is(.roleLabel,.assigneeLabel)::before {content:none}
+  #chart .job .assigneeLabel::before {content:"· "}
+  .phaseHeading .openProject {min-height:44px;padding-inline:6px}
 }

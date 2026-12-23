@@ -48,10 +48,13 @@ test("portfolio includes only the active owner's schedules in this tenant",async
   assert.match(open.headers.get("content-security-policy"),/script-src 'sha256-/);
   const html=await open.text();
   assert.doesNotMatch(html,/SECRET|PRIVATE notes|PRIVATE lead|Handout 0|Teammate 1|<\/script><img>|@example.org/);
-  const parse=body=>JSON.parse(body.split('id="data">')[1].split("</script>")[0]);
+  const parse=body=>JSON.parse(body.split('id="schedule-data">')[1].split("</script>")[0]);
   const {projects}=parse(html);
   assert.deepEqual(projects.map(p=>p.slug),[site.slug,"private"]);
   assert.equal(projects[1].rows[0].name,"Review </script><img>");
+  assert.deepEqual(Object.keys(projects[1].rows[0]).sort(),["end","group","kind","name","start","status"]);
+  assert.match(html,/const editing=false;/);
+  assert.doesNotMatch(html,/id="(?:addTask|saveCopy|accessSettings|portalProjects)"/);
   assert.doesNotMatch(await (await send(view,viewers[0],undefined,"view")).text(),/Project private|Portfolio Gantt/);
   assert.doesNotMatch(await (await send(editor+"/preview")).text(),/Project private|Portfolio Gantt/);
   await db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].end','2027-01-02') WHERE slug=?").bind(site.slug).run();
