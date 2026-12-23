@@ -351,6 +351,12 @@
       "title": "Rename the app RUDI Workforce, retaining Projects and existing links",
       "merged_at": "2026-12-23T20:05:10Z",
       "merge_commit_sha": "8b3b79e46bf68f411c9930dc0329fb125f08b6cf"
+    },
+    {
+      "number": 59,
+      "title": "Let each plan choose Deliverables, Outreach or both, and add a Domain",
+      "merged_at": "2026-12-23T20:29:54Z",
+      "merge_commit_sha": "198702802426344eb84f9fba6614868d3c2257b1"
     }
   ]
 }
