@@ -100,6 +100,7 @@ function renderSchedule() {
     const [ink,tint]=palette[i%palette.length];
     renderGroup({name,ink,tint},i,children);
   });
+  showScheduleProgress();
   bindFilter(phases);
   return {pristine,phases};
 }

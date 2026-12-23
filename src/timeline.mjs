@@ -208,6 +208,41 @@ function renderTask(line,t) {
     row.onclick=()=>showTask(t);
   }
 }
+function completionPercent(done,total){
+  const percent=Math.round(100*done/total);
+  if(percent===100&&done<total)return ">99";
+  return percent===0&&done?"<1":percent;
+}
+
+function showCompletion(parent,done,total){
+  const info=add(parent,"span","completion");
+  if(!total){
+    add(info,"small","sectionTotal","No tasks");
+    return;
+  }
+  const percent=completionPercent(done,total)+"%";
+  const bar=add(info,"progress");
+  bar.max=total;
+  bar.value=done;
+  bar.setAttribute("aria-hidden","true");
+  const count=add(info,"small","sectionTotal",done+"/"+total);
+  add(count,"span","doneLabel"," done");
+  if(done===total)add(count,"span","sectionCheck","✓").setAttribute("aria-hidden","true");
+  add(info,"strong","completionPercent",percent);
+}
+
+function showScheduleProgress(){
+  let done=0,total=0;
+  for(const group of phaseRows.values()){
+    done+=group.done;
+    total+=group.total;
+  }
+  const summary=get("scheduleProgress");
+  summary.replaceChildren();
+  add(summary,"strong","",plan.type==="project"?"Project progress":"Schedule progress");
+  showCompletion(summary,done,total);
+}
+
 function renderGroup(g,index,children) {
   const section = add(get("rows"),"section","group");
   section.dataset.group=String(index);
@@ -229,9 +264,7 @@ function renderGroup(g,index,children) {
   if (!/^(?:phase\s+)?\d+\s*(?:[·:–—-]|$)/i.test(g.name))
     add(fold,"span","seq",String(index+1).padStart(2,"0"));
   add(fold,"span","sectionName",g.name);
-  const count=add(fold,"small","sectionTotal",done+"/"+total);
-  add(count,"span","doneLabel"," done");
-  if(total&&done===total)add(count,"span","sectionCheck","✓").setAttribute("aria-hidden","true");
+  showCompletion(fold,done,total);
   fold.setAttribute("aria-description",done+" of "+total+" tasks complete");
   addChevron(fold);
   if(editing){

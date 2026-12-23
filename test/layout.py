@@ -96,7 +96,7 @@ def check_sections(page):
     page.locator("#listTab").click()
     group = page.locator(".group").filter(has_text="Launch")
     assert group.is_visible() and group.locator(".job").count() == 0
-    assert group.locator(".sectionTotal").inner_text().startswith("0/0")
+    assert group.locator(".sectionTotal").inner_text() == "No tasks"
     assert not group.locator(".sectionCheck").count()
     group.locator(".phaseAdd").click()
     form.get_by_label("Work item name").fill("Publish")
@@ -240,6 +240,14 @@ def check_viewer(page, folder):
         page.set_viewport_size({"width": width, "height": 768})
         assert not page.locator("#objective").is_visible(), "The brief pushes down the first activity"
         assert page.locator(".job").first.is_visible()
+        # Simulate the previous frame's cached width during a viewport shrink.
+        assert page.locator("#chart").evaluate("""chart => {
+            const before = chart.style.getPropertyValue("--chart-width")
+            chart.style.setProperty("--chart-width", "1600px")
+            const fits = chart.querySelector("#scheduleProgress").offsetWidth <= chart.clientWidth
+            chart.style.setProperty("--chart-width", before)
+            return fits
+        }""")
         check_schedule_surface(page)
         details = page.get_by_text("Details", exact=True)
         details.press("Enter")
