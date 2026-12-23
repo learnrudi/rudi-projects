@@ -333,6 +333,12 @@
       "title": "Restore compact phone task rows and run browser checks on pull requests",
       "merged_at": "2026-12-23T19:19:22Z",
       "merge_commit_sha": "f6573a2d2e2642b0a8eb61d7d6e1e35395e8eb3f"
+    },
+    {
+      "number": 57,
+      "title": "Stop Chrome's updater from holding browser checks open on a Mac",
+      "merged_at": "2026-12-23T19:44:00Z",
+      "merge_commit_sha": "2e5f30f90a5da2996dd030fcb3ab62ccc54e67e6"
     }
   ]
 }
