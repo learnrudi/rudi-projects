@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -196,7 +198,7 @@ def check_links(page, requests):
 
 
 with TemporaryDirectory() as folder,sync_playwright() as pw:
-    browser=pw.chromium.launch(channel="chrome")
+    browser=launch_chrome(pw)
     for kind in ("project","campaign"):
         path=Path(folder)/(kind+".html")
         path.write_bytes(fixture(kind))

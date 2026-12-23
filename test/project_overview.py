@@ -4,6 +4,8 @@ from subprocess import check_output
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -107,7 +109,7 @@ def check_scale(page, folder):
 
 if __name__=="__main__":
     with TemporaryDirectory() as folder, sync_playwright() as pw:
-        browser=pw.chromium.launch(channel="chrome")
+        browser=launch_chrome(pw)
         page=browser.new_page()
         page.set_default_timeout(6000)
         errors=[]

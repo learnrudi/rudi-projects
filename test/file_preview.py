@@ -8,6 +8,8 @@ from pathlib import Path
 from subprocess import check_output
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 origin = "https://studio.learnrudi.com"
 guide = origin + "/studio/library/guide.pdf"
 
@@ -162,6 +164,6 @@ def exercise(browser):
 
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(channel="chrome")
+    browser = launch_chrome(playwright)
     exercise(browser)
     browser.close()

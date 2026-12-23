@@ -4,6 +4,8 @@ from pathlib import Path
 from subprocess import check_output
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 root = Path(__file__).resolve().parents[1]
 pages = check_output(["node", "--input-type=module", "-e", """
 import {createPlan,encodePlan,updateTask} from "./src/plan.mjs";
@@ -20,7 +22,7 @@ const snapshot=encodePlan(plan,"sample");
 console.log(JSON.stringify([build({mode:"editor",snapshot}),build({snapshot,profile})]));
 """], cwd=root)
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(channel="chrome")
+    browser=launch_chrome(pw)
     for editing, html in zip([True, False], json.loads(pages)):
         for width in (1440, 768, 420, 320):
             page=browser.new_page(viewport={"width":width,"height":720},reduced_motion="reduce")

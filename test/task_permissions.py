@@ -5,6 +5,8 @@ from pathlib import Path
 from subprocess import PIPE, Popen, check_output
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 cloud = Path(sys.argv[1]).resolve()
 fixture = Popen([cloud / "apps/api/node_modules/.bin/tsx", "scripts/permission-fixture.mjs", cloud],
                 text=True, stdin=PIPE, stdout=PIPE)
@@ -208,7 +210,7 @@ def run(browser):
 
 try:
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel="chrome",headless=True)
+        browser=launch_chrome(pw)
         run(browser)
         browser.close()
 finally:

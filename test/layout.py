@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -251,7 +253,7 @@ def check_viewer(page, folder):
 
 
 with TemporaryDirectory() as folder, sync_playwright() as playwright:
-    browser = playwright.chromium.launch(channel="chrome")
+    browser = launch_chrome(playwright)
     page = browser.new_page()
     page.set_default_timeout(3000)
     check_viewer(page, folder)

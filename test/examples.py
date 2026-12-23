@@ -4,12 +4,14 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 root = Path(__file__).resolve().parents[1]
 out = root / "output/playwright"
 out.mkdir(parents=True, exist_ok=True)
 url = (root / "index.html").as_uri()
 with sync_playwright() as pw, TemporaryDirectory() as folder:
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch_chrome(pw)
     page = browser.new_page(viewport={"width": 1320, "height": 816})
     page.set_default_timeout(4500)
     errors, network = [], []

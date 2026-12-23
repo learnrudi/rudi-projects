@@ -1,0 +1,14 @@
+"""Open Chrome for the browser checks."""
+import os
+import sys
+from pathlib import Path
+
+mac_chrome = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+
+
+def launch_chrome(playwright):
+    if sys.platform != "darwin" or not mac_chrome.exists():
+        # Playwright explains how to install Chrome when it is missing.
+        return playwright.chromium.launch(channel="chrome")
+    return playwright.chromium.launch(channel="chrome", executable_path=Path(__file__).with_name("chrome.sh"),
+                                      env={**os.environ, "PROJECTS_TEST_CHROME": str(mac_chrome)})

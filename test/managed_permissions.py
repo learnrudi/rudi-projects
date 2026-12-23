@@ -5,6 +5,8 @@ import sys
 import json
 from playwright.sync_api import expect, sync_playwright
 
+from browser import launch_chrome
+
 mode = sys.argv[2:]
 timeline = mode[-1:]==["--timeline"]
 if timeline:mode.pop()
@@ -282,7 +284,7 @@ try:
     if not data:
         raise RuntimeError("Local Cloud proof failed to start")
     with sync_playwright() as pw:
-        chrome = pw.chromium.launch(channel="chrome", headless=True)
+        chrome = launch_chrome(pw)
         run(chrome, json.loads(data))
         chrome.close()
 finally:

@@ -6,6 +6,8 @@ from urllib.parse import urlsplit
 import sys
 from playwright.sync_api import expect, sync_playwright
 
+from browser import launch_chrome
+
 root=Path(__file__).resolve().parents[1]
 online=len(sys.argv)>1
 origin=sys.argv[1].rstrip("/") if online else "https://gallery.test"
@@ -206,7 +208,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         assert sorted(f.name for f in files.iterdir())==["404.html","_headers","index.html","portfolio.html"]
         for name in ("index.html","portfolio.html"):
             assert "Cedar Bay Supply" in (files/name).read_text()
-    browser=pw.chromium.launch(channel="chrome")
+    browser=launch_chrome(pw)
     check_button_sizes(browser,files)
     check_portfolio(browser,files)
     first=open_gallery(browser,files,390)

@@ -6,6 +6,9 @@ from subprocess import Popen, PIPE
 from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root/"test"))
+from browser import launch_chrome
+
 server = Popen(["node", "--input-type=module", "-e", """
 import {localServer} from './cloudflare/server.mjs';
 import {prepare} from './cloudflare/request.mjs';
@@ -25,7 +28,7 @@ server.listen(0,"127.0.0.1",()=>console.log("http://127.0.0.1:"+server.address()
 try:
     origin = server.stdout.readline().strip()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = launch_chrome(pw)
         page = browser.new_page()
         page.set_default_timeout(4000)
         errors = []

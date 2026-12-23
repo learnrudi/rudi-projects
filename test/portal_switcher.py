@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+from browser import launch_chrome
+
 root = Path(__file__).resolve().parents[1]
 fixture = """
 import {portalFixture} from './cloudflare/portal-fixture.mjs';
@@ -63,7 +65,7 @@ def respond(route):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch_chrome(pw)
     for width in (1440, 768, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 840}, service_workers="block")
         errors = []

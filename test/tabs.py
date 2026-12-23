@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch_chrome
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -102,7 +104,7 @@ def check(page, kind):
 
 
 with TemporaryDirectory() as folder, sync_playwright() as driver:
-    browser = driver.chromium.launch(channel="chrome")
+    browser = launch_chrome(driver)
     page = browser.new_page()
     page.set_default_timeout(3000)
     for kind in ("project", "campaign"):
