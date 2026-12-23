@@ -1,7 +1,7 @@
 @media screen {
   .timeTools {gap:6px;font-size:12px;padding:6px 0 8px}
   .taskFilters {display:flex;align-items:center;gap:5px;min-width:0;flex:1}
-  .timeTools :is(button,select) {padding-inline:7px;min-height:30px}
+  .timeTools :is(button,select) {padding-inline:7px}
   .filterCaption {font-weight:550;color:var(--sub);margin-right:3px}
   .taskFilters select {min-width:0;max-width:145px;text-overflow:ellipsis}
   .taskFilters select:has(option:checked:not([value=""])) {background:var(--wash);color:var(--deep-teal);font-weight:550}
@@ -11,7 +11,7 @@
   #schedule:has(.listing) :is(.periodNav,.timeOptions,.timeCustom) {display:none}
   #chart .contextOnly .taskTitle {color:var(--sub)}
   #chart .contextOnly :is(.fromCell,.endCell) {visibility:hidden}
-  #chart .job button.badge {min-height:24px}
+  #chart .job button.badge {min-height:var(--control-compact);min-width:var(--control-compact);font-size:12px}
   #chart .job :is(.roleLabel,.assigneeLabel,.badge):enabled:hover {text-decoration:underline;text-underline-offset:3px}
   #chart.filtered .subtasks>.addSubtask {display:none}
   #chart:not(.listing) .subtasks::before {z-index:2;translate:var(--scroll-x,0) 0}
@@ -19,7 +19,7 @@
   #chart .job .name::before {z-index:2}
   #chart .taskLine[hidden],#chart .taskFold[hidden],.timeTools [hidden] {display:none}
   .actions #accessSettings {padding-inline:8px}
-  .actions #accessSettings svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+  .actions #accessSettings svg {width:var(--control-icon);height:var(--control-icon);fill:none;stroke:currentColor;stroke-width:1.7}
   .editActions .deleteTask {color:#a62a36;margin-right:auto;order:-1}
   .discussion p {white-space:pre-wrap;margin:3px 0 10px;overflow-wrap:anywhere}
   .discussion[open] summary {margin-bottom:8px}
@@ -57,7 +57,7 @@
   #chart .job .lead {display:flex;min-width:0;align-items:stretch;gap:6px;font-size:11px;line-height:1.25;grid-column:1;grid-row:2;padding:0 5px 3px var(--indent)}
   #chart .job .roleLabel {max-width:50%}
   #chart .job .roleLabel::before {content:"Role · ";font-weight:550}
-  #chart .job .lead button {min-height:26px;padding-inline:3px}
+  #chart .job .lead button {min-height:var(--control-compact);padding-inline:3px}
   #chart .job .assigneeLabel::before {content:"Assigned to · ";font-weight:550;color:var(--sub)}
   #chart .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
   #chart.listing .taskLine .job {padding-block:0}
@@ -110,7 +110,7 @@
 .accessSummary {background:var(--wash);border-radius:8px;padding:12px;line-height:1.55}
 .accessSummary small {color:var(--sub)}
 .accessPreviews {display:flex;gap:6px 16px;flex-wrap:wrap}
-#content .accessPreviews button {margin:0;min-height:34px;color:var(--action)}
+#content .accessPreviews button {margin:0;min-height:var(--control);color:var(--action)}
 .permissionsEditor .editActions {flex-wrap:wrap;border-top:1px solid var(--line)}
 .permissionsEditor .editInfo {flex:1 0 100%;color:var(--ink);line-height:1.45}
 .permissionsEditor [hidden] {display:none!important}
@@ -173,7 +173,7 @@
 .pickerHeading,.pickerActions,.pickerChoice,.pickerField,.rosterBar,.teamFilter {display:flex;align-items:center;gap:8px}
 .pickerHeading,.pickerChoice,.pickerField,.rosterBar {justify-content:space-between}
 .pickerHeading {font-size:14px;line-height:1.25;margin:0;overflow-wrap:anywhere}
-.pickerClose {font-size:19px;width:26px;height:26px;flex:none}
+.pickerClose {font-size:20px;width:var(--control);height:var(--control);flex:none}
 .pickerMessage:empty {display:none}
 .pickerMessage,.pickerMeta {display:block;color:var(--sub);margin:1px 0 7px;overflow-wrap:anywhere}
 .customRole {font:inherit;color:inherit;background:transparent;padding:8px;border:0;border-bottom:1px solid var(--line);width:100%}
@@ -181,7 +181,7 @@
 .pickerField {font-size:12px;color:var(--sub);font-weight:550;margin:10px 0 5px}
 .pickerField select {width:75%;min-width:0;padding:6px 7px;background:var(--page);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:inherit;font-weight:400}
 .pickerChoices {max-height:min(38dvh,282px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
-.pickerChoice {width:100%;padding:8px;border-radius:5px;text-align:left;overflow-wrap:anywhere}
+.pickerChoice {width:100%;min-height:var(--control);padding:5px 8px;border-radius:var(--control-radius);text-align:left;overflow-wrap:anywhere}
 .pickerChoice span {flex:1}
 .pickerChoice small {font-size:11px;color:var(--sub);text-align:right;max-width:48%}
 .pickerChoice::after {content:"";width:12px}
@@ -189,9 +189,7 @@
 .pickerChoice[aria-pressed=true] {background:color-mix(in srgb,var(--teal) 10%,var(--paper));color:var(--deep-teal)}
 .pickerChoice[aria-pressed=true]::after {content:"✓"}
 .pickerActions {padding-top:6px;margin-top:4px;justify-content:end}
-.pickerActions button {padding:7px 12px;border-radius:6px;font-weight:550}
 .pickerActions button:disabled {background:var(--wash);color:var(--sub);cursor:default}
-@media (pointer:coarse) {.pickerChoice,.pickerActions button {min-height:42px}}
 #team .member .caption {width:65px;font-size:11px;color:var(--sub)}
 #team .member[data-type=agent] .caption {color:var(--deep-teal)}
 #team .memberHeading {border-top:1px solid var(--line);padding-block:6px;gap:14px}
@@ -279,7 +277,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   header #workspaceTabs:not([hidden]) button:focus-visible {outline-offset:-2px}
   .briefEditor .editField:has(input:is([type=date],[type=month])) {grid-column:1/-1}
   .briefEditor .editField input:is([type=date],[type=month]) {min-width:0;text-align:left;font-size:16px}
-  #panel:has(.briefEditor) .editActions button {min-height:40px}
 }
 @media screen and (max-width:360px) {
   header .identity h1 {font-size:13px}
@@ -299,11 +296,8 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #chart .sticky {position:relative}
   #chart .months {height:22px}
   #chart #weeks {height:18px;line-height:18px}
-  #chart .axisname :is(button,select) {min-height:28px}
   #chart.listing .axis {min-height:40px}
   #chart.listing .axis::after {height:39px}
-  #chart .phaseHeading :is(.fold,.phaseRename,.phaseAdd) {min-height:30px}
-  .timeTools :is(button,select) {min-height:30px}
   #workspaceTabs:not([hidden]) {min-height:34px}
   header:has(#workspaceTabs:not([hidden])) {grid-template-rows:44px auto}
 }

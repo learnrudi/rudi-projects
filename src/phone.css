@@ -5,6 +5,7 @@
   header .identity .project {position:relative;padding-left:15px}
   header .identity .project::before {content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:18px;width:1px;background:currentColor;opacity:.18}
   header #projectSettings {gap:8px}
+  header button#projectSettings {min-height:var(--control)}
   header #projectSettings svg {color:inherit;opacity:.7}
   header #workspaceTabs:not([hidden]) {flex-flow:row nowrap;justify-content:start;scroll-padding-inline:18px}
   header #workspaceTabs button {flex:none;white-space:nowrap}
@@ -14,7 +15,7 @@
   header .identity .project {padding-left:clamp(9px,3vw,15px);justify-content:center}
   header:has(#workspaceTabs:not([hidden])) #period {display:none}
   header .identity .project h1 {line-height:1.3}
-  header #projectSettings {min-height:44px;gap:5px}
+  header #projectSettings {gap:5px}
   header #projectSettings #title {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mobileDates {display:block}
   header #workspaceTabs:not([hidden]) {gap:4px;min-height:44px;scrollbar-width:none}
@@ -37,12 +38,12 @@
   #schedule .compactTools {align-items:center;justify-content:start;gap:4px;padding:5px 0}
   #schedule .compactTools .workActions {flex:none;margin:0;gap:2px}
   #schedule:has(.listing,.rolePlan) .compactTools .matchCount {display:flex;align-items:center;min-width:0}
-  .compactTools #viewOptions {display:flex;justify-content:center;position:relative;min-height:44px;min-width:44px;margin-left:auto;color:var(--action)}
+  .compactTools #viewOptions {display:flex;justify-content:center;position:relative;min-height:var(--control);min-width:var(--control);margin-left:auto;color:var(--action)}
   .compactTools .filterCaption,#schedule:has(.listing,.rolePlan) .sheetTimeline {display:none}
   .compactTools:has(.taskFilters button:not([hidden])) #viewOptions::after {content:"";position:absolute;right:3px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--action)}
   .compactTools :is(.timeOptions,.timeCustom,.periodNav) :is(select,button,input),
-  .compactTools .workActions button {height:44px}
-  .compactTools .periodNav .step {width:44px}
+  .compactTools .workActions button {height:var(--control)}
+  .compactTools .periodNav .step {width:var(--control)}
   .compactTools .timeOptions {gap:2px}
   .compactTools .timeOptions select {padding-inline:5px}
   .compactTools :is(.timeOptions,.timeCustom) :is(select,input) {border-bottom:1px solid var(--line);border-radius:0}

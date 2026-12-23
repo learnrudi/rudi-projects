@@ -1,10 +1,10 @@
 /* The navigation and task names stay in place when zooming the date axis. */
 .timeTools,.periodNav,.timeOptions,.timeCustom {display:flex;align-items:center;gap:8px}
 .timeTools {flex-wrap:wrap;justify-content:space-between;padding:8px 0 12px;font-size:13px;color:var(--ink)}
-.timeTools :is(button,select,input) {font:inherit;min-height:33px;min-width:0;padding:4px 10px;border-radius:6px;border:0;background:transparent;color:inherit}
+.timeTools :is(button,select,input) {font:inherit;min-height:var(--control);min-width:0;padding:4px 10px;border-radius:6px;border:0;background:transparent;color:inherit}
 .timeTools :is(button,select):enabled:hover {background:var(--wash);color:var(--deep-teal);cursor:pointer}
 .timeTools :disabled {opacity:.4;cursor:default}
-.periodNav .step {font:21px/1 sans-serif;width:33px;padding:0}
+.periodNav .step {font:21px/1 sans-serif;width:var(--control);padding:0}
 .periodNav strong {font-weight:600;text-align:center;min-width:148px;font-variant-numeric:tabular-nums}
 .timeOptions .fitTime,.timeCustom .applyTime {font-weight:600;color:var(--deep-teal)}
 .timeCustom {width:100%;justify-content:flex-end}
@@ -64,7 +64,7 @@
   .timeTools {font-size:12px;gap:5px;padding:6px 0 8px}
   .periodNav,.timeOptions,.timeCustom {width:100%;gap:5px;justify-content:space-between}
   .timeOptions select {flex:1}
-  .timeTools :is(button,select,input) {min-height:34px;padding:3px 5px}
+  .timeTools :is(button,select,input) {padding:3px 5px}
   .timeCustom {flex-wrap:wrap}
   .timeCustom input {width:calc(50% - 12px)}
   .timeCustom .applyTime {width:100%}

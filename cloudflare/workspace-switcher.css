@@ -1,5 +1,5 @@
 #workspaceSwitcher{position:relative;margin:0;padding:0;border:0;min-width:0;max-width:60%}
-#workspaceSwitcher summary{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px;font-weight:600;letter-spacing:-.02em;color:inherit;list-style:none;margin:0}
+#workspaceSwitcher summary{display:flex;align-items:center;gap:10px;min-height:var(--control);font-size:17px;font-weight:600;letter-spacing:-.02em;color:inherit;list-style:none;margin:0}
 #workspaceSwitcher summary:hover,#workspaceSwitcher[open] summary{color:var(--teal)}
 #workspaceSwitcher summary::-webkit-details-marker{display:none}
 #workspaceSwitcher summary span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
@@ -7,7 +7,7 @@
 #workspaceSwitcher[open] summary::after{transform:rotate(225deg);margin-top:4px}
 #workspaceSwitcher .accountOptions{left:0;right:auto;width:min(270px,88vw);max-height:min(410px,70dvh)}
 #workspaceSwitcher small{color:var(--muted);font-weight:600;font-size:11px}
-#workspaceSwitcher a{min-height:44px;overflow-wrap:anywhere}
+#workspaceSwitcher a{min-height:var(--control);overflow-wrap:anywhere}
 #workspaceSwitcher [aria-current]{color:var(--teal);background:#e9efea;font-weight:600}
 #workspaceSwitcher [aria-current]::after{content:"✓";margin-left:auto;padding-left:12px}
 .dedicated header{border-bottom:1px solid var(--rule);padding-bottom:10px}

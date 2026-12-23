@@ -12,8 +12,8 @@ origin=sys.argv[1].rstrip("/") if online else "https://gallery.test"
 assert origin.startswith("https://")
 errors=[]
 
-def open_gallery(browser, files, width):
-    page=browser.new_page(viewport={"width":width,"height":820},has_touch=True)
+def open_gallery(browser, files, width, touch=True):
+    page=browser.new_page(viewport={"width":width,"height":820},has_touch=touch,reduced_motion='reduce')
     page.set_default_timeout(6500)
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console",lambda msg:errors.append(msg.text[:160]) if msg.type=="error" else None)
@@ -33,6 +33,45 @@ def open_gallery(browser, files, width):
     assert "connect-src 'none'" in reply.headers["content-security-policy"]
     assert page.locator(".exampleGrid a").count()==3, errors
     return page
+
+def check_button_sizes(browser,files):
+    for width,touch in [(1440,False),(820,True),(390,True),(320,True)]:
+        page=open_gallery(browser,files,width,touch)
+        find=page.locator
+        compact,standard,primary=(44,44,44) if touch else (28,32,36)
+        def sizes(selector,height,one_row=False):
+            boxes=find(selector).evaluate_all("""els=>els.filter(e=>e.offsetWidth).map(e=>{
+                const r=e.getBoundingClientRect()
+                return [e.id||e.className, e.offsetHeight, e.offsetWidth, Math.round(r.top)]
+            })""")
+            assert boxes and all(h==height and w>=height for _,h,w,_ in boxes),(width,selector,boxes)
+            if one_row:
+                assert len({box[3] for box in boxes})==1,(width,selector,boxes)
+        sizes("#empty button",primary)
+        page.get_by_role("link",name="Portfolio Gantt").click()
+        find(".job:visible .name").first.click()
+        sizes("#panel .editActions :is(button,a)",primary,True)
+        find("#panel .openProject").click()
+        find("#chart .job").first.wait_for()
+        sizes("#accessSettings,#moreActions summary,#onlineAction",standard,True)
+        sizes(".timeTools .step,#viewOptions,#workActions button",standard,True)
+        sizes(".phaseAdd,.phaseRename",compact)
+        find(".projectPicker").click()
+        sizes("#projectMenu :is(button,a)",standard)
+        page.keyboard.press("Escape")
+        find(".job:visible .name").first.click()
+        sizes("#panel .editActions button",primary,True)
+        assert find("#panel").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        page.keyboard.press("Escape")
+        find("#listTab").click()
+        sizes(".statusCell button",compact)
+        find("#libraryTab").click()
+        sizes("#records .viewAction",standard,True)
+        find('#exampleNav a[href="?example=campaign"]').click()
+        find("#prospectsTab").click()
+        sizes(".draftLink button",compact)
+        page.close()
+    print("PASS aligned drawer, toolbar, picker, campaign and task controls on desktop and touch")
 
 def check_drawer(page,width):
     find=page.locator
@@ -168,6 +207,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         for name in ("index.html","portfolio.html"):
             assert "Cedar Bay Supply" in (files/name).read_text()
     browser=pw.chromium.launch(channel="chrome")
+    check_button_sizes(browser,files)
     check_portfolio(browser,files)
     first=open_gallery(browser,files,390)
     exercise(first)

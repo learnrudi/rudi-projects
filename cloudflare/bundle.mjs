@@ -14,11 +14,12 @@ export async function workerBundle(){
   const fileScript=read("file-page.mjs");
   if(/<\/script/i.test(fileScript))throw Error("Unsafe file script");
   const fileHash=createHash("sha256").update(fileScript).digest("base64");
-  const fileHTML=read("file-page.html").replace("WORDMARK",wordmark).replace("FILES_SCRIPT",()=>fileScript);
-  const signInHTML=read("workspace-signin.html").replace("WORDMARK",wordmark);
-  const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css")+"\n"+read("dashboard-clients.css")+"\n"+read("workspace-switcher.css"))
-    .replace("PORTAL_SCRIPT",()=>portalScript)
-    .replace("WORDMARK",wordmark);
+  const controls=read("../src/controls.css");
+  const workspacePage=name=>read(name).replace("WORDMARK",wordmark).replace("<style>",()=>"<style>\n"+controls);
+  const fileHTML=workspacePage("file-page.html").replace("FILES_SCRIPT",()=>fileScript);
+  const signInHTML=workspacePage("workspace-signin.html");
+  const portalHTML=workspacePage("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css")+"\n"+read("dashboard-clients.css")+"\n"+read("workspace-switcher.css"))
+    .replace("PORTAL_SCRIPT",()=>portalScript);
   const portfolio=portfolioAssets();
   const activity=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");
   if(/<\/script/i.test(activity))throw Error("Unsafe activity script");

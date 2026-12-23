@@ -19,7 +19,7 @@ export function planReader(){
   return ["weekly.mjs","plan.mjs"].map(moduleText).join("\n");
 }
 export function pageStyles({editing=false,connected=false,theme=""}={}){
-  return [read("layout.css"),read("branding.css"),read("cloud-calendar.css"),
+  return [read("layout.css"),read("controls.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
     editing||connected?read("insights.css"):"",read("design-system.css"),
     editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css"):"",read("phone.css"),editing?read("overview.css"):"",theme].join("\n");

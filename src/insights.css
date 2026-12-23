@@ -27,7 +27,7 @@
 .reviewCoverage {margin-top:auto}
 .reviewCoverage progress {accent-color:var(--brand-chart);width:100%;height:9px}
 .reviewList {margin:6px 0 0;font-size:14px}
-.reviewList summary {font-weight:550;color:var(--deep-teal);padding:6px 0}
+.reviewList summary {font-weight:550;color:var(--deep-teal);min-height:var(--control);align-content:center}
 .breakdown {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .breakdown h3 {margin:0}
 .breakdown select {font:inherit;font-size:14px;font-weight:550;color:var(--deep-teal);padding:4px 8px;background:var(--paper);border-radius:5px;border:1px solid var(--line);max-width:100%}

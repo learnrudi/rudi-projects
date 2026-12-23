@@ -12,21 +12,21 @@ header{padding:18px 0;border-bottom:1px solid #dedbd3}
 .workspaceLink{color:#15181f;letter-spacing:-.02em;font-size:17px;white-space:nowrap}
 header img{height:16px;vertical-align:-1px;margin-right:10px}
 #accountMenu{position:relative;min-width:0;max-width:56%;margin:0;border:none;padding:0}
-#accountMenu summary{display:flex;align-items:center;gap:9px;min-height:36px;font-size:13px;color:#50585d;margin:0;list-style:none}
+#accountMenu summary{display:flex;align-items:center;gap:9px;min-height:var(--control);font-size:var(--control-label);color:#50585d;margin:0;list-style:none}
 #accountMenu summary::-webkit-details-marker{display:none}
 #accountMenu summary::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 0}
 #accountMenu[open] summary::after{transform:rotate(225deg);margin-top:4px}
 #accountMenu[open] summary,#accountMenu summary:hover{color:#116d62}
 #account{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
 .accountOptions{position:absolute;right:0;top:calc(100% + 4px);width:min(218px,88vw);z-index:4;padding:5px;background:#fffefa;border:1px solid #dedbd3;box-shadow:0 6px 22px #132a2314;border-radius:9px}
-.accountOptions>*{display:flex;align-items:center;width:100%;padding:0 12px;min-height:40px;font-size:14px;font-weight:500;color:#202827;border-radius:5px}
+.accountOptions>*{display:flex;align-items:center;width:100%;padding:0 12px;min-height:var(--control);font-size:var(--control-label);font-weight:500;color:#202827;border-radius:5px}
 .accountOptions>*:is(:hover,:focus-visible){background:#e9efea;text-decoration:none}
 #signOut{color:#963e27;margin-top:5px;position:relative}
 #signOut::before{content:"";position:absolute;left:8px;right:8px;top:-3px;border-top:1px solid #e0ded7}
 #profileDialog{width:min(368px,90vw);border:none;border-radius:12px;background:#fffefa;color:inherit;padding:24px;box-shadow:0 10px 50px #122a261c;overflow-wrap:anywhere}
 #profileDialog::backdrop{background:#11232040}
 #profileEmail{color:inherit}
-#profileDialog button{display:block;margin-left:auto;min-height:36px}
+#profileDialog button{display:block;margin-left:auto;min-height:var(--control-primary);padding-inline:var(--control-padding);font-size:var(--control-label)}
 @media(max-width:600px){
  #accountMenu summary{min-height:44px;font-size:12px}
  .accountOptions>*{min-height:44px}
@@ -40,13 +40,15 @@ small{display:block;text-transform:uppercase;color:#596266;font-size:11px;letter
 a,button{font:inherit;font-weight:600;color:#12695f;cursor:pointer;text-decoration:none;border:0;background:none;padding:0}
 button:disabled{opacity:.55}
 a:hover,button:hover{text-decoration:underline}
-.primary{background:#116d62;color:#fff;display:inline-block;min-height:42px;border-radius:7px;padding:10px 15px;font-size:14px}
+.primary{background:#116d62;color:#fff}
+.actions :is(a,button),.share button,.inviteLinks a{display:inline-flex;align-items:center;min-height:var(--control-primary);font-size:var(--control-label)}
 section,details{border-top:1px solid #dedbd3;margin-top:18px;padding-top:18px}
 summary{color:#12695f;cursor:pointer;margin-bottom:10px}
-input,select{border:1px solid #cdcbc4;border-radius:6px;background:#fffefb;font:inherit;color:inherit;height:43px;padding:6px 9px;min-width:0;max-width:100%}
+input,select{border:1px solid #cdcbc4;border-radius:6px;background:#fffefb;font:inherit;color:inherit;height:var(--control-primary);padding:4px 9px;min-width:0;max-width:100%}
 input{flex:1}
 .row>div{min-width:0;overflow-wrap:anywhere}
-.row>:last-child,.share button{flex:none;font-size:14px}
+.row>:last-child,.share button{flex:none;font-size:var(--control-label)}
+.row>button:not(.primary){min-height:var(--control-compact)}
 .row p{margin:0;font-size:13px}
 .actions,form{flex-wrap:wrap;gap:16px;margin:24px 0}
 .share{margin-top:12px}
