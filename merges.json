@@ -335,6 +335,12 @@
       "merge_commit_sha": "f6573a2d2e2642b0a8eb61d7d6e1e35395e8eb3f"
     },
     {
+      "number": 56,
+      "title": "Show Gantt section and overall progress",
+      "merged_at": "2026-12-23T19:48:12Z",
+      "merge_commit_sha": "34bd1e69b36fddf70a94f9d988cb53924c2a0153"
+    },
+    {
       "number": 57,
       "title": "Stop Chrome's updater from holding browser checks open on a Mac",
       "merged_at": "2026-12-23T19:44:00Z",
