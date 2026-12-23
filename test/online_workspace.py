@@ -5,7 +5,7 @@ from pathlib import Path
 from subprocess import Popen, PIPE, run
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 demo="https://rudi-projects-demo.pages.dev"
@@ -256,6 +256,13 @@ def exercise(browser,pipe,folder):
     home.locator(".planRow").first.wait_for()
     assert home.url==host+"/workspace"
     assert home.locator(".planRow").count()==2
+    home.get_by_role("link",name="Portfolio",exact=True).click()
+    home.wait_for_url(host+"/workspace/portfolio")
+    expect(home.locator("header #onlineAction")).to_have_text("Workspace")
+    expect(home.locator("#exampleNav")).to_have_count(0)
+    home.locator(".portfolioHome").click()
+    home.wait_for_url(host+"/workspace")
+    home.locator(".planRow").first.wait_for()
     assert home.locator(".planRow").first.get_attribute("href")=="/projects/building-rudi-projects"
     for width in [320,390,600,601,768,800,801,1280]:
         home.set_viewport_size({"width":width,"height":820})
@@ -368,6 +375,22 @@ def exercise(browser,pipe,folder):
     home.goto(host+"/workspace")
     home.locator(".planRow").first.click()
     assert home.locator("#title").inner_text()=="Building RUDI Projects"
+    home.locator("#moreActions summary").click()
+    with home.expect_download() as saved:
+        home.locator("#saveCopy").click()
+    exported=saved.value.path().read_text()
+    assert "Launch verification" not in exported and 'id="portalProjects"' not in exported
+    home.locator("a.portfolioLink").click()
+    home.wait_for_url(host+"/workspace/portfolio")
+    home.get_by_role("button",name="All tasks",exact=True).click()
+    assert home.locator("#chart .group").count()==2
+    home.get_by_role("link",name="Open Launch verification Gantt").click()
+    home.locator(".projectPicker").click()
+    home.get_by_role("link",name="Building RUDI Projects",exact=True).click()
+    home.wait_for_url(host+"/projects/building-rudi-projects#gantt")
+    assert home.locator("#chart").is_visible()
+    home.goto(host+"/projects/building-rudi-projects")
+    print("PASS private portfolio and direct original project switching")
     assert home.locator("#onlineAction").inner_text()=="Workspace"
     assert not home.get_by_role("button",name="Invite team").count()
     screenshot(home,"original-editor")
@@ -385,6 +408,7 @@ def exercise(browser,pipe,folder):
     home.get_by_text("No saved changes yet.").wait_for()
     home.keyboard.press("Escape")
     home.locator("#projectSettings").click()
+    home.locator("button.editBrief").click()
     home.get_by_label("Project name",exact=True).fill("Pilot history check")
     home.locator("#panel .saveEdit").click()
     home.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
@@ -466,6 +490,7 @@ def exercise(browser,pipe,folder):
         p=owner.new_page()
         p.goto(demo+"/?example="+kind)
         p.locator("#projectSettings").click()
+        p.locator("button.editBrief").click()
         name="Saved "+kind
         p.get_by_label(kind.capitalize()+" name",exact=True).fill(name)
         p.locator("#panel .saveEdit").click()
@@ -496,6 +521,7 @@ def exercise(browser,pipe,folder):
         q.get_by_text("No reported changes since the last check").wait_for()
         q.keyboard.press("Escape")
         q.locator("#projectSettings").click()
+        q.locator("button.editBrief").click()
         q.get_by_label(kind.capitalize()+" name",exact=True).fill(name+" updated")
         q.locator("#panel .saveEdit").click()
         q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()

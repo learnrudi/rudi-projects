@@ -1,6 +1,6 @@
 // A read-only data adapter. Projects and the portfolio share renderSchedule,
 // including its calendar, row layout, filters, expansion and time controls.
-const {branding,projects}=JSON.parse(get("schedule-data").textContent);
+const {branding,projects,links}=portfolioData;
 const modes=["Workstreams","All tasks","Milestones"];
 const tabs=get("workspaceTabs");
 const allItems=projects.flatMap(project=>project.rows);
@@ -44,23 +44,44 @@ function projectTasks(project,index,mode){
 
 function projectLink(parent,index){
   const link=add(parent,"a","openProject","Open Gantt");
-  link.href="/projects/"+projects[index].slug+"#gantt";
+  link.href=projectPath(projects[index])+"#gantt";
   link.setAttribute("aria-label","Open "+sections[index]+" Gantt");
+  if(parent.classList.contains("editActions"))link.classList.add("primary");
 }
 
-function showTask(t){
+function showTask(t,parent){
   const index=sections.indexOf(t.group);
-  showPanel(t.group,t.name,rangeLabel(t),palette[index%palette.length][0],t.id);
-  const summary=add(content,"dl","taskSummary");
-  if(!summaries.has(t)){
-    add(summary,"dt","","Workstream");
-    add(summary,"dd","",t.lead);
+  const children=summaries.get(t);
+  showPanel(t.group,children?"Workstream details":"Work item details",
+    get("period").textContent+" · View only",palette[index%palette.length][0],t.id);
+  const area=add(content,"dl","editor taskEditor");
+  function field(label,type,value,{wide,choices}={}){
+    const wrap=drawerField(area,label,wide,true);
+    const display=add(wrap,"dd");
+    if(type==="date")add(display,"time","",shortDate(value)).dateTime=value;
+    else display.textContent=choices?.get(value)??value;
   }
-  add(summary,"dt","","Status");
-  add(summary,"dd","",t.status);
-  for(const item of summaries.get(t)??[])
-    action(content,item.name+" · "+rangeLabel(item),()=>showTask(item),"workLink");
-  projectLink(content,index);
+  if(children){
+    field("Workstream","text",t.name,{wide:true});
+    field("Progress","text",children.filter(item=>item.status==="Done").length+" of "+children.length+" done");
+    field("Status","text",t.status);
+  }else{
+    taskIdentityFields(field,t);
+    field("Workstream","text",t.lead);
+  }
+  taskDateFields(field,t);
+  if(!children)field("Status","text",t.status,{wide:true});
+  if(children){
+    const list=add(content,"section","workstreamItems");
+    add(list,"h3","","Work items ("+children.length+")");
+    for(const item of children){
+      const link=action(list,item.name,()=>showTask(item,t),"workLink");
+      add(link,"small","",rangeLabel(item)+" · "+item.status);
+    }
+  }
+  const actions=drawerActions(content,"Close");
+  if(parent)action(actions,"Back to workstream",()=>showTask(parent),"textAction");
+  projectLink(actions,index);
 }
 
 function scheduleLabels(grouped){
@@ -92,7 +113,7 @@ function chooseMode(mode){
     projectLink(section.querySelector(".phaseHeading"),i);
     if(!total)body.querySelector(".emptySection").textContent=mode==="Milestones"?"No milestones":"No scheduled work";
   }
-  for(const button of tabs.children)button.setAttribute("aria-pressed",String(button.textContent===mode));
+  for(const button of tabs.querySelectorAll("[aria-controls=chart]"))button.setAttribute("aria-pressed",String(button.textContent===mode));
   get("chart").scrollTop=0;
   revealSelectedTab();
   refreshViewport();
@@ -102,7 +123,13 @@ tabs.replaceChildren();
 tabs.hidden=false;
 tabs.setAttribute("aria-label","Portfolio view");
 for(const mode of modes)action(tabs,mode,()=>chooseMode(mode),"").setAttribute("aria-controls","chart");
-get("storageNote").textContent="Owner only · "+projects.length+" projects";
+const note=get("storageNote");
+if(links&&!links.sample){
+  const home=add(add(document.querySelector("header"),"div","actions"),"a","portfolioHome",links.label);
+  home.id="onlineAction";
+  home.href=links.home;
+}
+note.append((links?.sample?"Sample data":"Owner only")+" · "+projects.length+(links?.sample?" plans":" projects"));
 get("progress").textContent=allItems.length+" items · "+allItems.filter(t=>t.status==="Done").length+" done";
 get("hint").textContent="Select a work item for details.";
 chooseMode(modes[0]);
@@ -110,5 +137,5 @@ const fitButton=document.querySelector(".fitTime");
 fitButton.textContent="Fit portfolio";
 fitButton.setAttribute("aria-label",fitButton.textContent);
 document.querySelector('.timeOptions option[value="fit"]').textContent=fitButton.textContent;
-projectMenu(projects,{gantt:()=>true,canLeave:()=>true});
+projectMenu(projects,{gantt:()=>true,canLeave:()=>true,links});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});

@@ -190,7 +190,13 @@ with sync_playwright() as pw:
         expect(page.locator(".job .mark")).to_have_count(1)
         expect(page.locator("#chart .emptySection").first).to_have_text("No milestones")
         page.locator(".job .name").click()
-        expect(page.locator("#detail-title")).to_have_text("Design review")
+        expect(page.locator("#detail-title")).to_have_text("Work item details")
+        drawer = page.locator("#panel")
+        expect(drawer.locator(".editField dd")).to_have_text([
+            "Design review", "Milestone", "Course design", "Jan 15, 2027", "Jan 15, 2027", "Done"
+        ])
+        expect(drawer.locator("input,select,textarea,form,.saveEdit")).to_have_count(0)
+        expect(drawer.locator(".openProject")).to_have_attribute("href", data["second"]+"#gantt")
         page.keyboard.press("Escape")
         mode("Workstreams")
         expect(page.locator(".taskTitle").filter(has_text="Plan workshops")).to_be_visible()

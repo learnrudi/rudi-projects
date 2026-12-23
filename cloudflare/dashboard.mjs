@@ -185,6 +185,8 @@ function dashboard(data){
     const group=plans.filter(p=>planKinds[p.type]===title);
     if(Object.values(planKinds).includes(title))node(a,"span",group.length).setAttribute("aria-hidden","true");
     entries.set(key,a);
+    if(key==="overview"&&creator&&plans.filter(p=>p.role==="owner").length>1)
+      link(nav,"Portfolio","/workspace/portfolio").title="Open portfolio Gantt";
   }
   function revealTab(){
     const current=nav.querySelector("[aria-current]");

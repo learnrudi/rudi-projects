@@ -16,6 +16,12 @@ This is separate from launching a dedicated organization or a branded portal. Th
 
 The base publication applies the repeatable workspace schema. It adds `workspace_clients` and `workspace_client_plans` to the current D1 database. It leaves `projects.client` reserved for deployment ownership. Plan creation and placement commit in one batch. Stale client edits and competing moves require a refresh. Check with `node --test cloudflare/checks/workspace-clients.mjs` and `python3 -B test/workspace_clients.py`.
 
+### LearnRUDI portfolio
+
+The owner can choose **Portfolio** on the dashboard or in an editor. The workspace route at `/workspace/portfolio` checks the workspace sign-in and the designated owner, then selects active plans with an enabled owner membership from the original and online RUDI partitions. It includes only plan names, navigation paths, sections and schedule fields. Individual editors retain their own sign-in checks. Other organizations, guest links, restricted views, previews and downloaded copies receive no LearnRUDI picker data.
+
+The public Pages route at `/portfolio` reads only the three examples and their browser-local drafts. It uses the same read-only Gantt, project menu and controls. The demo has no connection to the private portfolio.
+
 ### Switch workspaces
 
 The owner can use the **Workspace** menu at the top left of the RUDI dashboard to switch to an independently managed portal. Choose **RUDI** in the same menu to return to local plans and clients. Each tab keeps its own selection. Opening a project or its portfolio opens the original private site in a new tab. On multi-project sites, open **Portfolio Gantt** for the current project list. The owner's existing editor and client-facing pages keep their own navigation.
@@ -93,7 +99,7 @@ The workspace account menu sends a confirmed sign-out to the application domainâ
 
 The Worker uses the existing RUDI D1 and R2 bindings. The `/workspace` Access application has a separate audience from the original `/projects` pilot. The Worker checks the destination, identity, project partition and membership. The dashboard lists active plans with an enabled membership for the signed-in email. Only the designated RUDI owner with an enabled owner grant can also see an original RUDI project. Its link opens the original /projects path under its existing Access policy. Other clients, disabled plans and pending invitations stay out of the list. The original plans remain owner-only. Dashboard summaries include saved task counts, the earliest open task per plan and team profile names, types and roles. They omit file contents, notes and invitation codes.
 
-Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. Use the [organization release process](#publish-a-hosted-release) for hosted updates. The separate `--setup-workspace` action is only for initial RUDI workspace provisioning and refuses an active workspace. Publish the gallery separately using the three-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
+Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. Use the [organization release process](#publish-a-hosted-release) for hosted updates. The separate `--setup-workspace` action is only for initial RUDI workspace provisioning and refuses an active workspace. Publish the gallery separately using the four-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
 
 ## Share files without a partner login
 
