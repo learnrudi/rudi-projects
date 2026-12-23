@@ -102,6 +102,10 @@
   #chart.listing .taskLine .job {grid-template-columns:minmax(0,1fr) 0 minmax(0,max-content);grid-template-rows:auto auto minmax(20px,auto);row-gap:2px;padding:3px 0 0}
   #chart.listing .job .statusCell {padding-right:6px}
   #chart.listing .job .name {min-height:24px}
+  /* The status target extends down beside the assignment without growing the row.
+     Role and assignee buttons stay on top where a long name reaches it. */
+  #chart.listing .job button.badge {padding-bottom:calc(var(--control-compact) - 24px);margin-bottom:calc(24px - var(--control-compact))}
+  #chart.listing .job .lead button {position:relative}
   #chart.listing .job .compactRange {line-height:1.4;align-self:start}
   .page:not(:has(#details)) #chart.listing .axis {display:flex;align-items:center;justify-content:space-between;padding-inline:12px;min-height:54px;color:var(--sub)}
   .page:not(:has(#details)) #chart.listing .axisname {display:flex;padding:0}

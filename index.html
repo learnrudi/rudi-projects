@@ -1010,7 +1010,7 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
   #chart .job .lead {display:flex;min-width:0;align-items:stretch;gap:6px;font-size:11px;line-height:1.25;grid-column:1;grid-row:2;padding:0 5px 3px var(--indent)}
   #chart .job .roleLabel {max-width:50%}
   #chart .job .roleLabel::before {content:"Role · ";font-weight:550}
-  #chart .job .lead button {min-height:var(--control-compact);padding-inline:3px}
+  #chart .job .lead button {min-height:26px;padding-inline:3px}
   #chart .job .assigneeLabel::before {content:"Assigned to · ";font-weight:550;color:var(--sub)}
   #chart .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
   #chart.listing .taskLine .job {padding-block:0}
@@ -2068,6 +2068,10 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   #chart.listing .taskLine .job {grid-template-columns:minmax(0,1fr) 0 minmax(0,max-content);grid-template-rows:auto auto minmax(20px,auto);row-gap:2px;padding:3px 0 0}
   #chart.listing .job .statusCell {padding-right:6px}
   #chart.listing .job .name {min-height:24px}
+  /* The status target extends down beside the assignment without growing the row.
+     Role and assignee buttons stay on top where a long name reaches it. */
+  #chart.listing .job button.badge {padding-bottom:calc(var(--control-compact) - 24px);margin-bottom:calc(24px - var(--control-compact))}
+  #chart.listing .job .lead button {position:relative}
   #chart.listing .job .compactRange {line-height:1.4;align-self:start}
   .page:not(:has(#details)) #chart.listing .axis {display:flex;align-items:center;justify-content:space-between;padding-inline:12px;min-height:54px;color:var(--sub)}
   .page:not(:has(#details)) #chart.listing .axisname {display:flex;padding:0}
