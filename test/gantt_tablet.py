@@ -127,6 +127,26 @@ def narrow_week(page):
     print("PASS compact week picker, calendar jump and tab return")
 
 
+def wider_text(page):
+    """Fallback fonts and other systems draw wider labels. The tablet toolbar stays on one line."""
+    page.goto(starter + "?example=project")
+    page.locator("#ganttTab").tap()
+    style = page.add_style_tag(content=".timeTools :is(button,select,strong) {letter-spacing:.6px}")
+    for width in (760, 768, 820):
+        page.set_viewport_size({"width": width, "height": 1024})
+        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+        size = page.locator("#schedule .timeTools").evaluate("""e=>{
+            // The date label may use two lines, as on phones, but its text is never cut off.
+            const dates=e.querySelector(".periodNav strong"),box=e.getBoundingClientRect(),label=dates.getBoundingClientRect()
+            const whole=dates.scrollWidth<=dates.clientWidth && label.top>=box.top && label.bottom<=box.bottom
+            return {height:e.offsetHeight,fits:e.scrollWidth<=e.clientWidth,whole,
+                steps:[...e.querySelectorAll(".periodNav .step")].every(b=>b.offsetWidth>=44)}
+        }""")
+        assert size["height"] <= 55 and size["fits"] and size["whole"] and size["steps"], (width, size)
+    style.evaluate("e=>e.remove()")
+    print("PASS single-line tablet toolbar with wider text")
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     page = browser.new_page(has_touch=True, is_mobile=True)
@@ -139,5 +159,6 @@ with sync_playwright() as pw:
     check_layout(page, "campaign")
     check_layout(page, "role")
     narrow_week(page)
+    wider_text(page)
     assert not errors, errors
     browser.close()

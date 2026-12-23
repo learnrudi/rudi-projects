@@ -4,6 +4,36 @@ from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
 
+def check_phone_rows(page):
+    """Both views share a compact row. The status target grows inside its own task."""
+    row = page.locator('[data-task="t15"]')
+    for width in (680, 390, 320):
+        page.set_viewport_size({"width": width, "height": 650})
+        page.locator("#ganttTab").click()
+        gantt = row.bounding_box()["height"]
+        page.locator("#listTab").click()
+        tasks = row.bounding_box()["height"]
+        assert abs(gantt-tasks) < 1, (width, gantt, tasks)
+        if width >= 390:
+            assert tasks <= 78, (width, tasks)
+        hits = row.evaluate("""row=>{
+            row.scrollIntoView({block:"center"})
+            const badge=row.querySelector("button.badge"),box=badge.getBoundingClientRect(),own=row.getBoundingClientRect()
+            const clear=Array.from(row.querySelectorAll(".name,.lead button")).every(el=>{
+                const r=el.getBoundingClientRect()
+                return [r.left+2,(r.left+r.right)/2,r.right-2].every(x=>
+                    el.contains(document.elementFromPoint(x,(r.top+r.bottom)/2)))
+            })
+            const low=badge.contains(document.elementFromPoint(box.right-4,box.bottom-4))
+            return {height:box.height,width:box.width,inside:box.top>=own.top-1&&box.bottom<=own.bottom+1,clear,low}
+        }""")
+        assert hits["height"] >= 44 and hits["width"] >= 44, (width, hits)
+        assert hits["inside"] and hits["clear"], (width, hits)
+        if width >= 390:
+            assert hits["low"], (width, hits)
+    page.locator("#ganttTab").click()
+    print("PASS compact phone rows, matching views and separate task controls")
+
 def check(page, pilot, roadmap):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -28,6 +58,7 @@ def check(page, pilot, roadmap):
         assert page.locator(".subtask:visible").count() == 5
         page.locator("#ganttTab").click()
     print("PASS stable subtask tree and scroll position across Gantt and Tasks")
+    check_phone_rows(page)
     page.set_viewport_size({"width": 1340, "height": 830})
     page.locator("#collapseAll").click()
     before=chart.bounding_box()["y"]
