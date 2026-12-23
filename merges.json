@@ -309,6 +309,12 @@
       "title": "Switch between RUDI and independently authorized owner workspaces",
       "merged_at": "2026-12-23T15:37:27Z",
       "merge_commit_sha": "c5f07df977df8c5dd912ca0c984a96b80901ef4a"
+    },
+    {
+      "number": 52,
+      "title": "Share Portfolio navigation and task details across LearnRUDI and the public demo",
+      "merged_at": "2026-12-23T16:11:00Z",
+      "merge_commit_sha": "58131bf02bebfabf43c285824c2d323d80e38f19"
     }
   ]
 }
