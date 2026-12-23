@@ -3,7 +3,7 @@
 .assignedLine>span,.transfer small,.discussion time,.accessSummary small {font-size:12px;color:var(--sub)}
 .assignedLine>span,.transfer {grid-column:1/-1}
 .assignedLine>strong {font-size:14px;font-weight:500}
-.assignedLine .textAction,.discussion .textAction {margin:0 12px 0 0;font-size:14px;min-height:34px}
+.assignedLine .textAction,.discussion .textAction {margin:0 12px 0 0;font-size:var(--control-label);min-height:var(--control)}
 .transfer .editField,.accessSummary small,.discussion article,.discussion .editField {display:block;margin-top:8px}
 .discussion summary {color:var(--deep-teal);font-weight:600;line-height:36px}
 .discussion p {white-space:pre-wrap;margin:4px 0}

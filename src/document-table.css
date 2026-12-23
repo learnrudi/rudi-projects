@@ -10,11 +10,11 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
 .previewInfo h2 {font-size:17px;letter-spacing:-.02em}
 .previewMeta {font-size:12px;color:var(--sub);margin-top:3px}
 .previewControls {display:flex;gap:8px}
-.previewControls :is(a,button) {padding:9px 14px;font-size:13px;line-height:20px;font-weight:600;white-space:nowrap;text-align:center;border-radius:7px;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
+.previewControls :is(a,button) {white-space:nowrap;text-align:center;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
 .previewControls [hidden] {display:none}
 .previewControls .previewDownload {background:var(--action);color:white;border-color:var(--action)}
 .previewControls :is(a,button):hover {text-decoration:underline}
-.previewClose {font-size:25px;line-height:1;border-radius:50%;width:40px;height:40px;color:var(--sub)}
+.previewClose {font-size:25px;line-height:1;border-radius:50%;width:var(--control-primary);height:var(--control-primary);color:var(--sub)}
 .previewClose:hover {background:var(--wash);color:var(--ink)}
 .previewBody {min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;background:var(--wash)}
 .previewMessage {padding:40px 20px;text-align:center;color:var(--sub)}
@@ -25,7 +25,7 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   dialog.filePreview {height:96dvh;width:96vw}
   .previewBar {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:9px;padding:10px 12px 12px}
   .previewControls {grid-area:2/1/3/3}
-  .previewControls :is(a,button) {flex:1;min-height:44px;padding:11px 8px}
+  .previewControls :is(a,button) {flex:1;padding-inline:8px}
   .previewClose {width:44px;height:44px;grid-area:1/2}
 }
 /* Keep location and type visible while the document list scrolls. */
@@ -59,7 +59,7 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   #records:has(.libraryFilters) .recordTop {gap:2px 8px;margin-bottom:4px}
   #records:has(.libraryFilters) .recordTop h2 {font-size:21px;margin:0}
   .recordTop .libraryActions {gap:8px;flex-wrap:wrap}
-  .recordTop .libraryActions button {min-height:35px;padding:4px;margin:0;font-size:13px}
+  .recordTop .libraryActions button {min-height:var(--control);padding:4px;margin:0;font-size:13px}
   .libraryFilters {position:static;display:grid;gap:4px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
   .libraryFilters input {grid-column:1/-1;width:100%}
   .libraryFilters select {max-width:100%;width:100%}
@@ -70,5 +70,4 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   .documentTable tbody :is(td,th) {border:none;padding:2px 4px;min-width:0}
   .documentTable td:nth-child(4) {grid-column:1/3}
   .documentTable td:nth-child(5) {text-align:right}
-  .documentTable td button {min-height:26px}
 }

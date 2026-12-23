@@ -1,7 +1,7 @@
 .planClient,.clientSub{display:block;font-size:13px;font-weight:400;color:var(--muted);line-height:1.45;margin-top:3px}
 .clientTop,.clientActions,.clientTools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px}
 .clientTop h1{min-width:0;overflow-wrap:anywhere}
-.clientTop button,.backClients,.clientActions :is(a,button){display:inline-flex;align-items:center;min-height:40px;font-size:14px}
+.clientTop button,.backClients,.clientActions :is(a,button){display:inline-flex;align-items:center;min-height:var(--control);font-size:var(--control-label)}
 .clientTop .primary,.clientDialog .primary{padding:9px 15px;border-radius:6px}
 .clientTop .primary:hover,.clientDialog .primary:hover{background:#0e574f;text-decoration:none}
 .backClients{margin-bottom:6px}
@@ -29,6 +29,7 @@ a.clientEntry:hover strong,.clientWork>a:hover strong{color:var(--teal);text-dec
 .clientField :is(select,input){width:100%;font-size:16px;min-height:44px;font-weight:400}
 section>.clientField{margin:18px 0;max-width:420px}
 .clientDialog .clientActions{justify-content:end;margin-top:6px}
+.clientDialog .clientActions button,.clientTop .primary{min-height:var(--control-primary)}
 .clientError{font-size:14px;color:#943921}
 .clientError:empty{display:none}
 @media(max-width:650px){
@@ -44,5 +45,4 @@ section>.clientField{margin:18px 0;max-width:420px}
 }
 @media(max-width:650px),(any-pointer:coarse){
  .clientTools input{height:44px;font-size:16px}
- .clientTop button,.backClients,.clientActions :is(a,button){min-height:44px}
 }

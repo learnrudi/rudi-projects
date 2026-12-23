@@ -4,7 +4,6 @@
 .taskDrawer .workstreamItems small {display:block;color:var(--sub);font-size:12px;margin-top:2px}
 .taskDrawer .editActions {margin-top:14px}
 .taskDrawer .editActions .textAction {order:-1;margin-right:auto;color:var(--action)}
-.taskDrawer .editActions .primary {font-weight:600;min-height:36px;padding:0 10px}
 .taskDrawer .editActions .primary:not(:hover) {color:var(--brand-button,var(--ink))}
 .openProject {
   display:inline-flex;align-items:center;flex:none;padding-inline:12px;
@@ -26,6 +25,5 @@
 @media screen and (max-width:680px) {
   #chart .job :is(.roleLabel,.assigneeLabel)::before {content:none}
   #chart .job .assigneeLabel::before {content:"· "}
-  .taskDrawer .editActions :is(.primary,button) {min-height:44px}
-  .phaseHeading .openProject {min-height:44px;padding-inline:6px}
+  .phaseHeading .openProject {padding-inline:6px}
 }

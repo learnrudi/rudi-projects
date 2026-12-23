@@ -47,7 +47,7 @@
   .campaignTable :is(.opening small,.recipient small,.contactOwner) {display:none}
   .campaignTable :is(.draftLink,.channels,.followDate) {grid-area:2/2;text-align:left;font-size:12px}
   #records .campaignTable tbody :is(.channels,.followDate) {color:var(--sub);padding-left:15px}
-  .campaignTable .draftLink button {min-height:32px;padding-left:15px}
+  .campaignTable .draftLink button {padding-left:15px}
   #records .campaignTable .recordLine .textAction {font-size:12px}
   #records .campaignTable .itemTitle {display:block;width:100%}
   #records .campaignTable button.itemTitle::after {content:"";position:absolute;inset:0}
@@ -60,5 +60,4 @@
   #records .campaignFilters:has(select+select) {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
   #records .campaignFilters:has(select:only-of-type) select {max-width:190px}
   #records .campaignFilters small {justify-self:end}
-  #overview .followHead .textAction {min-height:36px}
 }

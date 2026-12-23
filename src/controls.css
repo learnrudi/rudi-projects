@@ -1,0 +1,37 @@
+/* One scale for the editor, reviewed schedules and hosted workspace.
+   A row of actions shares a height, including links styled as buttons. */
+:root {
+  --control-compact:28px;
+  --control:32px;
+  --control-primary:36px;
+  --control-icon:16px;
+  --control-label:13px;
+  --control-radius:6px;
+  --control-padding:12px;
+}
+@media screen and (max-width:680px),screen and (any-pointer:coarse) {
+  :root {
+    --control-compact:44px;
+    --control:44px;
+    --control-primary:44px;
+    --control-icon:18px;
+  }
+}
+
+.primary,.secondary,.saveEdit,.editActions :is(button,a),.pickerActions button,
+.previewControls :is(button,a),.createMenu summary,.createActions>a:last-child {
+  box-sizing:border-box;
+  min-height:var(--control-primary);
+  min-width:var(--control-primary);
+  padding:0 var(--control-padding);
+  border-radius:var(--control-radius);
+  font-size:var(--control-label);
+  font-weight:600;
+  line-height:1.35;
+}
+.editActions :is(button,a) {margin:0}
+.editActions :is(button,a):focus-visible,.pickerActions button:focus-visible,
+.previewControls :is(button,a):focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none
+}

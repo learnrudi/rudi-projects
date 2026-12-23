@@ -274,8 +274,12 @@ def exercise(browser,pipe,folder):
         screenshot(home,"workspace-"+str(width))
         if width in (320,1280):
             trigger=home.locator(".createMenu summary")
+            touch=home.evaluate("matchMedia('(any-pointer:coarse)').matches") or width<=680
+            assert trigger.evaluate("e=>e.offsetHeight")==(44 if touch else 36)
             trigger.press("Enter")
             menu=home.locator(".createMenu>div")
+            option_heights=menu.locator("a:visible").evaluate_all("els=>els.map(e=>e.offsetHeight)")
+            assert option_heights==[44 if touch else 32]*3,(width,option_heights)
             assert menu.locator("a:visible").all_text_contents()==["New project","New campaign","New role"]
             assert menu.evaluate("""e=>{
                 const r=e.getBoundingClientRect()

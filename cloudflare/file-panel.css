@@ -8,10 +8,9 @@
 .filePanel .editActions{position:static;order:0}
 .fileLinkRow{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0}
 .fileLinkRow small{display:block}
-.fileLinkRow button{flex:none;min-height:38px}
+.fileLinkRow button{flex:none;min-height:var(--control)}
 @media(max-width:520px){
   body[data-file-links] #records:has(.libraryFilters) .viewActions{flex-wrap:wrap;justify-content:flex-end;flex:1}
   body[data-file-links] #records:has(.libraryFilters) .viewAction svg{display:none}
   body[data-file-links] #records:has(.libraryFilters) .viewAction span{position:static;clip-path:none;width:auto;height:auto}
-  .filePanel .editActions button{min-height:44px}
 }
