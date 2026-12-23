@@ -120,7 +120,7 @@ def check_portfolio(browser,files):
         check_drawer(page,width)
     find(".projectPicker").click()
     expect(find("#projectMenu .editBrief")).to_have_count(0)
-    page.get_by_role("link",name="Build RUDI Projects",exact=True).click()
+    page.get_by_role("link",name="Build RUDI Workforce",exact=True).click()
     page.wait_for_url(origin+"/?example=project#gantt")
     assert find("#chart").is_visible()
     find(".projectPicker").click()

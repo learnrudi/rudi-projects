@@ -32,7 +32,7 @@ export function demoFiles(){
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cache-Control: no-cache
 `;
-  const missing='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found</title><p>Page not found. <a href="/">Open RUDI Projects examples</a></p></html>';
+  const missing='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found</title><p>Page not found. <a href="/">Open RUDI Workforce examples</a></p></html>';
   return {"index.html":html,"portfolio.html":portfolio.html,"_headers":headers,"404.html":missing};
 }
 

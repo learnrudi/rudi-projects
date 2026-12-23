@@ -4,7 +4,7 @@ import {build} from "../scripts/package.mjs";
 
 test("the standalone app starts blank with a project editor, add action, both views and no external resources",()=>{
   const html=build();
-  assert.match(html,/<title>RUDI Projects<\/title>/);
+  assert.match(html,/<title>RUDI Workforce<\/title>/);
   const buttons=[...html.matchAll(/<button[^>]*\bid="([^"]+)"/g)].map(m=>m[1]);
   for (const id of ["projectSettings","addTask","ganttTab","listTab","saveCopy","print"])
     assert.ok(buttons.includes(id), "Missing control "+id);

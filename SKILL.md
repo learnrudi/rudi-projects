@@ -1,6 +1,6 @@
 ---
 name: rudi-projects
-description: Manage shared RUDI projects and campaigns, including read-only progress checks with RUDI Task Manager.
+description: Manage shared projects and campaigns in RUDI Workforce, including read-only progress checks with RUDI Task Manager.
 ---
 
 For read-only project monitoring and reports use the built-in
@@ -19,7 +19,7 @@ In **Gantt** and **Tasks**, each section starts open and subtasks start collapse
 
 Open a work item in **Gantt** or **Tasks** to see its details on the right. On phones the panel uses the full width. Close it with **Escape** or the close button to return to your row. Editors keep their task controls and Notes. Reviewed exports show the approved schedule and dependency links without editing controls.
 
-Use RUDI Projects 0.6.0 or later for every writer before using hierarchy.
+Use RUDI Workforce (formerly RUDI Projects) 0.6.0 or later for every writer before using hierarchy.
 Reopen existing editors. Older writers can discard empty sections and parent links.
 Existing plans keep their phase names and order. The editor still uses the
 version 1 file envelope with optional `sections` and `task.parentId` fields.

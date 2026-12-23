@@ -11,7 +11,7 @@ function workspaceSwitcher(workspaces,active){
   toggle.setAttribute("aria-label","Switch workspace, current workspace "+name);
   toggle.title="Switch workspace";
   toggle.append(brand.querySelector("img"));
-  node(toggle,"span",active?name:"Workspace");
+  node(toggle,"span",active?name:"Workforce");
   const options=node(menu,"div",undefined,"accountOptions");
   node(options,"small","Switch workspace");
   for(const space of [{name:"RUDI"},...workspaces]){
@@ -34,7 +34,7 @@ async function portalWorkspace(id){
   const data=await read();
   const {email,current,workspaces}=data;
   document.body.classList.add("dashboard","dedicated");
-  document.title=current.name+" · RUDI Projects";
+  document.title=current.name+" · RUDI Workforce";
   accountMenu(email,true);
   document.querySelector("#accountMenu a").textContent="RUDI settings";
   document.querySelector("#profileRole").textContent=current.name+" workspace owner";

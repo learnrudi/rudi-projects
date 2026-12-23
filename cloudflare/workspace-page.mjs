@@ -159,7 +159,7 @@ async function start(){
   const data=await request(path.length?"identity":"list",saving?{withClients:true}:{});
   const {email,creator}=data;
   if(guestPortal){
-    document.title="Project invitation · RUDI Projects";
+    document.title="Project invitation · RUDI Workforce";
     const brand=document.querySelector(".workspaceLink");
     brand.removeAttribute("href");
     brand.lastChild.textContent="Shared project";

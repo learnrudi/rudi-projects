@@ -300,6 +300,7 @@ def exercise(browser,pipe,folder):
         page.locator(".planRow").first.wait_for()
         for title in ("Overview","Projects","Campaigns","Roles","Team","Settings"):
             switch(page,title)
+            assert page.title() == title + " · RUDI Workforce"
             for width,height in [(320,740),(507,1024),(650,980),(744,1133),(800,1080),(801,1080),(834,1194),(1194,834),(1376,1032)]:
                 page.set_viewport_size({"width":width,"height":height})
                 assert page.evaluate("""() => document.documentElement.scrollWidth<=innerWidth &&
