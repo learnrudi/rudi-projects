@@ -374,10 +374,14 @@ def exercise(browser,pipe,folder):
     screenshot(home,"no-campaigns")
     home.get_by_text("New campaign",exact=True).click()
     home.get_by_label("Campaign name",exact=True).fill("My new draft")
+    assert home.get_by_role("combobox",name="Plan tools",exact=True).input_value()=="deliverables"
+    home.get_by_label("Domain",exact=True).fill("Social marketing")
     home.locator("#panel .saveEdit").click()
     home.get_by_role("button",name="Save online",exact=True).wait_for()
     home.reload()
     assert home.locator("#title").inner_text()=="My new draft"
+    assert home.locator("#deliverablesTab").is_visible()
+    assert all(home.locator("#"+key+"Tab").is_hidden() for key in ("prospects","sequences","pipeline"))
     assert not home.locator("#panel").is_visible()
     home.goto(host+"/workspace")
     home.locator(".planRow").first.click()

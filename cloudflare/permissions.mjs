@@ -9,7 +9,7 @@ function visibleIds(tabs){
 }
 
 export function availableTabs(plan){
-  return ["overview","team","gantt","tasks",...visibleIds(plan.tabs??builtInTabs(plan.type))];
+  return ["overview","team","gantt","tasks",...visibleIds(plan.tabs??builtInTabs(plan))];
 }
 
 // This list describes the shared views before automatic updates. Never extend it

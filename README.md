@@ -58,6 +58,10 @@ The sliders open project settings. The **⋯** menu opens More, including **Save
 
 New projects start with the light RUDI header and the same navigation as Building RUDI Projects. Library, Decisions, Deliverables and Analytics follow the schedule. Change the logo and colors under Branding. Older saved layouts and campaign tabs keep their existing order.
 
+In the brief, **Domain** describes the work and **Plan tools** controls the available views. A new campaign in the editor starts with Deliverables. Choose **Outreach** to use Prospects, Sequences and Pipeline, or combine both sets of tools. Roles keep Deliverables for recurring work. Turning tools off retains their records in the editable file. Anyone with that file can still read them.
+
+For a social campaign created through the CLI or MCP, pass `"type":"campaign","domain":"Marketing","capabilities":["deliverables"]`. The `create` and `brief` commands accept `deliverables`, `outreach` or both in the array. For compatibility, older campaign files and programmatic creation without explicit capabilities keep outreach. Open files that use these new fields in the updated editor.
+
 Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. Analytics groups work by assignee, role, section or people and agents. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
 
 On a project Overview, select the completion percentage to see task counts by status. Select a count to filter the schedule. **Up next** shows available work and handoffs. Blockers and deliverables awaiting review appear first under **Needs attention**. Select any row to open the item, or select a workstream to open its schedule.

@@ -216,6 +216,11 @@ function showProject(type=plan.type) {
   const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});
   const month=field("Starting month","month",plan.month,{required:true});
   const finishDate=type==="role"?()=>undefined:briefDates(form,month,field("Project finish","date",plan.endDate??""),!plan.endDate);
+  const domain=field("Domain","text",creating?"":plan.domain??"",{max:80});
+  const choices=[["deliverables","Deliverables"],["deliverables,outreach","Deliverables and outreach"]];
+  if(type!=="role")choices.push(["outreach","Outreach"]);
+  const current=creating?"deliverables":capabilitiesFor(plan).join(",");
+  const tools=field("Plan tools","select",current,{choices});
   const paragraph=(name,value)=>field(name,"textarea",value,{wide:true,max:600});
   const objective=paragraph("Objective",plan.objective);
   const strategy=type==="role"?field("Job description","textarea",plan.strategy,{wide:true,max:5000}):paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
@@ -226,7 +231,8 @@ function showProject(type=plan.type) {
     if(title.value.trim()==="Untitled project")throw Error("Choose another name.");
     if(creating)section="overview";
     const source=creating?createPlan(title.value,month.value,type):plan;
-    commit(validatePlan({...source,type,name:title.value,month:month.value,
+    const configured=tools.value===capabilitiesFor(source).join(",")?source:withCapabilities(source,tools.value.split(","));
+    commit(validatePlan({...configured,type,name:title.value,month:month.value,domain:domain.value,
       endDate:finishDate(),
       objective:text(objective),strategy:type==="role"?strategy.value:text(strategy),target:text(target)}));
   });

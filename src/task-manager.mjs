@@ -19,7 +19,8 @@ export function taskReport(plan,now=new Date()){
       commentCount:comments?.length??0,ready:status==="Planned"&&!waitingFor.length};
   });
   const team=plan.team.map(({name,type,role,supervisor})=>({name,type,role,supervisor}));
-  const deliverables=(plan.deliverables??[]).map(({id,name,owner,due,status})=>({id,name,owner,due,status}));
+  const outputs=plan.capabilities&&!plan.capabilities.includes("deliverables")?[]:plan.deliverables??[];
+  const deliverables=outputs.map(({id,name,owner,due,status})=>({id,name,owner,due,status}));
   const unresolved=tasks.filter(t=>t.status!=="Done");
   const attention={
     blockers:tasks.filter(t=>t.status==="Blocked").map(t=>t.id),

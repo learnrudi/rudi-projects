@@ -4,7 +4,7 @@ import {examplePlans} from "../../scripts/examples.mjs";
 import {fixture,owner} from "../workspace-fixture.mjs";
 import {initialize} from "../provision.mjs";
 import {availableTabs,effectiveTabs,visibleDocument} from "../permissions.mjs";
-import {builtInTabs,validatePlan} from "../../src/plan.mjs";
+import {builtInTabs,createPlan,validatePlan,withCapabilities} from "../../src/plan.mjs";
 
 const viewer="one@example.org",other="two@example.org";
 const snapshot=async res=>JSON.parse((await res.text()).split('id="baseline">')[1].split("</script>")[0]);
@@ -265,7 +265,7 @@ test("added tabs stay private for implicit, explicit, pending and future members
   const {code}=await invite(pending);
   const {plan:original,edition}=await snapshot(await send(path));
   const extra={id:"custom-budget",name:"Budget",visible:true,items:[{name:"Private budget",done:false,notes:"owner only"}]};
-  const next={...original,tabs:[...(original.tabs??builtInTabs(original.type)),extra]};
+  const next={...original,tabs:[...(original.tabs??builtInTabs(original)),extra]};
   assert.equal((await send(path,owner,{plan:next,revision:edition})).status,200);
   const data=await read();
   assert.ok(data.allowed.includes(extra.id));
@@ -296,7 +296,7 @@ test("first upgrade preserves custom tabs without writing grants or widening on 
   const {api,send,db}=await setup(t);
   const old={id:"custom-original",name:"Original",visible:true,items:[]};
   const extra={...old,id:"custom-later",name:"Later"};
-  const copy={...plan,tabs:[...builtInTabs(plan.type),old]};
+  const copy={...plan,tabs:[...builtInTabs(plan),old]};
   const {slug}=await (await api(owner,"save",{plan:copy})).json();
   const path="/workspace/plans/"+slug;
   const {code}=await (await api(owner,"invite",{slug,email:viewer,role:"viewer"})).json();
@@ -332,4 +332,16 @@ test("each project, role and campaign tab can stand alone without unrelated reco
     if(tab!=="overview")assert.equal(filtered.objective,"");
     for(const custom of filtered.tabs??[])if(custom.items)assert.equal(custom.id,tab);
   }
+});
+
+test("hosted access follows each plan's tools when no tab list is saved",()=>{
+  const optional=plan=>{
+    const {tabs,...older}=plan;
+    return availableTabs(older).slice(4);
+  };
+  const campaign=createPlan("Older campaign","2026-12","campaign");
+  assert.deepEqual(optional(campaign),["prospects","sequences","pipeline","analytics","library"]);
+  assert.deepEqual(optional(withCapabilities(campaign,["deliverables"])),["deliverables","analytics","library"]);
+  for(const type of ["project","role"])
+    assert.deepEqual(optional(createPlan("Older "+type,"2026-12",type)),["deliverables","analytics","library"]);
 });

@@ -8,6 +8,32 @@ function clean(value,label,limit,required=true) {
   return value.trim();
 }
 export const planTypes=["project","campaign","role"];
+// Files without explicit capabilities retain their original template behavior.
+export function capabilitiesFor(plan){
+  return plan.capabilities??(plan.type==="campaign"?["outreach"]:["deliverables"]);
+}
+export function enabled(plan,key){
+  return capabilitiesFor(plan).includes(key==="deliverables"?"deliverables":"outreach");
+}
+function checkedCapabilities(type,values){
+  if(!Array.isArray(values)||!values.length||new Set(values).size!==values.length||
+      values.some(v=>!["deliverables","outreach"].includes(v))||type==="role"&&!values.includes("deliverables"))
+    throw Error("Choose valid plan tools.");
+  return ["deliverables","outreach"].filter(v=>values.includes(v));
+}
+export function withCapabilities(plan,tools){
+  const capabilities=checkedCapabilities(plan.type,tools);
+  const next={...plan,capabilities};
+  if(plan.tabs){
+    // Keep custom order and the visibility of dormant tools for later use.
+    const added=builtInTabs(next).filter(tab=>!plan.tabs.some(old=>old.id===tab.id));
+    next.tabs=[...plan.tabs,...added];
+  }
+  for(const key of ["deliverables","prospects","sequences"]){
+    if(!enabled(next,key)&&next[key]?.length===0)delete next[key];
+  }
+  return validatePlan(next);
+}
 export function createPlan(name, month, type="project") {
   if(!planTypes.includes(type)) throw Error("Unknown plan type.");
   bounds({month});
@@ -248,6 +274,17 @@ function accessProfile(input){
 }
 export function validatePlan(plan) {
   const result = createPlan(plan.name,plan.month,plan.type);
+  if(plan.domain!==undefined){
+    const domain=clean(plan.domain,"domain",80,false);
+    if(domain)result.domain=domain;
+  }
+  if(plan.capabilities!==undefined){
+    result.capabilities=checkedCapabilities(result.type,plan.capabilities);
+    for(const key of ["deliverables","prospects","sequences"]){
+      if(enabled(result,key)||plan[key]!==undefined)result[key]=[];
+      else delete result[key];
+    }
+  }
   for(const key of ["objective","target"]) result[key]=clean(plan[key]??"",key,600,false);
   result.strategy=result.type==="role"?recordText(plan.strategy??"","job description"):clean(plan.strategy??"","strategy",600,false);
   if(plan.endDate!==undefined&&result.type!=="role")result.endDate=plan.endDate;
@@ -298,7 +335,7 @@ export function validatePlan(plan) {
     if(new Set(links.map(item=>item.id)).size!==links.length)throw Error("Duplicate link ID.");
     if(links.length)result.links=links;
   }
-  if(plan.tabs!==undefined)result.tabs=validateTabs(result.type,plan.tabs);
+  if(plan.tabs!==undefined)result.tabs=validateTabs(result,plan.tabs);
   else delete result.tabs; // Keep older saved layouts unchanged.
   return result;
 }
@@ -389,8 +426,11 @@ export function putMember(plan,member,previous=""){
   const team=plan.team.map(m=>m.name===previous?member:{...m,supervisor:rename(m.supervisor)});
   if(!previous)team.push(member);
   const tasks=previous?plan.tasks.map(t=>({...t,assignee:t.assignee.split(",").map(x=>rename(x.trim())).join(", ")})):plan.tasks;
-  const owned=plan.type==="campaign"?"prospects":"deliverables";
-  return validatePlan({...plan,team,tasks,[owned]:plan[owned].map(r=>({...r,owner:rename(r.owner)}))});
+  const next={...plan,team,tasks};
+  for(const key of ["prospects","deliverables"]){
+    if(plan[key])next[key]=plan[key].map(r=>({...r,owner:rename(r.owner)}));
+  }
+  return validatePlan(next);
 }
 
 export const stages=["Qualified","Contacted","Connected","Replied","Demo booked","Demo held","Proposal","Won","Lost","Do not contact"];
@@ -431,7 +471,7 @@ function validateRecord(type,item,plan){
     if(row.history.length&&row.history.at(-1).to!==row.stage)throw Error("Inconsistent stage history.");
   }
   if(type==="sequence"){
-    if(row.prospectId&&!plan.prospects.some(p=>p.id===row.prospectId))throw Error("Unknown prospect.");
+    if(row.prospectId&&!plan.prospects?.some(p=>p.id===row.prospectId))throw Error("Unknown prospect.");
     if(!row.connection&&!row.followup&&!row.email)throw Error("Enter at least one message.");
   }
   if(type==="deliverable"){
@@ -456,7 +496,7 @@ function validateRecords(plan,input){
 }
 export function editRecord(plan,type,input){
   const key=type+"s",list=plan[key];
-  if(!Object.hasOwn(recordFields,type)||!Array.isArray(list))throw Error("Wrong plan type for "+key);
+  if(!Object.hasOwn(recordFields,type)||!enabled(plan,key)||!Array.isArray(list))throw Error("Wrong plan type for "+key);
   const old=list.find(row=>row.id===input.id);
   if(input.id!==undefined&&!old)throw Error("Unknown record ID.");
   const item={id:crypto.randomUUID(),...old,...input};
@@ -471,26 +511,32 @@ function counts(items,key,labels){
 export function analytics(plan){
   const tasks=counts(plan.tasks,"status",statuses);
   const quality=reviewStats(plan.tasks);
-  if(plan.type!=="campaign")return {tasks,quality,total:plan.deliverables.length,states:counts(plan.deliverables,"status",deliveryStates)};
+  const result={tasks,quality};
+  if(enabled(plan,"deliverables")){
+    result.total=plan.deliverables.length;
+    result.states=counts(plan.deliverables,"status",deliveryStates);
+  }
+  if(!enabled(plan,"outreach"))return result;
   const people=plan.prospects;
-  return {tasks,quality,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
+  return {...result,prospects:people.length,companies:new Set(people.map(x=>x.company.toLowerCase())).size,
     sequences:plan.sequences.length,withDrafts:new Set(plan.sequences.map(s=>s.prospectId).filter(Boolean)).size,
     stages:counts(people,"stage",stages),waves:counts(people,"wave",new Set(people.map(x=>x.wave)))};
 }
 
 // Core views are never part of the editable layout. Older plans omit tabs.
 export function defaultTabs(type){
-  if(type!=="project")return builtInTabs(type);
+  if(type!=="project")return builtInTabs({type});
   return [{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:[]},
     {id:"deliverables",visible:true},{id:"analytics",visible:true}];
 }
-export function builtInTabs(type){
-  const ids=type==="campaign"?["prospects","sequences","pipeline","analytics"]:["deliverables","analytics"];
-  return [...ids,"library"].map(id=>({id,visible:true}));
+const toolTabs=["deliverables","prospects","sequences","pipeline"];
+export function builtInTabs(plan){
+  const ids=toolTabs.filter(id=>enabled(plan,id));
+  return [...ids,"analytics","library"].map(id=>({id,visible:true}));
 }
-function validateTabs(type,tabs){
+function validateTabs(plan,tabs){
   if(!Array.isArray(tabs))throw Error("Invalid tab layout.");
-  const required=new Set(builtInTabs(type).map(tab=>tab.id));
+  const required=new Set(builtInTabs(plan).map(tab=>tab.id));
   const ids=new Set();
   const names=new Set(["overview","team","gantt","tasks",...required]);
   if(!tabs.some(t=>t?.id==="library"))names.delete("library");
@@ -499,7 +545,7 @@ function validateTabs(type,tabs){
     const {id,visible}=tab;
     if(ids.has(id))throw Error("Duplicate tab ID.");
     ids.add(id);
-    if(required.delete(id))return {id,visible};
+    if(required.delete(id)||plan.capabilities&&toolTabs.includes(id))return {id,visible};
     if(!/^custom-[a-z0-9-]{1,64}$/.test(id)||!Array.isArray(tab.items))throw Error("Invalid tab.");
     const name=clean(tab.name,"tab name",32);
     if(names.has(name.toLowerCase()))throw Error("Choose a unique tab name.");

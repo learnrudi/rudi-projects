@@ -4,7 +4,7 @@ import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
 import {taskReport} from "./task-manager.mjs";
-import {createPlan,validatePlan,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
+import {createPlan,validatePlan,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
 
@@ -26,8 +26,9 @@ function apply(action,plan,args){
   }
   if(action==="brief"){
     const patch={};
-    for(const k of ["name","objective","strategy","target","month","endDate"])if(k in args)patch[k]=args[k];
-    return validatePlan({...plan,...patch});
+    for(const k of ["name","objective","strategy","target","month","endDate","domain"])if(k in args)patch[k]=args[k];
+    const source=args.capabilities===undefined?plan:withCapabilities(plan,args.capabilities);
+    return validatePlan({...source,...patch});
   }
   if(action==="link")return editLink(plan,args.link,args.operation,args.position);
   if(action==="section")return editSection(plan,args.name,args.previous);
@@ -52,7 +53,7 @@ function apply(action,plan,args){
 function collection(plan,action,args){
   const key=action==="pipeline"?"prospects":action;
   const items=plan[key];
-  if(!Array.isArray(items))throw Error("View unavailable for "+plan.type);
+  if(!enabled(plan,key)||!Array.isArray(items))throw Error("View unavailable for "+plan.type);
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const query=args.query?.toLowerCase();
   const filtered=items.filter(row=>{
@@ -210,7 +211,7 @@ export function workspace(directory,locations){
       const {plan,revision}=read(id);
       const member=plan.team.find(m=>m.name===args.name);
       if(!member)throw Error("Unknown member.");
-      return {id,revision,member,objective:plan.objective,tasks:memberTasks(plan,member.name),owned:(plan.deliverables??plan.prospects).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
+      return {id,revision,member,objective:plan.objective,tasks:memberTasks(plan,member.name),owned:["deliverables","prospects"].flatMap(k=>enabled(plan,k)?plan[k]:[]).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
     }
     const file=join(root,id+suffix),lock=file+".lock",tmp=file+"."+randomUUID();
     writeFileSync(lock,"saving",{flag:"wx",mode:0o600});

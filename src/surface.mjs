@@ -299,7 +299,7 @@ function drawOverview(){
   const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>plan.tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
-  if(editing&&(plan.type==="campaign"||plan.deliverables?.length))drawMetrics(root);
+  if(editing&&(enabled(plan,"outreach")||plan.deliverables?.length))drawMetrics(root);
   else if(tasks.length){
     const total=status=>tasks.filter(t=>t.status===status).length;
     metricStrip(root,statuses.map(status=>[status,total(status)]));
@@ -309,7 +309,7 @@ function drawOverview(){
     links.setAttribute("aria-label","Campaign materials");
     links.style.flexWrap="wrap";
     for(const file of document.body.dataset.materials.split(",")){
-      if(file.endsWith(".html")&&plan.prospects.length)continue;
+      if(file.endsWith(".html")&&(!enabled(plan,"outreach")||plan.prospects.length))continue;
       const link=add(links,"a","textAction",file==="Campaign.md"?"Brief":file.split(".")[0]);
       link.href=location.pathname+"/"+encodeURIComponent(file);
       link.target="_blank";
@@ -318,7 +318,7 @@ function drawOverview(){
   }
   const body=add(root,"div","brief");
   const details=add(body,"div");
-  if(editing&&plan.type==="campaign")campaignFollowUps(details);
+  if(editing&&enabled(plan,"outreach"))campaignFollowUps(details);
   if(plan.strategy||editing)add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   if(plan.strategy||editing)add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}

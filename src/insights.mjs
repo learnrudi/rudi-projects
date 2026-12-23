@@ -179,10 +179,11 @@ function drawAnalytics(root){
   reviewList(report);
   const detail=add(report,"div","reportDetails");
   contributionTable(detail);
-  if(plan.type==="campaign"){
+  if(data.stages){
     outcomeChart(detail,"Current pipeline",data.stages);
     outcomeChart(detail,"Prospects by wave",data.waves);
     drawMetrics(report);
-  }else outcomeChart(detail,"Deliverable status",data.states);
+  }
+  if(data.states)outcomeChart(detail,"Deliverable status",data.states);
   drawActivity(report);
 }
