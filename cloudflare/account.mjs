@@ -14,12 +14,21 @@ function wrangler(...args){
   delete env.CLOUDFLARE_API_KEY;
   delete env.CLOUDFLARE_EMAIL;
   delete env.PROJECTS_ACCESS_TOKEN;
+  delete env.OP_SERVICE_ACCOUNT_TOKEN;
   try{
     return JSON.parse(execFileSync("wrangler",[...args,"--json"],{env,stdio:["ignore","pipe","ignore"]}));
   }catch{throw Error("Sign in to Wrangler with the approved RUDI account.")}
 }
 
+export function checkAccessRequest(path,method,service){
+  if(service&&path.startsWith("/access/")&&method!=="GET")
+    throw Error("Access changes require the interactive Projects provisioner");
+}
+
 export function connect(){
+  const service=process.env.RUDI_RELEASE_SERVICE==="rudi-projects";
+  if(service&&(!process.env.PROJECTS_ACCESS_TOKEN||process.env.OP_SERVICE_ACCOUNT_TOKEN))
+    throw Error("Unexpected release credential environment");
   const accessToken=process.env.PROJECTS_ACCESS_TOKEN;
   delete process.env.PROJECTS_ACCESS_TOKEN;
   const user=wrangler("whoami");
@@ -31,6 +40,7 @@ export function connect(){
   if(!token)throw Error("Use a signed-in Wrangler OAuth session");
   const base="https://api.cloudflare.com/client/v4";
   async function api(path,{method="GET",body,binary=false}={}){
+    checkAccessRequest(path,method,service);
     const json=body!==undefined&&!(body instanceof Uint8Array)&&!(body instanceof FormData);
     const endpoint=path.startsWith("/zones")?path:"/accounts/"+account+path;
     const credential=path.startsWith("/access/")&&accessToken||token;

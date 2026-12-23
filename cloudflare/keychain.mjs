@@ -3,12 +3,14 @@ import {getDefaultResultOrder} from "node:dns";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 
+import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
 const portal=["--plan-portfolio","--publish-portfolio","--plan-portal-project","--add-portal-project"].includes(mode);
-if(process.argv.length>3||!portal&&!["--verify","--test-rudi","--launch","--serve","--check-design","--deploy-design",
+if(process.argv.length>3||!portal&&!["--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",
   "--setup-portal-guests","--setup-guest-access","--plan-base","--publish-base","--plan-workspace-membership","--register-workspace-membership","--plan-base-invites","--publish-base-invites","--setup-file-sharing","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
   throw Error("Unknown Projects action. Use --plan-release to check the release inventory.");
+if(routeRelease(mode,primaryCheckout()))process.exit(0);
 const script=fileURLToPath(new URL(portal?"./portal-operator.mjs":"./operator.mjs",import.meta.url));
 const file=new URL("private/cloudflare-operator.local.json",portal?primaryCheckout():new URL("../",import.meta.url));
 const {vault}=JSON.parse(readFileSync(file,"utf8"));

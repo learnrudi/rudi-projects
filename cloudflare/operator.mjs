@@ -1,3 +1,4 @@
+import {inventory} from "./access-inventory.mjs";
 import {registerWorkspace} from "./workspace-registration.mjs";
 import {setupPortalGuests} from "./portal-guests.mjs";
 import {setupGuests} from "./setup-guests.mjs";
@@ -17,6 +18,7 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
+  else if(mode==="--access-inventory")await inventory(connect());
   else if(mode==="--setup-guest-access")await setupGuests(connect());
   else if(mode==="--setup-portal-guests")await setupPortalGuests(connect(),JSON.parse(readFileSync(0,"utf8")));
   else if(["--plan-base","--publish-base"].includes(mode))await publish(connect(),mode==="--publish-base",{baseOnly:true});
