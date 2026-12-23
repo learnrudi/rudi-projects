@@ -154,6 +154,7 @@ function signInTip(){
 async function start(){
   const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
   if(recovered)history.replaceState(null,"",home+location.hash);
+  if(!guestPortal&&path[0]==="spaces")return portalWorkspace(path[1]);
   const saving=["import","save"].includes(path[0]);
   const data=await request(path.length?"identity":"list",saving?{withClients:true}:{});
   const {email,creator}=data;
@@ -178,6 +179,7 @@ async function start(){
     if(!creator)return heading("RUDI pilot","Saving new plans is currently limited to the RUDI owner. Your draft remains in the original browser.");
     return saveScreen(data.clients);
   }
+  if(data.workspaces)workspaceSwitcher(data.workspaces);
   dashboard(data);
   if(recovered)signInTip();
 }

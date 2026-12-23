@@ -195,7 +195,8 @@ function dashboard(data){
   }
   async function refresh(id,notice,highlight){
     const latest=await request("list");
-    if(latest.email!==email||!latest.creator||!latest.clients)return location.reload();
+    if(latest.email!==email||!latest.creator||!latest.clients||
+       JSON.stringify(latest.workspaces)!==JSON.stringify(data.workspaces))return location.reload();
     apply(latest);
     const hash=clientHash(id);
     if(location.hash!==hash)history.pushState(null,"",hash);

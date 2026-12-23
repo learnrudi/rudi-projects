@@ -16,6 +16,22 @@ This is separate from launching a dedicated organization or a branded portal. Th
 
 The base publication applies the repeatable workspace schema. It adds `workspace_clients` and `workspace_client_plans` to the current D1 database. It leaves `projects.client` reserved for deployment ownership. Plan creation and placement commit in one batch. Stale client edits and competing moves require a refresh. Check with `node --test cloudflare/checks/workspace-clients.mjs` and `python3 -B test/workspace_clients.py`.
 
+### Switch workspaces
+
+The owner can use the **Workspace** menu at the top left of the RUDI dashboard to switch to an independently managed portal. Choose **RUDI** in the same menu to return to local plans and clients. Each tab keeps its own selection. Opening a project or its portfolio opens the original private site in a new tab. On multi-project sites, open **Portfolio Gantt** for the current project list. The owner's existing editor and client-facing pages keep their own navigation.
+
+A [Cloudflare Access session](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/) can sign the same person into both sites. Each application still needs its own Access token and verifies its own permissions. A session expiry or policy can require sign-in again. The base Worker sends no identity, credentials or project contents in the redirect.
+
+With release approval, deploy just the base with `node cloudflare/keychain.mjs --publish-base`. The additive schema creates an empty `workspace_memberships` table. Register a workspace only for an approved portal that already has the same owner. Use the configured primary checkout and the exact client, host and reviewed project slug from its launch registration. The two display names are private navigation labels. Keep live values out of Git.
+
+```sh
+printf '%s' '{"client":"example","host":"example.learnrudi.com","slug":"launch","name":"Example Studio","project":"Launch"}' | node cloudflare/keychain.mjs --plan-workspace-membership
+```
+
+Check the identity, access and portfolio result. With approval to add that entry, use the same input with `--register-workspace-membership`, then repeat the plan to confirm it is current. This writes one base directory row. It cannot enroll arbitrary URLs, change an existing registration, grant portal access or publish the portal. The switcher checks the signed-in owner, issuer and enabled directory membership on each visit and handoff. The portal independently checks live access. A directory entry can remain visible after portal access ends until disabled separately. Disable the corresponding directory membership when offboarding. A disabled entry cannot be reactivated by rerunning registration.
+
+Run `node --test cloudflare/checks/workspace-switching.mjs` and `python3 -B test/workspace_switching.py` for local checks.
+
 ### Share a project by email
 
 #### Add a person with immediate access

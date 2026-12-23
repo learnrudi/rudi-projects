@@ -16,10 +16,26 @@ for(const [slug,name] of [["building-rudi-projects","Building RUDI Projects"],["
 }
 await test.db.prepare("INSERT INTO plan_sources(plan_id,source) SELECT plan_id,'chat:pilot' FROM plan_ids WHERE project='building-rudi-projects'").run();
 if(process.argv.includes("--files"))await test.db.prepare("INSERT INTO library_delivery VALUES(1,'local')").run();
+let portal;
+if(process.argv.includes("--switch")){
+ const {portalFixture}=await import("./portal-fixture.mjs");
+ const {recordMembership}=await import("./workspace-registration.mjs");
+ portal=await portalFixture({mail:false});
+ await portal.db.prepare(`INSERT INTO projects(slug,client,revision,document,active)
+   SELECT 'training',client,'v2',json_set(document,'$.name','Private training'),1 FROM projects WHERE slug=?`)
+   .bind(portal.slug).run();
+ await portal.db.prepare("INSERT INTO members VALUES('training',?,'owner',1)").bind(owner).run();
+ const run=async(sql,params)=>(await test.db.prepare(sql).bind(...params).all()).results;
+ await recordMembership(run,{email:owner,issuer:"https://example.cloudflareaccess.com"},
+   {name:"Example Studio",host:new URL(portal.origin).hostname,slug:portal.slug,project:"Studio Launch",portfolio:1},true);
+}
 for await (const line of createInterface({input:process.stdin})){
- const {path,email,body,origin,public:isPublic,upload}=JSON.parse(line);
- const r=isPublic?await test.visit(path,body,origin):await test.send(path,email,upload?Buffer.from(body,"base64"):body,origin,path.startsWith('/projects/')?'pilot':path.startsWith('/shared/')?'guests':'online',upload);
+ const {path,email,body,origin,public:isPublic,upload,site}=JSON.parse(line);
+ const audience=path.startsWith("/projects/")?"pilot":path.startsWith("/shared/")?"guests":"online";
+ const r=portal&&site===portal.origin?await portal.send(path,email,body):
+   isPublic?await test.visit(path,body,origin):await test.send(path,email,upload?Buffer.from(body,"base64"):body,origin,audience,upload);
  const payload=r.headers.has("content-disposition")?{binary:Buffer.from(await r.arrayBuffer()).toString("base64")}:{body:await r.text()};
  console.log(JSON.stringify({status:r.status,headers:Object.fromEntries(r.headers),...payload}));
 }
+await portal?.dispose();
 await test.dispose();

@@ -6,7 +6,7 @@ import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
 
 export async function workerBundle(){
   const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
-  const portalScript='const PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+read("dashboard.mjs")+"\n"+read("dashboard-clients.mjs")+"\n"+read("share-panel.mjs")+"\n"+read("workspace-page.mjs");
+  const portalScript='const PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+read("dashboard.mjs")+"\n"+read("dashboard-clients.mjs")+"\n"+read("workspace-switcher.mjs")+"\n"+read("share-panel.mjs")+"\n"+read("workspace-page.mjs");
   if(/<\/script/i.test(portalScript))throw Error("Unsafe portal script");
   const portalHash=createHash("sha256").update(portalScript).digest("base64");
   const wordmark=Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64");
@@ -15,7 +15,7 @@ export async function workerBundle(){
   const fileHash=createHash("sha256").update(fileScript).digest("base64");
   const fileHTML=read("file-page.html").replace("WORDMARK",wordmark).replace("FILES_SCRIPT",()=>fileScript);
   const signInHTML=read("workspace-signin.html").replace("WORDMARK",wordmark);
-  const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css")+"\n"+read("dashboard-clients.css"))
+  const portalHTML=read("workspace-page.html").replace("DASHBOARD_CSS",()=>read("dashboard.css")+"\n"+read("dashboard-clients.css")+"\n"+read("workspace-switcher.css"))
     .replace("PORTAL_SCRIPT",()=>portalScript)
     .replace("WORDMARK",wordmark);
   const activity=read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");

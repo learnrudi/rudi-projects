@@ -10,6 +10,7 @@ import {mailConfigured} from "./project-email.mjs";
 import {baseWorkspace,manageShares} from "./library-shares.mjs";
 import {attachment,downloadBody,uploadFile,verifyNewFiles} from "./online-files.mjs";
 import {deliverFiles} from "./file-delivery.mjs";
+import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
@@ -107,6 +108,13 @@ async function guestPortal(request,env,actor,path){
 }
 
 async function workspace(request,env,actor,path){
+  const space=/^\/workspace\/spaces\/([a-f0-9-]{36})(?:\/(project|portfolio))?$/.exec(path);
+  if(request.method==="GET"&&space){
+    const dest=await workspaceRoute(env,actor,space[1],space[2]);
+    if(!dest)return reply(404,"Workspace unavailable. Return to the RUDI workspace and check your sign-in.");
+    if(dest.home)return portal();
+    return new Response(null,{status:302,headers:{...security,Location:dest.href}});
+  }
   if(request.method==="GET"&&/^\/workspace(?:\/(?:save|import|members\/w-[a-f0-9]{64}|join\/[a-f0-9-]{36}))?$/.test(path))
     return portal();
   if(request.method!=="POST"||path!=="/workspace/api")return reply(404);
