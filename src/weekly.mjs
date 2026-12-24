@@ -31,8 +31,7 @@ export function workBounds(plan){
   return [start,plan.type==="role"?"9999-12-31":end];
 }
 
-export function localDay(){
-  const now=new Date();
+export function localDay(now=new Date()){
   return iso(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
 }
 
@@ -103,7 +102,7 @@ export function scheduleSeries(plan,key,id,cadence){
   const rows=plan[key],source=rows.find(item=>item.id===id);
   if(!source||source.cadence)throw Error("This schedule already exists or the item is missing.");
   const task=key==="tasks";
-  if(task&&(source.start!==source.end||source.parentId||source.needs.length||rows.some(t=>t.parentId===id)))
+  if(task&&(source.start!==source.end||source.parentId||source.needs.length||source.prerequisites||source.hiddenPrerequisites||rows.some(t=>t.parentId===id)))
     throw Error("Repeat a one-day task without dependencies or subtasks.");
   const [first,last]=workBounds(plan),start=task?source.start:source.due;
   if(!start||start<first||start>last)throw Error("Choose a date within the role schedule.");

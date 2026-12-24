@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
 import {planTypes,statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
+import {planHasPrerequisites} from "./prerequisites.mjs";
 
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
@@ -44,6 +45,8 @@ export const tools=[
   tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
   tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For roles, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
+  tool("prerequisite","Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.",
+    {...change,taskId:str,prerequisite:object({project:str,task:str}),operation:{type:"string",enum:["add","remove","remove-unavailable"]}},["id","revision","taskId"]),
   tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
 ];
 export function execute(run,action,args){
@@ -65,7 +68,9 @@ export function execute(run,action,args){
     }else if(typeof value!=="string"||(schema.enum&&!schema.enum.includes(value)))throw Error("Invalid field value.");
   }
   check(spec.inputSchema,args);
-  const result=run(action,args);
+  let result=run(action,args);
+  if(result.plan&&planHasPrerequisites(result.plan))
+    result={...result,plan:run("resolve",{id:result.id,plan:result.plan})};
   if(result.plan){
     const {prospects,sequences,deliverables,library,branding,...core}=result.plan;
     if(library||branding||prospects?.length||sequences?.length||deliverables?.length)

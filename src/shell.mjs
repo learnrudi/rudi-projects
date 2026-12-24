@@ -4,19 +4,20 @@ import {createHash} from "node:crypto";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
 const common=["display.mjs","visibility.mjs","document-table.mjs","file-preview.mjs","office-preview.mjs","view-controls.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
-const editor=["weekly.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","role.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
+const editor=["weekly.mjs","prerequisites.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","role.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
   "task-manager.mjs","manager-panel.mjs","overview.mjs","online.mjs","session.mjs"];
 
+const shared=["weekly.mjs","prerequisites.mjs","plan.mjs","task-manager.mjs"];
 function moduleText(name){
   const source=read(name);
-  // The standalone document already includes display.mjs in this module scope.
-  if(name==="plan.mjs"||name==="weekly.mjs")
-    return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
+  // The standalone document already includes these modules in the same scope.
+  if(shared.includes(name))
+    return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly|prerequisites)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
   return source;
 }
 // The demo portfolio validates the same browser drafts as the sample editors.
 export function planReader(){
-  return ["weekly.mjs","plan.mjs"].map(moduleText).join("\n");
+  return ["weekly.mjs","prerequisites.mjs","plan.mjs"].map(moduleText).join("\n");
 }
 export function pageStyles({editing=false,connected=false,theme=""}={}){
   return [read("layout.css"),read("controls.css"),read("branding.css"),read("cloud-calendar.css"),

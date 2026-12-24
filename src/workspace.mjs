@@ -7,6 +7,9 @@ import {taskReport} from "./task-manager.mjs";
 import {createPlan,validatePlan,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
+import {planHasPrerequisites,prerequisiteKey,resolvePrerequisites} from "./prerequisites.mjs";
+import {PrerequisiteError,confirmIdentity,ensureIdentity,folderIdentity} from "./folder-identity.mjs";
+import {addedPrerequisites,addingDependencies,dependencyLayout,dependencyLock,newDependencies,refuseCycles,waitingIndex} from "./prerequisite-checks.mjs";
 
 const suffix=".rudi.json";
 const valid=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
@@ -77,6 +80,7 @@ function checkedDirectory(directory){
   return path;
 }
 
+const notFound="That task can't be found. Check the project, the task and your access.";
 function validFolder(folder){
   return typeof folder==="string" && isAbsolute(folder) && resolve(folder)===folder
     && !/[\u0000-\u001f]/u.test(folder);
@@ -143,20 +147,105 @@ export function hostWorkspace(){
   };
 }
 
-export function workspace(directory,locations){
+// A registered plan runs in its own folder. `selected` lets it reach the projects of the
+// workspace the person opened, and nothing else.
+export function workspace(directory,locations,selected){
   const root=checkedDirectory(directory);
   const opened=lstatSync(root,{bigint:true});
   if(!opened.isDirectory())throw Error("Expected a project directory.");
   const routes=locations===undefined?registeredLocations(resolve(directory)):parseLocations(locations);
   // Keep the selected directory identity for the lifetime of the editor/MCP session.
   const targets=new Map();
-  function read(id){
+  const projects=selected??((action,args)=>run(action,args));
+  // Dependencies this session has seen saved. Undo can restore them while a project is away.
+  const seen=new Set();
+  function load(id){
     const file=join(root,id+suffix);
     const stat=lstatSync(file);
     if(!stat.isFile()||stat.size>4000000)throw Error("Invalid plan file.");
     const raw=readFileSync(file,"utf8");
-    const saved=decodePlan(raw,id).plan;
-    return {id,revision:hash(raw),plan:scheduledWeek(saved,monday(localDay()))};
+    return {id,revision:hash(raw),plan:decodePlan(raw,id).plan};
+  }
+  function read(id){
+    const saved=load(id);
+    const plan=scheduledWeek(saved.plan,monday(localDay()));
+    remember(id,plan);
+    return {...saved,plan};
+  }
+  function remember(id,plan){
+    if(planHasPrerequisites(plan))seen.add(id+dependencyLayout(plan));
+  }
+  // The saved file and folder ID of one project. No links are followed from here.
+  function source(id,settled){
+    const identity=folderIdentity(root);
+    const found={workspace:identity?.confirmed?identity.id:null,plan:null};
+    if(settled&&addingDependencies(join(root,id+suffix+".lock")))
+      throw new PrerequisiteError("Another project in this chain is being saved. Try again.");
+    try{return {...found,...load(id)}}
+    catch(error){if(error.code==="ENOENT")return found;throw error}
+  }
+  // One answer reads each project once, now. Nothing is cached between answers.
+  function reader(){
+    const sources=new Map();
+    return ({workspace,project,task})=>{
+      if(!sources.has(project)){
+        const checkedAt=new Date().toISOString();
+        let found=null;
+        try{found={...projects("source",{id:project}),checkedAt}}catch{ /* Unavailable. The reason stays private. */ }
+        sources.set(project,found);
+      }
+      const found=sources.get(project);
+      const item=found?.plan&&found.workspace===workspace&&found.plan.tasks.find(t=>t.id===task);
+      if(!item)return;
+      const {name,kind,status,start,end}=item;
+      return {projectName:found.plan.name,name,kind,status,start,due:end,revision:found.revision,checkedAt:found.checkedAt};
+    };
+  }
+  // `mark` announces a dependency change to other saves before their plans are read.
+  function checkDependencies(id,before,after,mark){
+    if(!planHasPrerequisites(after))return;
+    const read=reader(),restored=seen.has(id+dependencyLayout(after));
+    for(const ref of addedPrerequisites(before,after)){
+      if(ref.project===id)throw new PrerequisiteError("Use needs for a task in the same project.");
+      if(!restored&&!read(ref))throw new PrerequisiteError(notFound);
+    }
+    const changed=newDependencies(before,after);
+    if(!changed.length)return;
+    mark?.();
+    const loaded=new Map(),identity=folderIdentity(root);
+    refuseCycles({id,before,after,changed,restored,workspace:identity?.confirmed?identity.id:null,
+      load(project){
+        if(!loaded.has(project)){
+          let found=null;
+          try{
+            const {workspace,plan}=projects("source",{id:project,settled:true});
+            if(workspace)found={workspace,index:plan?waitingIndex(plan):new Map()};
+          }catch(error){if(error instanceof PrerequisiteError)throw error}
+          loaded.set(project,found);
+        }
+        return loaded.get(project);
+      }});
+  }
+  function changePrerequisite(id,plan,{taskId,prerequisite,operation="add"}){
+    const task=plan.tasks.find(t=>t.id===taskId);
+    if(!task)throw Error("Unknown task ID.");
+    const saved=task.prerequisites??[];
+    const save=change=>updateTask(plan,{...task,...change});
+    if(operation==="remove-unavailable"){
+      const read=reader(),kept=saved.filter(ref=>read(ref));
+      return kept.length===saved.length&&!task.hiddenPrerequisites?plan:save({prerequisites:kept,hiddenPrerequisites:undefined});
+    }
+    const {project,task:target}=prerequisite??{};
+    if(!project||!target)throw Error("Choose a project and a task in it.");
+    const matches=ref=>ref.project===project&&ref.task===target;
+    if(operation==="remove")return saved.some(matches)?save({prerequisites:saved.filter(ref=>!matches(ref))}):plan;
+    if(operation!=="add")throw Error("Unknown operation.");
+    if(project===id)throw new PrerequisiteError(target===taskId?"A task can't depend on itself.":"Use needs for a task in the same project.");
+    let found;
+    try{found=projects("source",{id:project})}catch{throw new PrerequisiteError(notFound)}
+    if(!found.plan?.tasks.some(t=>t.id===target))throw new PrerequisiteError(notFound);
+    const ref={workspace:projects("identify",{id:project}),project,task:target};
+    return saved.some(item=>prerequisiteKey(item)===prerequisiteKey(ref))?plan:save({prerequisites:[...saved,ref]});
   }
   return function execute(action,args={}){
     const current=lstatSync(checkedDirectory(root),{bigint:true});
@@ -169,6 +258,7 @@ export function workspace(directory,locations){
     return run(action,args);
   };
   function run(action,args){
+    if(action==="confirm-folder")return confirmIdentity(root,args.as);
     if(action==="list"){
       const direct=readdirSync(root).filter(f=>f.endsWith(suffix))
         .map(f=>f.slice(0,-suffix.length)).filter(valid);
@@ -190,7 +280,7 @@ export function workspace(directory,locations){
         throw Error("Registered plan unavailable for creation. Use its direct folder explicitly.");
       }
       try{
-        if(!targets.has(id))targets.set(id,workspace(routes.get(id),{}));
+        if(!targets.has(id))targets.set(id,workspace(routes.get(id),{},projects));
         return targets.get(id)(action,args);
       }
       catch(error){
@@ -200,6 +290,9 @@ export function workspace(directory,locations){
     }
     if(!valid(id))throw Error("Use a short lowercase plan ID with letters, digits or hyphens.");
     if(action==="read")return read(id);
+    if(action==="source")return source(id,args.settled);
+    if(action==="identify")return ensureIdentity(root);
+    if(action==="resolve")return resolvePrerequisites(args.plan,reader());
     if(action==="report"){
       const {plan,revision}=read(id);
       return {id,revision,...taskReport(plan)};
@@ -217,26 +310,30 @@ export function workspace(directory,locations){
     const file=join(root,id+suffix),lock=file+".lock",tmp=file+"."+randomUUID();
     writeFileSync(lock,"saving",{flag:"wx",mode:0o600});
     try{
-      let plan;
+      let plan,before;
       if(action==="create"||action==="initialize"){
         if(lstatSync(file,{throwIfNoEntry:false}))throw Error("Plan already exists.");
         plan=action==="initialize"?validatePlan(args.plan):apply("brief",createPlan(args.name,args.month,args.type),args);
       }else{
         const current=read(id);
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");
-        plan=apply(action,current.plan,args);
+        before=current.plan;
+        plan=action==="prerequisite"?changePrerequisite(id,before,args):apply(action,before,args);
+        if(plan===before)return {id,revision:current.revision,changed:false,plan};
       }
+      checkDependencies(id,before,plan,()=>writeFileSync(lock,dependencyLock()));
       const raw=encodePlan(plan,id);
       if(Buffer.byteLength(raw)>4000000)throw Error("Plan exceeds 4 MB.");
       writeFileSync(tmp,raw,{flag:"wx",mode:0o600});
       renameSync(tmp,file);
+      remember(id,plan);
       const revision=hash(raw);
       if(action==="move"||Object.hasOwn(recordFields,action)){
         const list=plan[action==="move"?"prospects":action+"s"];
         const key=action==="move"?args.prospectId:args[action].id;
         return {id,revision,record:key?list.find(r=>r.id===key):list.at(-1)};
       }
-      return {id,revision,plan};
+      return {id,revision,...(action==="prerequisite"?{changed:true}:{}),plan};
     }finally{
       if(existsSync(tmp))unlinkSync(tmp);
       unlinkSync(lock);
