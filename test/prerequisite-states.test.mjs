@@ -83,6 +83,9 @@ test("the four states and the date warning follow the approved rules",()=>{
   assert.deepEqual(state("2027-02-11",source("2027-02-15")),["Waiting",false,true]);
   assert.deepEqual(state("2027-02-11",source("2027-02-09","Done")),["Complete",true,false]);
   assert.deepEqual(state("2027-02-11",source("2027-02-09","Done",119000)),["Complete",true,false]);
+  // Only Done finishes a prerequisite.
+  for(const status of ["In progress","Blocked"])
+    assert.deepEqual(state("2027-02-11",source("2027-02-10",status)),["Waiting",false,false],status);
   // An old answer, a wrong clock or no answer never counts as complete.
   for(const read of [source("2027-02-09","Done",121000),source("2027-02-09","Done",-121000),()=>undefined,undefined,
     ()=>({...source("2027-02-09","Done")(),checkedAt:undefined})])
