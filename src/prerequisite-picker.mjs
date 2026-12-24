@@ -1,4 +1,186 @@
-// Placeholder, replaced in the editor step.
-function onHold(t){
-  return unmetPrerequisites(prerequisiteStates(t,plan.tasks.find(p=>p.id===t.parentId)));
+// Prerequisites in other projects. Only the local editor can read those projects. A saved
+// file, a hosted plan and an access preview keep the links and show them as unavailable.
+const canReadProjects=()=>shared&&!cloudflareProject&&!previewSession;
+const projectReads=new Map();
+const readPrerequisite=ref=>canReadProjects()?projectReads.get(prerequisiteKey(ref)):undefined;
+function linkStates(t){
+  return prerequisiteStates(t,plan.tasks.find(p=>p.id===t.parentId),readPrerequisite);
+}
+const onHold=t=>unmetPrerequisites(linkStates(t));
+
+async function askProjects(path,body){
+  let response,answer;
+  try{
+    response=await fetch(location.pathname+"/prerequisites"+path,{cache:"no-store",redirect:"error",
+      ...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+    answer=await response.json();
+  }catch{throw Error("Other projects can't be reached. Check that the local editor is still running.")}
+  if(!response.ok)throw Error(answer.error);
+  return answer;
+}
+let readTurn=0,lastTurn=0;
+async function refreshPrerequisites(){
+  if(!canReadProjects()||!planHasPrerequisites(plan))return true;
+  const turn=++readTurn,checkedAt=new Date().toISOString();
+  try{
+    const {reads}=await askProjects("");
+    if(turn<lastTurn)return true;
+    lastTurn=turn;
+    projectReads.clear();
+    for(const item of reads)projectReads.set(prerequisiteKey(item),{...item,checkedAt});
+    return true;
+  }catch{return false} // Earlier answers stop counting when they get old.
+  finally{showHeldWork()}
+}
+// Redraw only when a state changed, and never underneath an open form.
+let shownStates="";
+function showHeldWork(){
+  if(panel.open||!canReadProjects())return;
+  const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
+  if(states===shownStates)return;
+  shownStates=states;
+  if(section==="overview")drawOverview();
+}
+function watchPrerequisites(){
+  if(!canReadProjects())return;
+  const check=()=>{if(document.visibilityState==="visible")refreshPrerequisites()};
+  panel.addEventListener("close",showHeldWork);
+  document.addEventListener("visibilitychange",check);
+  setInterval(check,prerequisiteAge/3);
+  check();
+}
+// Explain a refused link in the form. The save itself checks again.
+async function checkPrerequisites(next){
+  await pending;
+  if(failed)throw Error("This plan is no longer connected. Save a copy, then reload before changing links.");
+  await askProjects("/check",{revision,plan:next});
+}
+
+function prerequisiteField(area,t,start,changed){
+  const links=new Map((t.prerequisites??[]).map(ref=>[prerequisiteKey(ref),ref]));
+  const live=canReadProjects(),parent=plan.tasks.find(p=>p.id===t.parentId);
+  // Records of new choices. Background reads cover saved links only, and saving checks these again.
+  const picked=new Map();
+  function readLink(ref){
+    const choice=picked.get(prerequisiteKey(ref));
+    return readPrerequisite(ref)??(choice&&{...choice,checkedAt:new Date().toISOString()});
+  }
+  let hidden=t.hiddenPrerequisites,checked=false,chosen=null,opened=false;
+  const block=add(area,"div","prerequisites");
+  add(block,"h3","","In other projects");
+  const list=add(block,"ul","prerequisiteList");
+  list.setAttribute("aria-label","Linked work in other projects");
+  if(hasPrerequisites(parent))add(block,"p","helper","Also waits for the parent task’s requirements in other projects.");
+  const states=()=>prerequisiteStates({start:start.value,prerequisites:[...links.values()],hiddenPrerequisites:hidden},undefined,readLink);
+  // A background read can redraw the list while someone is using it. Keep their place.
+  function draw(){
+    const at=[...list.querySelectorAll("button")].indexOf(document.activeElement);
+    list.replaceChildren();
+    for(const item of states()){
+      const row=add(list,"li"),text=add(row,"div");
+      add(text,"b","",item.name??"Unavailable");
+      add(text,"small","",item.name?[item.projectName,item.state,"Due "+shortDate(item.due)].join(" · "):
+        "A requirement in another project can’t be checked. This work stays on hold.");
+      if(item.warning)add(text,"small","warning","Finishes after this work starts");
+      if(!live||!item.name&&!checked)continue;
+      const remove=action(row,"Remove",()=>{
+        if(item.name)links.delete(prerequisiteKey(item));
+        else{
+          if(!confirm("Remove every requirement on this work item that can’t be checked? Other links stay."))return;
+          for(const [key,ref] of links)if(!readLink(ref))links.delete(key);
+          hidden=undefined;
+        }
+        draw();
+      },"textAction");
+      remove.setAttribute("aria-label",item.name?"Remove "+item.name+" in "+item.projectName:"Remove unavailable requirements");
+    }
+    list.hidden=!list.children.length;
+    if(at>=0){
+      const buttons=list.querySelectorAll("button");
+      (buttons[Math.min(at,buttons.length-1)]??(project.disabled?area.querySelector("summary"):project)).focus();
+    }
+    for(const control of choices?.querySelectorAll("input")??[])control.checked=links.has(control.value);
+    changed();
+  }
+  let project,search,choices,note;
+  function drawChoices(){
+    if(!chosen)return;
+    const query=search.value.trim().toLowerCase();
+    const matches=chosen.tasks.filter(item=>(item.name+" "+item.group).toLowerCase().includes(query));
+    const limit=40;
+    choices.replaceChildren();
+    for(const item of matches.slice(0,limit)){
+      const ref={workspace:chosen.workspace,project:chosen.project,task:item.id},key=prerequisiteKey(ref);
+      const label=add(choices,"label","check"),control=add(label,"input");
+      control.type="checkbox";
+      control.value=key;
+      control.checked=links.has(key);
+      control.onchange=()=>{
+        if(control.checked){
+          const record={...ref,...item,projectName:chosen.projectName,revision:chosen.revision,checkedAt:chosen.checkedAt};
+          links.set(key,ref);
+          picked.set(key,record);
+          projectReads.set(key,record);
+        }else links.delete(key);
+        // The chosen list above just changed height. Hold this row where the person clicked it.
+        const top=control.getBoundingClientRect().top;
+        draw();
+        panel.scrollBy({top:control.getBoundingClientRect().top-top,behavior:"instant"});
+      };
+      const text=add(label,"span","",item.name);
+      add(text,"small","",[kinds.get(item.kind),item.group,"Due "+shortDate(item.due),item.status].join(" · "));
+    }
+    note.textContent=!chosen.tasks.length?"No work items in this project yet.":!matches.length?"No matches. Try a different name.":
+      matches.length>limit?"Showing "+limit+" of "+matches.length+". Search to narrow the list.":matches.length+(matches.length===1?" work item":" work items");
+  }
+  if(live){
+    const label=drawerField(block,"Project",true);
+    project=add(label,"select");
+    add(project,"option","","Choose a project").value="";
+    const find=drawerField(block,"Find a task or milestone",true);
+    search=add(find,"input");
+    search.type="search";
+    search.oninput=drawChoices;
+    // Enter searches. It must not save the whole form.
+    search.onkeydown=event=>{if(event.key==="Enter")event.preventDefault()};
+    choices=add(block,"div","choices");
+    choices.setAttribute("role","group");
+    note=add(block,"p","helper");
+    note.setAttribute("role","status");
+    find.hidden=true;
+    project.onchange=async()=>{
+      const id=project.value;
+      chosen=null;
+      search.value="";
+      choices.replaceChildren();
+      find.hidden=true;
+      note.textContent=id?"Loading work items…":"";
+      if(!id)return;
+      const checkedAt=new Date().toISOString();
+      try{
+        const answer=await askProjects("/projects",{project:id});
+        if(project.value!==id)return;
+        chosen={...answer,checkedAt};
+        choices.setAttribute("aria-label","Work items in "+answer.projectName);
+        find.hidden=false;
+        drawChoices();
+      }catch(error){if(project.value===id)note.textContent=error.message}
+    };
+    // Ask only when someone opens this part of the form.
+    area.addEventListener("toggle",async()=>{
+      if(!area.open||opened)return;
+      opened=true;
+      checked=await refreshPrerequisites();
+      draw();
+      try{
+        const {projects}=await askProjects("/projects");
+        for(const row of projects)add(project,"option","",row.name).value=row.id;
+        if(!projects.length){project.disabled=true;note.textContent="No other projects in this workspace yet."}
+      }catch(error){opened=false;note.textContent=error.message}
+    });
+  }else if(t.hiddenPrerequisites&&previewSession?.hosted)
+    add(block,"p","helper","Only the project owner can delete this work item.");
+  start.addEventListener("input",()=>draw());
+  return {draw,count:()=>states().length,
+    value:()=>({prerequisites:[...links.values()],hiddenPrerequisites:hidden})};
 }

@@ -14,6 +14,7 @@ function saveShared(snapshot){
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");
     revision=saved.revision;
+    refreshPrerequisites();
     if(snapshot===plan){unsaved=false;storageMessage(cloudflareProject?"Private project · Saved to Cloudflare":"Shared plan saved · Refresh to see agent edits.");notice("Saved to workspace",true)}
   }).catch(()=>{
     failed=true;
@@ -26,6 +27,7 @@ if(openPlan()){
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(cloudflareProject&&location.hash==="#team")section="team";
   render();
+  watchPrerequisites();
   if(publicStarter&&pristinePlan()){
     const kind=new URLSearchParams(location.search).get("new");
     if(planTypes.includes(kind))showProject(kind);

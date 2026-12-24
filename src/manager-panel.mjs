@@ -11,11 +11,17 @@ async function currentReport(path,signal){
     if(!response.ok)throw Error("Unavailable project");
     return response.json();
   }
-  if(shared||unsaved||!storeForPage)return taskReport(plan);
+  if(shared||unsaved||!storeForPage)return taskReport(plan,new Date(),readPrerequisite);
   const latest=storeForPage.peek();
   return {...taskReport(latest??plan),fromStorage:!!latest};
 }
 
+// Name a prerequisite only after a fresh read of its project.
+function waitingNames(task,index){
+  const other=(task.prerequisites??[]).filter(item=>!item.met).map(item=>
+    item.name?item.name+" in "+item.projectName+" ("+item.state.toLowerCase()+", due "+item.due+")":"an unavailable requirement in another project");
+  return [...task.waitingFor.map(key=>index.get(key).name),...other].join(", ");
+}
 function managerSections(root,report){
   const {tasks,attention,deliverables,team}=report;
   const index=new Map(tasks.map(t=>[t.id,t]));
@@ -44,7 +50,7 @@ function managerSections(root,report){
     for(const id of attention.waiting){
       const task=index.get(id),row=add(fold,"div","managerRow");
       add(row,"strong","",task.name);
-      add(row,"span","","Needs "+task.waitingFor.map(key=>index.get(key).name).join(", "));
+      add(row,"span","","Needs "+waitingNames(task,index));
     }
   }
   const agents=team.filter(m=>m.type==="agent");

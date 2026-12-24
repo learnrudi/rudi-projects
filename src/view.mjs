@@ -166,8 +166,11 @@ function editor() {
     info.textContent=hint;
     const actions=drawerActions(form,"Cancel");
     add(actions,"button","saveEdit",text).type="submit";
+    let busy=false;
     form.addEventListener("submit",async event=>{
       event.preventDefault();
+      if(busy)return;
+      busy=true;
       try {
         const saving=save(event.submitter);
         if(saving instanceof Promise)await saving;
@@ -177,7 +180,7 @@ function editor() {
         info.textContent=error.message;
         // On short screens the message can sit below the fold or behind the save bar.
         info.scrollIntoView({block:"center"});
-      }
+      } finally {busy=false}
     });
   }
   return {form,field,finish};
@@ -373,11 +376,13 @@ function showTask(item,owner="",group="",parent=null) {
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
-  if (others.length) {
+  const crossing=canReadProjects()||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
+  let links=null;
+  if (others.length||crossing) {
     const area=add(form,"details","dependencies");
     const summary=add(area,"summary");
     const list=add(area,"div","choices");
-    const count=()=>{summary.textContent="Depends on ("+options.filter(c=>c.checked).length+")";};
+    const count=()=>{summary.textContent="Depends on ("+(options.filter(c=>c.checked).length+(links?.count()??0))+")";};
     for (const other of others) {
       const label=add(list,"label","check");
       const control=add(label,"input");
@@ -387,6 +392,10 @@ function showTask(item,owner="",group="",parent=null) {
       control.addEventListener("change",count);
       options.push(control);
       add(label,"span","",other.name+" · "+rangeLabel(other));
+    }
+    if(crossing){
+      links=prerequisiteField(area,t,start,count);
+      links.draw();
     }
     count();
   }
@@ -401,12 +410,19 @@ function showTask(item,owner="",group="",parent=null) {
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
     const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
-      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
     if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
     const next=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
+    if(canReadProjects()&&planHasPrerequisites(next))return checkPrerequisites(next).then(()=>{
+      // Someone can cancel while the check is running.
+      if(panel.open&&form.isConnected)complete(task,next,submitter);
+    });
+    complete(task,next,submitter);
+  },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
+  function complete(task,next,submitter){
     if(chosenWeek && task.start!==t.start && (task.start>addDays(chosenWeek,6)||task.end<chosenWeek))chosenWeek=monday(task.start);
     closedSections().delete(task.group.trim());
     if(task.parentId)openBranches().add(task.parentId);
@@ -417,8 +433,8 @@ function showTask(item,owner="",group="",parent=null) {
       const saved=next.tasks.find(other=>other.id===task.id);
       queueMicrotask(()=>showTask(null,saved.assignee,saved.group,saved));
     }
-  },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
-  if(item){
+  }
+  if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
     const remove=action(form.querySelector(".editActions"),"Delete",()=>{
       if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
       commit(removeTask(base,t.id));

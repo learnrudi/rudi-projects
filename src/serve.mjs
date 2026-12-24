@@ -4,6 +4,7 @@ import {createServer} from "node:http";
 import {randomUUID} from "node:crypto";
 import {encodePlan} from "./plan.mjs";
 import {page} from "./shell.mjs";
+import {PrerequisiteError} from "./folder-identity.mjs";
 
 // One unguessable loopback URL per plan. No filesystem paths from HTTP.
 function campaignFiles({materials,workbook}){
@@ -36,6 +37,23 @@ function materialResponse(res,name,bytes,nav){
   res.setHeader("Content-Type","text/html; charset=utf-8");
   res.end(bytes.toString().replace(/<nav[^>]*>[\s\S]*?<\/nav>/,()=>nav));
 }
+const foreign=(req,host)=>req.headers.origin!=="http://"+host||req.headers["content-type"]!=="application/json";
+async function readJSON(req){
+  const chunks=[];
+  let size=0;
+  for await(const chunk of req){
+    size+=chunk.length;
+    if(size>4100000)return;
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString());
+}
+// The picker reads only what this session's workspace can read. Saving stays with the plan route.
+const prerequisiteRoutes={
+  "/prerequisites":{GET:"reads"},
+  "/prerequisites/projects":{GET:"other-projects",POST:"choices"},
+  "/prerequisites/check":{POST:"check"}
+};
 export function serve(run,id,ready=console.log,options={}){
   function current(){
     try{return run("read",{id})}catch(error){if(error.code!=="ENOENT")throw error}
@@ -61,6 +79,23 @@ export function serve(run,id,ready=console.log,options={}){
         return res.end(JSON.stringify(report));
       }catch{return fail(409)}
     }
+    const route=req.url.startsWith(path+"/")&&prerequisiteRoutes[req.url.slice(path.length)];
+    if(route){
+      const action=Object.hasOwn(route,req.method)&&route[req.method];
+      if(!action)return fail(405);
+      res.setHeader("Content-Type","application/json");
+      try{
+        if(req.method==="POST"&&foreign(req,host))return fail(403);
+        const input=req.method==="POST"?await readJSON(req):{};
+        if(!input)return fail(413);
+        const {project,revision,plan}=input;
+        return res.end(JSON.stringify(run(action,{id,project,revision,plan})));
+      }catch(error){
+        // Filesystem errors can carry private paths.
+        res.statusCode=409;
+        return res.end(JSON.stringify({error:error instanceof PrerequisiteError?error.message:"Other projects can't be read right now. Try again."}));
+      }
+    }
     if(req.method==="GET"&&req.url.startsWith(path+"/")){
       const key=req.url.slice(path.length+1);
       return files.has(key)?materialResponse(res,key,files.get(key),nav):fail(404);
@@ -73,15 +108,10 @@ export function serve(run,id,ready=console.log,options={}){
         res.end(saved?template.replace('id="baseline">null',()=> 'id="baseline">'+encodePlan(saved.plan,saved.revision)):template);
         return;
       }
-      if(req.method!=="POST"||req.headers.origin!=="http://"+host||req.headers["content-type"]!=="application/json")return fail(403);
-      const chunks=[];
-      let size=0;
-      for await(const chunk of req){
-        size+=chunk.length;
-        if(size>4100000)return fail(413);
-        chunks.push(chunk);
-      }
-      const {revision,plan}=JSON.parse(Buffer.concat(chunks).toString());
+      if(req.method!=="POST"||foreign(req,host))return fail(403);
+      const input=await readJSON(req);
+      if(!input)return fail(413);
+      const {revision,plan}=input;
       const saved=run(revision===null?"initialize":"replace",{id,revision,plan});
       res.setHeader("Content-Type","application/json");
       res.end(JSON.stringify({revision:saved.revision}));

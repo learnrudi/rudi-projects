@@ -6,7 +6,7 @@ function drawProjectOverview(root){
   page.classList.toggle("namesYears",repeatsMonths());
   const keys=viewKeys();
   const schedule=showsSchedule();
-  const report=schedule?taskReport(plan):null;
+  const report=schedule?taskReport(plan,new Date(),readPrerequisite):null;
   const head=add(page,"div","viewHeading");
   const heading=add(head,"h2");
   if(report?.total)projectProgress(page,heading,report);
@@ -86,13 +86,14 @@ function overviewList(block,rows,limit,renderRow){
 function projectAttention(grid,work,outputs,schedule){
   const block=overviewSection(grid,"Up next");
   if(!previewSession)action(block.firstChild,"Task Manager",openManager,"overviewLink").setAttribute("aria-haspopup","dialog");
-  const active=new Set(work.filter(t=>t.status==="In progress"&&!t.waitingFor.length).map(t=>t.id));
+  const active=new Set(work.filter(t=>t.status==="In progress"&&!t.waitingFor.length&&!unmetPrerequisites(t.prerequisites)).map(t=>t.id));
   const items=[];
   for(const task of work){
     let label;
     if(task.status==="Blocked")label="Blocked";
     else if(active.has(task.id))label="Active";
     else if(task.ready)label=task.kind==="decision"?"Decision":"Ready";
+    else if(task.status!=="Done"&&unmetPrerequisites(task.prerequisites))label="Waiting";
     else if(task.status==="Planned"&&task.waitingFor.every(id=>active.has(id)))label="Waiting";
     if(label)items.push({label,name:task.name,owner:task.assignee,date:task.end,open:()=>openOverviewTask(task)});
   }

@@ -244,6 +244,14 @@ export function workspace(directory,locations,selected){
     }
     return {id,revision,checkedAt:report.checkedAt,tasks,dependents};
   }
+  // Opening a project in the picker gives its folder an ID if it has none.
+  function choices(id,project){
+    let found=null;
+    if(valid(project)&&project!==id)try{found=projects("source",{id:project})}catch{ /* Reported as not found. */ }
+    if(!found?.plan)throw new PrerequisiteError("That project can't be read. Choose it again or check your access.");
+    return {workspace:projects("identify",{id:project}),project,projectName:found.plan.name,revision:found.revision,
+      tasks:found.plan.tasks.map(({id:key,name,group,kind,status,start,end})=>({id:key,name,group,kind,status,start,due:end}))};
+  }
   function assigned(plan,name){
     const tasks=memberTasks(plan,name);
     if(!planHasPrerequisites(plan))return tasks;
@@ -326,6 +334,23 @@ export function workspace(directory,locations,selected){
       return {id,revision,...taskReport(plan,new Date(),args.isolated?undefined:reader())};
     }
     if(action==="prerequisites")return prerequisites(id,args.taskId);
+    // The local editor's picker and its check before saving. Agents use the tools instead.
+    if(action==="reads"){
+      const lookup=reader(),refs=new Map(read(id).plan.tasks.flatMap(t=>t.prerequisites??[]).map(ref=>[prerequisiteKey(ref),ref]));
+      return {reads:[...refs.values()].flatMap(ref=>{
+        const {checkedAt,...found}=lookup(ref)??{};
+        return checkedAt?[{...ref,...found}]:[];
+      })};
+    }
+    if(action==="other-projects")
+      return {projects:projects("list").filter(row=>!row.error&&row.id!==id).map(({id:key,name})=>({id:key,name}))};
+    if(action==="choices")return choices(id,args.project);
+    if(action==="check"){
+      const current=args.revision===null?null:read(id);
+      if(current&&args.revision!==current.revision)throw new PrerequisiteError("This plan changed elsewhere. Save a copy, then reload.");
+      checkDependencies(id,current?.plan,current?apply("replace",current.plan,args):validatePlan(args.plan));
+      return {ok:true};
+    }
     if(["analytics","prospects","pipeline","sequences","deliverables"].includes(action)){
       const {plan,revision}=read(id);
       return {id,revision,...(action==="analytics"?analytics(plan):collection(plan,action,args))};
