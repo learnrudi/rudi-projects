@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {realpathSync,mkdirSync,mkdtempSync,writeFileSync,symlinkSync,rmSync} from "node:fs";
+import {realpathSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,symlinkSync,rmSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {inviteBindings,inviteFrom} from "../invite-sender.mjs";
@@ -8,6 +9,8 @@ import {verifyBindings} from "../deploy.mjs";
 import {fleet} from "../release-fixture.mjs";
 import {registeredClients} from "../journal.mjs";
 import {effectiveTabs} from "../permissions.mjs";
+import {accessSnapshot} from "../release-access.mjs";
+import {builtInTabs,createPlan,withCapabilities} from "../../src/plan.mjs";
 import {portalTabs} from "../portal-profile.mjs";
 import {signature} from "../client-access.mjs";
 import {reviewedSnapshot,prepareReviewed,applyReviewed} from "../reviewed-release.mjs";
@@ -287,6 +290,29 @@ test("changed implicit access is caught even if memberships and explicit choices
   one.onSwitch=()=>one.db.exec("UPDATE original_tab_layouts SET layout='[]'");
   await assert.rejects(run(),/tab access changed/);
   assert.equal(one.version,"before");
+});
+
+test("the release check keeps a tool turned on later out of implicit access",async()=>{
+  const db=new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+  const run=async(sql,params=[])=>db.prepare(sql).all(...params);
+  const target={client:"example",slug:"example-plan"};
+  for(const [type,added] of [["campaign","deliverables"],["project","outreach"],["role","outreach"]]){
+    db.exec("DELETE FROM original_tab_layouts; DELETE FROM members; DELETE FROM projects");
+    const {tabs,...plan}=createPlan("Example","2026-12",type);
+    const original=builtInTabs(plan);
+    const both=withCapabilities({...plan,tabs:original},["deliverables","outreach"]);
+    assert.ok(both.tabs.length>original.length,added);
+    db.prepare("INSERT INTO projects(slug,client,revision,active,document) VALUES (?,?,'r1',1,?)")
+      .run(target.slug,target.client,JSON.stringify(both));
+    db.prepare("INSERT INTO members VALUES (?,'viewer@example.org','viewer',1)").run(target.slug);
+    // Implicit access must match a plan whose original tabs were recorded at the first upgrade.
+    const snapshots=()=>Promise.all([true,false].map(reference=>accessSnapshot(run,target,"owner@example.org",{reference})));
+    const implicit=await snapshots();
+    db.prepare("INSERT INTO original_tab_layouts VALUES (?,?)").run(target.slug,JSON.stringify(original));
+    assert.deepEqual(implicit,await snapshots(),type);
+  }
+  db.close();
 });
 
 test("only a pinned private build recipe can join the shared release",t=>{

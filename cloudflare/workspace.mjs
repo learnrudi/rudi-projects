@@ -99,7 +99,7 @@ async function listPlans(env,actor,creator){
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
     const allowed=availableTabs({type,tabs:JSON.parse(row.layout)});
-    const tabs=role==="owner"?allowed:effectiveTabs(allowed,row.selection,row.originalLayout);
+    const tabs=role==="owner"?allowed:effectiveTabs(allowed,row.selection,row.originalLayout,type);
     if(!tabs.length)return [];
     const team=tabs.includes("team")?JSON.parse(row.team):[];
     const work=hasSchedule(tabs)?{...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}:
