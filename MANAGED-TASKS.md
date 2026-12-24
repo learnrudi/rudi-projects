@@ -62,7 +62,7 @@ Select **Gantt** and choose a month, quarter, six months, year, two through five
 
 Drag a bar to move its dates together or pull a handle to change a single date. Escape cancels a drag. A row click still opens task details. For a task missing dates, fill in Start and Finish there. A parent move leaves its subtasks in place. The server checks the current Gantt tab, task and field permissions, project revision and policy revision. A stale or denied save clears the view and requires a reload. A viewer can adjust the display without changing dates.
 
-The standalone editor retains its three-month calendar. The reviewed viewer has no scheduling controls or write path. No date or permission changes are applied on opening a project.
+The standalone editor uses the plan's saved range, three months by default. The reviewed viewer has no scheduling controls or write path. No date or permission changes are applied on opening a project.
 
 To test the packaged timeline on the isolated Cloud gateway, use the same package and temporary PostgreSQL configuration as above.
 

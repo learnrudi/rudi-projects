@@ -1,3 +1,14 @@
+import {iso} from "../src/display.mjs";
+
+// The reviewed range is fixed at launch, while approved rows keep their saved dates.
+// Extend it to whole months for those rows only. A later plan finish stays private.
+function reviewedRange({first,last,period},tasks){
+  const from=tasks.map(task=>task.start.slice(0,7)+"-01").concat(first).sort()[0];
+  const to=tasks.map(({end})=>iso(Date.UTC(Number(end.slice(0,4)),Number(end.slice(5,7)),0))).concat(last).sort().at(-1);
+  // Launch labels spell out the range. Keep any other reviewed wording.
+  return {first:from,last:to,period:period===first+" – "+last?from+" – "+to:period};
+}
+
 // Expose dates, dependencies and status only for previously reviewed IDs.
 // Never serialize new tasks, comments, private labels, members or file records.
 export function publicPlan(config,plan,preview,guest=false){
@@ -9,6 +20,7 @@ export function publicPlan(config,plan,preview,guest=false){
     const early=row.id===config.earlier?.id&&start===reviewed.first&&end===config.earlier.through;
     return {...row,start:early?config.earlier.start:start,end,status,needs:needs.filter(id=>visible.has(id))};
   });
+  Object.assign(reviewed,reviewedRange(config.review,[...visible].map(id=>byId.get(id))));
   const reviews={};
   for(const meeting of config.meetings){
     const task=byId.get(meeting.id);
@@ -27,7 +39,7 @@ export function publicPlan(config,plan,preview,guest=false){
 
 // Apply the saved selection to the already-reviewed snapshot before serialization.
 // Tasks and Gantt share the same reviewed schedule. A hidden Library has no links.
-function restrict(data,tabs){
+function restrict(data,tabs,{first,last,period}){
   for(const key of Object.keys(data.tabs))if(!tabs.includes(key))data.tabs[key]="hidden";
   if(data.tabs.overview!=="view"){
     data.objective="";
@@ -40,12 +52,13 @@ function restrict(data,tabs){
     data.rows=[];
     data.groups=[];
     data.caveat="";
+    Object.assign(data,{first,last,period});
   }
 }
 
 export function renderView(config,record,preview,tabs,bits,guest=false){
   const data=publicPlan(config,JSON.parse(record.document),preview,guest);
-  if(!preview||tabs)restrict(data,tabs??[]);
+  if(!preview||tabs)restrict(data,tabs??[],config.review);
   if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
   if(record.edited_at)data.updated=record.edited_at.slice(0,10);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");

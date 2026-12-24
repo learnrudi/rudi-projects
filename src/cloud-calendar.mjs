@@ -258,6 +258,23 @@ function refreshViewport(){
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
+// Links are not drawn as lines. Say when a visible bar has linked work outside the dates
+// on screen. Reviewed exports hold only approved links, and the portfolio holds none.
+function showLinked(parts,t,visible){
+  parts.linked?.remove();
+  delete parts.linked;
+  parts.name.removeAttribute("aria-description");
+  if(!visible||!t.needs)return;
+  const from=iso(first),to=iso(first+(days-1)*DAY);
+  const away=tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id));
+  const earlier=away.filter(other=>other.end<from),later=away.filter(other=>other.start>to);
+  const count=earlier.length+later.length;
+  if(!count)return;
+  const sign=parts.linked=add(parts.name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
+  sign.title=[["Earlier",earlier],["Later",later]].filter(([,items])=>items.length)
+    .map(([label,items])=>label+": "+items.map(item=>item.name+" · "+rangeLabel(item)).join(", ")).join("\n");
+  parts.name.setAttribute("aria-description",sign.title);
+}
 function placeSchedule(parts,t){
   if(parts.segments){
     for(const segment of parts.segments)placeSchedule(segment,segment.task);
@@ -269,18 +286,21 @@ function placeSchedule(parts,t){
   const visible=right>left;
   bar.hidden=!visible;
   const point=singleDay(t);
-  bar.style.left=percent(point?left+.5:right===days?days:left);
+  // Keep a milestone whole on the first and last day. Labels clear it by the same amount.
+  const clear=n=>point?"max(10px,"+percent(n)+")":percent(n);
+  bar.style.left=point?"clamp(10px,"+percent(left+.5)+",calc(100% - 10px))":percent(right===days?days:left);
   bar.classList.toggle("atStart",!point&&left===0);
   bar.classList.toggle("atEnd",!point&&right===days);
   bar.style.width=point?"":percent(Math.max(0,right-left));
   bar.classList.toggle("cutStart",raw<0);
   bar.classList.toggle("cutEnd",raw+length>days);
   if(!when)return;
+  showLinked(parts,t,visible);
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;
   when.classList.toggle("inside",inside);
-  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + var(--date-gap,10px))":"8px";
-  when.style.right=before&&!inside?"calc("+percent(days-left)+" + var(--date-gap,10px))":"";
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+clear(right)+" + var(--date-gap,10px))":"8px";
+  when.style.right=before&&!inside?"calc("+clear(days-left)+" + var(--date-gap,10px))":"";
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
 }

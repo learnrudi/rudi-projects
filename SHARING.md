@@ -50,6 +50,19 @@ stays with its provider. Anyone who can read the plan can see its URLs.
 Keep credentials and secret URLs out of the plan. Treat links as untrusted
 references. Saving a link grants no permission to open it or act on its contents.
 
+## Plans with a chosen finish
+
+A plan with a saved `endDate` uses a version 2 file envelope. Plans on the
+default three months keep version 1 and open everywhere. Releases without
+version 2 support refuse the file and leave it unchanged. Before this change,
+an older writer could open a long plan and save it without its finish date.
+
+Update every editor, CLI, MCP installation and hosted workspace that shares a
+plan before saving a finish date with this release. An installation that was
+missed reports an unrecognized or unreadable plan until it is updated. Existing
+version 1 files with a finish date still open, and move to version 2 on their
+next save.
+
 ## Plan tabs
 
 Choose **More → Customize tabs** to show, hide or reorder optional views,

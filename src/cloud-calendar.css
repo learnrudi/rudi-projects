@@ -70,4 +70,7 @@
   .timeCustom .applyTime {width:100%}
   #chart:not(.listing) #months span b {margin-inline:0;left:8px}
 }
+#chart .linked {order:1;flex:none;margin-left:auto;padding-left:6px;font-size:11px;font-weight:500;color:var(--edge);white-space:nowrap}
+#chart .name:has(.childCount) .linked {margin-left:0}
+#chart.listing .linked,#chart .contextOnly .linked {display:none}
 @media print {.timeTools {display:none}}
