@@ -38,6 +38,7 @@ try{
       "report: Check once or use --every <minutes> --checks <count> in the foreground.\n"+
       "mcp --report-only <id> --direct --dir <plan folder>: Offer a single read-only project tool.\n"+
       "export: Write an approved viewer to a new HTML file using id, profile and output.\n"+
+      "confirm-folder: State whether a copied, restored or remounted plan folder is the original or a copy, as {\"as\":\"original\"} or {\"as\":\"copy\"}.\n"+
       tools.map(t=>t.name+": "+t.description).join("\n"));
   }else if(command==="mcp"&&!directory&&pos<0&&!direct&&!registered){
     await stdio(hostWorkspace());
@@ -70,6 +71,9 @@ try{
         const html=build({snapshot:encodePlan(plan,id),profile:JSON.parse(readFileSync(profile,"utf8"))});
         writeFileSync(output,html,{flag:"wx",mode:0o600});
         console.log(JSON.stringify({id,revision,exported:true}));
+      } else if (command==="confirm-folder") {
+        // A person decides this. It is not offered to agents through MCP.
+        console.log(JSON.stringify(run("confirm-folder",{as:args.as})));
       } else console.log(JSON.stringify(execute(run,command,args)));
     }
   }

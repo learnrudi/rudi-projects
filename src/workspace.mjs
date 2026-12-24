@@ -226,6 +226,33 @@ export function workspace(directory,locations,selected){
         return loaded.get(project);
       }});
   }
+  function prerequisites(id,taskId){
+    const {plan,revision}=read(id),report=taskReport(plan,new Date(),reader());
+    if(taskId!==undefined&&!plan.tasks.some(t=>t.id===taskId))throw Error("Unknown task ID.");
+    const chosen=key=>taskId===undefined||taskId===key;
+    const tasks=report.tasks.filter(t=>t.prerequisites&&chosen(t.id))
+      .map(({id,name,status,start,end,ready,prerequisites})=>({id,name,status,start,end,ready,prerequisites}));
+    // Links are saved once, on the dependent task. Look through the projects this session
+    // can read and leave the others out without a trace.
+    const identity=folderIdentity(root),dependents=[];
+    if(identity?.confirmed)for(const row of projects("list")){
+      if(row.error||row.id===id)continue;
+      const other=projects("source",{id:row.id}).plan;
+      for(const {id:key,name,status,start,end,prerequisites:saved=[]} of other?.tasks??[])
+        for(const ref of saved)if(ref.workspace===identity.id&&ref.project===id&&chosen(ref.task))
+          dependents.push({project:row.id,projectName:other.name,id:key,name,status,start,end,prerequisite:ref.task});
+    }
+    return {id,revision,checkedAt:report.checkedAt,tasks,dependents};
+  }
+  function assigned(plan,name){
+    const tasks=memberTasks(plan,name);
+    if(!planHasPrerequisites(plan))return tasks;
+    const report=new Map(taskReport(plan,new Date(),reader()).tasks.map(t=>[t.id,t]));
+    return tasks.map(({hiddenPrerequisites,...task})=>{
+      const {prerequisites,waitingFor,ready}=report.get(task.id);
+      return prerequisites?{...task,prerequisites,waitingFor,ready}:task;
+    });
+  }
   function changePrerequisite(id,plan,{taskId,prerequisite,operation="add"}){
     const task=plan.tasks.find(t=>t.id===taskId);
     if(!task)throw Error("Unknown task ID.");
@@ -295,8 +322,10 @@ export function workspace(directory,locations,selected){
     if(action==="resolve")return resolvePrerequisites(args.plan,reader());
     if(action==="report"){
       const {plan,revision}=read(id);
-      return {id,revision,...taskReport(plan)};
+      // A reporting-only session must not learn that another project exists.
+      return {id,revision,...taskReport(plan,new Date(),args.isolated?undefined:reader())};
     }
+    if(action==="prerequisites")return prerequisites(id,args.taskId);
     if(["analytics","prospects","pipeline","sequences","deliverables"].includes(action)){
       const {plan,revision}=read(id);
       return {id,revision,...(action==="analytics"?analytics(plan):collection(plan,action,args))};
@@ -305,7 +334,7 @@ export function workspace(directory,locations,selected){
       const {plan,revision}=read(id);
       const member=plan.team.find(m=>m.name===args.name);
       if(!member)throw Error("Unknown member.");
-      return {id,revision,member,objective:plan.objective,tasks:memberTasks(plan,member.name),owned:["deliverables","prospects"].flatMap(k=>enabled(plan,k)?plan[k]:[]).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
+      return {id,revision,member,objective:plan.objective,tasks:assigned(plan,member.name),owned:["deliverables","prospects"].flatMap(k=>enabled(plan,k)?plan[k]:[]).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
     }
     const file=join(root,id+suffix),lock=file+".lock",tmp=file+"."+randomUUID();
     writeFileSync(lock,"saving",{flag:"wx",mode:0o600});
