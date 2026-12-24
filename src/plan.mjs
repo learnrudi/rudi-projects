@@ -1,6 +1,7 @@
 import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
 export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
 import {scheduleFields,reviewStats,workBounds} from "./weekly.mjs";
+import {hasPrerequisites,prerequisiteFields,planHasPrerequisites} from "./prerequisites.mjs";
 
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
@@ -63,6 +64,7 @@ function validateTask(task,from,to,type) {
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
   if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
   const fields=scheduleFields(task,type);
+  if(fields.cadence&&hasPrerequisites(task))throw Error("Repeating work can't wait for another project.");
   if(status==="Done"){
     if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
     if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
@@ -72,7 +74,7 @@ function validateTask(task,from,to,type) {
       fields.completedOn=task.completedOn;
     }
   }
-  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
+  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],...prerequisiteFields(task),notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -379,18 +381,23 @@ export function shiftDates(plan,task,mode,delta) {
   return [dateAt(a+shift),dateAt(b+shift)];
 }
 // Snapshot data lives in an inert script element. Escape every tag opener.
-// Version 2 only marks a chosen finish date. Older writers discard endDate but accept
-// version 1, so they must refuse the file. Plans without a finish keep version 1.
+// Older writers discard fields they do not know, so they must refuse the file instead.
+// Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
+// with or without a finish. Every other plan keeps version 1.
+export const planVersions=[1,2,3];
 export function encodePlan(plan,edition) {
   const valid=validatePlan(plan);
-  return JSON.stringify({version:valid.endDate===undefined?1:2,edition,plan:valid}).replace(/</g,"\\u003c");
+  const version=planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
   const {version,edition,plan}=JSON.parse(raw);
-  if (![1,2].includes(version) || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
+  if (!planVersions.includes(version) || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
-  return {edition,plan:validatePlan(plan)};
+  const valid=validatePlan(plan);
+  if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
+  return {edition,plan:valid};
 }
 export function planStore(storage,path,edition) {
   const key="rudi-projects:v1:"+edition+":"+path;

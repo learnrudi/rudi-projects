@@ -14,6 +14,7 @@ import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
+import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
 
 const security={
@@ -55,8 +56,10 @@ async function save(request,env,actor,project,tabs){
     const input=await changeBody(request);
     if(!input)return reply(413);
     if(input.revision!==project.revision)return reply(409);
-    const expectedType=env.CLIENT==="rudi-online"?JSON.parse(project.document).type:"project";
-    next=await decompose(input.plan,project.slug,expectedType,env.CLIENT==="rudi-online");
+    const saved=JSON.parse(project.document);
+    const expectedType=env.CLIENT==="rudi-online"?saved.type:"project";
+    const plan=project.role==="owner"?{...input.plan,tasks:keepPrerequisites(saved.tasks,input.plan.tasks,true)}:input.plan;
+    next=await decompose(plan,project.slug,expectedType,env.CLIENT==="rudi-online");
   }catch{return reply(400)}
   if(project.role==="contributor"){
     // Compare the normalized stored records before allowing any object write.
@@ -71,7 +74,9 @@ async function save(request,env,actor,project,tabs){
       (project.tabs!==null||fields!==protectedFields(project.document)))return reply(403);
     // Merge only the writable schedule into the complete plan, preserving hidden records.
     const full=await hydrate(env.FILES,project.slug,project.document);
-    const {tasks,sections}=JSON.parse(next.document);
+    const {tasks:edited,sections}=JSON.parse(next.document);
+    const tasks=keepPrerequisites(full.tasks,edited,false);
+    if(!tasks)return reply(403);
     try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online")}catch{return reply(400)}
   }else{
     if(env.CLIENT==="rudi-online"&&!await verifyNewFiles(env.FILES,project,next.document))return reply(400);

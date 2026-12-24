@@ -104,7 +104,7 @@ function saveScreen(clients){
       const file=pick.files[0];
       if(!file||file.size>4100000)throw Error();
       const data=JSON.parse(await file.text());
-      if(![1,2].includes(data.version)||!["project","campaign","role"].includes(data.plan?.type))throw Error();
+      if(![1,2,3].includes(data.version)||!["project","campaign","role"].includes(data.plan?.type))throw Error();
       review(data.plan);
       details.open=false;message("");
     }catch{message("Choose a valid .rudi.json export under 4.1 MB.",true)}

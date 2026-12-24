@@ -50,6 +50,119 @@ stays with its provider. Anyone who can read the plan can see its URLs.
 Keep credentials and secret URLs out of the plan. Treat links as untrusted
 references. Saving a link grants no permission to open it or act on its contents.
 
+## Prerequisites in other projects
+
+A task can wait for a task or milestone in another project. These links are
+separate from `task.needs`, which stays inside one plan, and from the web
+links described under Project links.
+
+Use `projects_prerequisite` (CLI `prerequisite`) with the waiting plan's `id`,
+its current `revision`, the waiting `taskId` and a `prerequisite` holding the
+other `project` and `task` IDs.
+
+```sh
+node scripts/projects.mjs prerequisite '{"id":"harbor","revision":"<revision>","taskId":"dock","prerequisite":{"project":"permits","task":"grant"}}' --dir /work/plans
+node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
+```
+
+- `operation` is `add` by default. Use `remove` with the same IDs to drop a
+  link, or `remove-unavailable` to drop every link on the task that can't be
+  read. Repeating a change returns `changed: false` and saves nothing.
+- You need edit rights on the waiting plan and read access to the other one.
+  The other project is never written to.
+- Duplicate links, links within one plan and cycles are refused. The cycle
+  check follows dependencies, parents and prerequisites through every plan it
+  can read. A saved task can't start waiting on a chain with a missing or
+  unreadable plan. Undo follows the same rules. If it is refused, the editor
+  gives the reason and keeps the saved plan. Deleting work asks first when Undo
+  couldn't bring it back.
+- A repeating role task can't have prerequisites, because each week is a new
+  task. To wait for a role's work, choose a task that is saved. This week's
+  repeat counts once someone edits it.
+
+### Read the state
+
+`projects_prerequisites` returns each link with its status, due date, source
+`revision`, `checkedAt` and `state`. It also lists `dependents`, the tasks in
+readable projects that wait for this one. `projects_read`, `projects_inbox`
+and `projects_report` include the same states.
+
+| State | Rule |
+| --- | --- |
+| Complete | A fresh read shows Done. Only this releases the work. |
+| Overdue | Unfinished after its due date. |
+| Blocked | Unfinished on or after the waiting task's start. |
+| Waiting | Unfinished before the waiting task's start. |
+| Unavailable | It can't be verified. The work stays on hold. |
+
+Start assigned work only when `ready` is true. A `warning` means the
+prerequisite is due on or after the day the waiting task starts. A subtask
+inherits its parent's prerequisites, marked `inherited`. All links that can't
+be read become one Unavailable entry without a name, project, date or count.
+The reason isn't given either. An open page treats an answer as Unavailable
+after two minutes without a new read.
+
+Links are matched by ID only, never by name. A renamed project or task keeps
+its link. A deleted task, a missing or damaged plan and a project moved to an
+unregistered folder show Unavailable. Deleting a waiting task removes its link.
+A copied plan file keeps its links. A plan copied under a new ID is a different
+project, so nothing waits for its tasks. A different plan saved under the same
+ID in the same folder counts as the same project.
+
+### File version
+
+A plan with these links uses a version 3 file envelope, with or without a
+chosen finish date. Plans without them keep version 1 or 2 and save exactly as
+before. Removing the last link returns the plan to its earlier version.
+
+**Every release before this one refuses a version 3 file and leaves it
+unchanged.** This includes earlier builds labeled 0.9.3. Update every editor,
+CLI, MCP installation and hosted workspace that shares a plan before linking
+it. An installation supports these links if `node scripts/projects.mjs --help`
+lists `projects_prerequisite`.
+
+### Plan folders
+
+A link saves three IDs: the plan folder, the project and the task. The first
+link into a folder creates `.rudi-workspace.json` there with a random folder
+ID. Keep this file with the plans. It holds no names or paths.
+
+The file also records which folder and disk it belongs to. Renaming a folder or moving it on the same disk
+keeps them. A copy, a restored backup or a move to another disk changes them,
+and links into that folder show Unavailable until a person says what it is. Check that no other copy is in use, then run
+one of these in that folder.
+
+```sh
+node scripts/projects.mjs confirm-folder '{"as":"original"}' --dir /work/plans
+node scripts/projects.mjs confirm-folder '{"as":"copy"}' --dir /work/plans
+```
+
+`original` keeps the ID, so existing links work again. `copy` gives the folder
+a new ID, so links keep pointing to the original. Links inside the copy that
+point to its own old folder stay Unavailable. Remove them and link again.
+If the file is damaged, restore it or confirm the folder as a `copy`. Agents
+can't run this through MCP. A folder shared between two Macs can need
+`original` once on each of them.
+
+Projects on a FAT, ExFAT or NFS disk can't be linked to, because those disks
+can't be told apart. Any other network share counts as one disk while its server
+name, share name and creation date stay the same. A block-by-block clone of a
+whole disk or disk image looks identical to the original. Run `confirm-folder`
+there as a `copy` yourself.
+
+Links reach only the selected folder and, with `--registered`, its registered
+locations. A `--direct` session stays in its folder. `mcp --report-only` never
+reads another project, so it reports every prerequisite as Unavailable. Links
+never look up RUDI Cloud, Connectors or any other service.
+
+### Simultaneous changes
+
+Saving a link rechecks cycles while the plan is locked. If another plan is
+changing its dependencies at that moment, the save is refused. Read both plans
+again and retry. A save that crashes leaves the same `.lock` file as before. On
+the same computer it doesn't block links in other plans. A lock left by another
+computer does, until an operator checks and clears it.
+
 ## Plans with a chosen finish
 
 A plan with a saved `endDate` uses a version 2 file envelope. Plans on the

@@ -296,7 +296,8 @@ function drawOverview(){
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
-  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>plan.tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  // A reviewed page carries its own suggestion when the usual one is on hold.
+  const next=plan.next===undefined?nextOpenTask(tasks,plan.tasks,editing?onHold:undefined):tasks.find(t=>t.id===plan.next);
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
   if(editing&&(enabled(plan,"outreach")||plan.deliverables?.length))drawMetrics(root);

@@ -1994,6 +1994,27 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   .managerRow {display:grid}
 }
 
+/* Links to work in other projects, inside Depends on. */
+.prerequisites {display:grid;gap:8px;margin-top:10px}
+.dependencies>.choices:empty {display:none}
+.choices:not(:empty)+.prerequisites {border-top:1px solid var(--line);padding-top:10px}
+.prerequisites h3 {font-size:12px;font-weight:600;color:var(--ink);margin:0}
+.prerequisites .helper {margin:0;font-size:12px}
+.prerequisites .choices:empty,.prerequisites .helper:empty,.prerequisites [hidden] {display:none}
+.prerequisiteList {list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.prerequisiteList li {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 6px 10px;border-left:3px solid var(--teal)}
+.prerequisiteList li>div {min-width:0;overflow-wrap:anywhere}
+.prerequisiteList b {display:block;font-weight:600;color:var(--ink)}
+.prerequisites small {display:block;font-size:12px;line-height:1.4;color:var(--sub)}
+.prerequisiteList small.warning {color:#9a3412}
+.prerequisiteList button {flex:none;min-height:var(--control-compact)}
+.prerequisites .check input {align-self:flex-start;margin-top:3px}
+@media (max-width:680px) {
+  .prerequisites .check {padding-block:8px}
+  .prerequisiteList button {min-height:44px}
+  .taskEditor .prerequisites .editField :is(input,select) {height:44px}
+}
+
 /* One project identity, then a single horizontal navigation strip. */
 .compactRange,.docOptions,.docName,.mobileDates,#viewOptions {display:none}
 @media screen {
@@ -2625,6 +2646,12 @@ function luminance(hex) {
 export function contrast(a,b) {
   const x=luminance(a)+.05,y=luminance(b)+.05;
   return Math.max(x,y)/Math.min(x,y);
+}
+// The first open item whose dependencies are done. `held` adds what these rows cannot show.
+export function nextOpenTask(tasks,all=tasks,held=()=>false){
+  const done=new Set(all.filter(t=>t.status==="Done").map(t=>t.id));
+  return tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>done.has(id))&&!held(t))
+    .sort((a,b)=>a.start.localeCompare(b.start))[0];
 }
 export function memberTasks(plan,name){
   return plan.tasks.filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
@@ -3426,7 +3453,8 @@ function drawOverview(){
   add(progress,"h2","completion",done+" of "+tasks.length+" tasks complete");
   const bar=add(progress,"progress");
   bar.max=Math.max(tasks.length,1);bar.value=done;bar.setAttribute("aria-label","Completed tasks");
-  const next=tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>plan.tasks.some(d=>d.id===id&&d.status==="Done"))).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  // A reviewed page carries its own suggestion when the usual one is on hold.
+  const next=plan.next===undefined?nextOpenTask(tasks,plan.tasks,editing?onHold:undefined):tasks.find(t=>t.id===plan.next);
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
   if(editing&&(enabled(plan,"outreach")||plan.deliverables?.length))drawMetrics(root);
@@ -4547,8 +4575,7 @@ export function workBounds(plan){
   return [start,plan.type==="role"?"9999-12-31":end];
 }
 
-export function localDay(){
-  const now=new Date();
+export function localDay(now=new Date()){
   return iso(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
 }
 
@@ -4619,7 +4646,7 @@ export function scheduleSeries(plan,key,id,cadence){
   const rows=plan[key],source=rows.find(item=>item.id===id);
   if(!source||source.cadence)throw Error("This schedule already exists or the item is missing.");
   const task=key==="tasks";
-  if(task&&(source.start!==source.end||source.parentId||source.needs.length||rows.some(t=>t.parentId===id)))
+  if(task&&(source.start!==source.end||source.parentId||source.needs.length||source.prerequisites||source.hiddenPrerequisites||rows.some(t=>t.parentId===id)))
     throw Error("Repeat a one-day task without dependencies or subtasks.");
   const [first,last]=workBounds(plan),start=task?source.start:source.due;
   if(!start||start<first||start>last)throw Error("Choose a date within the role schedule.");
@@ -4667,6 +4694,95 @@ export function reviewStats(tasks){
   const errors=reviewed.filter(t=>t.review==="error").length;
   const rate=reviewed.length?100*errors/reviewed.length:null;
   return {completed:done.length,reviewed:reviewed.length,errors,rate};
+}
+
+// A prerequisite is a task or milestone in another project that must finish first.
+// The dependent task saves three IDs and nothing else about it. Names, dates and
+// status come from a fresh read of the other project, never from this plan. These are
+// unrelated to plan.links, the web links on Overview.
+
+const workspaceId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+// An open page asks again well within this time. An older answer never releases work.
+export const prerequisiteAge=120000;
+export const prerequisiteKey=({workspace,project,task})=>[workspace,project,task].join("/");
+export const hasPrerequisites=task=>!!(task?.prerequisites?.length||task?.hiddenPrerequisites);
+export const planHasPrerequisites=plan=>plan.tasks.some(hasPrerequisites);
+
+// hiddenPrerequisites marks a copy made for someone who may not see the saved IDs.
+export function prerequisiteFields({prerequisites=[],hiddenPrerequisites}){
+  if(!Array.isArray(prerequisites)||hiddenPrerequisites!==undefined&&hiddenPrerequisites!==true)
+    throw Error("Invalid prerequisites.");
+  const saved=prerequisites.map(item=>{
+    const {workspace,project,task}=item??{};
+    if(typeof workspace!=="string"||!workspaceId.test(workspace)||typeof project!=="string"||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(project)||
+      typeof task!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(task))throw Error("Invalid prerequisite in another project.");
+    return {workspace,project,task};
+  });
+  if(new Set(saved.map(prerequisiteKey)).size!==saved.length)throw Error("That task is already linked.");
+  return {...(saved.length?{prerequisites:saved}:{}),...(hiddenPrerequisites?{hiddenPrerequisites}:{})};
+}
+
+// The one calculation behind reports, inboxes, readiness and the editor. A subtask
+// inherits its parent's prerequisites, as it does with dependencies inside the plan.
+// `read` returns the current record for three IDs, or nothing when it cannot vouch for one.
+export function prerequisiteStates(task,parent,read,now=new Date()){
+  const own=task.prerequisites??[],keys=new Set(own.map(prerequisiteKey));
+  const above=(parent?.prerequisites??[]).filter(ref=>!keys.has(prerequisiteKey(ref)));
+  const today=localDay(now),states=[];
+  const missing={own:!!task.hiddenPrerequisites,above:!!parent?.hiddenPrerequisites};
+  for(const [group,refs] of [["own",own],["above",above]])for(const ref of refs){
+    const found=read?.(ref);
+    if(!found||!(Math.abs(now-Date.parse(found.checkedAt))<=prerequisiteAge)){missing[group]=true;continue}
+    const {projectName,name,kind,status,start,due,revision,checkedAt}=found;
+    const met=status==="Done";
+    const state=met?"Complete":due<today?"Overdue":task.start<=today?"Blocked":"Waiting";
+    states.push({...ref,projectName,name,kind,status,start,due,state,met,
+      ...(!met&&due>=task.start?{warning:"Due "+due+". This work starts "+task.start+"."}:{}),
+      revision,checkedAt,...(group==="above"?{inherited:true}:{})});
+  }
+  // One generic entry, whatever the reason and however many there are.
+  if(missing.own||missing.above)states.push({state:"Unavailable",met:false,...(missing.own?{}:{inherited:true})});
+  return states;
+}
+export const unmetPrerequisites=states=>!!states?.some(item=>!item.met);
+
+// Agent output carries what a fresh read found, never the saved IDs of something unreadable.
+export function resolvePrerequisites(plan,read,now=new Date()){
+  const index=new Map(plan.tasks.map(t=>[t.id,t]));
+  return {...plan,tasks:plan.tasks.map(task=>{
+    const states=prerequisiteStates(task,index.get(task.parentId),read,now);
+    if(!states.length)return task;
+    const {hiddenPrerequisites,...rest}=task;
+    return {...rest,prerequisites:states};
+  })};
+}
+
+// Copies for anyone but a hosted plan's owner. The mark keeps the work on hold and says
+// nothing about the other project, or how many there are.
+export function hidePrerequisites(tasks){
+  return tasks.map(task=>{
+    if(!hasPrerequisites(task))return task;
+    const {prerequisites,...rest}=task;
+    return {...rest,hiddenPrerequisites:true};
+  });
+}
+// A host that cannot read other projects never adds, changes or removes a link by saving.
+// The owner's Undo can bring back a deleted task with its links. Anyone else would lose a
+// link without knowing, so their save returns null when a linked task is gone.
+export function keepPrerequisites(saved,next,owner){
+  const before=new Map(saved.map(t=>[t.id,t])),kept=new Set(next.map(t=>t.id));
+  if(!owner&&saved.some(t=>hasPrerequisites(t)&&!kept.has(t.id)))return null;
+  return next.map(task=>{
+    const {prerequisites,hiddenPrerequisites}=before.get(task.id)??(owner?task:{});
+    return {...task,prerequisites,hiddenPrerequisites};
+  });
+}
+// A reviewed page never mentions a link. It only skips held work when it suggests what is next.
+export function reviewedNext(rows,plan){
+  const index=new Map(plan.tasks.map(t=>[t.id,t]));
+  const held=({id})=>hasPrerequisites(index.get(id))||hasPrerequisites(index.get(index.get(id)?.parentId));
+  const shown=nextOpenTask(rows);
+  return shown&&held(shown)?{next:nextOpenTask(rows,rows,held)?.id??null}:{};
 }
 
 
@@ -4731,6 +4847,7 @@ function validateTask(task,from,to,type) {
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
   if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
   const fields=scheduleFields(task,type);
+  if(fields.cadence&&hasPrerequisites(task))throw Error("Repeating work can't wait for another project.");
   if(status==="Done"){
     if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
     if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
@@ -4740,7 +4857,7 @@ function validateTask(task,from,to,type) {
       fields.completedOn=task.completedOn;
     }
   }
-  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
+  return {id,kind,start,end,status,...fields,...(sources?{sources}:{}),...(resume?{resumeStatus:resume}:{}),needs:[...needs],...prerequisiteFields(task),notes,...(comments.length?{comments:comments.map(({text,at})=>({text,at}))}:{}),...(parentId?{parentId}:{}),
     name:clean(task.name,"work item name",120),group:clean(task.group,"phase",60),
     assignee:clean(task.assignee,"name",120,false),lead:clean(task.lead,"role",80,false)};
 }
@@ -5047,18 +5164,23 @@ export function shiftDates(plan,task,mode,delta) {
   return [dateAt(a+shift),dateAt(b+shift)];
 }
 // Snapshot data lives in an inert script element. Escape every tag opener.
-// Version 2 only marks a chosen finish date. Older writers discard endDate but accept
-// version 1, so they must refuse the file. Plans without a finish keep version 1.
+// Older writers discard fields they do not know, so they must refuse the file instead.
+// Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
+// with or without a finish. Every other plan keeps version 1.
+export const planVersions=[1,2,3];
 export function encodePlan(plan,edition) {
   const valid=validatePlan(plan);
-  return JSON.stringify({version:valid.endDate===undefined?1:2,edition,plan:valid}).replace(/</g,"\\u003c");
+  const version=planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
   const {version,edition,plan}=JSON.parse(raw);
-  if (![1,2].includes(version) || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
+  if (!planVersions.includes(version) || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
-  return {edition,plan:validatePlan(plan)};
+  const valid=validatePlan(plan);
+  if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
+  return {edition,plan:valid};
 }
 export function planStore(storage,path,edition) {
   const key="rudi-projects:v1:"+edition+":"+path;
@@ -5822,6 +5944,7 @@ function startPreview(person){
 function previewTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[0][0],t.id);
   add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
+  if(onHold(t))add(content,"p","","Requirement in another project · Unavailable");
   if(t.notes)add(content,"p","reviewText",t.notes);
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());
@@ -6339,7 +6462,7 @@ function commit(next,undo=false) {
     return;
   }
   const before=plan;
-  lastUndo=undo ? null : ()=>commit(before,true);
+  lastUndo=undo ? null : ()=>restorePlan(before);
   plan=next;
   if(shared){
     render();saveShared(next);return;
@@ -6381,8 +6504,11 @@ function editor() {
     info.textContent=hint;
     const actions=drawerActions(form,"Cancel");
     add(actions,"button","saveEdit",text).type="submit";
+    let busy=false;
     form.addEventListener("submit",async event=>{
       event.preventDefault();
+      if(busy)return;
+      busy=true;
       try {
         const saving=save(event.submitter);
         if(saving instanceof Promise)await saving;
@@ -6392,7 +6518,7 @@ function editor() {
         info.textContent=error.message;
         // On short screens the message can sit below the fold or behind the save bar.
         info.scrollIntoView({block:"center"});
-      }
+      } finally {busy=false}
     });
   }
   return {form,field,finish};
@@ -6588,11 +6714,13 @@ function showTask(item,owner="",group="",parent=null) {
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
-  if (others.length) {
+  const crossing=canReadProjects()&&!t.cadence||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
+  let links=null;
+  if (others.length||crossing) {
     const area=add(form,"details","dependencies");
     const summary=add(area,"summary");
     const list=add(area,"div","choices");
-    const count=()=>{summary.textContent="Depends on ("+options.filter(c=>c.checked).length+")";};
+    const count=()=>{summary.textContent="Depends on ("+(options.filter(c=>c.checked).length+(links?.count()??0))+")";};
     for (const other of others) {
       const label=add(list,"label","check");
       const control=add(label,"input");
@@ -6602,6 +6730,10 @@ function showTask(item,owner="",group="",parent=null) {
       control.addEventListener("change",count);
       options.push(control);
       add(label,"span","",other.name+" · "+rangeLabel(other));
+    }
+    if(crossing){
+      links=prerequisiteField(area,t,start,count);
+      links.draw();
     }
     count();
   }
@@ -6616,12 +6748,19 @@ function showTask(item,owner="",group="",parent=null) {
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
     const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
-      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value)};
+      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
     if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
     const next=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
+    if(canReadProjects()&&planHasPrerequisites(next))return checkPrerequisites(next).then(()=>{
+      // Someone can cancel while the check is running.
+      if(panel.open&&form.isConnected)complete(task,next,submitter);
+    });
+    complete(task,next,submitter);
+  },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
+  function complete(task,next,submitter){
     if(chosenWeek && task.start!==t.start && (task.start>addDays(chosenWeek,6)||task.end<chosenWeek))chosenWeek=monday(task.start);
     closedSections().delete(task.group.trim());
     if(task.parentId)openBranches().add(task.parentId);
@@ -6632,11 +6771,17 @@ function showTask(item,owner="",group="",parent=null) {
       const saved=next.tasks.find(other=>other.id===task.id);
       queueMicrotask(()=>showTask(null,saved.assignee,saved.group,saved));
     }
-  },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
-  if(item){
-    const remove=action(form.querySelector(".editActions"),"Delete",()=>{
-      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
-      commit(removeTask(base,t.id));
+  }
+  if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
+    let asking=false;
+    const remove=action(form.querySelector(".editActions"),"Delete",async()=>{
+      if(asking)return;
+      asking=true;
+      const next=removeTask(base,t.id),limit=await undoLimit(next);
+      asking=false;
+      if(!panel.open||!form.isConnected||
+        !confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+limit))return;
+      commit(next);
       panel.close();
     },"deleteTask");
     remove.setAttribute("aria-label","Delete task");
@@ -7320,15 +7465,18 @@ function campaignTable(list,items,key,people,writable){
   }
 }
 
+
 // Only plan facts appropriate for a progress report cross this boundary.
 // The input is a validated plan. Never pass through notes, files or agent prompts.
-export function taskReport(plan,now=new Date()){
+// `read` looks up prerequisites in other projects. Without it they count as unavailable.
+export function taskReport(plan,now=new Date(),read){
   if(!["project","campaign","role"].includes(plan.type))throw Error("Unknown plan type.");
   const owners=plan.team.filter(m=>m.type==="human"&&m.access?.role==="owner");
   const supervisor=owners.length===1?owners[0].name:null;
   const index=new Map(plan.tasks.map(t=>[t.id,t]));
   const counts={Done:0,"In progress":0,Blocked:0,Planned:0};
-  const tasks=plan.tasks.map(({id,name,status,assignee,kind,start,end,needs,parentId,comments})=>{
+  const tasks=plan.tasks.map(task=>{
+    const {id,name,status,assignee,kind,start,end,needs,parentId,comments}=task;
     counts[status]++;
     const parent=index.get(parentId);
     // A child inherits the parent's external prerequisites. The parent can
@@ -7337,8 +7485,10 @@ export function taskReport(plan,now=new Date()){
     dependencies.delete(id);
     if(parent?.status==="Blocked")dependencies.add(parentId);
     const waitingFor=[...dependencies].filter(key=>index.get(key).status!=="Done");
+    const prerequisites=prerequisiteStates(task,parent,read,now);
     return {id,name,status,assignee,kind,start,end,parentId,needs:[...needs],waitingFor,
-      commentCount:comments?.length??0,ready:status==="Planned"&&!waitingFor.length};
+      commentCount:comments?.length??0,ready:status==="Planned"&&!waitingFor.length&&!unmetPrerequisites(prerequisites),
+      ...(prerequisites.length?{prerequisites}:{})};
   });
   const team=plan.team.map(({name,type,role,supervisor})=>({name,type,role,supervisor}));
   const outputs=plan.capabilities&&!plan.capabilities.includes("deliverables")?[]:plan.deliverables??[];
@@ -7347,7 +7497,7 @@ export function taskReport(plan,now=new Date()){
   const attention={
     blockers:tasks.filter(t=>t.status==="Blocked").map(t=>t.id),
     decisions:unresolved.filter(t=>t.kind==="decision").map(t=>t.id),
-    waiting:unresolved.filter(t=>t.waitingFor.length).map(t=>t.id),
+    waiting:unresolved.filter(t=>t.waitingFor.length||unmetPrerequisites(t.prerequisites)).map(t=>t.id),
     ready:unresolved.filter(t=>t.ready).sort((a,b)=>a.start.localeCompare(b.start)).map(t=>t.id),
     unsupervised:team.filter(m=>m.type==="agent"&&!m.supervisor).map(m=>m.name),
     reviews:deliverables.filter(d=>d.status==="In review"||d.status==="Blocked").map(d=>d.id)
@@ -7356,6 +7506,9 @@ export function taskReport(plan,now=new Date()){
     counts,total:tasks.length,attention,tasks,team,deliverables};
 }
 
+// Reading another project again is not a change to this one.
+const linkFacts=row=>JSON.stringify(row.prerequisites?.map(({checkedAt,revision,...item})=>item));
+const reported=row=>JSON.stringify({...row,prerequisites:linkFacts(row)});
 // Compare only the reported fields. An edit to a private note can change the
 // revision without producing any activity that belongs in a report.
 export function reportChanges(before,after){
@@ -7370,9 +7523,9 @@ export function reportChanges(before,after){
     for(const row of after[section]){
       const old=previous.get(row[key]);
       if(!old)changes.push({section,id:row[key],name:row.name,change:"added"});
-      else if(JSON.stringify(old)!==JSON.stringify(row)){
+      else if(reported(old)!==reported(row)){
         const change=old.status!==row.status?old.status+" → "+row.status:
-          row.commentCount>old.commentCount?"new comment":"updated";
+          row.commentCount>old.commentCount?"new comment":linkFacts(old)!==linkFacts(row)?"prerequisite changed":"updated";
         changes.push({section,id:row[key],name:row.name,change});
       }
       previous.delete(row[key]);
@@ -7383,6 +7536,219 @@ export function reportChanges(before,after){
 }
 
 export const checkMinutes=[1,5,10,15,30,60,1440,10080];
+
+// Prerequisites in other projects. Only the local editor can read those projects. A saved
+// file, a hosted plan and an access preview keep the links and show them as unavailable.
+const canReadProjects=()=>shared&&!cloudflareProject&&!previewSession;
+const projectReads=new Map();
+const readPrerequisite=ref=>canReadProjects()?projectReads.get(prerequisiteKey(ref)):undefined;
+function linkStates(t){
+  return prerequisiteStates(t,plan.tasks.find(p=>p.id===t.parentId),readPrerequisite);
+}
+const onHold=t=>unmetPrerequisites(linkStates(t));
+
+async function askProjects(path,body){
+  let response,answer;
+  try{
+    response=await fetch(location.pathname+"/prerequisites"+path,{cache:"no-store",redirect:"error",
+      ...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+    answer=await response.json();
+  }catch{throw Error("Other projects can't be reached. Check that the local editor is still running.")}
+  if(!response.ok)throw Error(answer.error);
+  return answer;
+}
+let readTurn=0,lastTurn=0;
+async function refreshPrerequisites(){
+  if(!canReadProjects()||!planHasPrerequisites(plan))return true;
+  const turn=++readTurn,checkedAt=new Date().toISOString();
+  try{
+    const {reads}=await askProjects("");
+    if(turn<lastTurn)return true;
+    lastTurn=turn;
+    projectReads.clear();
+    for(const item of reads)projectReads.set(prerequisiteKey(item),{...item,checkedAt});
+    return true;
+  }catch{return false} // Earlier answers stop counting when they get old.
+  finally{showHeldWork()}
+}
+// Redraw only when a state changed, and never underneath an open form.
+let shownStates="";
+function showHeldWork(){
+  if(panel.open||!canReadProjects())return;
+  const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
+  if(states===shownStates)return;
+  shownStates=states;
+  if(section==="overview")drawOverview();
+}
+function watchPrerequisites(){
+  if(!canReadProjects())return;
+  const check=()=>{if(document.visibilityState==="visible")refreshPrerequisites()};
+  panel.addEventListener("close",showHeldWork);
+  document.addEventListener("visibilitychange",check);
+  setInterval(check,prerequisiteAge/3);
+  check();
+}
+// Explain a refused link in the form. The save itself checks again.
+async function checkPrerequisites(next){
+  await pending;
+  if(failed)throw Error("This plan is no longer connected. Save a copy, then reload before changing links.");
+  await askProjects("/check",{revision,plan:next});
+}
+
+// Undo of a deletion can be refused too. Ask before the work is gone.
+async function undoLimit(next){
+  if(!canReadProjects()||!planHasPrerequisites(plan))return "";
+  await pending;
+  // A lost connection or a newer save stops the deletion too, so Undo is not the problem then.
+  const {undo=true}=await askProjects("/check",{revision,plan:next,undo:true}).catch(()=>({}));
+  return undo?"":" Undo won’t work until the other projects it depends on can be checked.";
+}
+// Undo can restore a link that closes a loop by now. Say so and keep the saved plan.
+function restorePlan(before){
+  if(!canReadProjects()||!planHasPrerequisites(before))return commit(before,true);
+  const from=plan;
+  notice("Checking other projects…");
+  checkPrerequisites(before).then(()=>{
+    // Someone can edit while the check is running. Their change wins. An open form holds the
+    // plan as it was, so wait until it closes.
+    if(plan!==from)return;
+    if(panel.open)panel.addEventListener("close",()=>{if(plan===from)restorePlan(before)},{once:true});
+    else commit(before,true);
+  }).catch(error=>{if(plan===from)notice(error.message,true)});
+}
+
+function prerequisiteField(area,t,start,changed){
+  const links=new Map((t.prerequisites??[]).map(ref=>[prerequisiteKey(ref),ref]));
+  const live=canReadProjects(),parent=plan.tasks.find(p=>p.id===t.parentId);
+  // Records of new choices. Background reads cover saved links only, and saving checks these again.
+  const picked=new Map();
+  function readLink(ref){
+    const choice=picked.get(prerequisiteKey(ref));
+    return readPrerequisite(ref)??(choice&&{...choice,checkedAt:new Date().toISOString()});
+  }
+  let hidden=t.hiddenPrerequisites,checked=false,chosen=null,opened=false;
+  const block=add(area,"div","prerequisites");
+  add(block,"h3","","In other projects");
+  const list=add(block,"ul","prerequisiteList");
+  list.setAttribute("aria-label","Linked work in other projects");
+  if(hasPrerequisites(parent))add(block,"p","helper","Also waits for the parent task’s requirements in other projects.");
+  const states=()=>prerequisiteStates({start:start.value,prerequisites:[...links.values()],hiddenPrerequisites:hidden},undefined,readLink);
+  // A background read can redraw the list while someone is using it. Keep their place.
+  function draw(){
+    const at=[...list.querySelectorAll("button")].indexOf(document.activeElement),shown=states();
+    // Two projects can share a name. Only then does the ID help.
+    const from=({project:key,projectName})=>projectName+
+      (shown.some(other=>other.projectName===projectName&&other.project!==key)?" ("+key+")":"");
+    list.replaceChildren();
+    for(const item of shown){
+      const row=add(list,"li"),text=add(row,"div");
+      add(text,"b","",item.name??"Unavailable");
+      add(text,"small","",item.name?[from(item),item.state,"Due "+shortDate(item.due)].join(" · "):
+        "A requirement in another project can’t be checked. This work stays on hold.");
+      if(item.warning)add(text,"small","warning","Finishes after this work starts");
+      if(!live||!item.name&&!checked)continue;
+      const remove=action(row,"Remove",()=>{
+        if(item.name)links.delete(prerequisiteKey(item));
+        else{
+          if(!confirm("Remove every requirement on this work item that can’t be checked? Other links stay."))return;
+          for(const [key,ref] of links)if(!readLink(ref))links.delete(key);
+          hidden=undefined;
+        }
+        draw();
+      },"textAction");
+      remove.setAttribute("aria-label",item.name?"Remove "+item.name+" in "+from(item):"Remove unavailable requirements");
+    }
+    list.hidden=!list.children.length;
+    if(at>=0){
+      const buttons=list.querySelectorAll("button");
+      (buttons[Math.min(at,buttons.length-1)]??(project.disabled?area.querySelector("summary"):project)).focus();
+    }
+    for(const control of choices?.querySelectorAll("input")??[])control.checked=links.has(control.value);
+    changed();
+  }
+  let project,search,choices,note;
+  function drawChoices(){
+    if(!chosen)return;
+    const query=search.value.trim().toLowerCase();
+    const matches=chosen.tasks.filter(item=>(item.name+" "+item.group).toLowerCase().includes(query));
+    const limit=40;
+    choices.replaceChildren();
+    for(const item of matches.slice(0,limit)){
+      const ref={workspace:chosen.workspace,project:chosen.project,task:item.id},key=prerequisiteKey(ref);
+      const label=add(choices,"label","check"),control=add(label,"input");
+      control.type="checkbox";
+      control.value=key;
+      control.checked=links.has(key);
+      control.onchange=()=>{
+        if(control.checked){
+          const record={...ref,...item,projectName:chosen.projectName,revision:chosen.revision,checkedAt:chosen.checkedAt};
+          links.set(key,ref);
+          picked.set(key,record);
+          projectReads.set(key,record);
+        }else links.delete(key);
+        // The chosen list above just changed height. Hold this row where the person clicked it.
+        const top=control.getBoundingClientRect().top;
+        draw();
+        panel.scrollBy({top:control.getBoundingClientRect().top-top,behavior:"instant"});
+      };
+      const text=add(label,"span","",item.name);
+      add(text,"small","",[kinds.get(item.kind),item.group,"Due "+shortDate(item.due),item.status].join(" · "));
+    }
+    note.textContent=!chosen.tasks.length?"No work items in this project yet.":!matches.length?"No matches. Try a different name.":
+      matches.length>limit?"Showing "+limit+" of "+matches.length+". Search to narrow the list.":matches.length+(matches.length===1?" work item":" work items");
+  }
+  if(live){
+    const label=drawerField(block,"Project",true);
+    project=add(label,"select");
+    add(project,"option","","Choose a project").value="";
+    const find=drawerField(block,"Find a task or milestone",true);
+    search=add(find,"input");
+    search.type="search";
+    search.oninput=drawChoices;
+    // Enter searches. It must not save the whole form.
+    search.onkeydown=event=>{if(event.key==="Enter")event.preventDefault()};
+    choices=add(block,"div","choices");
+    choices.setAttribute("role","group");
+    note=add(block,"p","helper");
+    note.setAttribute("role","status");
+    find.hidden=true;
+    project.onchange=async()=>{
+      const id=project.value;
+      chosen=null;
+      search.value="";
+      choices.replaceChildren();
+      find.hidden=true;
+      note.textContent=id?"Loading work items…":"";
+      if(!id)return;
+      const checkedAt=new Date().toISOString();
+      try{
+        const answer=await askProjects("/projects",{project:id});
+        if(project.value!==id)return;
+        chosen={...answer,checkedAt};
+        choices.setAttribute("aria-label","Work items in "+answer.projectName);
+        find.hidden=false;
+        drawChoices();
+      }catch(error){if(project.value===id)note.textContent=error.message}
+    };
+    // Ask only when someone opens this part of the form.
+    area.addEventListener("toggle",async()=>{
+      if(!area.open||opened)return;
+      opened=true;
+      checked=await refreshPrerequisites();
+      draw();
+      try{
+        const {projects}=await askProjects("/projects");
+        const names=[plan.name,...projects.map(row=>row.name)],repeated=name=>names.filter(other=>other===name).length>1;
+        for(const row of projects)add(project,"option","",row.name+(repeated(row.name)?" ("+row.id+")":"")).value=row.id;
+        if(!projects.length){project.disabled=true;note.textContent="No other projects in this workspace yet."}
+      }catch(error){opened=false;note.textContent=error.message}
+    });
+  }else if(t.hiddenPrerequisites&&previewSession?.hosted)
+    add(block,"p","helper","Only the project owner can delete this work item.");
+  start.addEventListener("input",()=>draw());
+  return {draw,count:()=>states().length,
+    value:()=>({prerequisites:[...links.values()],hiddenPrerequisites:hidden})};
+}
 
 // This panel has no reference to a project writer. Reading another tab's
 // snapshot must not advance the editor's revision or replace its draft.
@@ -7397,11 +7763,17 @@ async function currentReport(path,signal){
     if(!response.ok)throw Error("Unavailable project");
     return response.json();
   }
-  if(shared||unsaved||!storeForPage)return taskReport(plan);
+  if(shared||unsaved||!storeForPage)return taskReport(plan,new Date(),readPrerequisite);
   const latest=storeForPage.peek();
   return {...taskReport(latest??plan),fromStorage:!!latest};
 }
 
+// Name a prerequisite only after a fresh read of its project.
+function waitingNames(task,index){
+  const other=(task.prerequisites??[]).filter(item=>!item.met).map(item=>
+    item.name?item.name+" in "+item.projectName+" ("+item.state.toLowerCase()+", due "+item.due+")":"an unavailable requirement in another project");
+  return [...task.waitingFor.map(key=>index.get(key).name),...other].join(", ");
+}
 function managerSections(root,report){
   const {tasks,attention,deliverables,team}=report;
   const index=new Map(tasks.map(t=>[t.id,t]));
@@ -7430,7 +7802,7 @@ function managerSections(root,report){
     for(const id of attention.waiting){
       const task=index.get(id),row=add(fold,"div","managerRow");
       add(row,"strong","",task.name);
-      add(row,"span","","Needs "+task.waitingFor.map(key=>index.get(key).name).join(", "));
+      add(row,"span","","Needs "+waitingNames(task,index));
     }
   }
   const agents=team.filter(m=>m.type==="agent");
@@ -7539,7 +7911,7 @@ function drawProjectOverview(root){
   page.classList.toggle("namesYears",repeatsMonths());
   const keys=viewKeys();
   const schedule=showsSchedule();
-  const report=schedule?taskReport(plan):null;
+  const report=schedule?taskReport(plan,new Date(),readPrerequisite):null;
   const head=add(page,"div","viewHeading");
   const heading=add(head,"h2");
   if(report?.total)projectProgress(page,heading,report);
@@ -7619,13 +7991,14 @@ function overviewList(block,rows,limit,renderRow){
 function projectAttention(grid,work,outputs,schedule){
   const block=overviewSection(grid,"Up next");
   if(!previewSession)action(block.firstChild,"Task Manager",openManager,"overviewLink").setAttribute("aria-haspopup","dialog");
-  const active=new Set(work.filter(t=>t.status==="In progress"&&!t.waitingFor.length).map(t=>t.id));
+  const active=new Set(work.filter(t=>t.status==="In progress"&&!t.waitingFor.length&&!unmetPrerequisites(t.prerequisites)).map(t=>t.id));
   const items=[];
   for(const task of work){
     let label;
     if(task.status==="Blocked")label="Blocked";
     else if(active.has(task.id))label="Active";
     else if(task.ready)label=task.kind==="decision"?"Decision":"Ready";
+    else if(task.status!=="Done"&&unmetPrerequisites(task.prerequisites))label="Waiting";
     else if(task.status==="Planned"&&task.waitingFor.every(id=>active.has(id)))label="Waiting";
     if(label)items.push({label,name:task.name,owner:task.assignee,date:task.end,open:()=>openOverviewTask(task)});
   }
@@ -7838,6 +8211,7 @@ function saveShared(snapshot){
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");
     revision=saved.revision;
+    refreshPrerequisites();
     if(snapshot===plan){unsaved=false;storageMessage(cloudflareProject?"Private project · Saved to Cloudflare":"Shared plan saved · Refresh to see agent edits.");notice("Saved to workspace",true)}
   }).catch(()=>{
     failed=true;
@@ -7850,6 +8224,7 @@ if(openPlan()){
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(cloudflareProject&&location.hash==="#team")section="team";
   render();
+  watchPrerequisites();
   if(publicStarter&&pristinePlan()){
     const kind=new URLSearchParams(location.search).get("new");
     if(planTypes.includes(kind))showProject(kind);

@@ -21,6 +21,8 @@
       "projects_member",
       "projects_section",
       "projects_task",
+      "projects_prerequisite",
+      "projects_prerequisites",
       "projects_inbox",
       "projects_prospects",
       "projects_prospect",

@@ -1,5 +1,6 @@
 import {updateTask} from "../src/plan.mjs";
 import {taskReport} from "../src/task-manager.mjs";
+import {unmetPrerequisites} from "../src/prerequisites.mjs";
 import {appendEvents,editSummary} from "./activity.mjs";
 import {checksum} from "./storage.mjs";
 
@@ -28,8 +29,9 @@ function change(plan,input,stamp){
   const next={...task};
   if(input.status){
     if(task.kind!=="work"||task.status==="Done"||plan.tasks.some(t=>t.parentId===task.id))return;
-    const {waitingFor}=taskReport(plan).tasks.find(t=>t.id===task.id);
-    if(input.status!=="Blocked"&&waitingFor.length)return;
+    // This host cannot read other projects, so a prerequisite there always counts as unmet.
+    const {waitingFor,prerequisites}=taskReport(plan).tasks.find(t=>t.id===task.id);
+    if(input.status!=="Blocked"&&(waitingFor.length||unmetPrerequisites(prerequisites)))return;
     next.status=input.status;
   }
   const text=input.source+" · "+input.summary.trim();

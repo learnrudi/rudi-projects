@@ -192,6 +192,32 @@ Overview keeps the brief together. The active view scrolls between navigation an
 
 The Gantt and Tasks views give each phase a tinted heading and a matching color marker. Gantt bars use the same phase color. The seven colors repeat in the order phases first appear. A heading such as `0 · Research` keeps its own number. Status symbols and milestone diamonds remain distinct from the phase colors.
 
+## Wait for work in another project
+
+A task can wait for a task or milestone in another project in the same plan folder. Open the plan with the local editor, for example `node scripts/projects.mjs serve harbor --dir /work/plans`.
+
+1. Open the waiting task and choose **Depends on**. Tasks in the same project stay in the list at the top.
+2. Under **In other projects**, choose a **Project**. Search its tasks and milestones, then select each one this work needs.
+3. Save. The form explains a choice it can't accept, such as a loop between projects.
+
+Each prerequisite shows its project, due date and one of these states.
+
+| State | Meaning |
+| --- | --- |
+| Waiting | It isn't finished. This work hasn't reached its start date. |
+| Blocked | It isn't finished and this work was due to start. |
+| Overdue | It's past its due date and unfinished. |
+| Complete | It's done. This prerequisite no longer holds the work. |
+| Unavailable | It can't be checked, so the work stays on hold. |
+
+A note appears when a prerequisite finishes on or after the day this work starts. Dates and saved statuses never change by themselves. Overview and Task Manager show held work as waiting, never as ready. If someone already marked it In progress, Task Manager lists it under both. Subtasks also wait for their parent's prerequisites.
+
+Choose **Remove** to drop a prerequisite. Only the waiting task saves the link, so the other project never changes. Renaming either project or task keeps the link. If the other task is deleted, the link shows **Unavailable** until someone removes it.
+
+Add and remove these links in the local editor, or let an agent do it with the [CLI or MCP tools](SHARING.md#prerequisites-in-other-projects). Editable copies, access previews and hosted plans can't check other projects. They show **Unavailable** and keep the links when you save. Reviewed exports leave them out.
+
+**Update every editor and tool before linking projects.** Releases before this one can't open a plan that has these links. They leave the file unchanged. See [Prerequisites in other projects](SHARING.md#prerequisites-in-other-projects) for agents, folders and file versions.
+
 ## Keep important links on Overview
 
 Choose **Add link** below the brief to save a title, a web address and an optional description. Use the arrows to change the order, or **Edit** to change or remove a reference. The first three links stay visible. Choose **Show all** for the rest. Opening a link uses a new tab and the provider’s existing permissions. Icons come from the editor, so saving a link never loads the site.
@@ -272,13 +298,14 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/view.mjs`, `src/records.mjs`, `src/settings.mjs` and `src/session.mjs` supply editor operations. `src/viewer.js` adapts the reviewed data for the same interface.
 - `src/view-controls.mjs` provides shared headings, actions and the task status chart. `src/design-system.css` defines spacing, type, table rows and touch targets for the editor, reviewed pages and connected Cloud package.
 - `src/links.mjs` renders private project links and their local icons.
+- `src/prerequisites.mjs` checks saved prerequisites in other projects and calculates their state for every report, inbox and page. `src/prerequisite-checks.mjs` refuses cycles, `src/folder-identity.mjs` gives a plan folder its ID and `src/prerequisite-picker.mjs` adds the choices to the task form.
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
 Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
 
-Run `python3 -B test/multi_year.py` for schedules from three months to eight years: finish changes, refused dates, links outside the visible dates, reviewed exports and the portfolio. Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, role weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 -B test/multi_year.py` for schedules from three months to eight years: finish changes, refused dates, links outside the visible dates, reviewed exports and the portfolio. Run `python3 -B test/prerequisites.py` for prerequisites in other projects: choosing, searching, removing, refused loops, unreadable projects, keyboard use and phone width. Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, role weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
 For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a fresh output path. The folder contains only the example gallery, sample portfolio, response headers and a 404 page. Keep private exports, access settings and launch files out of this folder. Run `python3 -B test/public_demo.py` to exercise the packaged gallery locally or append `https://rudi-projects-demo.pages.dev` to test the published version in fresh browser sessions.
 

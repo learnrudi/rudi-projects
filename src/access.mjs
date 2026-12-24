@@ -108,6 +108,7 @@ function startPreview(person){
 function previewTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[0][0],t.id);
   add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
+  if(onHold(t))add(content,"p","","Requirement in another project · Unavailable");
   if(t.notes)add(content,"p","reviewText",t.notes);
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());

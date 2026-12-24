@@ -1,4 +1,5 @@
 import {iso} from "../src/display.mjs";
+import {reviewedNext} from "../src/prerequisites.mjs";
 
 // The reviewed range is fixed at launch, while approved work keeps its saved dates.
 // Extend it to whole months for the rows and meetings this viewer still shows. A later
@@ -58,8 +59,10 @@ function restrict(data,tabs){
 }
 
 export function renderView(config,record,preview,tabs,bits,guest=false){
-  const data=publicPlan(config,JSON.parse(record.document),preview,guest);
+  const plan=JSON.parse(record.document);
+  const data=publicPlan(config,plan,preview,guest);
   if(!preview||tabs)restrict(data,tabs??[]);
+  if(data.tabs.overview==="view")Object.assign(data,reviewedNext(data.rows,plan));
   Object.assign(data,reviewedRange(data,config.earlier));
   if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
   if(record.edited_at)data.updated=record.edited_at.slice(0,10);

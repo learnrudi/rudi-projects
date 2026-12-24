@@ -36,7 +36,7 @@ test("a saved finish date cannot be dropped by an older writer",t=>{
   delete lost.plan.endDate;
   writeFileSync(file("harbor"),JSON.stringify(lost));
   assert.throws(()=>run("read",{id:"harbor"}),/finish date/);
-  assert.throws(()=>decodePlan(raw.replace('"version":2','"version":3')),/Unrecognized/);
+  assert.throws(()=>decodePlan(raw.replace('"version":2','"version":4')),/Unrecognized/);
 });
 
 test("a three-month file from an earlier release opens and saves byte for byte",t=>{

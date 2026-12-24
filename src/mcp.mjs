@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
 import {planTypes,statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
+import {planHasPrerequisites} from "./prerequisites.mjs";
 
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
@@ -21,7 +22,7 @@ function schemaFor(type){
 const change={id:str,revision:str};
 function tool(action,description,fields,required=["id"]){
   return {name:"projects_"+action,description,inputSchema:object(fields,required),
-    annotations:{readOnlyHint:["list","read","report","inbox","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
+    annotations:{readOnlyHint:["list","read","report","inbox","prerequisites","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
 }
 export const tools=[
   tool("prospects","List contacts. Filter by query, wave, stage or recordId. Pages default to 10 records.",{...page,wave:str,stage:str}),
@@ -35,7 +36,7 @@ export const tools=[
   tool("deliverable","Create an enabled deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
-  tool("report","RUDI Task Manager. Check recorded project, campaign or role progress, blockers, handoffs and human oversight once. No edits or external checks.",{id:str}),
+  tool("report","RUDI Task Manager. Check recorded project, campaign or role progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.",{id:str}),
   tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month with optional YYYY-MM-DD endDate. Roles use strategy for the job description and continue indefinitely.",{id:str,type:{type:"string",enum:planTypes},...brief},["id","type","name","month"]),
   tool("brief","Update the brief, domain, enabled tools or dates using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
@@ -44,7 +45,10 @@ export const tools=[
   tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
   tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For roles, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
-  tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor.",{id:str,name:str},["id","name"])
+  tool("prerequisite","Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.",
+    {...change,taskId:str,prerequisite:object({project:str,task:str}),operation:{type:"string",enum:["add","remove","remove-unavailable"]}},["id","revision","taskId"]),
+  tool("prerequisites","Read what tasks wait for in other projects: status, due date, source revision, read time and state (Complete, Waiting, Blocked, Overdue or Unavailable). Unavailable means it could not be verified, so the task stays on hold. Also lists tasks in readable projects that depend on this one. Optional taskId.",{id:str,taskId:str}),
+  tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor. A task with prerequisites in other projects adds their state and ready. Start it only when ready is true.",{id:str,name:str},["id","name"])
 ];
 export function execute(run,action,args){
   const spec=tools.find(item=>item.name==="projects_"+action);
@@ -65,7 +69,9 @@ export function execute(run,action,args){
     }else if(typeof value!=="string"||(schema.enum&&!schema.enum.includes(value)))throw Error("Invalid field value.");
   }
   check(spec.inputSchema,args);
-  const result=run(action,args);
+  let result=run(action,args);
+  if(result.plan&&planHasPrerequisites(result.plan))
+    result={...result,plan:run("resolve",{id:result.id,plan:result.plan})};
   if(result.plan){
     const {prospects,sequences,deliverables,library,branding,...core}=result.plan;
     if(library||branding||prospects?.length||sequences?.length||deliverables?.length)
@@ -81,7 +87,7 @@ export async function stdio(run,reportId){
     if(limited&&(action!=="report"||args.id!==reportId))throw Error("Outside the selected project.");
     if(action==="report"){
       // Filesystem and parse errors may contain private paths or source text.
-      try{return run(action,args)}catch{throw Error("Project report unavailable. Verify the source and access.")}
+      try{return run(action,limited?{...args,isolated:true}:args)}catch{throw Error("Project report unavailable. Verify the source and access.")}
     }
     return run(action,args);
   }
