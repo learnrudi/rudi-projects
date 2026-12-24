@@ -5,7 +5,7 @@ Uses made-up plans, local files and a temporary Chrome profile.
 from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
 
@@ -125,6 +125,18 @@ def check_links(browser, folder):
     page.locator("#listTab").click()
     assert page.locator(".linked:visible").count()==0,"Tasks has no timeline to leave"
     page.close()
+    # Zoomed in, linked work can be scrolled away while the chosen range still includes it.
+    page=open_page(browser,folder,"editor")
+    gantt(page)
+    page.get_by_label("Timeline scale").select_option("day")
+    chart=page.locator("#chart")
+    expect(job(page,"kickoff").locator(".linked")).to_have_text("1 linked ›")
+    chart.evaluate("e=>{e.scrollLeft=e.scrollWidth}")
+    expect(job(page,"accept").locator(".linked")).to_have_text("‹ 1 linked")
+    expect(job(page,"kickoff").locator(".linked")).to_have_count(0)
+    page.get_by_label("Timeline scale").select_option("auto")
+    expect(page.locator(".linked")).to_have_count(0)
+    page.close()
     # A reader is never told about work outside the reviewed selection.
     page=open_page(browser,folder,"viewer")
     gantt(page)
@@ -216,6 +228,69 @@ def check_finish(browser, folder):
     print("PASS finish changes, refusal, cancel, reload, zoom and three-month plans")
 
 
+def check_refusal(browser, folder):
+    hidden=[]
+    for width,height in [(320,568),(360,640),(390,844),(1280,600),(1280,800)]:
+        page=open_page(browser,folder,"editor",width,height)
+        panel=edit_brief(page,"2028-12-31")
+        message=panel.locator(".editInfo.warning")
+        message.wait_for()
+        shown=message.evaluate("""async el=>{
+          const whole=()=>{
+            const box=el.getBoundingClientRect(),bar=el.closest('form').querySelector('.editActions').getBoundingClientRect();
+            return box.height>0&&box.top>=0&&box.bottom<=bar.top+1;
+          };
+          // The panel may scroll smoothly.
+          for(let i=0;i<20&&!whole();i++)await new Promise(done=>setTimeout(done,100));
+          return whole();
+        }""")
+        if not shown:
+            hidden.append((width,height))
+        page.close()
+    assert not hidden,hidden
+    print("PASS a refused finish always shows its reason")
+
+
+def check_overview(browser, folder):
+    for name,expected in [("editor",["Dec 1, 2026","Feb 29, 2028","Feb 28, 2029"]),("short",[])]:
+        for width in [1280,390,320]:
+            page=open_page(browser,folder,name,width)
+            page.locator("#overviewTab").click()
+            assert page.locator(".overviewDate time").all_inner_texts()==expected
+            nexts=page.locator(".overviewRow time").all_inner_texts()
+            assert nexts and all((", 20" in text)==(name=="editor") for text in nexts),nexts
+            assert not page.locator(".overviewRow,.overviewDate").evaluate_all("""rows=>rows.filter(row=>
+              row.scrollWidth>row.clientWidth+1||[...row.children].some(e=>e.tagName==='TIME'&&e.getClientRects().length>1))
+              .map(e=>e.textContent)"""),width
+            page.close()
+    print("PASS Overview dates name the year in plans longer than twelve months")
+
+
+def type_date(page, field, digits):
+    """Type like a person. Playwright's fill sets the whole date at once and hides typing faults."""
+    box=field.bounding_box()
+    field.click(position={"x":12,"y":box["height"]/2})
+    page.keyboard.type(digits,delay=30)
+
+
+def check_typing(browser, folder):
+    page=open_page(browser,folder,"short")
+    page.locator("#projectSettings").click()
+    finish=page.locator("#panel").get_by_label("Project finish")
+    type_date(page,finish,"06152030")
+    assert finish.input_value()=="2030-06-15",finish.input_value()
+    page.locator("#panel .saveEdit").click()
+    assert saved(page)["plan"]["endDate"]=="2030-06-15"
+    page.locator("#projectSettings").click()
+    type_date(page,finish,"0228")
+    assert finish.input_value()=="2030-02-28",finish.input_value()
+    # Moving the start later still limits the earliest finish.
+    page.locator("#panel").get_by_label("Starting month").fill("2026-11")
+    assert finish.get_attribute("min")=="2026-11-01"
+    page.close()
+    print("PASS a typed finish keeps every digit")
+
+
 def drag(page, locator, days):
     box=locator.bounding_box()
     lane=page.locator("#chart .track").first.bounding_box()["width"]
@@ -275,6 +350,9 @@ with TemporaryDirectory() as temporary, sync_playwright() as playwright:
     check_edges(browser,folder)
     check_links(browser,folder)
     check_finish(browser,folder)
+    check_typing(browser,folder)
+    check_refusal(browser,folder)
+    check_overview(browser,folder)
     check_final_day(browser,folder)
     check_portfolio(browser,folder)
     assert not errors,errors

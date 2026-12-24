@@ -96,6 +96,15 @@ test("dates that would exclude work are refused and leave the file alone",t=>{
   assert.equal(send("brief",{revision:longer.revision,endDate:"2029-02-28"}).plan.tasks.length,4);
 });
 
+test("a role refuses a finish date instead of ignoring it",t=>{
+  const {run}=folder(t);
+  const role={id:"desk",name:"Front desk",type:"role",month:"2026-12"};
+  assert.throws(()=>run("create",{...role,endDate:"2029-02-28"}),/Roles continue/);
+  const {revision}=run("create",role);
+  assert.throws(()=>run("brief",{id:"desk",revision,endDate:"2029-02-28"}),/Roles continue/);
+  assert.equal(run("read",{id:"desk"}).revision,revision);
+});
+
 test("reviewed exports cover the final month and omit unselected work and its links",t=>{
   for(const endDate of ["2029-02-28","2034-12-31"]){
     const {send,ids}=harbor(t,endDate);
@@ -134,6 +143,16 @@ test("a portal viewer follows approved work past its launch dates and reveals no
   assert.deepEqual(range(show([task("release","2026-10-07","2027-01-10")])).slice(0,2),["2026-10-01","2027-02-28"]);
   // Hiding the schedule hides its dates too.
   assert.deepEqual(range(show([task("release","2026-12-07","2029-02-10")],["overview"])),launch);
+  // An approved meeting widens the range only while its date is shown.
+  const meeting={id:"check",kind:"meeting",start:"2032-05-05",end:"2032-05-05",needs:[]};
+  const meet=tabs=>show([task("release","2026-12-07","2027-01-10"),meeting],tabs,{meetings:[{id:"check",title:"Check-in"}]});
+  assert.equal(meet().last,"2032-05-31");
+  assert.doesNotMatch(JSON.stringify(meet(["gantt"])),/2032/);
+  // An approved earlier estimate keeps its lead-in outside the launch range.
+  const estimate=show([task("release","2026-12-01","2027-01-10")],undefined,
+    {earlier:{id:"release",start:"2026-09-01",through:"2027-01-10"}});
+  assert.equal(estimate.rows[0].start,"2026-09-01");
+  assert.deepEqual(range(estimate),launch);
   // Reviewed wording is kept.
   assert.equal(show([task("release","2026-12-07","2029-02-10")],undefined,{review:{...review,period:"Pilot"}}).period,"Pilot");
 });

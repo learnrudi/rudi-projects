@@ -149,6 +149,7 @@ function redrawTime(center){
   const width=get("scale").getBoundingClientRect().width;
   const viewport=width-chart.scrollWidth+chart.clientWidth;
   chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
+  refreshViewport();
 }
 
 function cloudGrid(){
@@ -254,26 +255,40 @@ function refreshViewport(){
   timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
   timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
   refreshScale();
+  refreshLinked();
 }
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
-// Links are not drawn as lines. Say when a visible bar has linked work outside the dates
-// on screen. Reviewed exports hold only approved links, and the portfolio holds none.
-function showLinked(parts,t,visible){
-  parts.linked?.remove();
-  delete parts.linked;
-  parts.name.removeAttribute("aria-description");
-  if(!visible||!t.needs)return;
-  const from=iso(first),to=iso(first+(days-1)*DAY);
-  const away=tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id));
-  const earlier=away.filter(other=>other.end<from),later=away.filter(other=>other.start>to);
-  const count=earlier.length+later.length;
-  if(!count)return;
-  const sign=parts.linked=add(parts.name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
-  sign.title=[["Earlier",earlier],["Later",later]].filter(([,items])=>items.length)
-    .map(([label,items])=>label+": "+items.map(item=>item.name+" · "+rangeLabel(item)).join(", ")).join("\n");
-  parts.name.setAttribute("aria-description",sign.title);
+// The first and last day in view. A zoomed chart shows part of its chosen range.
+function datesInView(){
+  const width=get("scale").getBoundingClientRect().width;
+  const {scrollLeft,scrollWidth,clientWidth}=timeChart;
+  const day=x=>first+Math.floor(x/width*days)*DAY;
+  return [scrollLeft<1?first:day(scrollLeft),
+    scrollLeft+clientWidth>scrollWidth-1?first+(days-1)*DAY:day(scrollLeft+width-scrollWidth+clientWidth)].map(iso);
+}
+// Links are not drawn as lines. Say when a bar in view has linked work outside those
+// dates. Reviewed exports hold only approved links, and the portfolio holds none.
+function refreshLinked(){
+  const [from,to]=datesInView();
+  for(const parts of rows.values()){
+    const {links,name,placed:t}=parts;
+    if(!links?.length)continue;
+    const shown=t.start<=to&&t.end>=from;
+    const earlier=shown?links.filter(other=>other.end<from):[],later=shown?links.filter(other=>other.start>to):[];
+    const names=[["Earlier",earlier],["Later",later]].filter(([,items])=>items.length)
+      .map(([label,items])=>label+": "+items.map(item=>item.name+" · "+rangeLabel(item)).join(", ")).join("\n");
+    if(names===(parts.linked?.title??""))continue;
+    parts.linked?.remove();
+    delete parts.linked;
+    name.removeAttribute("aria-description");
+    if(!names)continue;
+    const count=earlier.length+later.length;
+    parts.linked=add(name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
+    parts.linked.title=names;
+    name.setAttribute("aria-description",names);
+  }
 }
 function placeSchedule(parts,t){
   if(parts.segments){
@@ -295,7 +310,8 @@ function placeSchedule(parts,t){
   bar.classList.toggle("cutStart",raw<0);
   bar.classList.toggle("cutEnd",raw+length>days);
   if(!when)return;
-  showLinked(parts,t,visible);
+  parts.placed=t;
+  parts.links=t.needs?tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id)):[];
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;

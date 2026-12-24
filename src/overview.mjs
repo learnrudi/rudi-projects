@@ -3,6 +3,7 @@ function drawProjectOverview(root){
   const opened=root.querySelector(".detailToggle[aria-expanded=true]")?.getAttribute("aria-controls");
   root.replaceChildren();
   const page=add(root,"div","projectOverview");
+  page.classList.toggle("namesYears",repeatsMonths());
   const keys=viewKeys();
   const schedule=showsSchedule();
   const report=schedule?taskReport(plan):null;
@@ -115,12 +116,21 @@ function projectAttention(grid,work,outputs,schedule){
     status.dataset.state=label;
     add(row,"span","overviewTask",name);
     add(row,"span","overviewOwner",owner||"Unassigned");
-    if(date)add(row,"time","",shortDate(date).split(",")[0]).dateTime=date;
+    if(date)add(row,"time","",overviewDay(date)).dateTime=date;
     row.title=row.getAttribute("aria-label");
   });
 }
 function openOverviewTask(task){
   showTask(plan.tasks.find(item=>item.id===task.id));
+}
+
+// Name the year once a plan is long enough to repeat a month.
+function repeatsMonths(){
+  const [from,to]=bounds(plan);
+  return to>=Number(from.slice(0,4))+1+from.slice(4);
+}
+function overviewDay(date){
+  return repeatsMonths()?shortDate(date):shortDate(date).split(",")[0];
 }
 
 function projectStreams(grid){
@@ -147,7 +157,7 @@ function projectDates(grid,work){
   overviewList(block,milestones,3,(list,task)=>{
     const date=shortDate(task.start);
     const row=button(list,"overviewDate",date+", "+task.name+", "+kinds.get(task.kind)+", "+(task.assignee||"Unassigned"),()=>openOverviewTask(task));
-    add(row,"time","",date.split(",")[0]).dateTime=task.start;
+    add(row,"time","",overviewDay(task.start)).dateTime=task.start;
     add(row,"span","overviewTask",task.name);
     row.title=row.getAttribute("aria-label");
   });

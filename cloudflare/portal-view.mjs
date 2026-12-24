@@ -1,10 +1,13 @@
 import {iso} from "../src/display.mjs";
 
-// The reviewed range is fixed at launch, while approved rows keep their saved dates.
-// Extend it to whole months for those rows only. A later plan finish stays private.
-function reviewedRange({first,last,period},tasks){
-  const from=tasks.map(task=>task.start.slice(0,7)+"-01").concat(first).sort()[0];
-  const to=tasks.map(({end})=>iso(Date.UTC(Number(end.slice(0,4)),Number(end.slice(5,7)),0))).concat(last).sort().at(-1);
+// The reviewed range is fixed at launch, while approved work keeps its saved dates.
+// Extend it to whole months for the rows and meetings this viewer still shows. A later
+// plan finish stays private, and an approved earlier estimate keeps its lead-in outside.
+function reviewedRange({rows,meetings,first,last,period},earlier){
+  const dates=rows.flatMap(({id,start,end})=>id===earlier?.id&&start===earlier.start?[end]:[start,end]).concat(meetings).sort();
+  const end=dates.at(-1);
+  const from=dates[0]<first?dates[0].slice(0,7)+"-01":first;
+  const to=end>last?iso(Date.UTC(Number(end.slice(0,4)),Number(end.slice(5,7)),0)):last;
   // Launch labels spell out the range. Keep any other reviewed wording.
   return {first:from,last:to,period:period===first+" – "+last?from+" – "+to:period};
 }
@@ -20,7 +23,6 @@ export function publicPlan(config,plan,preview,guest=false){
     const early=row.id===config.earlier?.id&&start===reviewed.first&&end===config.earlier.through;
     return {...row,start:early?config.earlier.start:start,end,status,needs:needs.filter(id=>visible.has(id))};
   });
-  Object.assign(reviewed,reviewedRange(config.review,[...visible].map(id=>byId.get(id))));
   const reviews={};
   for(const meeting of config.meetings){
     const task=byId.get(meeting.id);
@@ -39,7 +41,7 @@ export function publicPlan(config,plan,preview,guest=false){
 
 // Apply the saved selection to the already-reviewed snapshot before serialization.
 // Tasks and Gantt share the same reviewed schedule. A hidden Library has no links.
-function restrict(data,tabs,{first,last,period}){
+function restrict(data,tabs){
   for(const key of Object.keys(data.tabs))if(!tabs.includes(key))data.tabs[key]="hidden";
   if(data.tabs.overview!=="view"){
     data.objective="";
@@ -52,13 +54,13 @@ function restrict(data,tabs,{first,last,period}){
     data.rows=[];
     data.groups=[];
     data.caveat="";
-    Object.assign(data,{first,last,period});
   }
 }
 
 export function renderView(config,record,preview,tabs,bits,guest=false){
   const data=publicPlan(config,JSON.parse(record.document),preview,guest);
-  if(!preview||tabs)restrict(data,tabs??[],config.review);
+  if(!preview||tabs)restrict(data,tabs??[]);
+  Object.assign(data,reviewedRange(data,config.earlier));
   if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
   if(record.edited_at)data.updated=record.edited_at.slice(0,10);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");

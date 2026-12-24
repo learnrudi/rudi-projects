@@ -25,6 +25,7 @@ function apply(action,plan,args){
     return editRecord(plan,"prospect",update);
   }
   if(action==="brief"){
+    if(plan.type==="role"&&args.endDate!==undefined)throw Error("Roles continue without a finish date.");
     const patch={};
     for(const k of ["name","objective","strategy","target","month","endDate","domain"])if(k in args)patch[k]=args[k];
     const source=args.capabilities===undefined?plan:withCapabilities(plan,args.capabilities);
