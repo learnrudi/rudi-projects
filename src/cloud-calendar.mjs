@@ -252,10 +252,13 @@ function drawScale(start,end,scale){
 }
 function refreshViewport(){
   if(!timeChart.clientWidth)return;
+  // Measure before redrawing the header, so each scroll needs one layout.
+  const view=datesInView();
+  timeChart.classList.toggle("scrolls",timeChart.scrollWidth>timeChart.clientWidth+1);
   timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
   timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
   refreshScale();
-  refreshLinked();
+  refreshLinked(view);
 }
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
@@ -270,8 +273,7 @@ function datesInView(){
 }
 // Links are not drawn as lines. Say when a bar in view has linked work outside those
 // dates. Reviewed exports hold only approved links, and the portfolio holds none.
-function refreshLinked(){
-  const [from,to]=datesInView();
+function refreshLinked([from,to]){
   for(const parts of rows.values()){
     const {links,name,placed:t}=parts;
     if(!links?.length)continue;
@@ -312,6 +314,7 @@ function placeSchedule(parts,t){
   if(!when)return;
   parts.placed=t;
   parts.links=t.needs?tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id)):[];
+  parts.name.classList.toggle("hasLinks",parts.links.length>0);
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;

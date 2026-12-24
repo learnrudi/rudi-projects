@@ -137,6 +137,28 @@ def check_links(browser, folder):
     page.get_by_label("Timeline scale").select_option("auto")
     expect(page.locator(".linked")).to_have_count(0)
     page.close()
+    # Signs come and go while a zoomed chart scrolls. Long titles must not rewrap under them.
+    for width,height in [(1280,800),(820,1100),(390,844)]:
+        page=open_page(browser,folder,"editor",width,height)
+        gantt(page)
+        moved=page.evaluate("""async()=>{
+          const chart=document.querySelector('#chart'),scale=document.querySelector("[aria-label='Timeline scale']");
+          const jobs=[...chart.querySelectorAll('.job')],signs=new Set();
+          for(const row of jobs)row.querySelector('.taskTitle').textContent='Prepare the regional training and support handover';
+          scale.value='week';
+          scale.dispatchEvent(new Event('change'));
+          const heights=()=>jobs.map(row=>Math.round(row.getBoundingClientRect().height)).join();
+          const seen=new Set();
+          for(let x=0;x<=20;x++){
+            chart.scrollLeft=x/20*(chart.scrollWidth-chart.clientWidth);
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            seen.add(heights());
+            for(const sign of chart.querySelectorAll('.linked'))signs.add(sign.textContent);
+          }
+          return [[...seen],signs.size];
+        }""")
+        assert len(moved[0])==1 and moved[1]>1,(width,moved)
+        page.close()
     # A reader is never told about work outside the reviewed selection.
     page=open_page(browser,folder,"viewer")
     gantt(page)
@@ -284,6 +306,17 @@ def check_typing(browser, folder):
     page.locator("#projectSettings").click()
     type_date(page,finish,"0228")
     assert finish.input_value()=="2030-02-28",finish.input_value()
+    # A finish deleted by hand is refused. It does not quietly become three months.
+    page.locator("#panel .cancel").click()
+    page.locator("#projectSettings").click()
+    type_date(page,finish,"")
+    for _ in range(3):
+        page.keyboard.press("Backspace")
+        page.keyboard.press("ArrowRight")
+    assert finish.input_value()==""
+    page.locator("#panel .saveEdit").click()
+    expect(page.locator("#panel .editInfo.warning")).to_contain_text("Choose a project finish")
+    assert saved(page)["plan"]["endDate"]=="2030-06-15"
     # Moving the start later still limits the earliest finish.
     page.locator("#panel").get_by_label("Starting month").fill("2026-11")
     assert finish.get_attribute("min")=="2026-11-01"

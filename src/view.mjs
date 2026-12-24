@@ -211,7 +211,11 @@ function briefDates(form,month,end,automatic){
     if(!end.value&&!end.validity.badInput){automatic=true;refresh()}
   };
   limit();
-  return ()=>automatic?undefined:end.value||undefined;
+  return ()=>{
+    if(automatic)return;
+    if(!end.value)throw Error("Choose a project finish or select Use three months.");
+    return end.value;
+  };
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();

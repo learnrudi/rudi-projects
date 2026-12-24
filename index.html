@@ -971,9 +971,13 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
   .timeCustom .applyTime {width:100%}
   #chart:not(.listing) #months span b {margin-inline:0;left:8px}
 }
-#chart .linked {order:1;flex:none;margin-left:auto;padding-left:6px;font-size:11px;font-weight:500;color:var(--edge);white-space:nowrap}
-#chart .name:has(.childCount) .linked {margin-left:0}
-#chart.listing .linked,#chart .contextOnly .linked {display:none}
+#chart .linked,#chart.scrolls .hasLinks:not(:has(.linked))::after {order:1;flex:none;margin-left:auto}
+#chart .linked {padding-left:6px;font-size:11px;font-weight:500;color:var(--edge);white-space:nowrap}
+/* Signs come and go while a zoomed chart scrolls. Hold their place so titles never rewrap. */
+#chart.scrolls .linked {box-sizing:border-box;min-width:80px;text-align:right}
+#chart.scrolls .hasLinks:not(:has(.linked))::after {content:"";width:80px}
+#chart .name:has(.childCount) .linked,#chart.scrolls .name:has(.childCount)::after {margin-left:0}
+#chart.listing .linked,#chart .contextOnly .linked,#chart.listing .name::after,#chart .contextOnly .name::after {display:none}
 @media print {.timeTools {display:none}}
 
 
@@ -4289,10 +4293,13 @@ function drawScale(start,end,scale){
 }
 function refreshViewport(){
   if(!timeChart.clientWidth)return;
+  // Measure before redrawing the header, so each scroll needs one layout.
+  const view=datesInView();
+  timeChart.classList.toggle("scrolls",timeChart.scrollWidth>timeChart.clientWidth+1);
   timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
   timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
   refreshScale();
-  refreshLinked();
+  refreshLinked(view);
 }
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
@@ -4307,8 +4314,7 @@ function datesInView(){
 }
 // Links are not drawn as lines. Say when a bar in view has linked work outside those
 // dates. Reviewed exports hold only approved links, and the portfolio holds none.
-function refreshLinked(){
-  const [from,to]=datesInView();
+function refreshLinked([from,to]){
   for(const parts of rows.values()){
     const {links,name,placed:t}=parts;
     if(!links?.length)continue;
@@ -4349,6 +4355,7 @@ function placeSchedule(parts,t){
   if(!when)return;
   parts.placed=t;
   parts.links=t.needs?tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id)):[];
+  parts.name.classList.toggle("hasLinks",parts.links.length>0);
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;
@@ -6419,7 +6426,11 @@ function briefDates(form,month,end,automatic){
     if(!end.value&&!end.validity.badInput){automatic=true;refresh()}
   };
   limit();
-  return ()=>automatic?undefined:end.value||undefined;
+  return ()=>{
+    if(automatic)return;
+    if(!end.value)throw Error("Choose a project finish or select Use three months.");
+    return end.value;
+  };
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();
