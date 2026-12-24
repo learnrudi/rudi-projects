@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync,spawn} from "node:child_process";
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {hostname,tmpdir} from "node:os";
 import {join} from "node:path";
 import {workspace} from "../src/workspace.mjs";
+import {diskSource} from "../src/folder-identity.mjs";
 import {execute} from "../src/mcp.mjs";
 
 function space(t,name="plans"){
@@ -298,23 +299,64 @@ test("a folder number that repeats on another disk is not proof of the same fold
   utimesSync(s.dir,new Date("2020-01-01"),new Date("2020-01-01"));
   assert.equal(state(),"Complete");
   const parts=saved.folders[0].split(":");
-  assert.equal(parts.length,3,"Number, creation time and disk");
-  for(const at of [0,1,2]){
-    const other=parts.map((part,i)=>i===at?String(BigInt(part)+1n):part).join(":");
+  assert.ok(parts.length>1,"A folder number and its disk");
+  for(const at of parts.keys()){
+    const other=parts.map((part,i)=>i===at?part.slice(0,-1)+(part.endsWith("1")?"2":"1"):part).join(":");
     writeFileSync(place,JSON.stringify({...saved,folders:[other]}));
-    assert.equal(state(),"Unavailable",["number","creation time","disk"][at]);
+    assert.equal(state(),"Unavailable","Part "+at);
   }
   writeFileSync(place,JSON.stringify({...saved,folders:[parts[0]]}));
   assert.equal(state(),"Unavailable");
 });
 
-test("a disk that records no creation time cannot hold linked projects",{skip:process.platform!=="darwin"},t=>{
-  const root=mkdtempSync(join(tmpdir(),"prerequisite-disk-")),disk=join(root,"disk"),image=join(root,"plans.dmg");
-  mkdirSync(disk);
-  execFileSync("hdiutil",["create","-quiet","-size","8m","-fs","ExFAT","-volname","PLANS",image]);
-  execFileSync("hdiutil",["attach","-quiet","-nobrowse","-mountpoint",disk,image]);
-  t.after(()=>{execFileSync("hdiutil",["detach","-quiet","-force",disk]);rmSync(root,{recursive:true,force:true})});
-  const s=open(disk);
+// Scratch disk images, so nothing here depends on the disks of the computer running the test.
+function disks(t,format,count){
+  const root=mkdtempSync(join(tmpdir(),"prerequisite-disk-")),mounts=[];
+  t.after(()=>{
+    for(const disk of mounts)execFileSync("hdiutil",["detach","-quiet","-force",disk]);
+    rmSync(root,{recursive:true,force:true});
+  });
+  return Array.from({length:count},(_,n)=>{
+    const disk=join(root,"disk"+n),image=join(root,n+".dmg");
+    mkdirSync(disk);
+    execFileSync("hdiutil",["create","-quiet","-size","16m","-fs",format,"-volname","PLANS",image]);
+    execFileSync("hdiutil",["attach","-quiet","-nobrowse","-mountpoint",disk,image]);
+    mounts.push(disk);
+    return disk;
+  });
+}
+const mac={skip:process.platform!=="darwin"};
+
+test("a dated copy on a second disk with the same folder number is not the original",mac,t=>{
+  const s=pair(t),[first,second]=disks(t,"APFS",2),old=new Date("2020-01-01");
+  utimesSync(s.dir,old,old);utimesSync(s.root,old,old);
+  // Both disks are filled in the same order and keep every date, down to their top folders.
+  const copy=(from,to)=>execFileSync("cp",["-Rp",from+"/.",to],{stdio:"ignore"});
+  copy(s.root,first);
+  const plans=disk=>open(join(disk,"plans")),state=disk=>execute(plans(disk).run,"read",{id:"harbor"}).plan.tasks[0].prerequisites[0].state;
+  plans(first).link("harbor",s.build,"permit",s.file1);
+  copy(first,second);
+  assert.equal(lstatSync(join(first,"plans")).ino,lstatSync(join(second,"plans")).ino,"The numbers must match for this to test anything");
+  plans(second).change("permit",{id:s.file1,status:"Done"});
+  assert.deepEqual([state(first),state(second)],["Waiting","Unavailable"]);
+  // Dates on the disk itself say nothing about the plans.
+  utimesSync(first,new Date("2019-01-01"),new Date("2019-01-01"));
+  assert.equal(state(first),"Waiting");
+});
+
+test("a network share is known by its server and name, never by the person signed in",()=>{
+  const line=source=>"Filesystem 512-blocks Used Available Capacity Mounted on\n"+source+" 1000 10 990 2% /Volumes/Plans\n";
+  const share=diskSource(line("//ari@files.example/Shared%20plans"));
+  assert.match(share.network,/^[0-9a-f]{32}$/);
+  assert.deepEqual(diskSource(line("//Bo;x@FILES.example/Shared%20plans")),share);
+  assert.notDeepEqual(diskSource(line("//ari@other.example/Shared%20plans")),share);
+  assert.notDeepEqual(diskSource(line("//ari@files.example/Old")),share);
+  assert.deepEqual(diskSource(line("/dev/disk3s5")),{device:"/dev/disk3s5"});
+  for(const other of ["map auto_home","files.example:/plans","devfs",""])assert.equal(diskSource(line(other)),null,other);
+});
+
+test("a disk that has no ID of its own cannot hold linked projects",mac,t=>{
+  const [disk]=disks(t,"ExFAT",1),s=open(disk);
   s.project("harbor");s.project("permit");
   const build=s.task("harbor","Build the dock"),grant=s.task("permit","Permit granted");
   assert.throws(()=>s.link("harbor",build,"permit",grant),/FAT or ExFAT/);

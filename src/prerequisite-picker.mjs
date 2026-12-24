@@ -60,7 +60,8 @@ async function checkPrerequisites(next){
 async function undoLimit(next){
   if(!canReadProjects()||!planHasPrerequisites(plan))return "";
   await pending;
-  const {undo}=await askProjects("/check",{revision,plan:next,undo:true}).catch(()=>({}));
+  // A lost connection or a newer save stops the deletion too, so Undo is not the problem then.
+  const {undo=true}=await askProjects("/check",{revision,plan:next,undo:true}).catch(()=>({}));
   return undo?"":" Undo won’t work until the other projects it depends on can be checked.";
 }
 // Undo can restore a link that closes a loop by now. Say so and keep the saved plan.

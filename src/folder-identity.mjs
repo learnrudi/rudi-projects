@@ -4,30 +4,60 @@
 // so a copied folder cannot pass for the original until someone confirms it.
 import {linkSync,lstatSync,readFileSync,realpathSync,renameSync,unlinkSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
-import {randomUUID} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
+import {execFileSync} from "node:child_process";
 
 export class PrerequisiteError extends Error {}
 const place=root=>join(root,".rudi-workspace.json");
 const details=path=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
-// The top folder of a disk keeps its creation time when the disk is reconnected. A macOS
-// update rebuilds "/", so use the data volume there. FAT and ExFAT record no time (0).
-function diskMark(path,dev){
-  let top=realpathSync(path);
-  for(let up=dirname(top);up!==top&&details(up)?.dev===dev;up=dirname(top))top=up;
-  const data="/System/Volumes/Data";
-  if(top==="/"&&details(data)?.dev===dev)top=data;
-  return details(top).birthtimeNs;
+// Read one line of `df -P`. A share is its server and name, without who is signed in, and
+// hashed because the ID file must hold no names.
+export function diskSource(text){
+  const source=/^(\S.*?)\s+\d+\s+\d+\s+-?\d+\s+\d+%\s/.exec(text.split("\n")[1]??"")?.[1];
+  if(/^\/dev\/[\w.-]+$/.test(source))return {device:source};
+  if(!/^\/\/[^/]+\/./.test(source))return null;
+  const [server,...share]=source.slice(2).split("/");
+  const name=server.slice(server.lastIndexOf("@")+1).toLowerCase()+"/"+share.join("/");
+  return {network:createHash("sha256").update(name).digest("hex").slice(0,32)};
 }
-// A folder number repeats on other disks. Linux also uses one again after a deletion, so add
-// the folder's creation time there. A Mac never does, and moves that time back with the
-// modified date. Returns null on a disk that can't be told apart from another.
+const ask=(file,args)=>execFileSync(file,args,{encoding:"utf8",timeout:10000,stdio:["ignore","pipe","ignore"],env:{LC_ALL:"C"}});
+const volumes=new Map();
+// macOS gives APFS and Mac OS Extended disks an ID when they are formatted. Creation times
+// are no proof there, because a copy can keep them. FAT and ExFAT IDs can repeat.
+function macDisk(root,top,{dev,ctimeNs,birthtimeNs}){
+  // Copying cannot set a change time, so another disk mounted in the same place asks again.
+  const key=[top,dev,ctimeNs].join(":");
+  if(volumes.has(key))return volumes.get(key);
+  let mark=null;
+  try{
+    const {device,network}=diskSource(ask("/bin/df",["-P",root]))??{};
+    if(network)mark=birthtimeNs?network+":"+birthtimeNs:null;
+    else if(device){
+      const info=ask("/usr/sbin/diskutil",["info","-plist",device]);
+      const value=name=>new RegExp("<key>"+name+"</key>\\s*<string>([\\w-]+)</string>").exec(info)?.[1];
+      if(["apfs","hfs"].includes(value("FilesystemType")))mark=value("VolumeUUID")??null;
+    }
+  }catch{ /* An unknown disk never vouches for a folder. */ }
+  if(mark)volumes.set(key,mark);
+  return mark;
+}
+// The folder's number and its disk. A number repeats on other disks. Linux also uses one again
+// after a deletion, but creation times cannot be set there, so they tell folders and disks
+// apart. Returns null on a disk that can't be told apart from another.
 function folderMark(root){
-  const {ino,birthtimeNs,dev}=details(root),disk=diskMark(root,dev);
-  return disk?[ino,process.platform==="darwin"?0n:birthtimeNs,disk].join(":"):null;
+  const {ino,birthtimeNs,dev}=details(root);
+  let top=realpathSync(root);
+  for(let up=dirname(top);up!==top&&details(up)?.dev===dev;up=dirname(top))top=up;
+  const disk=details(top);
+  if(process.platform==="darwin"){
+    const mark=macDisk(root,top,disk);
+    return mark&&ino+":"+mark;
+  }
+  return process.platform==="linux"&&birthtimeNs&&disk.birthtimeNs?[ino,birthtimeNs,disk.birthtimeNs].join(":"):null;
 }
 function markToSave(root){
   const mark=folderMark(root);
-  if(!mark)throw new PrerequisiteError("That folder's disk can't be told apart from a copy, as with FAT or ExFAT. Move the plans to another disk to link them.");
+  if(!mark)throw new PrerequisiteError("That folder's disk can't be told apart from a copy, as with FAT or ExFAT. Move the plans to a Mac or Linux disk to link them.");
   return mark;
 }
 
