@@ -357,6 +357,12 @@
       "title": "Let each plan choose Deliverables, Outreach or both, and add a Domain",
       "merged_at": "2026-12-23T20:29:54Z",
       "merge_commit_sha": "198702802426344eb84f9fba6614868d3c2257b1"
+    },
+    {
+      "number": 60,
+      "title": "Keep hidden and newly added tool records private on hosted plans",
+      "merged_at": "2026-12-24T04:15:51Z",
+      "merge_commit_sha": "2edc1cd8d2808fbf9b138c329024409e43a9b197"
     }
   ]
 }
