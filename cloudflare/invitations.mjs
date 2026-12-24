@@ -47,7 +47,7 @@ export async function notifyMember(env,actor,slug,email,code){
     WHERE p.client=? AND p.slug=? AND p.active=1`).bind(email,code,actor.email,client,slug).first();
   if(!row||(!invitedDomain(env,email)&&row.tabs===null))return denied();
   const plan=JSON.parse(row.document);
-  if(!effectiveTabs(availableTabs(plan),row.tabs,row.layout).length)return denied();
+  if(!effectiveTabs(availableTabs(plan),row.tabs,row.layout,plan.type).length)return denied();
   const url=projectLink(env,slug,email);
   const access=row.role==="viewer"?"View only":"Contributor";
   const signIn=invitedDomain(env,email)?"Sign in to your workspace with "+email+".":

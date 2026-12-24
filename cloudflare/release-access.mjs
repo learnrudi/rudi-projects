@@ -40,10 +40,10 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     const allowed=availableTabs({type:plan.type,tabs:JSON.parse(plan.layout)});
     if(reference||!migrated){
       // The preflight contract is independent of the candidate's grant filtering.
-      const original=stored===null?originalTabs(migrated?plan.originalLayout:plan.layout):JSON.parse(stored);
+      const original=stored===null?originalTabs(migrated?plan.originalLayout:plan.layout,plan.type):JSON.parse(stored);
       return allowed.filter(id=>original.includes(id));
     }
-    return effectiveTabs(allowed,stored,plan.originalLayout);
+    return effectiveTabs(allowed,stored,plan.originalLayout,plan.type);
   });
   // Existing revisions cover organization branding and document references.
   const revisions=plans.map(({originalLayout,...plan})=>plan);

@@ -237,14 +237,15 @@ async function projectRequest(request,env,actor,slug,access,guest,fileId,portfol
         AND i.state='accepted' AND i.role=m.role)`:""}`).bind(env.CLIENT,slug,actor.email).first();
   const permitted=roles?["owner","viewer","contributor"]:["owner"];
   if(!project||!permitted.includes(project.role))return reply(403,env.CLIENT==="rudi-online"?"This plan is unavailable for the current account.":null);
-  const allowed=availableTabs(JSON.parse(project.document));
+  const document=JSON.parse(project.document);
+  const allowed=availableTabs(document);
   if(access){
     if(!roles||project.role!=="owner")return reply(403);
     if(access[2])return preview(request,env,project,allowed,access);
     return permissions(request,env,actor,project,allowed);
   }
   const owner=project.role==="owner";
-  const tabs=owner?null:effectiveTabs(allowed,project.tabs,project.layout);
+  const tabs=owner?null:effectiveTabs(allowed,project.tabs,project.layout,document.type);
   if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
   if(request.method==="POST")return save(request,env,actor,project,tabs);
   const visible=owner?project.document:visibleDocument(project.document,tabs);
@@ -285,7 +286,7 @@ async function permissions(request,env,actor,project,allowed){
 
 async function preview(request,env,project,allowed,access){
   if(request.method!=="GET")return reply(405);
-  const tabs=await previewTabs(env.DB,env.CLIENT,project.slug,Number(access[2]),allowed,access[3]);
+  const tabs=await previewTabs(env.DB,env.CLIENT,project,Number(access[2]),allowed,access[3]);
   if(!tabs)return reply(404);
   if(!tabs.length)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan.");
   const plan=await hydrate(env.FILES,project.slug,visibleDocument(project.document,tabs));
