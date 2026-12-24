@@ -978,7 +978,7 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
 #chart.scrolls .hasLinks:not(:has(.linked))::after {content:"";width:80px}
 #chart .name:has(.childCount) .linked,#chart.scrolls .name:has(.childCount)::after {margin-left:0}
 #chart.listing .linked,#chart .contextOnly .linked,#chart.listing .name::after,#chart .contextOnly .name::after {display:none}
-@media print {.timeTools {display:none}}
+@media print {.timeTools,#chart.scrolls .linked,#chart.scrolls .name::after {display:none}}
 
 
 @media screen {

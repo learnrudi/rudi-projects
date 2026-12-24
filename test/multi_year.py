@@ -159,6 +159,16 @@ def check_links(browser, folder):
         }""")
         assert len(moved[0])==1 and moved[1]>1,(width,moved)
         page.close()
+    # Paper shows the whole range at any zoom, so it needs no signs and no space held for them.
+    page=open_page(browser,folder,"editor")
+    gantt(page)
+    page.get_by_label("Timeline scale").select_option("week")
+    expect(page.locator(".linked").first).to_be_visible()
+    page.emulate_media(media="print")
+    assert page.locator(".linked:visible").count()==0
+    assert page.locator(".hasLinks").evaluate_all("""els=>els.every(e=>
+      ['none','normal'].includes(getComputedStyle(e,'::after').content)||getComputedStyle(e,'::after').display==='none')""")
+    page.close()
     # A reader is never told about work outside the reviewed selection.
     page=open_page(browser,folder,"viewer")
     gantt(page)
