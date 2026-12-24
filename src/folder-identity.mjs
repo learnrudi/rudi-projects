@@ -20,14 +20,15 @@ export function diskSource(text){
   const name=server.slice(server.lastIndexOf("@")+1).toLowerCase()+"/"+share.join("/");
   return {network:createHash("sha256").update(name).digest("hex").slice(0,32)};
 }
-const ask=(file,args)=>execFileSync(file,args,{encoding:"utf8",timeout:10000,stdio:["ignore","pipe","ignore"],env:{LC_ALL:"C"}});
+const ask=(file,args)=>execFileSync(file,args,{encoding:"utf8",timeout:3000,stdio:["ignore","pipe","ignore"],env:{LC_ALL:"C"}});
+// One answer looks at each disk once. The next one looks again, because another disk can take
+// the same place while a session runs.
 const volumes=new Map();
+export const forgetDisks=()=>volumes.clear();
 // macOS gives APFS and Mac OS Extended disks an ID when they are formatted. Creation times
 // are no proof there, because a copy can keep them. FAT and ExFAT IDs can repeat.
-function macDisk(root,top,{dev,ctimeNs,birthtimeNs}){
-  // Copying cannot set a change time, so another disk mounted in the same place asks again.
-  const key=[top,dev,ctimeNs].join(":");
-  if(volumes.has(key))return volumes.get(key);
+function macDisk(root,top,birthtimeNs){
+  if(volumes.has(top))return volumes.get(top);
   let mark=null;
   try{
     const {device,network}=diskSource(ask("/bin/df",["-P",root]))??{};
@@ -38,7 +39,7 @@ function macDisk(root,top,{dev,ctimeNs,birthtimeNs}){
       if(["apfs","hfs"].includes(value("FilesystemType")))mark=value("VolumeUUID")??null;
     }
   }catch{ /* An unknown disk never vouches for a folder. */ }
-  if(mark)volumes.set(key,mark);
+  volumes.set(top,mark);
   return mark;
 }
 // The folder's number and its disk. A number repeats on other disks. Linux also uses one again
@@ -50,14 +51,14 @@ function folderMark(root){
   for(let up=dirname(top);up!==top&&details(up)?.dev===dev;up=dirname(top))top=up;
   const disk=details(top);
   if(process.platform==="darwin"){
-    const mark=macDisk(root,top,disk);
+    const mark=macDisk(root,top,disk.birthtimeNs);
     return mark&&ino+":"+mark;
   }
   return process.platform==="linux"&&birthtimeNs&&disk.birthtimeNs?[ino,birthtimeNs,disk.birthtimeNs].join(":"):null;
 }
 function markToSave(root){
   const mark=folderMark(root);
-  if(!mark)throw new PrerequisiteError("That folder's disk can't be told apart from a copy, as with FAT or ExFAT. Move the plans to a Mac or Linux disk to link them.");
+  if(!mark)throw new PrerequisiteError("That folder's disk can't be identified, so a copy could pass for it. FAT, ExFAT and NFS disks can't hold linked projects. On another disk, try again.");
   return mark;
 }
 

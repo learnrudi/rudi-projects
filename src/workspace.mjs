@@ -8,7 +8,7 @@ import {createPlan,validatePlan,enabled,withCapabilities,putMember,memberTasks,u
 
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
 import {planHasPrerequisites,prerequisiteKey,resolvePrerequisites} from "./prerequisites.mjs";
-import {PrerequisiteError,confirmIdentity,ensureIdentity,folderIdentity} from "./folder-identity.mjs";
+import {PrerequisiteError,confirmIdentity,ensureIdentity,folderIdentity,forgetDisks} from "./folder-identity.mjs";
 import {addedPrerequisites,addingDependencies,dependencyLock,newDependencies,refuseCycles,waitingIndex} from "./prerequisite-checks.mjs";
 
 const suffix=".rudi.json";
@@ -293,6 +293,7 @@ export function workspace(directory,locations,selected){
     return saved.some(item=>prerequisiteKey(item)===prerequisiteKey(ref))?plan:save({prerequisites:[...saved,ref]});
   }
   return function execute(action,args={}){
+    if(!selected)forgetDisks();
     const current=lstatSync(checkedDirectory(root),{bigint:true});
     if(current.dev!==opened.dev||current.ino!==opened.ino){
       throw Error("Project workspace changed. Reopen the workspace.");
