@@ -74,7 +74,7 @@ export function refuseCycles({id,workspace,before,after,changed,known,load}){
     if(before&&!known(taskId))continue;
     const old=previous?reach(id,taskId,previous).unknown:new Set();
     for(const key of reach(id,taskId,next).unknown)if(!old.has(key))
-      throw new PrerequisiteError("A project this work would wait on can't be checked for cycles. Try again when it is available.");
+      throw new PrerequisiteError("This work would wait on a project that can't be checked for cycles. Make that project available, or remove the link to it first.");
   }
 }
 

@@ -358,8 +358,16 @@ export function workspace(directory,locations,selected){
     if(action==="check"){
       const current=args.revision===null?null:read(id);
       if(current&&args.revision!==current.revision)throw new PrerequisiteError("This plan changed elsewhere. Save a copy, then reload.");
-      checkDependencies(id,current?.plan,current?apply("replace",current.plan,args):validatePlan(args.plan));
-      return {ok:true};
+      const next=current?apply("replace",current.plan,args):validatePlan(args.plan);
+      checkDependencies(id,current?.plan,next);
+      if(!args.undo||!current)return {ok:true};
+      // Before deleting work, say whether Undo could save it again.
+      try{checkDependencies(id,next,current.plan)}
+      catch(error){
+        if(error instanceof PrerequisiteError)return {ok:true,undo:false};
+        throw error;
+      }
+      return {ok:true,undo:true};
     }
     if(["analytics","prospects","pipeline","sequences","deliverables"].includes(action)){
       const {plan,revision}=read(id);

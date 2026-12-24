@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {execFileSync,spawn} from "node:child_process";
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {hostname,tmpdir} from "node:os";
 import {join} from "node:path";
 import {workspace} from "../src/workspace.mjs";
@@ -294,6 +294,9 @@ test("a folder number that repeats on another disk is not proof of the same fold
   const state=()=>execute(workspace(s.dir,{}),"read",{id:"harbor"}).plan.tasks[0].prerequisites[0].state;
   const place=join(s.dir,".rudi-workspace.json"),saved=JSON.parse(readFileSync(place,"utf8"));
   assert.equal(state(),"Complete");
+  // An older modified date also moves the creation date back on a Mac. It is still the same folder.
+  utimesSync(s.dir,new Date("2020-01-01"),new Date("2020-01-01"));
+  assert.equal(state(),"Complete");
   const parts=saved.folders[0].split(":");
   assert.equal(parts.length,3,"Number, creation time and disk");
   for(const at of [0,1,2]){
@@ -303,6 +306,37 @@ test("a folder number that repeats on another disk is not proof of the same fold
   }
   writeFileSync(place,JSON.stringify({...saved,folders:[parts[0]]}));
   assert.equal(state(),"Unavailable");
+});
+
+test("a disk that records no creation time cannot hold linked projects",{skip:process.platform!=="darwin"},t=>{
+  const root=mkdtempSync(join(tmpdir(),"prerequisite-disk-")),disk=join(root,"disk"),image=join(root,"plans.dmg");
+  mkdirSync(disk);
+  execFileSync("hdiutil",["create","-quiet","-size","8m","-fs","ExFAT","-volname","PLANS",image]);
+  execFileSync("hdiutil",["attach","-quiet","-nobrowse","-mountpoint",disk,image]);
+  t.after(()=>{execFileSync("hdiutil",["detach","-quiet","-force",disk]);rmSync(root,{recursive:true,force:true})});
+  const s=open(disk);
+  s.project("harbor");s.project("permit");
+  const build=s.task("harbor","Build the dock"),grant=s.task("permit","Permit granted");
+  assert.throws(()=>s.link("harbor",build,"permit",grant),/FAT or ExFAT/);
+  assert.throws(()=>s.run("confirm-folder",{as:"copy"}),/FAT or ExFAT/);
+  assert.equal(existsSync(join(disk,".rudi-workspace.json")),false);
+});
+
+test("a check before deleting says whether Undo could bring the work back",t=>{
+  const s=pair(t);
+  s.link("harbor",s.build,"permit",s.file1);
+  const child=s.task("harbor","Pour the footing",{parentId:s.build});
+  s.change("harbor",{id:s.paint,needs:[s.build]});
+  const free=s.task("harbor","Order timber");
+  const undo=gone=>{
+    const {plan,revision}=s.saved("harbor");
+    const tasks=plan.tasks.filter(t=>t.id!==gone).map(t=>({...t,needs:t.needs.filter(id=>id!==gone)}));
+    return s.run("check",{id:"harbor",revision,undo:true,plan:{...plan,tasks:tasks.map(t=>t.parentId===gone?{...t,parentId:undefined}:t)}}).undo;
+  };
+  const all=[s.build,child,s.paint,free];
+  assert.deepEqual(all.map(undo),[true,true,true,true]);
+  renameSync(s.file("permit"),join(s.root,"away"));
+  assert.deepEqual(all.map(undo),[false,false,false,true]);
 });
 
 test("a damaged folder ID stays inside its folder and a person can replace it",t=>{

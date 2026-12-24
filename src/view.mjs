@@ -435,9 +435,15 @@ function showTask(item,owner="",group="",parent=null) {
     }
   }
   if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
-    const remove=action(form.querySelector(".editActions"),"Delete",()=>{
-      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+undoLimit(t)))return;
-      commit(removeTask(base,t.id));
+    let asking=false;
+    const remove=action(form.querySelector(".editActions"),"Delete",async()=>{
+      if(asking)return;
+      asking=true;
+      const next=removeTask(base,t.id),limit=await undoLimit(next);
+      asking=false;
+      if(!panel.open||!form.isConnected||
+        !confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+limit))return;
+      commit(next);
       panel.close();
     },"deleteTask");
     remove.setAttribute("aria-label","Delete task");

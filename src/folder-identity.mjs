@@ -2,7 +2,7 @@
 // and two folders can hold the same project ID. The first link to a project gives its
 // folder a random ID. The recorded folder mark survives a rename and changes in a copy,
 // so a copied folder cannot pass for the original until someone confirms it.
-import {linkSync,lstatSync,readFileSync,realpathSync,renameSync,statfsSync,unlinkSync,writeFileSync} from "node:fs";
+import {linkSync,lstatSync,readFileSync,realpathSync,renameSync,unlinkSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {randomUUID} from "node:crypto";
 
@@ -10,22 +10,25 @@ export class PrerequisiteError extends Error {}
 const place=root=>join(root,".rudi-workspace.json");
 const details=path=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
 // The top folder of a disk keeps its creation time when the disk is reconnected. A macOS
-// update rebuilds "/", so use the data volume there. Some formats record no time. Their
-// size is the only other lasting detail.
+// update rebuilds "/", so use the data volume there. FAT and ExFAT record no time (0).
 function diskMark(path,dev){
   let top=realpathSync(path);
   for(let up=dirname(top);up!==top&&details(up)?.dev===dev;up=dirname(top))top=up;
   const data="/System/Volumes/Data";
   if(top==="/"&&details(data)?.dev===dev)top=data;
-  const created=details(top).birthtimeNs;
-  if(created)return created;
-  const {blocks,bsize}=statfsSync(top,{bigint:true});
-  return blocks*bsize;
+  return details(top).birthtimeNs;
 }
-// A folder number alone repeats on other disks and can be used again after a deletion.
+// A folder number repeats on other disks. Linux also uses one again after a deletion, so add
+// the folder's creation time there. A Mac never does, and moves that time back with the
+// modified date. Returns null on a disk that can't be told apart from another.
 function folderMark(root){
-  const {ino,birthtimeNs,dev}=details(root);
-  return [ino,birthtimeNs,diskMark(root,dev)].join(":");
+  const {ino,birthtimeNs,dev}=details(root),disk=diskMark(root,dev);
+  return disk?[ino,process.platform==="darwin"?0n:birthtimeNs,disk].join(":"):null;
+}
+function markToSave(root){
+  const mark=folderMark(root);
+  if(!mark)throw new PrerequisiteError("That folder's disk can't be told apart from a copy, as with FAT or ExFAT. Move the plans to another disk to link them.");
+  return mark;
 }
 
 export function folderIdentity(root){
@@ -62,7 +65,7 @@ function writeIdentity(root,{id,folders},replace){
 export function ensureIdentity(root){
   let found=folderIdentity(root);
   if(!found){
-    try{writeIdentity(root,{id:randomUUID(),folders:[folderMark(root)]})}
+    try{writeIdentity(root,{id:randomUUID(),folders:[markToSave(root)]})}
     catch(error){
       if(!["EACCES","EPERM","EROFS"].includes(error.code))throw error;
       throw new PrerequisiteError("That project's folder has no ID yet and is read only. Someone who can edit it must run confirm-folder there first.");
@@ -77,7 +80,7 @@ export function ensureIdentity(root){
 // A person states what a copied, restored or remounted folder is. Never guess.
 export function confirmIdentity(root,as){
   if(!["original","copy"].includes(as))throw Error("Confirm the folder as original or copy.");
-  const here=folderMark(root);
+  const here=markToSave(root);
   if(as==="copy"){
     // This also replaces a damaged file. Its old ID is gone, so old links stay Unavailable.
     writeIdentity(root,{id:randomUUID(),folders:[here]},true);

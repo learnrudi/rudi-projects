@@ -56,15 +56,24 @@ async function checkPrerequisites(next){
   await askProjects("/check",{revision,plan:next});
 }
 
-const undoLimit=t=>canReadProjects()&&linkStates(t).some(item=>!item.name&&!item.inherited)?
-  " Undo won’t work until its requirement in another project can be checked.":"";
+// Undo of a deletion can be refused too. Ask before the work is gone.
+async function undoLimit(next){
+  if(!canReadProjects()||!planHasPrerequisites(plan))return "";
+  await pending;
+  const {undo}=await askProjects("/check",{revision,plan:next,undo:true}).catch(()=>({}));
+  return undo?"":" Undo won’t work until the other projects it depends on can be checked.";
+}
 // Undo can restore a link that closes a loop by now. Say so and keep the saved plan.
 function restorePlan(before){
   if(!canReadProjects()||!planHasPrerequisites(before))return commit(before,true);
   const from=plan;
+  notice("Checking other projects…");
   checkPrerequisites(before).then(()=>{
-    // Someone can edit while the check is running. Their change wins.
-    if(plan===from)commit(before,true);
+    // Someone can edit while the check is running. Their change wins. An open form holds the
+    // plan as it was, so wait until it closes.
+    if(plan!==from)return;
+    if(panel.open)panel.addEventListener("close",()=>{if(plan===from)restorePlan(before)},{once:true});
+    else commit(before,true);
   }).catch(error=>{if(plan===from)notice(error.message,true)});
 }
 
@@ -86,12 +95,15 @@ function prerequisiteField(area,t,start,changed){
   const states=()=>prerequisiteStates({start:start.value,prerequisites:[...links.values()],hiddenPrerequisites:hidden},undefined,readLink);
   // A background read can redraw the list while someone is using it. Keep their place.
   function draw(){
-    const at=[...list.querySelectorAll("button")].indexOf(document.activeElement);
+    const at=[...list.querySelectorAll("button")].indexOf(document.activeElement),shown=states();
+    // Two projects can share a name. Only then does the ID help.
+    const from=({project:key,projectName})=>projectName+
+      (shown.some(other=>other.projectName===projectName&&other.project!==key)?" ("+key+")":"");
     list.replaceChildren();
-    for(const item of states()){
+    for(const item of shown){
       const row=add(list,"li"),text=add(row,"div");
       add(text,"b","",item.name??"Unavailable");
-      add(text,"small","",item.name?[item.projectName,item.state,"Due "+shortDate(item.due)].join(" · "):
+      add(text,"small","",item.name?[from(item),item.state,"Due "+shortDate(item.due)].join(" · "):
         "A requirement in another project can’t be checked. This work stays on hold.");
       if(item.warning)add(text,"small","warning","Finishes after this work starts");
       if(!live||!item.name&&!checked)continue;
@@ -104,7 +116,7 @@ function prerequisiteField(area,t,start,changed){
         }
         draw();
       },"textAction");
-      remove.setAttribute("aria-label",item.name?"Remove "+item.name+" in "+item.projectName:"Remove unavailable requirements");
+      remove.setAttribute("aria-label",item.name?"Remove "+item.name+" in "+from(item):"Remove unavailable requirements");
     }
     list.hidden=!list.children.length;
     if(at>=0){

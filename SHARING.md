@@ -74,7 +74,8 @@ node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
   check follows dependencies, parents and prerequisites through every plan it
   can read. A saved task can't start waiting on a chain with a missing or
   unreadable plan. Undo follows the same rules. If it is refused, the editor
-  gives the reason and keeps the saved plan.
+  gives the reason and keeps the saved plan. Deleting work asks first when Undo
+  couldn't bring it back.
 - A repeating role task can't have prerequisites, because each week is a new
   task. To wait for a role's work, choose a task that is saved. This week's
   repeat counts once someone edits it.
@@ -126,8 +127,7 @@ A link saves three IDs: the plan folder, the project and the task. The first
 link into a folder creates `.rudi-workspace.json` there with a random folder
 ID. Keep this file with the plans. It holds no names or paths.
 
-The file also records which folder it belongs to: the folder's number, its
-creation time and its disk. Renaming a folder or moving it on the same disk
+The file also records which folder and disk it belongs to. Renaming a folder or moving it on the same disk
 keeps them. A copy, a restored backup or a move to another disk changes them,
 and links into that folder show Unavailable until a person says what it is. Check that no other copy is in use, then run
 one of these in that folder.
@@ -144,9 +144,9 @@ If the file is damaged, restore it or confirm the folder as a `copy`. Agents
 can't run this through MCP. A folder shared between two Macs can need
 `original` once on each of them.
 
-A block-by-block clone of a whole disk or disk image looks identical to the
-original. So can a folder copied between two new FAT or ExFAT disks of the same
-size if the copy keeps its creation time. Confirm those as a `copy` yourself.
+Projects in a folder on a FAT or ExFAT disk can't be linked to, because those
+disks can't be told apart. A block-by-block clone of a whole disk or disk image
+looks identical to the original. Run `confirm-folder` there as a `copy` yourself.
 
 Links reach only the selected folder and, with `--registered`, its registered
 locations. A `--direct` session stays in its folder. `mcp --report-only` never

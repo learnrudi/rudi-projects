@@ -241,6 +241,21 @@ def undo(browser):
             page.locator("#undo").click()
             expect(page.locator("#noticeText")).to_contain_text("Saved to workspace")
             assert len(on_disk(folder, "harbor", ids["dock"])["prerequisites"]) == 1
+            # A form opened while Undo is still checking must not bring the undone change back.
+            form = open_task(page, "Paint the rails")
+            form.get_by_label("Notes").fill("First draft")
+            form.locator(".saveEdit").click()
+            saved(page)
+            page.route("**/prerequisites/check", lambda route: (page.wait_for_timeout(500), route.continue_()))
+            page.locator("#undo").click(no_wait_after=True)
+            expect(page.locator("#noticeText")).to_contain_text("Checking")
+            form = open_task(page, "Build the dock")
+            page.wait_for_timeout(900)
+            assert on_disk(folder, "harbor", ids["paint"])["notes"] == "First draft", "Undo waits for the open form"
+            page.keyboard.press("Escape")
+            expect(page.locator("#noticeText")).to_contain_text("Saved to workspace")
+            assert on_disk(folder, "harbor", ids["paint"])["notes"] == ""
+            page.unroute("**/prerequisites/check")
     print("PASS a refused Undo explains itself and can be tried again")
 
 
@@ -269,13 +284,20 @@ def unavailable(browser):
             dock = on_disk(folder, "harbor", ids["dock"])
             assert dock["notes"] == "Timber is on site" and len(dock["prerequisites"]) == 2
             # Undo can't bring this work back while its source is away, so the question says so first.
+            form = open_task(page, "Paint the rails")
+            page.once("dialog", lambda dialog: (free.append(dialog.message), dialog.dismiss()))
+            free = []
+            form.get_by_role("button", name="Delete task").click()
+            page.wait_for_timeout(300)
+            assert free and "Undo" not in free[0], free
+            page.keyboard.press("Escape")
             form = open_task(page, "Build the dock")
             asked = []
             page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
             before = Path(folder, "harbor.rudi.json").read_bytes()
             form.get_by_role("button", name="Delete task").click()
             saved(page)
-            assert "Undo won’t work until its requirement in another project can be checked." in asked[0], asked
+            assert "Undo won’t work until the other projects it depends on can be checked." in asked[0], asked
             page.locator("#undo").click()
             expect(page.locator("#noticeText")).to_contain_text("can't be found")
             Path(folder, "permits.away").rename(Path(folder, "permits.rudi.json"))

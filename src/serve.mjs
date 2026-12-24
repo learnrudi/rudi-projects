@@ -88,8 +88,8 @@ export function serve(run,id,ready=console.log,options={}){
         if(req.method==="POST"&&foreign(req,host))return fail(403);
         const input=req.method==="POST"?await readJSON(req):{};
         if(!input)return fail(413);
-        const {project,revision,plan}=input;
-        return res.end(JSON.stringify(run(action,{id,project,revision,plan})));
+        const {project,revision,plan,undo}=input;
+        return res.end(JSON.stringify(run(action,{id,project,revision,plan,undo})));
       }catch(error){
         // Filesystem errors can carry private paths.
         res.statusCode=409;
