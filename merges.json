@@ -369,6 +369,12 @@
       "title": "List a hosted plan on the dashboard exactly when that person can open it",
       "merged_at": "2026-12-24T04:29:51Z",
       "merge_commit_sha": "444fa2d1ba43a26fdb36bc937935b71edb34fe7a"
+    },
+    {
+      "number": 62,
+      "title": "Finish multi-year project schedules",
+      "merged_at": "2026-12-24T04:44:10Z",
+      "merge_commit_sha": "99c996e05128a0a61c90ac222305eaad6f0652ef"
     }
   ]
 }
