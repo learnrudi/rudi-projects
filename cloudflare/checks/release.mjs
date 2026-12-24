@@ -315,6 +315,32 @@ test("the release check keeps a tool turned on later out of implicit access",asy
   db.close();
 });
 
+test("the release check follows a plan's own tools when it has no saved layout",async()=>{
+  const db=new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+  const run=async(sql,params=[])=>db.prepare(sql).all(...params);
+  const target={client:"example",slug:"example-plan"};
+  const plan=createPlan("Example","2026-12","campaign");
+  assert.equal(plan.tabs,undefined);
+  db.prepare("INSERT INTO projects(slug,client,revision,active,document) VALUES (?,?,'r1',1,?)")
+    .run(target.slug,target.client,JSON.stringify(plan));
+  db.prepare("INSERT INTO members VALUES (?,'viewer@example.org','viewer',1)").run(target.slug);
+  db.prepare("INSERT INTO project_tab_access VALUES (?,'viewer@example.org',NULL,'[]',1,'owner','date')").run(target.slug);
+  // Only the plan's tools differ. The revision stays the same so that the tab list alone decides the result.
+  const snapshots=(document,tab)=>{
+    db.prepare("UPDATE projects SET document=?").run(JSON.stringify(document));
+    db.prepare("UPDATE project_tab_access SET tabs=?").run(JSON.stringify([tab]));
+    return Promise.all([true,false].map(reference=>accessSnapshot(run,target,"owner@example.org",{reference})));
+  };
+  for(const [tools,changed] of [[["outreach"],[]],[["deliverables","outreach"],["deliverables"]],
+    [["deliverables"],["deliverables","prospects"]]])for(const tab of ["overview","deliverables","prospects"]){
+    const before=await snapshots(plan,tab);
+    const after=await snapshots(withCapabilities(plan,tools),tab);
+    for(const i of [0,1])assert.equal(before[i].access!==after[i].access,changed.includes(tab),tools.join(" and ")+", shared "+tab);
+  }
+  db.close();
+});
+
 test("only a pinned private build recipe can join the shared release",t=>{
   const root=mkdtempSync(join(realpathSync(tmpdir()),"reviewed-"));
   t.after(()=>rmSync(root,{recursive:true,force:true}));

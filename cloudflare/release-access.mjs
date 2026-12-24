@@ -16,7 +16,7 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     CASE WHEN json_type(p.document,'$.tabs')='array' THEN
       (SELECT json_group_array(json_object('id',value->>'$.id','visible',value->>'$.visible',
        'name',CASE WHEN lower(value->>'$.name')='library' THEN 'library' END))
-       FROM json_each(p.document,'$.tabs')) END AS layout,
+       FROM json_each(p.document,'$.tabs')) END AS layout,p.document->'$.capabilities' AS capabilities,
     ${migrated?"l.layout":"NULL"} AS originalLayout
     FROM projects p ${migrated?"LEFT JOIN original_tab_layouts l ON l.project=p.slug":""}
     ORDER BY p.slug`);
@@ -37,7 +37,7 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     if(!plan)throw Error("Orphan project membership");
     if(role==="owner")return "owner";
     const stored=choices.get(JSON.stringify([project,email]))??null;
-    const allowed=availableTabs({type:plan.type,tabs:JSON.parse(plan.layout)});
+    const allowed=availableTabs({type:plan.type,tabs:JSON.parse(plan.layout),capabilities:JSON.parse(plan.capabilities)});
     if(reference||!migrated){
       // The preflight contract is independent of the candidate's grant filtering.
       const original=stored===null?originalTabs(migrated?plan.originalLayout:plan.layout,plan.type):JSON.parse(stored);
@@ -46,7 +46,8 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     return effectiveTabs(allowed,stored,plan.originalLayout,plan.type);
   });
   // Existing revisions cover organization branding and document references.
-  const revisions=plans.map(({originalLayout,...plan})=>plan);
+  // The plan's tools count through the views they open.
+  const revisions=plans.map(({originalLayout,capabilities,...plan})=>plan);
   const slugs=plans.filter(p=>p.client===target.client).map(p=>p.slug).sort();
   return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,links,views,workspaces])};
 }

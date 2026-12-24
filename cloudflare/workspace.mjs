@@ -70,7 +70,7 @@ async function listPlans(env,actor,creator){
   const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
     CASE WHEN json_type(p.document,'$.tabs')='array' THEN
       (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
-       FROM json_each(p.document,'$.tabs')) END AS layout,
+       FROM json_each(p.document,'$.tabs')) END AS layout,p.document->'$.capabilities' AS capabilities,
     ${directory?"f.client_id AS clientId,f.revision AS filingRevision,":""}
     ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
     json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
@@ -98,7 +98,7 @@ async function listPlans(env,actor,creator){
     const {slug,name,role,type,month,endDate,edited_at}=row;
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
-    const allowed=availableTabs({type,tabs:JSON.parse(row.layout)});
+    const allowed=availableTabs({type,tabs:JSON.parse(row.layout),capabilities:JSON.parse(row.capabilities)});
     const tabs=role==="owner"?allowed:effectiveTabs(allowed,row.selection,row.originalLayout,type);
     if(!tabs.length)return [];
     const team=tabs.includes("team")?JSON.parse(row.team):[];

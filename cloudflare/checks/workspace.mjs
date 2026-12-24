@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
+import {builtInTabs,createPlan,withCapabilities} from "../../src/plan.mjs";
 import {fixture,owner,origin} from "../workspace-fixture.mjs";
 
 const viewer="viewer@example.org",editor="editor@example.org";
@@ -145,4 +146,40 @@ test("workspace lists only enabled plans and owner-authorized originals with min
   assert.deepEqual((await list(viewer)).plans.map(p=>p.slug),[slug]);
   assert.equal((await send(api,owner,{action:"revoke",slug,email:viewer,code})).status,200);
   assert.deepEqual((await list(viewer)).plans,[]);
+});
+
+test("the dashboard lists a plan exactly when that person can open it",async t=>{
+  const {send,db,dispose}=await fixture();
+  t.after(dispose);
+  const plans=[];
+  for(const type of ["campaign","project"])for(const layout of [false,true])
+    for(const tools of [null,["deliverables"],["outreach"],["deliverables","outreach"]]){
+      const name=[type,layout?"saved layout":"no layout",tools?.join(" and ")??"default tools"].join(", ");
+      const {tabs,...base}=createPlan(name,"2026-12",type);
+      const plan=layout?{...base,tabs:builtInTabs(base)}:base;
+      const saved=await send(api,owner,{action:"save",plan:tools?withCapabilities(plan,tools):plan});
+      const {slug}=await saved.json();
+      const {code}=await (await send(api,owner,{action:"invite",email:viewer,slug,role:"viewer"})).json();
+      assert.equal((await send(api,viewer,{action:"accept",code})).status,200,name);
+      plans.push({slug,name});
+    }
+  // The first pass has no saved tab choice. Each later pass shares a single tab.
+  for(const tab of [null,"overview","deliverables","prospects"]){
+    if(tab)for(const {slug} of plans)
+      await db.prepare(`INSERT INTO project_tab_access(project,email,tabs,revision,changed_by,changed_at)
+        VALUES(?,?,?,1,'owner','today') ON CONFLICT(project,email) DO UPDATE SET tabs=excluded.tabs`)
+        .bind(slug,viewer,JSON.stringify([tab])).run();
+    const rows=(await (await send(api,viewer,{action:"list"})).json()).plans.map(row=>row.slug);
+    const listed=plans.filter(({slug})=>rows.includes(slug)).map(plan=>plan.name);
+    const opened=[];
+    for(const {slug,name} of plans){
+      const {status}=await send(page(slug),viewer);
+      assert.ok([200,403].includes(status),name);
+      if(status===200)opened.push(name);
+    }
+    // Every plan has an Overview. Only some of them have each tool.
+    if(["deliverables","prospects"].includes(tab))assert.ok(opened.length>0&&opened.length<plans.length,tab);
+    else assert.equal(opened.length,plans.length);
+    assert.deepEqual(listed,opened,"Shared tab: "+tab);
+  }
 });
