@@ -39,6 +39,27 @@ Moving a parent moves the section of its subtasks. Counts include each
 item once. Use saved statuses to report progress. Agent execution and
 permissions remain with the connected host.
 
+## Prerequisites in other projects
+
+Use `task.needs` inside one plan. To make a task wait for a task or milestone
+in another project, use `projects_prerequisite` (CLI `prerequisite`) with the
+waiting plan's `id`, current `revision` and `taskId`, and a `prerequisite` with
+the other `project` and `task` IDs. Take those IDs from list and read results.
+Never match by name. Use `operation` `remove` to drop one, or
+`remove-unavailable` only when the user asks to drop links that can't be read.
+
+Read states with `projects_prerequisites`, `projects_inbox` or `projects_report`.
+Start work only when `ready` is true. Waiting, Blocked, Overdue and Unavailable
+all hold it. Unavailable means the other task couldn't be verified. Report that
+as it is. Don't guess which project it is, and don't change dates or statuses
+to clear it. If a save is refused, read the plan again before retrying.
+
+A linked plan uses a version 3 file. Every release before this one, including
+earlier 0.9.3 builds, refuses to open it and leaves it unchanged. Before linking,
+confirm that every editor and installation sharing the plan lists
+`projects_prerequisite`. See SHARING.md for copied folders and `confirm-folder`,
+which a person must decide.
+
 ## Project links
 
 Update every editor and plan writer to 0.7.0 or later before adding links.

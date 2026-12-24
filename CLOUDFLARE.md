@@ -95,6 +95,16 @@ To connect an existing profile, select an unlinked email, choose **Link sign-in*
 - Gantt and Tasks share the schedule, including task assignees. Prospects and Pipeline share prospect records. Analytics uses only visible data. Project-wide tab settings still apply. A new tab starts owner-only even for people who used **Show all** or never saved a selection. This includes the tabs of a tool you turn on, such as Outreach on a project or Deliverables on a campaign. Share it with the intended sign-ins and save. Review the saved preview before distributing an invitation.
 - The server keeps choices separate by project and sign-in. Removing a membership blocks access. If the same email is invited again to that plan, its previous limits still apply. A standalone copy carries no live grants.
 
+### Prerequisites in other projects
+
+A plan linked to other projects in the [local editor](SHARING.md#prerequisites-in-other-projects) can be saved online. The hosted workspace doesn't look up other projects. The task form shows one **Unavailable** requirement without a picker, and that work can't be reported as ready, started or completed by Task Manager updates.
+
+- Owners keep the saved links when they edit. They can't add or remove one here.
+- Everyone else sees only that a requirement is unavailable. The server leaves the linked IDs out of their copy and restores them on save. Only the owner can delete a linked task.
+- Client portals, portfolios and dashboards carry no link, count or detail.
+
+Update every hosted workspace before importing a linked plan. An earlier Worker refuses the import. If you roll a workspace back after linked plans are saved there, its next save drops their links without a warning. Export linked plans before a rollback.
+
 The workspace account menu sends a confirmed sign-out to the application domain’s `/cdn-cgi/access/logout` endpoint. [Cloudflare Access sign-out](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/#log-out-as-a-user) ends the user’s session across applications on the same Access account. The local browser test intercepts this request so it can check the destination without ending a real session.
 
 The Worker uses the existing RUDI D1 and R2 bindings. The `/workspace` Access application has a separate audience from the original `/projects` pilot. The Worker checks the destination, identity, project partition and membership. The dashboard lists active plans with an enabled membership for the signed-in email. Only the designated RUDI owner with an enabled owner grant can also see an original RUDI project. Its link opens the original /projects path under its existing Access policy. Other clients, disabled plans and pending invitations stay out of the list. The original plans remain owner-only. Dashboard summaries include saved task counts, the earliest open task per plan and team profile names, types and roles. They omit file contents, notes and invitation codes.
