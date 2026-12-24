@@ -1,5 +1,5 @@
 import {changeSignin} from "./signin-links.mjs";
-import {builtInTabs} from "../src/plan.mjs";
+import {builtInTabs,enabled} from "../src/plan.mjs";
 
 // Use the same tab order as navigation, including older plans without a Library entry.
 function visibleIds(tabs){
@@ -12,18 +12,19 @@ export function availableTabs(plan){
   return ["overview","team","gantt","tasks",...visibleIds(plan.tabs??builtInTabs(plan))];
 }
 
-// This list describes the shared views before automatic updates. Never extend it
-// for a new feature. Owners grant each additional view by its stable ID.
+// These lists describe the shared views before automatic updates. Never extend
+// them for a new feature. Owners grant each additional view by its stable ID.
+// A tool from outside the plan type's own list is an additional view.
 const originalCore=["overview","team","gantt","tasks"];
-const originalShared=[...originalCore,"deliverables","analytics","library","prospects","sequences","pipeline","custom-decisions"];
+const originalTools=type=>type==="campaign"?["prospects","sequences","pipeline"]:["deliverables"];
 
-export function originalTabs(layout){
-  if(!layout)return originalShared;
+export function originalTabs(layout,type){
+  if(!layout)return [...originalCore,...originalTools(type),"analytics","library","custom-decisions"];
   return [...originalCore,...visibleIds(JSON.parse(layout))];
 }
 
-export function effectiveTabs(allowed,stored,layout){
-  const list=stored===null?originalTabs(layout):JSON.parse(stored);
+export function effectiveTabs(allowed,stored,layout,type){
+  const list=stored===null?originalTabs(layout,type):JSON.parse(stored);
   return allowed.filter(key=>list.includes(key));
 }
 
@@ -31,7 +32,7 @@ export const hasSchedule=tabs=>tabs.includes("tasks")||tabs.includes("gantt");
 
 // Remove hidden records before resolving any library objects or embedding a snapshot.
 // The two schedule views and the two prospect views each share a record set.
-const sharedFields=new Set(["name","month","endDate","type","branding","tabs","objective","strategy","target",
+const sharedFields=new Set(["name","month","endDate","type","capabilities","branding","tabs","objective","strategy","target",
   "links","tasks","sections","team","library","prospects","sequences","deliverables"]);
 export function visibleDocument(document,tabs){
   const plan=JSON.parse(document);
@@ -47,16 +48,18 @@ export function visibleDocument(document,tabs){
     delete plan.sections;
     for(const item of plan.library?.items??[])delete item.section;
   }
-  if(plan.type==="campaign"){
-    if(!tabs.includes("sequences"))plan.sequences=[];
-    if(!tabs.includes("prospects")&&!tabs.includes("pipeline")){
-      plan.prospects=[];
-      for(const row of plan.sequences)row.prospectId="";
-    }
-  }else if(!tabs.includes("deliverables"))plan.deliverables=[];
+  // Any plan type can hold either tool. A turned-off tool keeps its records and
+  // layout entry for the owner, so a granted tab only counts while its tool is on.
+  const shown=key=>tabs.includes(key)&&enabled(plan,key);
+  if(plan.deliverables&&!shown("deliverables"))plan.deliverables=[];
+  if(plan.sequences&&!shown("sequences"))plan.sequences=[];
+  if(plan.prospects&&!shown("prospects")&&!shown("pipeline")){
+    plan.prospects=[];
+    for(const row of plan.sequences??[])row.prospectId="";
+  }
   if(!tabs.includes("team")){
     plan.team=[];
-    for(const row of plan.prospects??plan.deliverables)row.owner="";
+    for(const row of [...plan.prospects??[],...plan.deliverables??[]])row.owner="";
   }else for(const person of plan.team)delete person.access;
   if(plan.tabs)plan.tabs=plan.tabs.filter(tab=>!tab.items||tabs.includes(tab.id));
   return JSON.stringify(plan);
@@ -81,14 +84,15 @@ function roster(client){
 
 export async function readPermissions(db,client,project,allowed){
   const {results}=await db.prepare(roster(client)+" ORDER BY m.email").bind(project.slug).all();
-  const viewers=results.map(({layout,...row})=>({...row,tabs:effectiveTabs(allowed,row.tabs,layout)}));
+  const {type}=JSON.parse(project.document);
+  const viewers=results.map(({layout,...row})=>({...row,tabs:effectiveTabs(allowed,row.tabs,layout,type)}));
   return {viewers,allowed,projectRevision:project.revision};
 }
 
-export async function previewTabs(db,client,slug,id,allowed,bits){
-  const row=await db.prepare(roster(client)+" AND m.id=?").bind(slug,id).first();
+export async function previewTabs(db,client,project,id,allowed,bits){
+  const row=await db.prepare(roster(client)+" AND m.id=?").bind(project.slug,id).first();
   if(!row)return;
-  if(!bits)return effectiveTabs(allowed,row.tabs,row.layout);
+  if(!bits)return effectiveTabs(allowed,row.tabs,row.layout,JSON.parse(project.document).type);
   if(bits.length===allowed.length)return allowed.filter((key,index)=>bits[index]==="1");
 }
 

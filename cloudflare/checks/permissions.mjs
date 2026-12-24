@@ -9,12 +9,23 @@ import {builtInTabs,createPlan,validatePlan,withCapabilities} from "../../src/pl
 const viewer="one@example.org",other="two@example.org";
 const snapshot=async res=>JSON.parse((await res.text()).split('id="baseline">')[1].split("</script>")[0]);
 const plan=examplePlans().find(row=>row.type==="project");
+// Every plan type can hold both tools. Each record carries text that must not leave the server.
+const example=type=>examplePlans().find(row=>row.type===type);
+function bothTools(type,plan=example(type)){
+  const base=withCapabilities(plan,["deliverables","outreach"]);
+  const owner=base.team[0].name;
+  return validatePlan({...base,
+    prospects:[{id:"lead",name:"Secret prospect",company:"Example",email:"secret@example.org",notes:"Secret prospect notes",owner}],
+    sequences:[{id:"mail",name:"Secret sequence",prospectId:"lead",email:"Secret message"}],
+    deliverables:[{id:"output",name:"Secret deliverable",notes:"Secret deliverable notes",owner}]});
+}
+const filtered=(document,tabs)=>JSON.parse(visibleDocument(JSON.stringify(document),tabs));
 async function setup(t){
   const {send,dispose,db}=await fixture();
   t.after(dispose);
   const api=(actor,action,data={})=>send("/workspace/api",actor,{action,...data});
-  async function project(name,role="viewer"){
-    const {slug}=await (await api(owner,"save",{plan:{...plan,name}})).json();
+  async function project(name,role="viewer",base=plan){
+    const {slug}=await (await api(owner,"save",{plan:{...base,name}})).json();
     for(const email of [viewer,other]){
       const {code}=await (await api(owner,"invite",{slug,email,role})).json();
       assert.equal((await api(email,"accept",{code})).status,200);
@@ -344,4 +355,121 @@ test("hosted access follows each plan's tools when no tab list is saved",()=>{
   assert.deepEqual(optional(withCapabilities(campaign,["deliverables"])),["deliverables","analytics","library"]);
   for(const type of ["project","role"])
     assert.deepEqual(optional(createPlan("Older "+type,"2026-12",type)),["deliverables","analytics","library"]);
+});
+
+test("outreach records stay hidden on every plan type that uses both tools",()=>{
+  for(const type of ["project","campaign","role"]){
+    const {prospects,sequences}=filtered(bothTools(type),["overview"]);
+    assert.deepEqual({prospects,sequences},{prospects:[],sequences:[]},type);
+  }
+});
+
+test("deliverables stay hidden on every plan type that uses both tools",()=>{
+  for(const type of ["project","campaign","role"])
+    assert.deepEqual(filtered(bothTools(type),["overview"]).deliverables,[],type);
+});
+
+test("a hidden Team tab clears owner names from prospects and deliverables",()=>{
+  for(const type of ["project","campaign","role"]){
+    const {team,prospects,deliverables}=filtered(bothTools(type),["prospects","sequences","deliverables"]);
+    assert.deepEqual(team,[]);
+    assert.deepEqual([prospects,deliverables].map(rows=>rows.map(row=>row.owner)),[[""],[""]],type);
+  }
+});
+
+test("a restricted account and its previews open a plan with both tools without hidden records",async t=>{
+  const {send,project}=await setup(t);
+  for(const type of ["project","campaign","role"]){
+    const {path,choice,allowed,save}=await project("Both "+type,"viewer",bothTools(type));
+    assert.equal((await save(["overview"])).status,200);
+    const bits=allowed.map(key=>Number(key==="overview")).join("");
+    const preview=path+"/preview/"+choice.id;
+    for(const [url,actor] of [[path,viewer],[preview,owner],[preview+"/draft/"+bits,owner]]){
+      const res=await send(url,actor);
+      assert.equal(res.status,200,type+" "+url);
+      const html=await res.text();
+      assert.doesNotMatch(html,/Secret|secret@example/);
+    }
+  }
+});
+
+test("records of a turned-off tool stay with the owner even when its tab is still in the layout",async t=>{
+  const {send,project}=await setup(t);
+  const both=bothTools("project");
+  const layout={...both,tabs:builtInTabs(both)};
+  for(const [tool,hidden] of [["deliverables",/Secret (prospect|sequence|message)/],["outreach",/Secret deliverable/]]){
+    const {path,allowed,save}=await project("Only "+tool,"viewer",withCapabilities(layout,[tool]));
+    // The person still has every tab in their saved choice, including the tool's own.
+    assert.ok(["deliverables","prospects","sequences","pipeline"].every(key=>allowed.includes(key)));
+    assert.equal((await save(allowed)).status,200);
+    assert.match(await (await send(path)).text(),hidden);
+    const res=await send(path,viewer);
+    assert.equal(res.status,200);
+    assert.doesNotMatch(await res.text(),hidden);
+  }
+});
+
+test("a contributor save on a plan with both tools keeps every hidden record",async t=>{
+  const {send,project}=await setup(t);
+  const both=bothTools("project");
+  const off=withCapabilities({...both,tabs:builtInTabs(both)},["deliverables"]);
+  // The last contributor was granted every tab before Outreach was turned off.
+  const cases=[...["project","campaign","role"].map(type=>[type,bothTools(type),["tasks"]]),["off",off]];
+  for(const [name,base,tabs] of cases){
+    const {path,save,allowed}=await project("Save "+name,"contributor",base);
+    const {plan:original}=await snapshot(await send(path));
+    assert.equal((await save(tabs??allowed)).status,200);
+    const {plan:copy,edition}=await snapshot(await send(path,viewer));
+    assert.deepEqual([copy.prospects,copy.sequences],[[],[]]);
+    const update=plan=>send(path,viewer,{plan,revision:edition});
+    copy.tasks[0].name="Changed";
+    // Records seen as empty cannot be filled in, and the plan's tools cannot be switched.
+    const prospects=base.prospects.map(row=>({...row,owner:""}));
+    const capabilities=base.capabilities.length>1?["deliverables"]:["deliverables","outreach"];
+    for(const patch of [{prospects},{capabilities}])
+      assert.equal((await update({...copy,...patch})).status,403,name+" "+Object.keys(patch));
+    assert.equal((await update(copy)).status,200);
+    assert.deepEqual((await snapshot(await send(path))).plan,{...original,tasks:copy.tasks},name);
+  }
+});
+
+test("a tool turned on later stays private for people without a saved tab choice",async t=>{
+  const {send,project,api}=await setup(t);
+  const visibleTabs=html=>/data-visible-tabs="([^"]*)"/.exec(html)[1].split(" ");
+  const open=async(path,actor)=>(await send(path,actor)).text();
+  const cases=[["project",["prospects","sequences","pipeline"],/Secret (prospect|sequence|message)|secret@example/],
+    ["campaign",["deliverables"],/Secret deliverable/],
+    ["role",["prospects","sequences","pipeline"],/Secret (prospect|sequence|message)|secret@example/]];
+  for(const [type,added,hidden] of cases)for(const role of ["viewer","contributor"])for(const layout of [false,true]){
+    const label=[type,role,layout?"saved layout":"no layout"].join(", ");
+    const base=layout?{...example(type),tabs:builtInTabs(example(type))}:example(type);
+    const {path,read,save}=await project(label,role,base);
+    const before=visibleTabs(await open(path,viewer));
+    const {plan:original,edition}=await snapshot(await send(path));
+    assert.equal((await send(path,owner,{plan:bothTools(type,original),revision:edition})).status,200);
+    const html=await open(path,viewer);
+    assert.doesNotMatch(html,hidden,label);
+    assert.deepEqual(visibleTabs(html),before,label);
+    const {plans}=await (await api(viewer,"list")).json();
+    assert.ok(plans.some(row=>row.name===label),label);
+    // The owner can see that the new tabs exist and that nobody has them yet.
+    const {allowed,viewers}=await read();
+    assert.ok(added.every(key=>allowed.includes(key)),label);
+    for(const row of viewers){
+      assert.deepEqual([...row.tabs].sort(),[...before].sort(),label);
+      assert.doesNotMatch(await open(path+"/preview/"+row.id),hidden,label);
+    }
+    // A contributor can keep working on the schedule without losing the private records.
+    const full=await snapshot(await send(path));
+    if(role==="contributor"){
+      const {plan:copy,edition:revision}=await snapshot(await send(path,viewer));
+      copy.tasks[0].name="Changed";
+      assert.equal((await send(path,viewer,{plan:copy,revision})).status,200,label);
+      assert.deepEqual((await snapshot(await send(path))).plan,{...full.plan,tasks:copy.tasks},label);
+    }
+    // Sharing is the owner's explicit choice, one person at a time.
+    assert.equal((await save([...before,...added],{projectRevision:(await read()).projectRevision})).status,200,label);
+    assert.match(await open(path,viewer),hidden,label);
+    assert.doesNotMatch(await open(path,other),hidden,label);
+  }
 });
