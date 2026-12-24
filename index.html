@@ -4847,6 +4847,7 @@ function validateTask(task,from,to,type) {
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
   if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
   const fields=scheduleFields(task,type);
+  if(fields.cadence&&hasPrerequisites(task))throw Error("Repeating work can't wait for another project.");
   if(status==="Done"){
     if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
     if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");
@@ -6461,7 +6462,7 @@ function commit(next,undo=false) {
     return;
   }
   const before=plan;
-  lastUndo=undo ? null : ()=>commit(before,true);
+  lastUndo=undo ? null : ()=>restorePlan(before);
   plan=next;
   if(shared){
     render();saveShared(next);return;
@@ -6713,7 +6714,7 @@ function showTask(item,owner="",group="",parent=null) {
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
-  const crossing=canReadProjects()||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
+  const crossing=canReadProjects()&&!t.cadence||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
   let links=null;
   if (others.length||crossing) {
     const area=add(form,"details","dependencies");
@@ -6773,7 +6774,7 @@ function showTask(item,owner="",group="",parent=null) {
   }
   if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
     const remove=action(form.querySelector(".editActions"),"Delete",()=>{
-      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
+      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+undoLimit(t)))return;
       commit(removeTask(base,t.id));
       panel.close();
     },"deleteTask");
@@ -7588,6 +7589,18 @@ async function checkPrerequisites(next){
   await askProjects("/check",{revision,plan:next});
 }
 
+const undoLimit=t=>canReadProjects()&&linkStates(t).some(item=>!item.name&&!item.inherited)?
+  " Undo won’t work until its requirement in another project can be checked.":"";
+// Undo can restore a link that closes a loop by now. Say so and keep the saved plan.
+function restorePlan(before){
+  if(!canReadProjects()||!planHasPrerequisites(before))return commit(before,true);
+  const from=plan;
+  checkPrerequisites(before).then(()=>{
+    // Someone can edit while the check is running. Their change wins.
+    if(plan===from)commit(before,true);
+  }).catch(error=>{if(plan===from)notice(error.message,true)});
+}
+
 function prerequisiteField(area,t,start,changed){
   const links=new Map((t.prerequisites??[]).map(ref=>[prerequisiteKey(ref),ref]));
   const live=canReadProjects(),parent=plan.tasks.find(p=>p.id===t.parentId);
@@ -7706,7 +7719,8 @@ function prerequisiteField(area,t,start,changed){
       draw();
       try{
         const {projects}=await askProjects("/projects");
-        for(const row of projects)add(project,"option","",row.name).value=row.id;
+        const names=[plan.name,...projects.map(row=>row.name)],repeated=name=>names.filter(other=>other===name).length>1;
+        for(const row of projects)add(project,"option","",row.name+(repeated(row.name)?" ("+row.id+")":"")).value=row.id;
         if(!projects.length){project.disabled=true;note.textContent="No other projects in this workspace yet."}
       }catch(error){opened=false;note.textContent=error.message}
     });

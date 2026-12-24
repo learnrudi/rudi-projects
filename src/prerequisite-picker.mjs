@@ -56,6 +56,18 @@ async function checkPrerequisites(next){
   await askProjects("/check",{revision,plan:next});
 }
 
+const undoLimit=t=>canReadProjects()&&linkStates(t).some(item=>!item.name&&!item.inherited)?
+  " Undo won’t work until its requirement in another project can be checked.":"";
+// Undo can restore a link that closes a loop by now. Say so and keep the saved plan.
+function restorePlan(before){
+  if(!canReadProjects()||!planHasPrerequisites(before))return commit(before,true);
+  const from=plan;
+  checkPrerequisites(before).then(()=>{
+    // Someone can edit while the check is running. Their change wins.
+    if(plan===from)commit(before,true);
+  }).catch(error=>{if(plan===from)notice(error.message,true)});
+}
+
 function prerequisiteField(area,t,start,changed){
   const links=new Map((t.prerequisites??[]).map(ref=>[prerequisiteKey(ref),ref]));
   const live=canReadProjects(),parent=plan.tasks.find(p=>p.id===t.parentId);
@@ -174,7 +186,8 @@ function prerequisiteField(area,t,start,changed){
       draw();
       try{
         const {projects}=await askProjects("/projects");
-        for(const row of projects)add(project,"option","",row.name).value=row.id;
+        const names=[plan.name,...projects.map(row=>row.name)],repeated=name=>names.filter(other=>other===name).length>1;
+        for(const row of projects)add(project,"option","",row.name+(repeated(row.name)?" ("+row.id+")":"")).value=row.id;
         if(!projects.length){project.disabled=true;note.textContent="No other projects in this workspace yet."}
       }catch(error){opened=false;note.textContent=error.message}
     });

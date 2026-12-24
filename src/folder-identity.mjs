@@ -1,23 +1,43 @@
 // A folder of plans had no identity of its own: a path changes when the folder moves,
 // and two folders can hold the same project ID. The first link to a project gives its
-// folder a random ID. The recorded folder number (inode) survives a rename and changes
-// in a copy, so a copied folder cannot pass for the original until someone confirms it.
-import {linkSync,lstatSync,readFileSync,renameSync,unlinkSync,writeFileSync} from "node:fs";
-import {join} from "node:path";
+// folder a random ID. The recorded folder mark survives a rename and changes in a copy,
+// so a copied folder cannot pass for the original until someone confirms it.
+import {linkSync,lstatSync,readFileSync,realpathSync,renameSync,statfsSync,unlinkSync,writeFileSync} from "node:fs";
+import {dirname,join} from "node:path";
 import {randomUUID} from "node:crypto";
 
 export class PrerequisiteError extends Error {}
 const place=root=>join(root,".rudi-workspace.json");
-const folderNumber=root=>String(lstatSync(root,{bigint:true}).ino);
+const details=path=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
+// The top folder of a disk keeps its creation time when the disk is reconnected. A macOS
+// update rebuilds "/", so use the data volume there. Some formats record no time. Their
+// size is the only other lasting detail.
+function diskMark(path,dev){
+  let top=realpathSync(path);
+  for(let up=dirname(top);up!==top&&details(up)?.dev===dev;up=dirname(top))top=up;
+  const data="/System/Volumes/Data";
+  if(top==="/"&&details(data)?.dev===dev)top=data;
+  const created=details(top).birthtimeNs;
+  if(created)return created;
+  const {blocks,bsize}=statfsSync(top,{bigint:true});
+  return blocks*bsize;
+}
+// A folder number alone repeats on other disks and can be used again after a deletion.
+function folderMark(root){
+  const {ino,birthtimeNs,dev}=details(root);
+  return [ino,birthtimeNs,diskMark(root,dev)].join(":");
+}
 
 export function folderIdentity(root){
   const stat=lstatSync(place(root),{throwIfNoEntry:false});
   if(!stat)return null;
-  if(!stat.isFile()||stat.size>16384)throw Error("Invalid workspace identity.");
-  const {version,id,folders}=JSON.parse(readFileSync(place(root),"utf8"));
+  let saved=null;
+  if(stat.isFile()&&stat.size<=16384)try{saved=JSON.parse(readFileSync(place(root),"utf8"))}catch{ /* Reported below. */ }
+  const {version,id,folders}=saved??{};
   if(version!==1||typeof id!=="string"||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)||
-    !Array.isArray(folders)||!folders.every(n=>/^\d{1,20}$/.test(n)))throw Error("Invalid workspace identity.");
-  return {id,folders,confirmed:folders.includes(folderNumber(root))};
+    !Array.isArray(folders)||!folders.every(mark=>typeof mark==="string"&&mark.length<100))
+    throw new PrerequisiteError("That folder's .rudi-workspace.json is damaged. Restore the file, or run confirm-folder there as a copy and link again.");
+  return {id,folders,confirmed:folders.includes(folderMark(root))};
 }
 
 function writeIdentity(root,{id,folders},replace){
@@ -42,7 +62,7 @@ function writeIdentity(root,{id,folders},replace){
 export function ensureIdentity(root){
   let found=folderIdentity(root);
   if(!found){
-    try{writeIdentity(root,{id:randomUUID(),folders:[folderNumber(root)]})}
+    try{writeIdentity(root,{id:randomUUID(),folders:[folderMark(root)]})}
     catch(error){
       if(!["EACCES","EPERM","EROFS"].includes(error.code))throw error;
       throw new PrerequisiteError("That project's folder has no ID yet and is read only. Someone who can edit it must run confirm-folder there first.");
@@ -57,8 +77,14 @@ export function ensureIdentity(root){
 // A person states what a copied, restored or remounted folder is. Never guess.
 export function confirmIdentity(root,as){
   if(!["original","copy"].includes(as))throw Error("Confirm the folder as original or copy.");
-  const found=folderIdentity(root),here=folderNumber(root);
-  if(!found||as==="copy")writeIdentity(root,{id:randomUUID(),folders:[here]},!!found);
+  const here=folderMark(root);
+  if(as==="copy"){
+    // This also replaces a damaged file. Its old ID is gone, so old links stay Unavailable.
+    writeIdentity(root,{id:randomUUID(),folders:[here]},true);
+    return {workspace:folderIdentity(root).id,confirmed:true};
+  }
+  const found=folderIdentity(root);
+  if(!found)writeIdentity(root,{id:randomUUID(),folders:[here]});
   else if(!found.confirmed)writeIdentity(root,{id:found.id,folders:[...found.folders,here]},true);
   return {workspace:folderIdentity(root).id,confirmed:true};
 }

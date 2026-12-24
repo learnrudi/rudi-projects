@@ -123,6 +123,8 @@ def picture(page, name):
 def by_mouse(browser):
     with TemporaryDirectory() as folder:
         ids = workspace(folder)
+        # A project that shares this one's name shows its ID as well.
+        project(folder, "harbor-copy", "Harbor works")
         source = Path(folder, "permits.rudi.json").read_bytes()
         with editor(browser, folder) as page:
             form = open_task(page, "Build the dock")
@@ -131,7 +133,8 @@ def by_mouse(browser):
             # Same-project dependencies stay a plain list of checkboxes.
             expect(form.locator(".dependencies > .choices input")).to_have_count(1)
             choose = projects(form)
-            expect(choose.locator("option")).to_have_text(["Choose a project", "Ledger cleanup", "Permits desk"])
+            expect(choose.locator("option")).to_have_text(["Choose a project", "Harbor works (harbor-copy)",
+                                                           "Ledger cleanup", "Permits desk"])
             expect(form.get_by_label("Find a task or milestone")).to_be_hidden()
             choose.select_option(label="Ledger cleanup")
             results = form.get_by_role("group", name="Work items in Ledger cleanup")
@@ -216,6 +219,31 @@ def refusals(browser):
     print("PASS a cycle is explained in the form; cancelling a check saves nothing")
 
 
+def undo(browser):
+    """A refused Undo gives the reason, keeps the saved plan and leaves the editor connected."""
+    with TemporaryDirectory() as folder:
+        ids = workspace(folder)
+        link = {"project": "permits", "task": ids["grant"]}
+        cli(folder, "prerequisite", id="harbor", revision=read(folder, "harbor")["revision"], taskId=ids["dock"], prerequisite=link)
+        with editor(browser, folder) as page:
+            form = open_task(page, "Build the dock")
+            summary(form).click()
+            form.get_by_role("button", name="Remove Grant the permit").click()
+            form.locator(".saveEdit").click()
+            saved(page)
+            cli(folder, "prerequisite", id="permits", revision=read(folder, "permits")["revision"], taskId=ids["grant"],
+                prerequisite={"project": "harbor", "task": ids["dock"]})
+            page.locator("#undo").click()
+            expect(page.locator("#noticeText")).to_contain_text("cycle")
+            assert "prerequisites" not in on_disk(folder, "harbor", ids["dock"])
+            cli(folder, "prerequisite", id="permits", revision=read(folder, "permits")["revision"], taskId=ids["grant"],
+                prerequisite={"project": "harbor", "task": ids["dock"]}, operation="remove")
+            page.locator("#undo").click()
+            expect(page.locator("#noticeText")).to_contain_text("Saved to workspace")
+            assert len(on_disk(folder, "harbor", ids["dock"])["prerequisites"]) == 1
+    print("PASS a refused Undo explains itself and can be tried again")
+
+
 def unavailable(browser):
     with TemporaryDirectory() as folder:
         ids = workspace(folder)
@@ -240,6 +268,21 @@ def unavailable(browser):
             saved(page)
             dock = on_disk(folder, "harbor", ids["dock"])
             assert dock["notes"] == "Timber is on site" and len(dock["prerequisites"]) == 2
+            # Undo can't bring this work back while its source is away, so the question says so first.
+            form = open_task(page, "Build the dock")
+            asked = []
+            page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
+            before = Path(folder, "harbor.rudi.json").read_bytes()
+            form.get_by_role("button", name="Delete task").click()
+            saved(page)
+            assert "Undo won’t work until its requirement in another project can be checked." in asked[0], asked
+            page.locator("#undo").click()
+            expect(page.locator("#noticeText")).to_contain_text("can't be found")
+            Path(folder, "permits.away").rename(Path(folder, "permits.rudi.json"))
+            page.locator("#undo").click()
+            expect(page.locator("#noticeText")).to_contain_text("Saved to workspace")
+            assert Path(folder, "harbor.rudi.json").read_bytes() == before
+            Path(folder, "permits.rudi.json").rename(Path(folder, "permits.away"))
             # Removing is a deliberate step with its own question.
             form = open_task(page, "Build the dock")
             summary(form).click()
@@ -440,7 +483,7 @@ def preview_as_member(browser):
 
 with sync_playwright() as playwright:
     browser = launch_chrome(playwright)
-    for check in [by_mouse, refusals, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
+    for check in [by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
                   without_a_server, preview_as_member]:
         if options.get("only", check.__name__) == check.__name__:
             check(browser)

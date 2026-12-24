@@ -9,7 +9,7 @@ import {createPlan,validatePlan,enabled,withCapabilities,putMember,memberTasks,u
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
 import {planHasPrerequisites,prerequisiteKey,resolvePrerequisites} from "./prerequisites.mjs";
 import {PrerequisiteError,confirmIdentity,ensureIdentity,folderIdentity} from "./folder-identity.mjs";
-import {addedPrerequisites,addingDependencies,dependencyLayout,dependencyLock,newDependencies,refuseCycles,waitingIndex} from "./prerequisite-checks.mjs";
+import {addedPrerequisites,addingDependencies,dependencyLock,newDependencies,refuseCycles,waitingIndex} from "./prerequisite-checks.mjs";
 
 const suffix=".rudi.json";
 const valid=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
@@ -157,7 +157,7 @@ export function workspace(directory,locations,selected){
   // Keep the selected directory identity for the lifetime of the editor/MCP session.
   const targets=new Map();
   const projects=selected??((action,args)=>run(action,args));
-  // Dependencies this session has seen saved. Undo can restore them while a project is away.
+  // Tasks this session has seen saved. Undo can bring one back that other projects wait for.
   const seen=new Set();
   function load(id){
     const file=join(root,id+suffix);
@@ -173,12 +173,21 @@ export function workspace(directory,locations,selected){
     return {...saved,plan};
   }
   function remember(id,plan){
-    if(planHasPrerequisites(plan))seen.add(id+dependencyLayout(plan));
+    for(const task of plan.tasks)seen.add(id+"/"+task.id);
+  }
+  // A folder that is unconfirmed or has a damaged ID file cannot vouch for its projects.
+  function folderId(){
+    try{
+      const identity=folderIdentity(root);
+      return identity?.confirmed?identity.id:null;
+    }catch(error){
+      if(error instanceof PrerequisiteError)return null;
+      throw error;
+    }
   }
   // The saved file and folder ID of one project. No links are followed from here.
   function source(id,settled){
-    const identity=folderIdentity(root);
-    const found={workspace:identity?.confirmed?identity.id:null,plan:null};
+    const found={workspace:folderId(),plan:null};
     if(settled&&addingDependencies(join(root,id+suffix+".lock")))
       throw new PrerequisiteError("Another project in this chain is being saved. Try again.");
     try{return {...found,...load(id)}}
@@ -204,22 +213,22 @@ export function workspace(directory,locations,selected){
   // `mark` announces a dependency change to other saves before their plans are read.
   function checkDependencies(id,before,after,mark){
     if(!planHasPrerequisites(after))return;
-    const read=reader(),restored=seen.has(id+dependencyLayout(after));
+    const read=reader();
     for(const ref of addedPrerequisites(before,after)){
       if(ref.project===id)throw new PrerequisiteError("Use needs for a task in the same project.");
-      if(!restored&&!read(ref))throw new PrerequisiteError(notFound);
+      if(!read(ref))throw new PrerequisiteError(notFound);
     }
     const changed=newDependencies(before,after);
     if(!changed.length)return;
     mark?.();
-    const loaded=new Map(),identity=folderIdentity(root);
-    refuseCycles({id,before,after,changed,restored,workspace:identity?.confirmed?identity.id:null,
+    const loaded=new Map();
+    refuseCycles({id,before,after,changed,known:taskId=>seen.has(id+"/"+taskId),workspace:folderId(),
       load(project){
         if(!loaded.has(project)){
           let found=null;
           try{
             const {workspace,plan}=projects("source",{id:project,settled:true});
-            if(workspace)found={workspace,index:plan?waitingIndex(plan):new Map()};
+            if(workspace&&plan)found={workspace,index:waitingIndex(plan)};
           }catch(error){if(error instanceof PrerequisiteError)throw error}
           loaded.set(project,found);
         }
@@ -234,12 +243,13 @@ export function workspace(directory,locations,selected){
       .map(({id,name,status,start,end,ready,prerequisites})=>({id,name,status,start,end,ready,prerequisites}));
     // Links are saved once, on the dependent task. Look through the projects this session
     // can read and leave the others out without a trace.
-    const identity=folderIdentity(root),dependents=[];
-    if(identity?.confirmed)for(const row of projects("list")){
+    const here=folderId(),dependents=[];
+    if(here)for(const row of projects("list")){
       if(row.error||row.id===id)continue;
-      const other=projects("source",{id:row.id}).plan;
+      let other=null;
+      try{other=projects("source",{id:row.id}).plan}catch{ /* Left out, like any project that can't be read. */ }
       for(const {id:key,name,status,start,end,prerequisites:saved=[]} of other?.tasks??[])
-        for(const ref of saved)if(ref.workspace===identity.id&&ref.project===id&&chosen(ref.task))
+        for(const ref of saved)if(ref.workspace===here&&ref.project===id&&chosen(ref.task))
           dependents.push({project:row.id,projectName:other.name,id:key,name,status,start,end,prerequisite:ref.task});
     }
     return {id,revision,checkedAt:report.checkedAt,tasks,dependents};

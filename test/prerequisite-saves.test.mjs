@@ -245,16 +245,96 @@ test("an unavailable link is removed only on request",t=>{
   assert.throws(()=>s.send("prerequisite","harbor",{taskId:s.build}),/Choose/);
 });
 
-test("Undo can restore a link while its project is away, but nobody can add one then",t=>{
+test("Undo restores a link only while the other project can be checked",t=>{
   const s=pair(t);
   s.link("harbor",s.build,"permit",s.file1);
-  const linked=s.saved("harbor");
+  const linked=s.saved("harbor"),undo=revision=>s.run("replace",{id:"harbor",revision,plan:linked.plan});
+  const {revision}=s.run("replace",{id:"harbor",revision:linked.revision,plan:{...linked.plan,tasks:linked.plan.tasks.map(({prerequisites,...task})=>task)}});
+  // Another tool links the other way. The file is then away or damaged when someone chooses Undo.
+  s.link("permit",s.file1,"harbor",s.build);
+  const saved=readFileSync(s.file("permit"),"utf8"),before=readFileSync(s.file("harbor"),"utf8");
+  assert.throws(()=>undo(revision),/cycle/);
   renameSync(s.file("permit"),join(s.root,"away"));
-  const without=linked.plan.tasks.map(({prerequisites,...task})=>task);
-  const {revision}=s.run("replace",{id:"harbor",revision:linked.revision,plan:{...linked.plan,tasks:without}});
-  assert.throws(()=>open(s.dir).run("replace",{id:"harbor",revision,plan:linked.plan}),/can't be found/);
-  s.run("replace",{id:"harbor",revision,plan:linked.plan});
-  assert.deepEqual(s.refs("harbor",s.build),linked.plan.tasks[0].prerequisites);
-  const moved=linked.plan.tasks.map(task=>task.id===s.paint?{...task,prerequisites:linked.plan.tasks[0].prerequisites}:task);
-  assert.throws(()=>s.run("replace",{id:"harbor",revision:s.saved("harbor").revision,plan:{...linked.plan,tasks:moved}}),/can't be found/);
+  assert.throws(()=>undo(revision),/can't be/);
+  writeFileSync(s.file("permit"),"{}");
+  assert.throws(()=>undo(revision),/can't be/);
+  assert.equal(readFileSync(s.file("harbor"),"utf8"),before);
+  writeFileSync(s.file("permit"),saved);
+  s.link("permit",s.file1,"harbor",s.build,"remove");
+  undo(revision);
+  assert.equal(s.refs("harbor",s.build).length,1);
+});
+
+test("a chain is refused while a plan in the middle is missing, and a deleted task can come back safely",t=>{
+  const s=pair(t);
+  s.project("survey");
+  const measure=s.task("survey","Measure the site");
+  s.link("permit",s.file1,"harbor",s.build);
+  s.link("survey",measure,"permit",s.file1);
+  assert.throws(()=>s.link("harbor",s.build,"survey",measure),/cycle/);
+  const away=join(s.root,"away");
+  renameSync(s.file("permit"),away);
+  assert.throws(()=>s.link("harbor",s.build,"survey",measure),/can't be checked for cycles/);
+  // Undoing a deletion brings back a task that other projects can already wait for.
+  const full=s.saved("harbor");
+  const {revision}=s.run("replace",{id:"harbor",revision:full.revision,plan:{...full.plan,tasks:full.plan.tasks.filter(t=>t.id!==s.build)}});
+  const [{workspace:folder}]=s.refs("survey",measure),ref={workspace:folder,project:"survey",task:measure};
+  const back={...full.plan,tasks:full.plan.tasks.map(t=>t.id===s.build?{...t,prerequisites:[ref]}:t)};
+  assert.throws(()=>s.run("replace",{id:"harbor",revision,plan:back}),/can't be checked for cycles/);
+  // Nothing can wait for a brand-new task yet, so a gap further along cannot hide a loop.
+  const now=s.saved("harbor"),fresh={...now.plan.tasks[0],id:"timber",name:"Order timber",prerequisites:[ref]};
+  s.run("replace",{id:"harbor",revision:now.revision,plan:{...now.plan,tasks:[...now.plan.tasks,fresh]}});
+  assert.equal(s.refs("harbor","timber").length,1);
+});
+
+test("a folder number that repeats on another disk is not proof of the same folder",t=>{
+  const s=pair(t);
+  s.link("harbor",s.build,"permit",s.file1);
+  s.change("permit",{id:s.file1,status:"Done"});
+  const state=()=>execute(workspace(s.dir,{}),"read",{id:"harbor"}).plan.tasks[0].prerequisites[0].state;
+  const place=join(s.dir,".rudi-workspace.json"),saved=JSON.parse(readFileSync(place,"utf8"));
+  assert.equal(state(),"Complete");
+  const parts=saved.folders[0].split(":");
+  assert.equal(parts.length,3,"Number, creation time and disk");
+  for(const at of [0,1,2]){
+    const other=parts.map((part,i)=>i===at?String(BigInt(part)+1n):part).join(":");
+    writeFileSync(place,JSON.stringify({...saved,folders:[other]}));
+    assert.equal(state(),"Unavailable",["number","creation time","disk"][at]);
+  }
+  writeFileSync(place,JSON.stringify({...saved,folders:[parts[0]]}));
+  assert.equal(state(),"Unavailable");
+});
+
+test("a damaged folder ID stays inside its folder and a person can replace it",t=>{
+  const s=pair(t);
+  const city=join(s.root,"city");
+  mkdirSync(city);
+  const source=open(city);
+  source.project("survey");source.project("levels");
+  const measure=source.task("survey","Measure the site"),level=source.task("levels","Check the levels");
+  const wide=open(s.dir,{survey:city,levels:city});
+  wide.link("harbor",s.build,"survey",measure);
+  wide.link("harbor",s.paint,"permit",s.file1);
+  wide.link("levels",level,"permit",s.file1);
+  const place=join(city,".rudi-workspace.json");
+  writeFileSync(place,"{");
+  const answer=execute(wide.run,"prerequisites",{id:"harbor"});
+  assert.deepEqual(answer.tasks.map(t=>t.prerequisites[0].state),["Unavailable","Waiting"]);
+  // The dependent plan itself is readable, so it still counts.
+  assert.deepEqual(execute(wide.run,"prerequisites",{id:"permit"}).dependents.map(d=>d.project),["harbor","levels"]);
+  assert.deepEqual(execute(wide.run,"prerequisites",{id:"survey"}).dependents,[]);
+  assert.throws(()=>wide.link("harbor",s.build,"survey",measure),error=>/damaged/.test(error.message)&&!error.message.includes(s.root));
+  assert.throws(()=>source.run("confirm-folder",{as:"original"}),/damaged/);
+  source.run("confirm-folder",{as:"copy"});
+  assert.equal(wide.link("harbor",s.build,"survey",measure).changed,true);
+});
+
+test("repeating role work cannot wait for another project",t=>{
+  const s=pair(t);
+  execute(s.run,"create",{id:"office",name:"Office",type:"role",month:"2027-02"});
+  const plain=s.task("office","Weekly check",{start:"2027-02-08",end:"2027-02-08"});
+  const {plan,revision}=s.saved("office");
+  s.run("replace",{id:"office",revision,plan:{...plan,tasks:plan.tasks.map(t=>({...t,cadence:"weekly",repeatFrom:t.start}))}});
+  assert.throws(()=>s.link("office",plain,"permit",s.file1),/Repeating work/);
+  assert.equal(s.link("office",s.task("office","One visit",{start:"2027-02-09",end:"2027-02-09"}),"permit",s.file1).changed,true);
 });

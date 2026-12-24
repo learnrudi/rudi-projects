@@ -1,7 +1,7 @@
 import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
 export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
 import {scheduleFields,reviewStats,workBounds} from "./weekly.mjs";
-import {prerequisiteFields,planHasPrerequisites} from "./prerequisites.mjs";
+import {hasPrerequisites,prerequisiteFields,planHasPrerequisites} from "./prerequisites.mjs";
 
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
@@ -64,6 +64,7 @@ function validateTask(task,from,to,type) {
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
   if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
   const fields=scheduleFields(task,type);
+  if(fields.cadence&&hasPrerequisites(task))throw Error("Repeating work can't wait for another project.");
   if(status==="Done"){
     if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
     if(task.review && !["correct","error"].includes(task.review))throw Error("Choose a review outcome.");

@@ -13,13 +13,12 @@ export function waitingIndex(plan){
     const parent=tasks.get(task.parentId);
     const local=new Set([...task.needs,...(parent?.needs??[])]);
     local.delete(task.id);
-    index.set(task.id,{local,refs:[...(task.prerequisites??[]),...(parent?.prerequisites??[])],
-      hidden:!!(task.hiddenPrerequisites||parent?.hiddenPrerequisites)});
+    index.set(task.id,{local,refs:[...(task.prerequisites??[]),...(parent?.prerequisites??[])]});
   }
   for(const task of plan.tasks)index.get(task.parentId)?.local.add(task.id);
   return index;
 }
-const edges=entry=>entry?[...entry.local,...entry.refs.map(prerequisiteKey),...(entry.hidden?["hidden"]:[])]:[];
+const edges=entry=>entry?[...entry.local,...entry.refs.map(prerequisiteKey)]:[];
 
 export function addedPrerequisites(before,after){
   const saved=new Map(before?.tasks.map(t=>[t.id,new Set((t.prerequisites??[]).map(prerequisiteKey))]));
@@ -27,7 +26,6 @@ export function addedPrerequisites(before,after){
     .filter(ref=>!saved.get(task.id)?.has(prerequisiteKey(ref))));
 }
 
-export const dependencyLayout=plan=>JSON.stringify([...waitingIndex(plan)].map(([id,entry])=>[id,edges(entry)]));
 export function newDependencies(before,after){
   if(!planHasPrerequisites(after))return [];
   const old=before?waitingIndex(before):new Map();
@@ -37,7 +35,7 @@ export function newDependencies(before,after){
   }).map(([id])=>id);
 }
 
-// `load` returns a project's folder ID and index, or null when it cannot be read.
+// `load` returns a project's folder ID and index, or null when it is missing or cannot be read.
 function reach(project,task,load){
   const seen=new Set(),unknown=new Set(),queue=[[project,task]];
   while(queue.length){
@@ -45,8 +43,7 @@ function reach(project,task,load){
     if(seen.has(key))continue;
     seen.add(key);
     const entry=load(name)?.index.get(id);
-    if(!entry)continue; // A deleted task or plan waits for nothing.
-    if(entry.hidden)unknown.add("hidden/"+key);
+    if(!entry)continue; // A deleted task waits for nothing. Its plan is checked if it returns.
     for(const next of entry.local)queue.push([name,next]);
     for(const ref of entry.refs){
       if(load(ref.project)?.workspace===ref.workspace)queue.push([ref.project,ref.task]);
@@ -56,7 +53,8 @@ function reach(project,task,load){
   return {seen,unknown};
 }
 
-export function refuseCycles({id,workspace,before,after,changed,restored,load}){
+// `known` says whether this session has seen a task saved before, such as one Undo brings back.
+export function refuseCycles({id,workspace,before,after,changed,known,load}){
   const own=plan=>{
     const entry={workspace,index:waitingIndex(plan)};
     return name=>name===id?entry:load(name);
@@ -68,13 +66,13 @@ export function refuseCycles({id,workspace,before,after,changed,restored,load}){
     if([task,...after.tasks.filter(t=>t.parentId===task.id)].some(t=>seen.has(id+"/"+t.id)))
       throw new PrerequisiteError("These dependencies create a cycle across projects.");
   }
-  if(restored)return;
-  // Other projects may already wait on a saved task. It must not start waiting on
-  // something that cannot be followed, because that could close a loop unseen.
+  // Other projects may already wait on a saved or returning task. It must not start waiting
+  // on something that cannot be followed, because that could close a loop unseen. Nothing
+  // can wait on a new task yet.
   const previous=before&&own(before);
   for(const taskId of changed){
-    if(!before?.tasks.some(t=>t.id===taskId))continue;
-    const old=reach(id,taskId,previous).unknown;
+    if(before&&!known(taskId))continue;
+    const old=previous?reach(id,taskId,previous).unknown:new Set();
     for(const key of reach(id,taskId,next).unknown)if(!old.has(key))
       throw new PrerequisiteError("A project this work would wait on can't be checked for cycles. Try again when it is available.");
   }

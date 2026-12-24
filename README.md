@@ -210,11 +210,11 @@ Each prerequisite shows its project, due date and one of these states.
 | Complete | It's done. This prerequisite no longer holds the work. |
 | Unavailable | It can't be checked, so the work stays on hold. |
 
-A note appears when a prerequisite finishes on or after the day this work starts. Dates and saved statuses never change by themselves. Overview and Task Manager show held work as waiting, never as ready or active. Subtasks also wait for their parent's prerequisites.
+A note appears when a prerequisite finishes on or after the day this work starts. Dates and saved statuses never change by themselves. Overview and Task Manager show held work as waiting, never as ready. If someone already marked it In progress, Task Manager lists it under both. Subtasks also wait for their parent's prerequisites.
 
 Choose **Remove** to drop a prerequisite. Only the waiting task saves the link, so the other project never changes. Renaming either project or task keeps the link. If the other task is deleted, the link shows **Unavailable** until someone removes it.
 
-The local editor is the only place to add or remove these links. Editable copies, access previews and hosted plans can't check other projects. They show **Unavailable** and keep the links when you save. Reviewed exports leave them out.
+Add and remove these links in the local editor, or let an agent do it with the [CLI or MCP tools](SHARING.md#prerequisites-in-other-projects). Editable copies, access previews and hosted plans can't check other projects. They show **Unavailable** and keep the links when you save. Reviewed exports leave them out.
 
 **Update every editor and tool before linking projects.** Releases before this one can't open a plan that has these links. They leave the file unchanged. See [Prerequisites in other projects](SHARING.md#prerequisites-in-other-projects) for agents, folders and file versions.
 

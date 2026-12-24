@@ -72,8 +72,12 @@ node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
   The other project is never written to.
 - Duplicate links, links within one plan and cycles are refused. The cycle
   check follows dependencies, parents and prerequisites through every plan it
-  can read. It refuses a link when part of that chain can't be read.
-- A repeating role task can't have prerequisites, because each week is a new task.
+  can read. A saved task can't start waiting on a chain with a missing or
+  unreadable plan. Undo follows the same rules. If it is refused, the editor
+  gives the reason and keeps the saved plan.
+- A repeating role task can't have prerequisites, because each week is a new
+  task. To wait for a role's work, choose a task that is saved. This week's
+  repeat counts once someone edits it.
 
 ### Read the state
 
@@ -101,7 +105,8 @@ Links are matched by ID only, never by name. A renamed project or task keeps
 its link. A deleted task, a missing or damaged plan and a project moved to an
 unregistered folder show Unavailable. Deleting a waiting task removes its link.
 A copied plan file keeps its links. A plan copied under a new ID is a different
-project, so nothing waits for its tasks.
+project, so nothing waits for its tasks. A different plan saved under the same
+ID in the same folder counts as the same project.
 
 ### File version
 
@@ -121,10 +126,10 @@ A link saves three IDs: the plan folder, the project and the task. The first
 link into a folder creates `.rudi-workspace.json` there with a random folder
 ID. Keep this file with the plans. It holds no names or paths.
 
-The file also records the folder's own number on disk. Renaming a folder or
-moving it on the same disk keeps that number. A copy, a restored backup or a
-move to another disk changes it, and links into that folder show Unavailable
-until a person says what it is. Check that no other copy is in use, then run
+The file also records which folder it belongs to: the folder's number, its
+creation time and its disk. Renaming a folder or moving it on the same disk
+keeps them. A copy, a restored backup or a move to another disk changes them,
+and links into that folder show Unavailable until a person says what it is. Check that no other copy is in use, then run
 one of these in that folder.
 
 ```sh
@@ -135,8 +140,13 @@ node scripts/projects.mjs confirm-folder '{"as":"copy"}' --dir /work/plans
 `original` keeps the ID, so existing links work again. `copy` gives the folder
 a new ID, so links keep pointing to the original. Links inside the copy that
 point to its own old folder stay Unavailable. Remove them and link again.
-Agents can't run this through MCP. A folder shared between two Macs can need
+If the file is damaged, restore it or confirm the folder as a `copy`. Agents
+can't run this through MCP. A folder shared between two Macs can need
 `original` once on each of them.
+
+A block-by-block clone of a whole disk or disk image looks identical to the
+original. So can a folder copied between two new FAT or ExFAT disks of the same
+size if the copy keeps its creation time. Confirm those as a `copy` yourself.
 
 Links reach only the selected folder and, with `--registered`, its registered
 locations. A `--direct` session stays in its folder. `mcp --report-only` never

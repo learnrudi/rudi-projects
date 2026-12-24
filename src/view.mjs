@@ -124,7 +124,7 @@ function commit(next,undo=false) {
     return;
   }
   const before=plan;
-  lastUndo=undo ? null : ()=>commit(before,true);
+  lastUndo=undo ? null : ()=>restorePlan(before);
   plan=next;
   if(shared){
     render();saveShared(next);return;
@@ -376,7 +376,7 @@ function showTask(item,owner="",group="",parent=null) {
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
-  const crossing=canReadProjects()||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
+  const crossing=canReadProjects()&&!t.cadence||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
   let links=null;
   if (others.length||crossing) {
     const area=add(form,"details","dependencies");
@@ -436,7 +436,7 @@ function showTask(item,owner="",group="",parent=null) {
   }
   if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
     const remove=action(form.querySelector(".editActions"),"Delete",()=>{
-      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."))return;
+      if(!confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+undoLimit(t)))return;
       commit(removeTask(base,t.id));
       panel.close();
     },"deleteTask");
