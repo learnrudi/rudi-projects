@@ -375,6 +375,12 @@
       "title": "Finish multi-year project schedules",
       "merged_at": "2026-12-24T04:44:10Z",
       "merge_commit_sha": "99c996e05128a0a61c90ac222305eaad6f0652ef"
+    },
+    {
+      "number": 63,
+      "title": "Let work wait for a task or milestone in another project",
+      "merged_at": "2026-12-24T20:03:55Z",
+      "merge_commit_sha": "c7519b845476d4fa3599a615f8997682eacc7f65"
     }
   ]
 }
