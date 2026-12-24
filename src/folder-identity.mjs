@@ -58,7 +58,7 @@ function folderMark(root){
 }
 function markToSave(root){
   const mark=folderMark(root);
-  if(!mark)throw new PrerequisiteError("That folder's disk can't be identified, so a copy could pass for it. FAT, ExFAT and NFS disks can't hold linked projects. On another disk, try again.");
+  if(!mark)throw new PrerequisiteError("That folder's disk can't be identified, so a copy could pass for it. Projects on FAT, ExFAT or NFS disks can't be linked to. If it's a different kind of disk, try again.");
   return mark;
 }
 
@@ -103,8 +103,10 @@ export function ensureIdentity(root){
     }
     found=folderIdentity(root);
   }
-  if(!found.confirmed)
+  if(!found.confirmed){
+    markToSave(root); // A failed lookup is not a copied folder.
     throw new PrerequisiteError("That project's folder was copied or moved between disks. Run confirm-folder there before linking to it.");
+  }
   return found.id;
 }
 

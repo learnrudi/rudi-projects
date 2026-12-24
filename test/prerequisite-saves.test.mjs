@@ -381,6 +381,11 @@ test("a disk that has no ID of its own cannot hold linked projects",mac,t=>{
   assert.throws(()=>s.link("harbor",build,"permit",grant),/FAT, ExFAT/);
   assert.throws(()=>s.run("confirm-folder",{as:"copy"}),/FAT, ExFAT/);
   assert.equal(existsSync(join(disk,".rudi-workspace.json")),false);
+  // An ID file copied in from elsewhere gets the same reason, not advice to confirm the folder.
+  const other=pair(t);
+  other.link("harbor",other.build,"permit",other.file1);
+  cpSync(join(other.dir,".rudi-workspace.json"),join(disk,".rudi-workspace.json"));
+  assert.throws(()=>s.link("harbor",build,"permit",grant),/can't be identified/);
 });
 
 test("a check before deleting says whether Undo could bring the work back",t=>{

@@ -145,9 +145,10 @@ can't run this through MCP. A folder shared between two Macs can need
 `original` once on each of them.
 
 Projects on a FAT, ExFAT or NFS disk can't be linked to, because those disks
-can't be told apart. Another shared folder on a network counts as the same disk
-while its server name, share name and creation date stay the same. A block-by-block clone of a whole disk or disk image
-looks identical to the original. Run `confirm-folder` there as a `copy` yourself.
+can't be told apart. Any other network share counts as one disk while its server
+name, share name and creation date stay the same. A block-by-block clone of a
+whole disk or disk image looks identical to the original. Run `confirm-folder`
+there as a `copy` yourself.
 
 Links reach only the selected folder and, with `--registered`, its registered
 locations. A `--direct` session stays in its folder. `mcp --report-only` never
