@@ -1,3 +1,17 @@
+import {iso} from "../src/display.mjs";
+
+// The reviewed range is fixed at launch, while approved work keeps its saved dates.
+// Extend it to whole months for the rows and meetings this viewer still shows. A later
+// plan finish stays private, and an approved earlier estimate keeps its lead-in outside.
+function reviewedRange({rows,meetings,first,last,period},earlier){
+  const dates=rows.flatMap(({id,start,end})=>id===earlier?.id&&start===earlier.start?[end]:[start,end]).concat(meetings).sort();
+  const end=dates.at(-1);
+  const from=dates[0]<first?dates[0].slice(0,7)+"-01":first;
+  const to=end>last?iso(Date.UTC(Number(end.slice(0,4)),Number(end.slice(5,7)),0)):last;
+  // Launch labels spell out the range. Keep any other reviewed wording.
+  return {first:from,last:to,period:period===first+" – "+last?from+" – "+to:period};
+}
+
 // Expose dates, dependencies and status only for previously reviewed IDs.
 // Never serialize new tasks, comments, private labels, members or file records.
 export function publicPlan(config,plan,preview,guest=false){
@@ -46,6 +60,7 @@ function restrict(data,tabs){
 export function renderView(config,record,preview,tabs,bits,guest=false){
   const data=publicPlan(config,JSON.parse(record.document),preview,guest);
   if(!preview||tabs)restrict(data,tabs??[]);
+  Object.assign(data,reviewedRange(data,config.earlier));
   if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
   if(record.edited_at)data.updated=record.edited_at.slice(0,10);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");

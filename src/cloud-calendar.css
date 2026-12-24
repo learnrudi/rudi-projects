@@ -70,4 +70,11 @@
   .timeCustom .applyTime {width:100%}
   #chart:not(.listing) #months span b {margin-inline:0;left:8px}
 }
-@media print {.timeTools {display:none}}
+#chart .linked,#chart.scrolls .hasLinks:not(:has(.linked))::after {order:1;flex:none;margin-left:auto}
+#chart .linked {padding-left:6px;font-size:11px;font-weight:500;color:var(--edge);white-space:nowrap}
+/* Signs come and go while a zoomed chart scrolls. Hold their place so titles never rewrap. */
+#chart.scrolls .linked {box-sizing:border-box;min-width:80px;text-align:right}
+#chart.scrolls .hasLinks:not(:has(.linked))::after {content:"";width:80px}
+#chart .name:has(.childCount) .linked,#chart.scrolls .name:has(.childCount)::after {margin-left:0}
+#chart.listing .linked,#chart .contextOnly .linked,#chart.listing .name::after,#chart .contextOnly .name::after {display:none}
+@media print {.timeTools,#chart.scrolls .linked,#chart.scrolls .name::after {display:none}}

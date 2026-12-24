@@ -379,13 +379,17 @@ export function shiftDates(plan,task,mode,delta) {
   return [dateAt(a+shift),dateAt(b+shift)];
 }
 // Snapshot data lives in an inert script element. Escape every tag opener.
+// Version 2 only marks a chosen finish date. Older writers discard endDate but accept
+// version 1, so they must refuse the file. Plans without a finish keep version 1.
 export function encodePlan(plan,edition) {
-  return JSON.stringify({version:1,edition,plan:validatePlan(plan)}).replace(/</g,"\\u003c");
+  const valid=validatePlan(plan);
+  return JSON.stringify({version:valid.endDate===undefined?1:2,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
   const {version,edition,plan}=JSON.parse(raw);
-  if (version!==1 || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
+  if (![1,2].includes(version) || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
+  if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   return {edition,plan:validatePlan(plan)};
 }
 export function planStore(storage,path,edition) {

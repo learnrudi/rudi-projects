@@ -149,6 +149,7 @@ function redrawTime(center){
   const width=get("scale").getBoundingClientRect().width;
   const viewport=width-chart.scrollWidth+chart.clientWidth;
   chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
+  refreshViewport();
 }
 
 function cloudGrid(){
@@ -251,13 +252,46 @@ function drawScale(start,end,scale){
 }
 function refreshViewport(){
   if(!timeChart.clientWidth)return;
+  // Measure before redrawing the header, so each scroll needs one layout.
+  const view=datesInView();
+  timeChart.classList.toggle("scrolls",timeChart.scrollWidth>timeChart.clientWidth+1);
   timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
   timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
   refreshScale();
+  refreshLinked(view);
 }
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
+// The first and last day in view. A zoomed chart shows part of its chosen range.
+function datesInView(){
+  const width=get("scale").getBoundingClientRect().width;
+  const {scrollLeft,scrollWidth,clientWidth}=timeChart;
+  const day=x=>first+Math.floor(x/width*days)*DAY;
+  return [scrollLeft<1?first:day(scrollLeft),
+    scrollLeft+clientWidth>scrollWidth-1?first+(days-1)*DAY:day(scrollLeft+width-scrollWidth+clientWidth)].map(iso);
+}
+// Links are not drawn as lines. Say when a bar in view has linked work outside those
+// dates. Reviewed exports hold only approved links, and the portfolio holds none.
+function refreshLinked([from,to]){
+  for(const parts of rows.values()){
+    const {links,name,placed:t}=parts;
+    if(!links?.length)continue;
+    const shown=t.start<=to&&t.end>=from;
+    const earlier=shown?links.filter(other=>other.end<from):[],later=shown?links.filter(other=>other.start>to):[];
+    const names=[["Earlier",earlier],["Later",later]].filter(([,items])=>items.length)
+      .map(([label,items])=>label+": "+items.map(item=>item.name+" · "+rangeLabel(item)).join(", ")).join("\n");
+    if(names===(parts.linked?.title??""))continue;
+    parts.linked?.remove();
+    delete parts.linked;
+    name.removeAttribute("aria-description");
+    if(!names)continue;
+    const count=earlier.length+later.length;
+    parts.linked=add(name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
+    parts.linked.title=names;
+    name.setAttribute("aria-description",names);
+  }
+}
 function placeSchedule(parts,t){
   if(parts.segments){
     for(const segment of parts.segments)placeSchedule(segment,segment.task);
@@ -269,18 +303,23 @@ function placeSchedule(parts,t){
   const visible=right>left;
   bar.hidden=!visible;
   const point=singleDay(t);
-  bar.style.left=percent(point?left+.5:right===days?days:left);
+  // Keep a milestone whole on the first and last day. Labels clear it by the same amount.
+  const clear=n=>point?"max(10px,"+percent(n)+")":percent(n);
+  bar.style.left=point?"clamp(10px,"+percent(left+.5)+",calc(100% - 10px))":percent(right===days?days:left);
   bar.classList.toggle("atStart",!point&&left===0);
   bar.classList.toggle("atEnd",!point&&right===days);
   bar.style.width=point?"":percent(Math.max(0,right-left));
   bar.classList.toggle("cutStart",raw<0);
   bar.classList.toggle("cutEnd",raw+length>days);
   if(!when)return;
+  parts.placed=t;
+  parts.links=t.needs?tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id)):[];
+  parts.name.classList.toggle("hasLinks",parts.links.length>0);
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;
   when.classList.toggle("inside",inside);
-  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + var(--date-gap,10px))":"8px";
-  when.style.right=before&&!inside?"calc("+percent(days-left)+" + var(--date-gap,10px))":"";
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+clear(right)+" + var(--date-gap,10px))":"8px";
+  when.style.right=before&&!inside?"calc("+clear(days-left)+" + var(--date-gap,10px))":"";
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
 }

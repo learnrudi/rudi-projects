@@ -971,7 +971,14 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
   .timeCustom .applyTime {width:100%}
   #chart:not(.listing) #months span b {margin-inline:0;left:8px}
 }
-@media print {.timeTools {display:none}}
+#chart .linked,#chart.scrolls .hasLinks:not(:has(.linked))::after {order:1;flex:none;margin-left:auto}
+#chart .linked {padding-left:6px;font-size:11px;font-weight:500;color:var(--edge);white-space:nowrap}
+/* Signs come and go while a zoomed chart scrolls. Hold their place so titles never rewrap. */
+#chart.scrolls .linked {box-sizing:border-box;min-width:80px;text-align:right}
+#chart.scrolls .hasLinks:not(:has(.linked))::after {content:"";width:80px}
+#chart .name:has(.childCount) .linked,#chart.scrolls .name:has(.childCount)::after {margin-left:0}
+#chart.listing .linked,#chart .contextOnly .linked,#chart.listing .name::after,#chart .contextOnly .name::after {display:none}
+@media print {.timeTools,#chart.scrolls .linked,#chart.scrolls .name::after {display:none}}
 
 
 @media screen {
@@ -2236,7 +2243,7 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
 .overviewRow,.overviewDate,#overview .projectOverview .workstream {
   display:grid;align-items:center;text-align:left;width:100%;gap:12px;min-height:44px;font-size:15px;padding:8px 0;
 }
-.overviewRow {grid-template-columns:86px minmax(0,1fr) minmax(0,20%) 64px;min-height:52px}
+.overviewRow {grid-template-columns:86px minmax(0,1fr) minmax(0,20%) var(--next-date,64px);min-height:52px}
 .overviewRow+.overviewRow {border-top:1px solid var(--line)}
 .overviewStatus,.overviewRow time,.overviewOwner,.overviewDate time {color:var(--sub);font-size:13px}
 .overviewStatus {gap:8px}
@@ -2252,7 +2259,8 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
   display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;
 }
 .projectOverview :is(.overviewRow,.overviewDate,.workstream):is(:hover,:focus-visible) {color:var(--action);background:var(--active-wash)}
-.overviewDate {grid-template-columns:50px minmax(0,1fr)}
+.overviewDate {grid-template-columns:var(--key-date,50px) minmax(0,1fr)}
+.namesYears {--key-date:86px;--next-date:86px}
 #overview .projectOverview .workstream {grid-template-columns:minmax(0,1fr) 21% auto}
 .projectOverview .workstream progress {grid-column:2;grid-row:1}
 .projectOverview .workstream small {grid-column:3;min-width:30px;font-size:13px}
@@ -4182,6 +4190,7 @@ function redrawTime(center){
   const width=get("scale").getBoundingClientRect().width;
   const viewport=width-chart.scrollWidth+chart.clientWidth;
   chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
+  refreshViewport();
 }
 
 function cloudGrid(){
@@ -4284,13 +4293,46 @@ function drawScale(start,end,scale){
 }
 function refreshViewport(){
   if(!timeChart.clientWidth)return;
+  // Measure before redrawing the header, so each scroll needs one layout.
+  const view=datesInView();
+  timeChart.classList.toggle("scrolls",timeChart.scrollWidth>timeChart.clientWidth+1);
   timeChart.style.setProperty("--chart-width",timeChart.clientWidth+"px");
   timeChart.style.setProperty("--scroll-x",timeChart.scrollLeft+"px");
   refreshScale();
+  refreshLinked(view);
 }
 timeChart.addEventListener("scroll",refreshViewport,{passive:true});
 new ResizeObserver(refreshViewport).observe(get("scale"));
 new ResizeObserver(refreshViewport).observe(timeChart);
+// The first and last day in view. A zoomed chart shows part of its chosen range.
+function datesInView(){
+  const width=get("scale").getBoundingClientRect().width;
+  const {scrollLeft,scrollWidth,clientWidth}=timeChart;
+  const day=x=>first+Math.floor(x/width*days)*DAY;
+  return [scrollLeft<1?first:day(scrollLeft),
+    scrollLeft+clientWidth>scrollWidth-1?first+(days-1)*DAY:day(scrollLeft+width-scrollWidth+clientWidth)].map(iso);
+}
+// Links are not drawn as lines. Say when a bar in view has linked work outside those
+// dates. Reviewed exports hold only approved links, and the portfolio holds none.
+function refreshLinked([from,to]){
+  for(const parts of rows.values()){
+    const {links,name,placed:t}=parts;
+    if(!links?.length)continue;
+    const shown=t.start<=to&&t.end>=from;
+    const earlier=shown?links.filter(other=>other.end<from):[],later=shown?links.filter(other=>other.start>to):[];
+    const names=[["Earlier",earlier],["Later",later]].filter(([,items])=>items.length)
+      .map(([label,items])=>label+": "+items.map(item=>item.name+" · "+rangeLabel(item)).join(", ")).join("\n");
+    if(names===(parts.linked?.title??""))continue;
+    parts.linked?.remove();
+    delete parts.linked;
+    name.removeAttribute("aria-description");
+    if(!names)continue;
+    const count=earlier.length+later.length;
+    parts.linked=add(name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
+    parts.linked.title=names;
+    name.setAttribute("aria-description",names);
+  }
+}
 function placeSchedule(parts,t){
   if(parts.segments){
     for(const segment of parts.segments)placeSchedule(segment,segment.task);
@@ -4302,19 +4344,24 @@ function placeSchedule(parts,t){
   const visible=right>left;
   bar.hidden=!visible;
   const point=singleDay(t);
-  bar.style.left=percent(point?left+.5:right===days?days:left);
+  // Keep a milestone whole on the first and last day. Labels clear it by the same amount.
+  const clear=n=>point?"max(10px,"+percent(n)+")":percent(n);
+  bar.style.left=point?"clamp(10px,"+percent(left+.5)+",calc(100% - 10px))":percent(right===days?days:left);
   bar.classList.toggle("atStart",!point&&left===0);
   bar.classList.toggle("atEnd",!point&&right===days);
   bar.style.width=point?"":percent(Math.max(0,right-left));
   bar.classList.toggle("cutStart",raw<0);
   bar.classList.toggle("cutEnd",raw+length>days);
   if(!when)return;
+  parts.placed=t;
+  parts.links=t.needs?tasks.filter(other=>t.needs.includes(other.id)||other.needs.includes(t.id)):[];
+  parts.name.classList.toggle("hasLinks",parts.links.length>0);
   when.textContent=cloudRange(t);
   const before=visible&&left>days-right;
   const inside=visible&&right-left>days*.55;
   when.classList.toggle("inside",inside);
-  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+percent(right)+" + var(--date-gap,10px))":"8px";
-  when.style.right=before&&!inside?"calc("+percent(days-left)+" + var(--date-gap,10px))":"";
+  when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+clear(right)+" + var(--date-gap,10px))":"8px";
+  when.style.right=before&&!inside?"calc("+clear(days-left)+" + var(--date-gap,10px))":"";
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
 }
 
@@ -5000,13 +5047,17 @@ export function shiftDates(plan,task,mode,delta) {
   return [dateAt(a+shift),dateAt(b+shift)];
 }
 // Snapshot data lives in an inert script element. Escape every tag opener.
+// Version 2 only marks a chosen finish date. Older writers discard endDate but accept
+// version 1, so they must refuse the file. Plans without a finish keep version 1.
 export function encodePlan(plan,edition) {
-  return JSON.stringify({version:1,edition,plan:validatePlan(plan)}).replace(/</g,"\\u003c");
+  const valid=validatePlan(plan);
+  return JSON.stringify({version:valid.endDate===undefined?1:2,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
   const {version,edition,plan}=JSON.parse(raw);
-  if (version!==1 || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
+  if (![1,2].includes(version) || typeof edition!=="string" || !/^[a-z0-9-]{1,80}$/.test(edition)
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
+  if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   return {edition,plan:validatePlan(plan)};
 }
 export function planStore(storage,path,edition) {
@@ -6339,6 +6390,8 @@ function editor() {
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
+        // On short screens the message can sit below the fold or behind the save bar.
+        info.scrollIntoView({block:"center"});
       }
     });
   }
@@ -6353,13 +6406,17 @@ function briefDates(form,month,end,automatic){
   note.id="finishHint";
   end.setAttribute("aria-describedby",note.id);
   const reset=action(info,"Use three months",()=>{automatic=true;refresh()});
-  function refresh(){
+  // Changing min while someone types resets the date field and drops digits.
+  function limit(){
     end.min=month.value?month.value+"-01":"";
+    refresh();
+  }
+  function refresh(){
     if(automatic)end.value=month.value&&month.validity.valid?bounds({month:month.value})[1]:"";
     reset.hidden=automatic;
     note.textContent=automatic?"The default schedule covers three calendar months.":"Custom finish date";
   }
-  month.oninput=refresh;
+  month.oninput=limit;
   end.oninput=()=>{
     if(!end.value)return;
     automatic=false;
@@ -6368,8 +6425,12 @@ function briefDates(form,month,end,automatic){
   end.onchange=()=>{
     if(!end.value&&!end.validity.badInput){automatic=true;refresh()}
   };
-  refresh();
-  return ()=>automatic?undefined:end.value||undefined;
+  limit();
+  return ()=>{
+    if(automatic)return;
+    if(!end.value)throw Error("Choose a project finish or select Use three months.");
+    return end.value;
+  };
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();
@@ -7475,6 +7536,7 @@ function drawProjectOverview(root){
   const opened=root.querySelector(".detailToggle[aria-expanded=true]")?.getAttribute("aria-controls");
   root.replaceChildren();
   const page=add(root,"div","projectOverview");
+  page.classList.toggle("namesYears",repeatsMonths());
   const keys=viewKeys();
   const schedule=showsSchedule();
   const report=schedule?taskReport(plan):null;
@@ -7587,12 +7649,21 @@ function projectAttention(grid,work,outputs,schedule){
     status.dataset.state=label;
     add(row,"span","overviewTask",name);
     add(row,"span","overviewOwner",owner||"Unassigned");
-    if(date)add(row,"time","",shortDate(date).split(",")[0]).dateTime=date;
+    if(date)add(row,"time","",overviewDay(date)).dateTime=date;
     row.title=row.getAttribute("aria-label");
   });
 }
 function openOverviewTask(task){
   showTask(plan.tasks.find(item=>item.id===task.id));
+}
+
+// Name the year once a plan is long enough to repeat a month.
+function repeatsMonths(){
+  const [from,to]=bounds(plan);
+  return to>=Number(from.slice(0,4))+1+from.slice(4);
+}
+function overviewDay(date){
+  return repeatsMonths()?shortDate(date):shortDate(date).split(",")[0];
 }
 
 function projectStreams(grid){
@@ -7619,7 +7690,7 @@ function projectDates(grid,work){
   overviewList(block,milestones,3,(list,task)=>{
     const date=shortDate(task.start);
     const row=button(list,"overviewDate",date+", "+task.name+", "+kinds.get(task.kind)+", "+(task.assignee||"Unassigned"),()=>openOverviewTask(task));
-    add(row,"time","",date.split(",")[0]).dateTime=task.start;
+    add(row,"time","",overviewDay(task.start)).dateTime=task.start;
     add(row,"span","overviewTask",task.name);
     row.title=row.getAttribute("aria-label");
   });

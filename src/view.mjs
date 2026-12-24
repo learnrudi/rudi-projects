@@ -175,6 +175,8 @@ function editor() {
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
+        // On short screens the message can sit below the fold or behind the save bar.
+        info.scrollIntoView({block:"center"});
       }
     });
   }
@@ -189,13 +191,17 @@ function briefDates(form,month,end,automatic){
   note.id="finishHint";
   end.setAttribute("aria-describedby",note.id);
   const reset=action(info,"Use three months",()=>{automatic=true;refresh()});
-  function refresh(){
+  // Changing min while someone types resets the date field and drops digits.
+  function limit(){
     end.min=month.value?month.value+"-01":"";
+    refresh();
+  }
+  function refresh(){
     if(automatic)end.value=month.value&&month.validity.valid?bounds({month:month.value})[1]:"";
     reset.hidden=automatic;
     note.textContent=automatic?"The default schedule covers three calendar months.":"Custom finish date";
   }
-  month.oninput=refresh;
+  month.oninput=limit;
   end.oninput=()=>{
     if(!end.value)return;
     automatic=false;
@@ -204,8 +210,12 @@ function briefDates(form,month,end,automatic){
   end.onchange=()=>{
     if(!end.value&&!end.validity.badInput){automatic=true;refresh()}
   };
-  refresh();
-  return ()=>automatic?undefined:end.value||undefined;
+  limit();
+  return ()=>{
+    if(automatic)return;
+    if(!end.value)throw Error("Choose a project finish or select Use three months.");
+    return end.value;
+  };
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();

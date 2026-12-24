@@ -51,7 +51,7 @@ field("snapshot").onchange=async()=>{
     const raw=await file.text();
     if(file!==field("snapshot").files[0])return;
     const data=JSON.parse(raw);
-    if(data.version!==1||data.plan?.type!=="project")throw Error();
+    if(![1,2].includes(data.version)||data.plan?.type!=="project")throw Error();
     choices(data.plan);
     snapshot=raw;
     field("month").value=snapshotMonth=data.plan.month;
