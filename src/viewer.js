@@ -33,7 +33,7 @@ function reviewedPlan(){
     team:members.map(person=>({...person,type:workspace.team?.length?"human":"team"})),
     tasks:review.rows.map(row=>({id:row.id,group:review.groups[row.group],name:row.title,lead:row.team,
       kind:row.kind,status:row.status,start:row.start,end:row.end,needs:row.needs,assignee:""})),
-    library:reviewedLibrary()};
+    library:reviewedLibrary(),next:review.next};
 }
 function showTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[review.groups.indexOf(t.group)%palette.length][0],t.id);

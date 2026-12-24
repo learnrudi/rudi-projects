@@ -1,6 +1,7 @@
 import {page} from "./shell.mjs";
 import {reviewTabs} from "./visibility.mjs";
 import {bounds,decodePlan,validateBranding,documentLink} from "./plan.mjs";
+import {reviewedNext} from "./prerequisites.mjs";
 
 function label(value, max=120) {
   if (typeof value !== "string" || !value.trim() || value.length > max || /[\x00-\x1f]/.test(value)) {
@@ -77,6 +78,7 @@ export function projectView(snapshot,profile) {
     updated:date(profile.updated),first,last,objective:brief?label(profile.objective??"Project schedule",600):"",
     caveat:schedule&&profile.caveat ? label(profile.caveat,300) : "",
     groups:schedule?groups:[],rows:schedule?rows:[],meetings:brief?meetings.sort():[],
+    ...(schedule&&brief?reviewedNext(rows,plan):{}),
     ...(profile.workspace?{workspace:reviewedWorkspace(plan,profile.workspace,tabs,meetings)}:{})};
 }
 

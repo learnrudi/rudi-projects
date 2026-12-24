@@ -31,6 +31,12 @@ export function contrast(a,b) {
   const x=luminance(a)+.05,y=luminance(b)+.05;
   return Math.max(x,y)/Math.min(x,y);
 }
+// The first open item whose dependencies are done. `held` adds what these rows cannot show.
+export function nextOpenTask(tasks,all=tasks,held=()=>false){
+  const done=new Set(all.filter(t=>t.status==="Done").map(t=>t.id));
+  return tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>done.has(id))&&!held(t))
+    .sort((a,b)=>a.start.localeCompare(b.start))[0];
+}
 export function memberTasks(plan,name){
   return plan.tasks.filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
 }

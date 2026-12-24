@@ -2,6 +2,7 @@
 // The dependent task saves three IDs and nothing else about it. Names, dates and
 // status come from a fresh read of the other project, never from this plan. These are
 // unrelated to plan.links, the web links on Overview.
+import {nextOpenTask} from "./display.mjs";
 import {localDay} from "./weekly.mjs";
 
 const workspaceId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -58,4 +59,32 @@ export function resolvePrerequisites(plan,read,now=new Date()){
     const {hiddenPrerequisites,...rest}=task;
     return {...rest,prerequisites:states};
   })};
+}
+
+// Copies for anyone but a hosted plan's owner. The mark keeps the work on hold and says
+// nothing about the other project, or how many there are.
+export function hidePrerequisites(tasks){
+  return tasks.map(task=>{
+    if(!hasPrerequisites(task))return task;
+    const {prerequisites,...rest}=task;
+    return {...rest,hiddenPrerequisites:true};
+  });
+}
+// A host that cannot read other projects never adds, changes or removes a link by saving.
+// The owner's Undo can bring back a deleted task with its links. Anyone else would lose a
+// link without knowing, so their save returns null when a linked task is gone.
+export function keepPrerequisites(saved,next,owner){
+  const before=new Map(saved.map(t=>[t.id,t])),kept=new Set(next.map(t=>t.id));
+  if(!owner&&saved.some(t=>hasPrerequisites(t)&&!kept.has(t.id)))return null;
+  return next.map(task=>{
+    const {prerequisites,hiddenPrerequisites}=before.get(task.id)??(owner?task:{});
+    return {...task,prerequisites,hiddenPrerequisites};
+  });
+}
+// A reviewed page never mentions a link. It only skips held work when it suggests what is next.
+export function reviewedNext(rows,plan){
+  const index=new Map(plan.tasks.map(t=>[t.id,t]));
+  const held=({id})=>hasPrerequisites(index.get(id))||hasPrerequisites(index.get(index.get(id)?.parentId));
+  const shown=nextOpenTask(rows);
+  return shown&&held(shown)?{next:nextOpenTask(rows,rows,held)?.id??null}:{};
 }

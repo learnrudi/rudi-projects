@@ -1,5 +1,6 @@
 import {changeSignin} from "./signin-links.mjs";
 import {builtInTabs,enabled} from "../src/plan.mjs";
+import {hidePrerequisites} from "../src/prerequisites.mjs";
 
 // Use the same tab order as navigation, including older plans without a Library entry.
 function visibleIds(tabs){
@@ -43,6 +44,7 @@ export function visibleDocument(document,tabs){
     delete plan.links;
   }
   if(!tabs.includes("library"))delete plan.library;
+  plan.tasks=hidePrerequisites(plan.tasks);
   if(!hasSchedule(tabs)){
     plan.tasks=[];
     delete plan.sections;

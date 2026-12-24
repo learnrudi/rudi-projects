@@ -5,7 +5,7 @@ const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
 const common=["display.mjs","visibility.mjs","document-table.mjs","file-preview.mjs","office-preview.mjs","view-controls.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
 const editor=["weekly.mjs","prerequisites.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","role.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
-  "task-manager.mjs","manager-panel.mjs","overview.mjs","online.mjs","session.mjs"];
+  "task-manager.mjs","prerequisite-picker.mjs","manager-panel.mjs","overview.mjs","online.mjs","session.mjs"];
 
 const shared=["weekly.mjs","prerequisites.mjs","plan.mjs","task-manager.mjs"];
 function moduleText(name){
