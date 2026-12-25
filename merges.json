@@ -393,6 +393,12 @@
       "title": "Load a hosted plan's files several at a time",
       "merged_at": "2026-12-25T15:44:58Z",
       "merge_commit_sha": "056a413ceb71153129f1ac5fe57a3925dc68d4d1"
+    },
+    {
+      "number": 66,
+      "title": "Load a hosted plan's files when they are opened",
+      "merged_at": "2026-12-25T16:41:04Z",
+      "merge_commit_sha": "e6216a058189286876cdddfca26b4734c206bfa7"
     }
   ]
 }
