@@ -387,6 +387,12 @@
       "title": "Show the blocker on Gantt and Tasks rows and open its source task",
       "merged_at": "2026-12-25T15:34:37Z",
       "merge_commit_sha": "ef066d5c85dd22f2952ac8045c8d72908f1979fb"
+    },
+    {
+      "number": 65,
+      "title": "Load a hosted plan's files several at a time",
+      "merged_at": "2026-12-25T15:44:58Z",
+      "merge_commit_sha": "056a413ceb71153129f1ac5fe57a3925dc68d4d1"
     }
   ]
 }
