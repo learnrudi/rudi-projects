@@ -26,7 +26,7 @@ function rowSigns(t,holds){
   const inside=tasks.filter(child=>child.parentId===t.id&&holds.get(child.id)?.own);
   if(inside.length){
     const state=worstHold(inside.map(child=>holds.get(child.id).state));
-    signs.push({state,text:"Subtask · Other project",detail:state+" inside: "+inside.map(child=>child.name).join(", ")});
+    signs.push({state,inside:true,text:"Subtask · Other project",detail:state+" inside: "+inside.map(child=>child.name).join(", ")});
   }
   return signs;
 }
@@ -39,9 +39,9 @@ function markHeldRows(){
     if(!parts||shown===(parts.signs??"[]"))continue;
     parts.signs=shown;
     for(const old of parts.title.querySelectorAll(".held"))old.remove();
-    parts.title.append(...signs.map(({state,text,detail})=>{
+    parts.title.append(...signs.map(({state,inside,text,detail})=>{
       const sign=document.createElement("small");
-      sign.className="held";
+      sign.className=inside?"held heldInside":"held";
       sign.title=detail;
       if(state)add(sign,"b","",state).dataset.state=state;
       sign.append(state?" "+text:text);

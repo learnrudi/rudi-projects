@@ -7,6 +7,8 @@ import {page} from "./shell.mjs";
 import {PrerequisiteError} from "./folder-identity.mjs";
 
 // One unguessable loopback URL per plan. No filesystem paths from HTTP.
+// The person chooses the first plan. Another project gets its own URL only when someone follows
+// a link saved in a plan already shown here and the linked task can be read at that moment.
 function campaignFiles({materials,workbook}){
   const files=new Map();
   function attach(key,file){
@@ -54,15 +56,24 @@ const prerequisiteRoutes={
   "/prerequisites/projects":{GET:"other-projects",POST:"choices"},
   "/prerequisites/check":{POST:"check"}
 };
-export function serve(run,id,ready=console.log,options={}){
-  function current(){
-    try{return run("read",{id})}catch(error){if(error.code!=="ENOENT")throw error}
+const sourceLink=/^\/source\/([0-9a-f-]{36})\/([a-z0-9-]{1,64})\/([a-zA-Z0-9_-]{1,80})$/;
+export function serve(run,first,ready=console.log,options={}){
+  const shown=new Map();
+  function show(id,options,linked){
+    for(const plan of shown.values())if(plan.id===id)return plan;
+    function current(){
+      try{return run("read",{id})}catch(error){if(error.code!=="ENOENT")throw error}
+    }
+    const files=current()?.plan.type==="campaign"?campaignFiles(options):new Map();
+    const path="/plan/"+randomUUID();
+    const links=[...files.keys()].map(name=>'<a href="'+path+'/'+name+'">'+name.split('.')[0]+'</a>').join("");
+    const nav='<nav class="camp"><a href="'+path+'">← Shared campaign</a>'+links+'</nav>';
+    const template=page().replace('<body>',()=>'<body data-materials="'+[...files.keys()].join(",")+'">');
+    const plan={id,path,current,files,nav,template,linked};
+    shown.set(path,plan);
+    return plan;
   }
-  const files=current()?.plan.type==="campaign"?campaignFiles(options):new Map();
-  const path="/plan/"+randomUUID();
-  const links=[...files.keys()].map(name=>'<a href="'+path+'/'+name+'">'+name.split('.')[0]+'</a>').join("");
-  const nav='<nav class="camp"><a href="'+path+'">← Shared campaign</a>'+links+'</nav>';
-  const template=page().replace('<body>',()=>'<body data-materials="'+[...files.keys()].join(",")+'">');
+  const {path:start}=show(first,options,false);
   const server=createServer(async(req,res)=>{
     const host="127.0.0.1:"+server.address().port;
     res.setHeader("Cache-Control","no-store");
@@ -71,6 +82,23 @@ export function serve(run,id,ready=console.log,options={}){
     res.setHeader("X-Content-Type-Options","nosniff");
     const fail=code=>{res.writeHead(code);res.end()};
     if(req.headers.host!==host)return fail(404);
+    const plan=shown.get(/^\/plan\/[0-9a-f-]{36}(?=\/|$)/.exec(req.url)?.[0]);
+    if(!plan)return fail(404);
+    const {id,path,current,files,nav,template,linked}=plan;
+    // The same words for every reason. A missing source must not look like a new, empty plan.
+    function unavailable(){
+      res.writeHead(404,{"Content-Type":"text/plain; charset=utf-8"});
+      res.end("Unavailable");
+    }
+    if(req.url.startsWith(path+"/source/")){
+      if(req.method!=="GET")return fail(405);
+      const [,workspace,project,task]=sourceLink.exec(req.url.slice(path.length))??[];
+      try{
+        if(!task||!run("linked",{id,ref:{workspace,project,task}}))return unavailable();
+        res.writeHead(303,{Location:show(project,{},true).path+"#task-"+task});
+        return res.end();
+      }catch{return unavailable()}
+    }
     if(req.url===path+"/task-manager"){
       if(req.method!=="GET")return fail(405);
       try{
@@ -104,6 +132,7 @@ export function serve(run,id,ready=console.log,options={}){
     try{
       if(req.method==="GET"){
         const saved=current();
+        if(!saved&&linked)return unavailable();
         res.setHeader("Content-Type","text/html; charset=utf-8");
         res.end(saved?template.replace('id="baseline">null',()=> 'id="baseline">'+encodePlan(saved.plan,saved.revision)):template);
         return;
@@ -112,11 +141,12 @@ export function serve(run,id,ready=console.log,options={}){
       const input=await readJSON(req);
       if(!input)return fail(413);
       const {revision,plan}=input;
+      if(revision===null&&linked)return fail(409);
       const saved=run(revision===null?"initialize":"replace",{id,revision,plan});
       res.setHeader("Content-Type","application/json");
       res.end(JSON.stringify({revision:saved.revision}));
-    }catch{fail(409)}
+    }catch{req.method==="GET"&&linked?unavailable():fail(409)}
   });
-  server.listen(0,"127.0.0.1",()=>ready("http://127.0.0.1:"+server.address().port+path));
+  server.listen(0,"127.0.0.1",()=>ready("http://127.0.0.1:"+server.address().port+start));
   return server;
 }

@@ -353,6 +353,12 @@ export function workspace(directory,locations,selected){
         return checkedAt?[{...ref,...found}]:[];
       })};
     }
+    // A page can open a source only through a link saved in this plan, and only while the
+    // source can be read.
+    if(action==="linked"){
+      const key=prerequisiteKey(args.ref);
+      return read(id).plan.tasks.some(t=>t.prerequisites?.some(ref=>prerequisiteKey(ref)===key))&&!!reader()(args.ref);
+    }
     if(action==="other-projects")
       return {projects:projects("list").filter(row=>!row.error&&row.id!==id).map(({id:key,name})=>({id:key,name}))};
     if(action==="choices")return choices(id,args.project);

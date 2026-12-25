@@ -18,7 +18,7 @@ async function askProjects(path,body){
   if(!response.ok)throw Error(answer.error);
   return answer;
 }
-let readTurn=0,lastTurn=0;
+let readTurn=0,lastTurn=0,redrawForm=()=>{};
 async function refreshPrerequisites(){
   if(!canReadProjects()||!planHasPrerequisites(plan))return true;
   const turn=++readTurn,checkedAt=new Date().toISOString();
@@ -30,14 +30,16 @@ async function refreshPrerequisites(){
     for(const item of reads)projectReads.set(prerequisiteKey(item),{...item,checkedAt});
     return true;
   }catch{return false} // Earlier answers stop counting when they get old.
-  finally{showHeldWork()}
+  finally{showHeldWork();redrawForm()}
 }
-// Redraw only when a state changed, and never underneath an open form.
+// Row signs change in place. Overview is redrawn only when a state changed, and never
+// underneath an open form.
 let shownStates="";
 function showHeldWork(){
-  if(panel.open||!canReadProjects())return;
+  if(!canReadProjects())return;
   markHeldRows();
   drawProgress();
+  if(panel.open)return;
   const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
   if(states===shownStates)return;
   shownStates=states;
@@ -89,6 +91,8 @@ function prerequisiteField(area,t,start,changed){
     const choice=picked.get(prerequisiteKey(ref));
     return readPrerequisite(ref)??(choice&&{...choice,checkedAt:new Date().toISOString()});
   }
+  // The server opens only what this plan has saved, so a new choice has no way in yet.
+  const openable=new Set(links.keys());
   let hidden=t.hiddenPrerequisites,checked=false,chosen=null,opened=false;
   const block=add(area,"div","prerequisites");
   add(block,"h3","","In other projects");
@@ -96,9 +100,12 @@ function prerequisiteField(area,t,start,changed){
   list.setAttribute("aria-label","Linked work in other projects");
   if(hasPrerequisites(parent))add(block,"p","helper","Also waits for the parent task’s requirements in other projects.");
   const states=()=>prerequisiteStates({start:start.value,prerequisites:[...links.values()],hiddenPrerequisites:hidden},undefined,readLink);
-  // A background read can redraw the list while someone is using it. Keep their place.
-  function draw(){
-    const at=[...list.querySelectorAll("button")].indexOf(document.activeElement),shown=states();
+  const lastChecked=item=>new Date((projectReads.get(prerequisiteKey(item))??picked.get(prerequisiteKey(item))).checkedAt)
+    .toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(/\s/g,"\u00a0");
+  // A background read can redraw the list while someone is using it. Keep their place. Only
+  // removing a row moves them on to the next one, given as `next`.
+  function draw(next){
+    const place=list.contains(document.activeElement)?document.activeElement.dataset.place??null:null,shown=states();
     // Two projects can share a name. Only then does the ID help.
     const from=({project:key,projectName})=>projectName+
       (shown.some(other=>other.projectName===projectName&&other.project!==key)?" ("+key+")":"");
@@ -108,23 +115,37 @@ function prerequisiteField(area,t,start,changed){
       add(text,"b","",item.name??"Unavailable");
       add(text,"small","",item.name?[from(item),item.state,"Due "+shortDate(item.due)].join(" · "):
         "A requirement in another project can’t be checked. This work stays on hold.");
+      if(item.name)add(text,"small","","Owner: "+(item.owner||"Unassigned")+" · Checked\u00a0"+lastChecked(item));
       if(item.warning)add(text,"small","warning","Finishes after this work starts");
+      const key=item.name?prerequisiteKey(item):"";
+      if(live&&openable.has(key)){
+        // A plain link, so the browser's own keys and menus work. The server checks it again.
+        const open=add(row,"a","textAction","Open");
+        open.href=location.pathname+"/source/"+key;
+        open.target="_blank";
+        open.rel="noopener noreferrer";
+        open.dataset.place="open "+key;
+        open.setAttribute("aria-label","Open "+item.name+" in "+from(item)+" in a new tab");
+      }
       if(!live||!item.name&&!checked)continue;
       const remove=action(row,"Remove",()=>{
+        const at=[...list.querySelectorAll("button")].indexOf(remove);
         if(item.name)links.delete(prerequisiteKey(item));
         else{
           if(!confirm("Remove every requirement on this work item that can’t be checked? Other links stay."))return;
           for(const [key,ref] of links)if(!readLink(ref))links.delete(key);
           hidden=undefined;
         }
-        draw();
+        draw(at);
       },"textAction");
+      remove.dataset.place="remove "+key;
       remove.setAttribute("aria-label",item.name?"Remove "+item.name+" in "+from(item):"Remove unavailable requirements");
     }
     list.hidden=!list.children.length;
-    if(at>=0){
-      const buttons=list.querySelectorAll("button");
-      (buttons[Math.min(at,buttons.length-1)]??(project.disabled?area.querySelector("summary"):project)).focus();
+    if(place!==null){
+      const buttons=[...list.querySelectorAll("button")],same=[...list.querySelectorAll("[data-place]")].find(el=>el.dataset.place===place);
+      (same??(next===undefined?area.querySelector("summary"):
+        buttons[Math.min(next,buttons.length-1)]??(project.disabled?area.querySelector("summary"):project))).focus();
     }
     for(const control of choices?.querySelectorAll("input")??[])control.checked=links.has(control.value);
     changed();
@@ -209,6 +230,7 @@ function prerequisiteField(area,t,start,changed){
   }else if(t.hiddenPrerequisites&&previewSession?.hosted)
     add(block,"p","helper","Only the project owner can delete this work item.");
   start.addEventListener("input",()=>draw());
+  if(live)redrawForm=()=>{if(block.isConnected)draw()};
   return {draw,count:()=>states().length,
     value:()=>({prerequisites:[...links.values()],hiddenPrerequisites:hidden})};
 }

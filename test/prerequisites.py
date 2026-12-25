@@ -64,6 +64,9 @@ def workspace(folder):
         "grant": task(folder, "permits", name="Grant the permit", kind="decision", start=day(4), end=day(4)),
         "survey": task(folder, "permits", name="Survey the shore", start=day(1), end=day(12)),
     }
+    member = {"name": "Mira Sol", "type": "human"}
+    cli(folder, "member", id="permits", revision=read(folder, "permits")["revision"], member=member)
+    task(folder, "permits", id=ids["grant"], assignee="Mira Sol")
     file = Path(folder, "ledger.rudi.json")
     saved = json.loads(file.read_text())
     saved["plan"]["tasks"] = [{"id": f"row-{n}", "name": f"Sort box {n}", "group": "Sorting", "kind": "work", "start": day(1),
@@ -134,9 +137,6 @@ def held_workspace(folder):
     ids["oil"] = task(folder, "harbor", name="Oil the hinges", parentId=ids["yard"], start=day(4), end=day(5))
     ids["ropes"] = task(folder, "harbor", name="Splice the ropes", start=day(0), end=day(2))
     ids["timber"] = task(folder, "harbor", name="Order timber", start=day(2), end=day(3))
-    member = {"name": "Mira Sol", "type": "human"}
-    cli(folder, "member", id="permits", revision=read(folder, "permits")["revision"], member=member)
-    task(folder, "permits", id=ids["grant"], assignee="Mira Sol")
     ids["form"] = task(folder, "permits", name="File the late form", start=day(-9), end=day(-3))
     link(folder, ids["dock"], ids["grant"])
     link(folder, ids["gate"], ids["form"])
@@ -171,6 +171,11 @@ def marks(browser):
                 for name, expected in shown.items():
                     assert signs(page, ids[name]) == expected, (tab, name, signs(page, ids[name]))
                 picture(page, f"marks-{tab}-1280-folded")
+            # Paper lists every subtask, so a folded parent doesn't answer for them there.
+            page.emulate_media(media="print")
+            expect(page.locator(f'.job[data-task="{ids["yard"]}"] .held')).to_be_hidden()
+            expect(page.locator(f'.job[data-task="{ids["gate"]}"] .held')).to_be_visible()
+            page.emulate_media(media="screen")
             # Opening a parent moves the sign to the row it belongs to. An inherited wait is not a second problem.
             page.locator("#expandAll").click()
             assert signs(page, ids["yard"]) == []
@@ -210,6 +215,89 @@ def marks(browser):
             expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
             assert signs(page, ids["ropes"]) == []
     print("PASS held rows and folded parents say so in Gantt and Tasks, and follow the source")
+
+
+def names_nothing(html):
+    """An unavailable or hidden source has no name, owner or way in, even in the page source."""
+    for word in ("Permits desk", "Grant the permit", "Mira", "Owner:", "/source/"):
+        assert word not in html, word
+
+
+def open_source(browser):
+    with TemporaryDirectory() as folder:
+        ids = workspace(folder)
+        link(folder, ids["dock"], ids["grant"])
+        with editor(browser, folder) as page:
+            form = open_task(page, "Build the dock")
+            summary(form).click()
+            row = form.locator(".prerequisiteList li")
+            expect(row).to_contain_text("Permits desk · Waiting · Due ")
+            expect(row).to_contain_text("Owner: Mira Sol · Checked ")
+            picture(page, "form-1280")
+            # A new choice shows its owner. It can be opened once the link is saved.
+            projects(form).select_option(label="Permits desk")
+            form.get_by_role("checkbox", name="Survey the shore").check()
+            expect(row).to_have_count(2)
+            expect(row.nth(1)).to_contain_text("Owner: Unassigned · Checked ")
+            expect(form.get_by_role("link")).to_have_count(1)
+            form.get_by_role("checkbox", name="Survey the shore").uncheck()
+            form.get_by_label("Notes").fill("Not saved yet")
+            way_in = form.get_by_role("link", name="Open Grant the permit in Permits desk")
+            with page.context.expect_page() as opening:
+                way_in.click()
+            source = opening.value
+            source.set_default_timeout(6500)
+            source.on("pageerror", lambda error: errors.append(str(error)))
+            expect(source.locator("#title")).to_have_text("Permits desk")
+            detail = source.locator("#panel form")
+            expect(detail.get_by_label("Work item name")).to_have_value("Grant the permit")
+            assert source.evaluate("window.opener") is None and source.evaluate("document.referrer") == ""
+            assert source.url.split("#")[0] != page.url and "permits" not in source.url, source.url
+            picture(source, "source-1280")
+            # Finish the source there. The open form here follows on the next read and keeps what was typed.
+            detail.get_by_role("combobox", name="Status", exact=True).select_option("Done")
+            detail.locator(".saveEdit").click()
+            saved(source)
+            source.close()
+            look_again(page)
+            expect(row).to_contain_text("Permits desk · Complete · Due ")
+            expect(form.get_by_label("Notes")).to_have_value("Not saved yet")
+            page.keyboard.press("Escape")
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_count(0)
+            # Reopening the source holds the row again. The link works from the keyboard.
+            task(folder, "permits", id=ids["grant"], status="Planned")
+            look_again(page)
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+            form = open_task(page, "Build the dock")
+            summary(form).focus()
+            page.keyboard.press("Enter")
+            page.keyboard.press("Tab")
+            while page.evaluate("document.activeElement.tagName") == "INPUT":
+                page.keyboard.press("Tab")
+            expect(way_in).to_be_focused()
+            with page.context.expect_page() as opening:
+                page.keyboard.press("Enter")
+            expect(opening.value.locator("#panel form").get_by_label("Work item name")).to_have_value("Grant the permit")
+            opening.value.close()
+            # A background read keeps the reader's place. A source that goes away leaves nothing to open.
+            look_again(page)
+            expect(way_in).to_be_focused()
+            address = way_in.evaluate("link=>link.href")
+            Path(folder, "permits.rudi.json").rename(Path(folder, "permits.away"))
+            look_again(page)
+            expect(row).to_contain_text("Unavailable")
+            expect(form.get_by_role("link")).to_have_count(0)
+            expect(summary(form)).to_be_focused()
+            names_nothing(form.locator(".prerequisiteList").inner_html())
+            # The rows behind the form follow the same read.
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Unavailable Other project")
+            names_nothing(page.locator("#chart").inner_html())
+            page.keyboard.press("Escape")
+            names_nothing(page.locator(".page").evaluate("el=>el.outerHTML"))
+            # A link kept from before says no more than that.
+            page.goto(address)
+            assert page.locator("body").inner_text() == "Unavailable"
+    print("PASS the form names the owner, opens the exact source task and offers nothing for a missing one")
 
 
 def by_mouse(browser):
@@ -368,6 +456,8 @@ def unavailable(browser):
             expect(rows).to_contain_text("Unavailable")
             for word in ("Permits", "Grant", "Survey", "Due"):
                 expect(rows).not_to_contain_text(word)
+            names_nothing(page.locator("#panel").inner_html())
+            names_nothing(page.locator("#chart").inner_html())
             picture(page, "unavailable")
             # Saving something else keeps both links.
             form.get_by_label("Notes").fill("Timber is on site")
@@ -555,7 +645,9 @@ def without_a_server(browser):
         form = open_task(page, "Build the dock")
         summary(form).click()
         expect(form.locator(".prerequisiteList li")).to_contain_text("Unavailable")
-        expect(form.locator(".prerequisites :is(select,input,button)")).to_have_count(0)
+        expect(form.locator(".prerequisites :is(select,input,button,a)")).to_have_count(0)
+        assert signs(page, ids["dock"]) == ["Unavailable Other project"]
+        names_nothing(page.locator("#panel").inner_html() + page.locator("#chart").inner_html())
         form.get_by_label("Notes").fill("Edited away from the workspace")
         form.locator(".saveEdit").click()
         expect(page.locator("#panel")).not_to_be_visible()
@@ -592,12 +684,14 @@ def preview_as_member(browser):
             expect(panel).to_contain_text("Unavailable")
             for word in ("Permits", "Grant the permit"):
                 expect(panel).not_to_contain_text(word)
+            assert signs(page, ids["dock"]) == ["Unavailable Other project"]
+            names_nothing(panel.inner_html() + page.locator(".page").inner_html())
     print("PASS an access preview names nothing about the other project")
 
 
 with sync_playwright() as playwright:
     browser = launch_chrome(playwright)
-    for check in [marks, by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
+    for check in [marks, open_source, by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
                   without_a_server, preview_as_member]:
         if options.get("only", check.__name__) == check.__name__:
             check(browser)
