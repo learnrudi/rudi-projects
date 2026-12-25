@@ -381,6 +381,12 @@
       "title": "Let work wait for a task or milestone in another project",
       "merged_at": "2026-12-24T20:03:55Z",
       "merge_commit_sha": "c7519b845476d4fa3599a615f8997682eacc7f65"
+    },
+    {
+      "number": 64,
+      "title": "Show the blocker on Gantt and Tasks rows and open its source task",
+      "merged_at": "2026-12-25T15:34:37Z",
+      "merge_commit_sha": "ef066d5c85dd22f2952ac8045c8d72908f1979fb"
     }
   ]
 }
