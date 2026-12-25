@@ -66,7 +66,8 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe();
   positionBar(parts,t);
 }
 // View choices are shared by Gantt and Tasks for this page only.
@@ -84,6 +85,8 @@ function syncFolds() {
     control.setAttribute("aria-label",label);
     control.title=label;
   }
+  // A folded parent answers for the held work inside it.
+  if(editing)markHeldRows();
 }
 
 function foldSection(name,closed){

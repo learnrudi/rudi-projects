@@ -82,8 +82,9 @@ node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
 
 ### Read the state
 
-`projects_prerequisites` returns each link with its status, due date, source
-`revision`, `checkedAt` and `state`. It also lists `dependents`, the tasks in
+`projects_prerequisites` returns each link with its status, `owner`, due date,
+source `revision`, `checkedAt` and `state`. The owner is the source task's
+assignee and is empty when nobody is assigned. It also lists `dependents`, the tasks in
 readable projects that wait for this one. `projects_read`, `projects_inbox`
 and `projects_report` include the same states.
 
@@ -98,7 +99,7 @@ and `projects_report` include the same states.
 Start assigned work only when `ready` is true. A `warning` means the
 prerequisite is due on or after the day the waiting task starts. A subtask
 inherits its parent's prerequisites, marked `inherited`. All links that can't
-be read become one Unavailable entry without a name, project, date or count.
+be read become one Unavailable entry without a name, project, owner, date or count.
 The reason isn't given either. An open page treats an answer as Unavailable
 after two minutes without a new read.
 
@@ -108,6 +109,21 @@ unregistered folder show Unavailable. Deleting a waiting task removes its link.
 A copied plan file keeps its links. A plan copied under a new ID is a different
 project, so nothing waits for its tasks. A different plan saved under the same
 ID in the same folder counts as the same project.
+
+### Open the source from the editor
+
+**Open** in the task form is a link to the same local server, checked again when
+someone follows it. The server opens a source only if this plan has that exact
+link saved and the session can read the task now. It matches the three saved
+IDs, never a name. The other project then gets its own random address on the
+same `127.0.0.1` port, with the same host and origin checks as the first one.
+It is a normal editor for that project, as if you had started `serve` with its
+ID. Keep that address private too. It stops with the server.
+
+A `--direct` session opens only projects in its folder. With `--registered` it
+also reaches registered locations. If the source is missing, moved, damaged or
+no longer linked, the address says only Unavailable. It never offers a blank
+plan in its place.
 
 ### File version
 

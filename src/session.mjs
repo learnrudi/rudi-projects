@@ -23,7 +23,7 @@ function saveShared(snapshot){
   });
 }
 if(openPlan()){
-  const linkedTask=cloudflareProject&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
+  const linkedTask=shared&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(cloudflareProject&&location.hash==="#team")section="team";
   render();

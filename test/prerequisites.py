@@ -64,6 +64,9 @@ def workspace(folder):
         "grant": task(folder, "permits", name="Grant the permit", kind="decision", start=day(4), end=day(4)),
         "survey": task(folder, "permits", name="Survey the shore", start=day(1), end=day(12)),
     }
+    member = {"name": "Mira Sol", "type": "human"}
+    cli(folder, "member", id="permits", revision=read(folder, "permits")["revision"], member=member)
+    task(folder, "permits", id=ids["grant"], assignee="Mira Sol")
     file = Path(folder, "ledger.rudi.json")
     saved = json.loads(file.read_text())
     saved["plan"]["tasks"] = [{"id": f"row-{n}", "name": f"Sort box {n}", "group": "Sorting", "kind": "work", "start": day(1),
@@ -118,6 +121,183 @@ def picture(page, name):
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(shots / (name + ".png")))
+
+
+def link(folder, waiting, source, project="permits", key="harbor", **value):
+    cli(folder, "prerequisite", id=key, revision=read(folder, key)["revision"], taskId=waiting,
+        prerequisite={"project": project, "task": source}, **value)
+
+
+def held_workspace(folder):
+    """Each state once: a held parent, a held subtask, a blocked row and one that can't be checked."""
+    ids = workspace(folder)
+    ids["piles"] = task(folder, "harbor", name="Set the piles", parentId=ids["dock"], start=day(6), end=day(7))
+    ids["yard"] = task(folder, "harbor", name="Fit out the yard and its long eastern boundary fence", start=day(-2), end=day(9))
+    ids["gate"] = task(folder, "harbor", name="Hang the gate", parentId=ids["yard"], start=day(1), end=day(3))
+    ids["oil"] = task(folder, "harbor", name="Oil the hinges", parentId=ids["yard"], start=day(4), end=day(5))
+    ids["ropes"] = task(folder, "harbor", name="Splice the ropes", start=day(0), end=day(2))
+    ids["timber"] = task(folder, "harbor", name="Order timber", start=day(2), end=day(3))
+    ids["form"] = task(folder, "permits", name="File the late form", start=day(-9), end=day(-3))
+    link(folder, ids["dock"], ids["grant"])
+    link(folder, ids["gate"], ids["form"])
+    link(folder, ids["ropes"], ids["survey"])
+    link(folder, ids["timber"], "row-3", "ledger")
+    Path(folder, "ledger.rudi.json").rename(Path(folder, "ledger.away"))
+    return ids
+
+
+def signs(page, key):
+    """What a row says about work in other projects, as one string for each sign."""
+    return [" ".join(text.split()) for text in page.locator(f'.job[data-task="{key}"] .held').all_inner_texts()]
+
+
+def look_again(page):
+    """Coming back to the tab reads the other projects, as it did before."""
+    with page.expect_response("**/prerequisites"):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+
+def marks(browser):
+    with TemporaryDirectory() as folder:
+        ids = held_workspace(folder)
+        shown = {"dock": ["Waiting Other project"], "yard": ["Overdue Subtask · Other project"],
+                 "ropes": ["Blocked Other project"], "timber": ["Unavailable Other project"], "paint": []}
+        with editor(browser, folder) as page:
+            for tab in ("gantt", "list"):
+                page.locator(f"#{tab}Tab").click()
+                # Until the first read returns, a held row can only say Unavailable.
+                expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+                expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_be_visible()
+                for name, expected in shown.items():
+                    assert signs(page, ids[name]) == expected, (tab, name, signs(page, ids[name]))
+                picture(page, f"marks-{tab}-1280-folded")
+            # Paper lists every subtask, so a folded parent doesn't answer for them there.
+            page.emulate_media(media="print")
+            expect(page.locator(f'.job[data-task="{ids["yard"]}"] .held')).to_be_hidden()
+            expect(page.locator(f'.job[data-task="{ids["gate"]}"] .held')).to_be_visible()
+            page.emulate_media(media="screen")
+            # Opening a parent moves the sign to the row it belongs to. An inherited wait is not a second problem.
+            page.locator("#expandAll").click()
+            assert signs(page, ids["yard"]) == []
+            assert signs(page, ids["gate"]) == ["Overdue Other project"]
+            assert signs(page, ids["oil"]) == []
+            assert signs(page, ids["dock"]) == ["Waiting Other project"]
+            assert signs(page, ids["piles"]) == ["Held with parent task"]
+            picture(page, "marks-list-1280-open")
+            page.locator("#ganttTab").click()
+            picture(page, "marks-gantt-1280-open")
+            page.locator("#collapseAll").click()
+            expect(page.locator("#progress")).to_contain_text("4 on hold")
+            page.locator(".fold").first.click()
+            # A screen reader hears the state and the source. A pointer gets the same words.
+            label = lambda name: page.locator(f'.job[data-task="{ids[name]}"] .name').get_attribute("aria-label")
+            assert "on hold, Waiting: Grant the permit in Permits desk, due " in label("dock"), label("dock")
+            assert "on hold, Overdue inside: Hang the gate" in label("yard"), label("yard")
+            assert "on hold, Unavailable: a requirement in another project can’t be checked" in label("timber"), label("timber")
+            assert "on hold" not in label("paint"), label("paint")
+            tip = page.locator(f'.job[data-task="{ids["dock"]}"] .held').get_attribute("title")
+            assert tip.startswith("Waiting: Grant the permit in Permits desk, due "), tip
+            # Finishing the source clears the signs. Reopening it brings them back. Nothing is saved here.
+            before = Path(folder, "harbor.rudi.json").read_bytes()
+            task(folder, "permits", id=ids["grant"], status="Done")
+            look_again(page)
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_count(0)
+            assert signs(page, ids["piles"]) == [] and "on hold" not in label("dock")
+            expect(page.locator("#progress")).to_contain_text("3 on hold")
+            task(folder, "permits", id=ids["grant"], status="In progress")
+            look_again(page)
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+            assert Path(folder, "harbor.rudi.json").read_bytes() == before, "A mark never saves anything"
+            # Finished work isn't held, whatever its source says.
+            task(folder, "harbor", id=ids["ropes"], status="Done")
+            page.reload()
+            page.locator("#ganttTab").click()
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+            assert signs(page, ids["ropes"]) == []
+    print("PASS held rows and folded parents say so in Gantt and Tasks, and follow the source")
+
+
+def names_nothing(html):
+    """An unavailable or hidden source has no name, owner or way in, even in the page source."""
+    for word in ("Permits desk", "Grant the permit", "Mira", "Owner:", "/source/"):
+        assert word not in html, word
+
+
+def open_source(browser):
+    with TemporaryDirectory() as folder:
+        ids = workspace(folder)
+        link(folder, ids["dock"], ids["grant"])
+        with editor(browser, folder) as page:
+            form = open_task(page, "Build the dock")
+            summary(form).click()
+            row = form.locator(".prerequisiteList li")
+            expect(row).to_contain_text("Permits desk · Waiting · Due ")
+            expect(row).to_contain_text("Owner: Mira Sol · Checked ")
+            picture(page, "form-1280")
+            # A new choice shows its owner. It can be opened once the link is saved.
+            projects(form).select_option(label="Permits desk")
+            form.get_by_role("checkbox", name="Survey the shore").check()
+            expect(row).to_have_count(2)
+            expect(row.nth(1)).to_contain_text("Owner: Unassigned · Checked ")
+            expect(form.get_by_role("link")).to_have_count(1)
+            form.get_by_role("checkbox", name="Survey the shore").uncheck()
+            form.get_by_label("Notes").fill("Not saved yet")
+            way_in = form.get_by_role("link", name="Open Grant the permit in Permits desk")
+            with page.context.expect_page() as opening:
+                way_in.click()
+            source = opening.value
+            source.set_default_timeout(6500)
+            source.on("pageerror", lambda error: errors.append(str(error)))
+            expect(source.locator("#title")).to_have_text("Permits desk")
+            detail = source.locator("#panel form")
+            expect(detail.get_by_label("Work item name")).to_have_value("Grant the permit")
+            assert source.evaluate("window.opener") is None and source.evaluate("document.referrer") == ""
+            assert source.url.split("#")[0] != page.url and "permits" not in source.url, source.url
+            picture(source, "source-1280")
+            # Finish the source there. The open form here follows on the next read and keeps what was typed.
+            detail.get_by_role("combobox", name="Status", exact=True).select_option("Done")
+            detail.locator(".saveEdit").click()
+            saved(source)
+            source.close()
+            look_again(page)
+            expect(row).to_contain_text("Permits desk · Complete · Due ")
+            expect(form.get_by_label("Notes")).to_have_value("Not saved yet")
+            page.keyboard.press("Escape")
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_count(0)
+            # Reopening the source holds the row again. The link works from the keyboard.
+            task(folder, "permits", id=ids["grant"], status="Planned")
+            look_again(page)
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+            form = open_task(page, "Build the dock")
+            summary(form).focus()
+            page.keyboard.press("Enter")
+            page.keyboard.press("Tab")
+            while page.evaluate("document.activeElement.tagName") == "INPUT":
+                page.keyboard.press("Tab")
+            expect(way_in).to_be_focused()
+            with page.context.expect_page() as opening:
+                page.keyboard.press("Enter")
+            expect(opening.value.locator("#panel form").get_by_label("Work item name")).to_have_value("Grant the permit")
+            opening.value.close()
+            # A background read keeps the reader's place. A source that goes away leaves nothing to open.
+            look_again(page)
+            expect(way_in).to_be_focused()
+            address = way_in.evaluate("link=>link.href")
+            Path(folder, "permits.rudi.json").rename(Path(folder, "permits.away"))
+            look_again(page)
+            expect(row).to_contain_text("Unavailable")
+            expect(form.get_by_role("link")).to_have_count(0)
+            expect(summary(form)).to_be_focused()
+            names_nothing(form.locator(".prerequisiteList").inner_html())
+            # The rows behind the form follow the same read.
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Unavailable Other project")
+            names_nothing(page.locator("#chart").inner_html())
+            page.keyboard.press("Escape")
+            names_nothing(page.locator(".page").evaluate("el=>el.outerHTML"))
+            # A link kept from before says no more than that.
+            page.goto(address)
+            assert page.locator("body").inner_text() == "Unavailable"
+    print("PASS the form names the owner, opens the exact source task and offers nothing for a missing one")
 
 
 def by_mouse(browser):
@@ -276,6 +456,8 @@ def unavailable(browser):
             expect(rows).to_contain_text("Unavailable")
             for word in ("Permits", "Grant", "Survey", "Due"):
                 expect(rows).not_to_contain_text(word)
+            names_nothing(page.locator("#panel").inner_html())
+            names_nothing(page.locator("#chart").inner_html())
             picture(page, "unavailable")
             # Saving something else keeps both links.
             form.get_by_label("Notes").fill("Timber is on site")
@@ -463,7 +645,9 @@ def without_a_server(browser):
         form = open_task(page, "Build the dock")
         summary(form).click()
         expect(form.locator(".prerequisiteList li")).to_contain_text("Unavailable")
-        expect(form.locator(".prerequisites :is(select,input,button)")).to_have_count(0)
+        expect(form.locator(".prerequisites :is(select,input,button,a)")).to_have_count(0)
+        assert signs(page, ids["dock"]) == ["Unavailable Other project"]
+        names_nothing(page.locator("#panel").inner_html() + page.locator("#chart").inner_html())
         form.get_by_label("Notes").fill("Edited away from the workspace")
         form.locator(".saveEdit").click()
         expect(page.locator("#panel")).not_to_be_visible()
@@ -476,6 +660,93 @@ def without_a_server(browser):
         assert requests == [file.as_uri()], requests
         page.close()
     print("PASS a saved copy shows Unavailable, keeps the link and makes no requests")
+
+
+def hosted(browser):
+    """A hosted editor can't read other projects. The owner sees no more about them than anyone else."""
+    with TemporaryDirectory() as folder:
+        ids = held_workspace(folder)
+        run(["node", "--input-type=module", "-e", """
+          import {writeFileSync} from "node:fs";
+          import {build} from "./scripts/package.mjs";
+          import {workspace} from "./src/workspace.mjs";
+          import {encodePlan,validatePlan} from "./src/plan.mjs";
+          import {visibleDocument} from "./cloudflare/permissions.mjs";
+          const folder=process.argv[1],{plan}=workspace(folder,{})("read",{id:"harbor"});
+          for(const role of ["owner","contributor","viewer"]){
+            const shown=role==="owner"?plan:validatePlan(JSON.parse(visibleDocument(JSON.stringify(plan),["overview","gantt","tasks"])));
+            writeFileSync(folder+"/"+role+".html",build({mode:"editor",snapshot:encodePlan(shown,"7")})
+              .replace("<body>",'<body data-project-host="cloudflare" data-project-role="'+role+'">'));
+          }
+        """, folder], cwd=root, check=True)
+        address = "https://workspace.example/workspace/plans/w-" + "a" * 64
+        for role in ("owner", "contributor", "viewer"):
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page.set_default_timeout(6500)
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
+            page.route("**/*", lambda route, _, file=Path(folder, role + ".html"):
+                       route.fulfill(path=file, content_type="text/html; charset=utf-8"))
+            page.goto(address)
+            page.locator("#ganttTab").click()
+            for name, expected in {"dock": ["Unavailable Other project"], "yard": ["Unavailable Subtask · Other project"], "paint": []}.items():
+                assert signs(page, ids[name]) == expected, (role, name, signs(page, ids[name]))
+            page.locator(f'.job[data-task="{ids["dock"]}"] .name').click()
+            panel = page.locator("#panel")
+            if role != "viewer":
+                summary(panel).click()
+                expect(panel.locator(".prerequisiteList li")).to_have_count(1)
+                expect(panel.locator(".prerequisites :is(a,button,select,input)")).to_have_count(0)
+            expect(panel).to_contain_text("Unavailable")
+            names_nothing(panel.inner_html() + page.locator(".page").inner_html())
+            if role != "owner":
+                assert not any(key in page.content() for key in (ids["grant"], ids["form"], '"permits"', '"ledger"')), role
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            page.wait_for_timeout(100)
+            assert requests == [address], requests
+            page.close()
+    print("PASS a hosted owner, contributor and viewer see one generic state and no way into another project")
+
+
+def crowded(browser):
+    """A sign keeps its own place beside a date warning, an off-screen link sign and a subtask count."""
+    with TemporaryDirectory() as folder:
+        ids = held_workspace(folder)
+        task(folder, "harbor", id=ids["paint"], needs=[ids["dock"]])
+        link(folder, ids["yard"], ids["grant"])
+        plain = '.job[data-task="%s"]' % ids["oil"]
+        with editor(browser, folder) as page:
+            for width, height in ((1280, 800), (820, 900), (375, 740), (320, 640)):
+                page.set_viewport_size({"width": width, "height": height})
+                page.locator("#ganttTab").click()
+                scale = page.get_by_label("Timeline scale")
+                scale.evaluate("menu=>{menu.value='day';menu.dispatchEvent(new Event('change'))}")
+                dock = page.locator(f'.job[data-task="{ids["dock"]}"]')
+                expect(dock.locator(".clash")).to_be_visible()
+                expect(dock.locator(".held")).to_have_text("Waiting Other project")
+                assert signs(page, ids["yard"]) == ["Blocked Other project", "Overdue Subtask · Other project"]
+                page.locator("#chart").evaluate("chart=>{chart.scrollLeft=0}")
+                wrong = page.evaluate("""()=>[...document.querySelectorAll('.job:has(.held)')].filter(row=>row.offsetParent).flatMap(row=>{
+                  const cell=row.querySelector('.name').getBoundingClientRect(),box=el=>el.getBoundingClientRect();
+                  const others=[...row.querySelectorAll('.clash:not([hidden]),.linked,.childCount,.statusMark')].filter(el=>el.offsetParent).map(box);
+                  return [...row.querySelectorAll('.held')].filter(sign=>{
+                    const r=box(sign);
+                    return r.width<40||r.right>cell.right+1||r.bottom>cell.bottom+1||sign.scrollWidth>sign.clientWidth+1||
+                      others.some(o=>o.left<r.right-1&&o.right>r.left+1&&o.top<r.bottom-1&&o.bottom>r.top+1);
+                  }).map(sign=>sign.innerText);
+                })""")
+                assert not wrong, (width, wrong)
+            # A filter that hides a held subtask leaves no sign behind on rows it still shows.
+            page.set_viewport_size({"width": 1280, "height": 800})
+            task(folder, "harbor", id=ids["gate"], status="In progress")
+            page.reload()
+            page.locator("#listTab").click()
+            page.get_by_label("Filter by status").select_option("In progress")
+            expect(page.locator(f'.job[data-task="{ids["gate"]}"] .held')).to_have_text("Overdue Other project")
+            assert signs(page, ids["yard"]) == ["Blocked Other project"], "An open parent answers only for itself"
+            expect(page.locator(plain)).to_be_hidden()
+    print("PASS signs keep clear of the other marks from 320 to 1280 pixels and follow filters")
 
 
 def preview_as_member(browser):
@@ -500,13 +771,15 @@ def preview_as_member(browser):
             expect(panel).to_contain_text("Unavailable")
             for word in ("Permits", "Grant the permit"):
                 expect(panel).not_to_contain_text(word)
+            assert signs(page, ids["dock"]) == ["Unavailable Other project"]
+            names_nothing(panel.inner_html() + page.locator(".page").inner_html())
     print("PASS an access preview names nothing about the other project")
 
 
 with sync_playwright() as playwright:
     browser = launch_chrome(playwright)
-    for check in [by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
-                  without_a_server, preview_as_member]:
+    for check in [marks, open_source, by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
+                  crowded, without_a_server, hosted, preview_as_member]:
         if options.get("only", check.__name__) == check.__name__:
             check(browser)
     browser.close()

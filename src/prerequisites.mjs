@@ -37,10 +37,10 @@ export function prerequisiteStates(task,parent,read,now=new Date()){
   for(const [group,refs] of [["own",own],["above",above]])for(const ref of refs){
     const found=read?.(ref);
     if(!found||!(Math.abs(now-Date.parse(found.checkedAt))<=prerequisiteAge)){missing[group]=true;continue}
-    const {projectName,name,kind,status,start,due,revision,checkedAt}=found;
+    const {projectName,name,kind,status,owner,start,due,revision,checkedAt}=found;
     const met=status==="Done";
     const state=met?"Complete":due<today?"Overdue":task.start<=today?"Blocked":"Waiting";
-    states.push({...ref,projectName,name,kind,status,start,due,state,met,
+    states.push({...ref,projectName,name,kind,status,owner,start,due,state,met,
       ...(!met&&due>=task.start?{warning:"Due "+due+". This work starts "+task.start+"."}:{}),
       revision,checkedAt,...(group==="above"?{inherited:true}:{})});
   }

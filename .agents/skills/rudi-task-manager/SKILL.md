@@ -36,7 +36,7 @@ Name the source, check time, revision and recorded owner. Summarize saved
 statuses including subtasks. Give blockers, decisions, deliverables awaiting
 review and the next available task with its owner and planned date.
 Distinguish waiting work from explicit blockers. Flag missing supervision.
-Name a prerequisite in another project with its state and due date. If its
+Name a prerequisite in another project with its state, owner and due date. If its
 state is Unavailable, say only that a requirement can't be verified.
 Only report changes that can be tied to the same project and prior check.
 

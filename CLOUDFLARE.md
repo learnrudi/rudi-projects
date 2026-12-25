@@ -97,7 +97,7 @@ To connect an existing profile, select an unlinked email, choose **Link sign-in*
 
 ### Prerequisites in other projects
 
-A plan linked to other projects in the [local editor](SHARING.md#prerequisites-in-other-projects) can be saved online. The hosted workspace doesn't look up other projects. The task form shows one **Unavailable** requirement without a picker, and that work can't be reported as ready, started or completed by Task Manager updates.
+A plan linked to other projects in the [local editor](SHARING.md#prerequisites-in-other-projects) can be saved online. The hosted workspace doesn't look up other projects. Held rows in Gantt and Tasks and the task form show one **Unavailable** requirement, without a picker, an owner or a way to open it, and that work can't be reported as ready, started or completed by Task Manager updates.
 
 - Owners keep the saved links when they edit. The page has no control to add or remove one.
 - Everyone else sees only that a requirement is unavailable. The server leaves the linked IDs out of their copy and restores them on save. Only the owner can delete a linked task.

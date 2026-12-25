@@ -2003,15 +2003,24 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
 .prerequisites .choices:empty,.prerequisites .helper:empty,.prerequisites [hidden] {display:none}
 .prerequisiteList {list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .prerequisiteList li {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 6px 10px;border-left:3px solid var(--teal)}
-.prerequisiteList li>div {min-width:0;overflow-wrap:anywhere}
+.prerequisiteList li>div {flex:1;min-width:0;overflow-wrap:anywhere}
 .prerequisiteList b {display:block;font-weight:600;color:var(--ink)}
 .prerequisites small {display:block;font-size:12px;line-height:1.4;color:var(--sub)}
 .prerequisiteList small.warning {color:#9a3412}
-.prerequisiteList button {flex:none;min-height:var(--control-compact)}
+.prerequisiteList :is(a,button) {flex:none;min-height:var(--control-compact);margin:0;font-size:13px}
+.prerequisiteList a {display:flex;align-items:center;text-decoration:none}
+.prerequisiteList a:hover {text-decoration:underline}
+.prerequisiteList a:focus-visible {outline:2px solid var(--deep-teal);outline-offset:2px;border-radius:3px}
 .prerequisites .check input {align-self:flex-start;margin-top:3px}
+/* The sign under a held row's title. The word carries the state. Color only repeats it. */
+.held {display:block;margin-top:1px;font-size:11px;font-weight:400;line-height:1.45;color:var(--sub)}
+.held b {display:inline-block;padding:0 5px;margin-right:2px;border:1px solid currentColor;border-radius:4px;font-weight:600;line-height:1.3;color:var(--ink)}
+.held b:is([data-state="Overdue"],[data-state="Blocked"]) {color:#9a3412}
+.held b[data-state="Unavailable"] {border-style:dashed}
+@media print {.heldInside {display:none}}
 @media (max-width:680px) {
   .prerequisites .check {padding-block:8px}
-  .prerequisiteList button {min-height:44px}
+  .prerequisiteList :is(a,button) {min-height:44px}
   .taskEditor .prerequisites .editField :is(input,select) {height:44px}
 }
 
@@ -3822,7 +3831,8 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe();
   positionBar(parts,t);
 }
 // View choices are shared by Gantt and Tasks for this page only.
@@ -3840,6 +3850,8 @@ function syncFolds() {
     control.setAttribute("aria-label",label);
     control.title=label;
   }
+  // A folded parent answers for the held work inside it.
+  if(editing)markHeldRows();
 }
 
 function foldSection(name,closed){
@@ -4733,10 +4745,10 @@ export function prerequisiteStates(task,parent,read,now=new Date()){
   for(const [group,refs] of [["own",own],["above",above]])for(const ref of refs){
     const found=read?.(ref);
     if(!found||!(Math.abs(now-Date.parse(found.checkedAt))<=prerequisiteAge)){missing[group]=true;continue}
-    const {projectName,name,kind,status,start,due,revision,checkedAt}=found;
+    const {projectName,name,kind,status,owner,start,due,revision,checkedAt}=found;
     const met=status==="Done";
     const state=met?"Complete":due<today?"Overdue":task.start<=today?"Blocked":"Waiting";
-    states.push({...ref,projectName,name,kind,status,start,due,state,met,
+    states.push({...ref,projectName,name,kind,status,owner,start,due,state,met,
       ...(!met&&due>=task.start?{warning:"Due "+due+". This work starts "+task.start+"."}:{}),
       revision,checkedAt,...(group==="above"?{inherited:true}:{})});
   }
@@ -6855,10 +6867,15 @@ function renderEditorControls(pristine,phases){
     "Add a section in the toolbar or name one when you add the first task.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
+  drawProgress();
+}
+// The footer counts signs that a folded section hides.
+function drawProgress(){
   const assigned=tasks.filter(t=>t.assignee).length;
   const done=tasks.filter(t=>t.status==="Done").length;
   const issues=tasks.filter(t=>scheduleIssues(t).length).length;
-  get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
+  get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"")+
+    (heldRows?" · "+heldRows+" on hold":"");
 }
 function editorControls(start){
   placeWeekPicker();
@@ -7557,7 +7574,7 @@ async function askProjects(path,body){
   if(!response.ok)throw Error(answer.error);
   return answer;
 }
-let readTurn=0,lastTurn=0;
+let readTurn=0,lastTurn=0,redrawForm=()=>{};
 async function refreshPrerequisites(){
   if(!canReadProjects()||!planHasPrerequisites(plan))return true;
   const turn=++readTurn,checkedAt=new Date().toISOString();
@@ -7569,12 +7586,16 @@ async function refreshPrerequisites(){
     for(const item of reads)projectReads.set(prerequisiteKey(item),{...item,checkedAt});
     return true;
   }catch{return false} // Earlier answers stop counting when they get old.
-  finally{showHeldWork()}
+  finally{showHeldWork();redrawForm()}
 }
-// Redraw only when a state changed, and never underneath an open form.
+// Row signs change in place. Overview is redrawn only when a state changed, and never
+// underneath an open form.
 let shownStates="";
 function showHeldWork(){
-  if(panel.open||!canReadProjects())return;
+  if(!canReadProjects())return;
+  markHeldRows();
+  drawProgress();
+  if(panel.open)return;
   const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
   if(states===shownStates)return;
   shownStates=states;
@@ -7626,6 +7647,8 @@ function prerequisiteField(area,t,start,changed){
     const choice=picked.get(prerequisiteKey(ref));
     return readPrerequisite(ref)??(choice&&{...choice,checkedAt:new Date().toISOString()});
   }
+  // The server opens only what this plan has saved, so a new choice has no way in yet.
+  const openable=new Set(links.keys());
   let hidden=t.hiddenPrerequisites,checked=false,chosen=null,opened=false;
   const block=add(area,"div","prerequisites");
   add(block,"h3","","In other projects");
@@ -7633,9 +7656,12 @@ function prerequisiteField(area,t,start,changed){
   list.setAttribute("aria-label","Linked work in other projects");
   if(hasPrerequisites(parent))add(block,"p","helper","Also waits for the parent task’s requirements in other projects.");
   const states=()=>prerequisiteStates({start:start.value,prerequisites:[...links.values()],hiddenPrerequisites:hidden},undefined,readLink);
-  // A background read can redraw the list while someone is using it. Keep their place.
-  function draw(){
-    const at=[...list.querySelectorAll("button")].indexOf(document.activeElement),shown=states();
+  const lastChecked=item=>new Date((projectReads.get(prerequisiteKey(item))??picked.get(prerequisiteKey(item))).checkedAt)
+    .toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(/\s/g,"\u00a0");
+  // A background read can redraw the list while someone is using it. Keep their place. Only
+  // removing a row moves them on to the next one, given as `next`.
+  function draw(next){
+    const place=list.contains(document.activeElement)?document.activeElement.dataset.place??null:null,shown=states();
     // Two projects can share a name. Only then does the ID help.
     const from=({project:key,projectName})=>projectName+
       (shown.some(other=>other.projectName===projectName&&other.project!==key)?" ("+key+")":"");
@@ -7645,23 +7671,37 @@ function prerequisiteField(area,t,start,changed){
       add(text,"b","",item.name??"Unavailable");
       add(text,"small","",item.name?[from(item),item.state,"Due "+shortDate(item.due)].join(" · "):
         "A requirement in another project can’t be checked. This work stays on hold.");
+      if(item.name)add(text,"small","","Owner: "+(item.owner||"Unassigned")+" · Checked\u00a0"+lastChecked(item));
       if(item.warning)add(text,"small","warning","Finishes after this work starts");
+      const key=item.name?prerequisiteKey(item):"";
+      if(live&&openable.has(key)){
+        // A plain link, so the browser's own keys and menus work. The server checks it again.
+        const open=add(row,"a","textAction","Open");
+        open.href=location.pathname+"/source/"+key;
+        open.target="_blank";
+        open.rel="noopener noreferrer";
+        open.dataset.place="open "+key;
+        open.setAttribute("aria-label","Open "+item.name+" in "+from(item)+" in a new tab");
+      }
       if(!live||!item.name&&!checked)continue;
       const remove=action(row,"Remove",()=>{
+        const at=[...list.querySelectorAll("button")].indexOf(remove);
         if(item.name)links.delete(prerequisiteKey(item));
         else{
           if(!confirm("Remove every requirement on this work item that can’t be checked? Other links stay."))return;
           for(const [key,ref] of links)if(!readLink(ref))links.delete(key);
           hidden=undefined;
         }
-        draw();
+        draw(at);
       },"textAction");
+      remove.dataset.place="remove "+key;
       remove.setAttribute("aria-label",item.name?"Remove "+item.name+" in "+from(item):"Remove unavailable requirements");
     }
     list.hidden=!list.children.length;
-    if(at>=0){
-      const buttons=list.querySelectorAll("button");
-      (buttons[Math.min(at,buttons.length-1)]??(project.disabled?area.querySelector("summary"):project)).focus();
+    if(place!==null){
+      const buttons=[...list.querySelectorAll("button")],same=[...list.querySelectorAll("[data-place]")].find(el=>el.dataset.place===place);
+      (same??(next===undefined?area.querySelector("summary"):
+        buttons[Math.min(next,buttons.length-1)]??(project.disabled?area.querySelector("summary"):project))).focus();
     }
     for(const control of choices?.querySelectorAll("input")??[])control.checked=links.has(control.value);
     changed();
@@ -7746,8 +7786,64 @@ function prerequisiteField(area,t,start,changed){
   }else if(t.hiddenPrerequisites&&previewSession?.hosted)
     add(block,"p","helper","Only the project owner can delete this work item.");
   start.addEventListener("input",()=>draw());
+  if(live)redrawForm=()=>{if(block.isConnected)draw()};
   return {draw,count:()=>states().length,
     value:()=>({prerequisites:[...links.values()],hiddenPrerequisites:hidden})};
+}
+
+// Signs on rows that wait for work in another project. Gantt and Tasks share the same rows.
+// linkStates supplies every state. A sign sits under the title, apart from the date warning
+// beside it and the off-screen link sign at the end.
+const holdOrder=["Overdue","Blocked","Unavailable","Waiting"];
+const worstHold=states=>holdOrder.find(state=>states.includes(state));
+const holdDetail=({state,name,projectName,due})=>state+": "+(name?name+" in "+projectName+", due "+shortDate(due):
+  "a requirement in another project can’t be checked");
+
+// What holds one row. `own` is false when only the parent's links do. Finished work isn't held.
+function rowHold(t){
+  const parent=plan.tasks.find(p=>p.id===t.parentId);
+  if(t.status==="Done"||!hasPrerequisites(t)&&!hasPrerequisites(parent))return null;
+  const unmet=linkStates(t).filter(item=>!item.met);
+  if(!unmet.length)return null;
+  // The same link on a parent and its subtask is one problem. The parent shows it.
+  const above=new Set((parent?.prerequisites??[]).map(prerequisiteKey));
+  const own=unmet.filter(item=>!item.inherited&&!(item.name&&above.has(prerequisiteKey(item))));
+  const items=own.length?own:unmet;
+  return {own:own.length>0,state:worstHold(items.map(item=>item.state)),details:items.map(holdDetail)};
+}
+function rowSigns(t,holds){
+  const hold=holds.get(t.id),signs=[];
+  if(hold?.own)signs.push({state:hold.state,text:"Other project",detail:hold.details.join("\n")});
+  else if(hold)signs.push({text:"Held with parent task",detail:hold.state+": waits with the parent task for another project"});
+  if(!branches.has(t.id)||openBranches().has(t.id))return signs;
+  const inside=tasks.filter(child=>child.parentId===t.id&&holds.get(child.id)?.own);
+  if(inside.length){
+    const state=worstHold(inside.map(child=>holds.get(child.id).state));
+    signs.push({state,inside:true,text:"Subtask · Other project",detail:state+" inside: "+inside.map(child=>child.name).join(", ")});
+  }
+  return signs;
+}
+// Rows stay in place. Only a sign that changed is replaced.
+let heldRows=0;
+function markHeldRows(){
+  const linked=planHasPrerequisites(plan);
+  const holds=new Map(linked?tasks.map(t=>[t.id,rowHold(t)]):[]);
+  for(const t of linked?tasks:[]){
+    const parts=rows.get(t.id),signs=rowSigns(t,holds),shown=JSON.stringify(signs);
+    if(!parts||shown===(parts.signs??"[]"))continue;
+    parts.signs=shown;
+    for(const old of parts.title.querySelectorAll(".held"))old.remove();
+    parts.title.append(...signs.map(({state,inside,text,detail})=>{
+      const sign=document.createElement("small");
+      sign.className=inside?"held heldInside":"held";
+      sign.title=detail;
+      if(state)add(sign,"b","",state).dataset.state=state;
+      sign.append(state?" "+text:text);
+      return sign;
+    }));
+    parts.describe(signs.length?"on hold, "+signs.map(sign=>sign.detail.replaceAll("\n","; ")).join("; "):"");
+  }
+  heldRows=[...holds.values()].filter(hold=>hold?.own).length;
 }
 
 // This panel has no reference to a project writer. Reading another tab's
@@ -8220,7 +8316,7 @@ function saveShared(snapshot){
   });
 }
 if(openPlan()){
-  const linkedTask=cloudflareProject&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
+  const linkedTask=shared&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(cloudflareProject&&location.hash==="#team")section="team";
   render();
