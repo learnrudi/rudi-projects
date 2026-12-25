@@ -44,16 +44,27 @@ export async function readFileBytes(bucket,slug,digest){
   return bytes;
 }
 
+// A Worker can wait on six connections at a time.
+const readsAtOnce=6;
+
 export async function hydrate(bucket,slug,document){
   const plan=JSON.parse(document);
-  for(const item of plan.library?.items??[]){
-    if(!item.filename||item.storedBytes)continue;
-    const bytes=await readFileBytes(bucket,slug,item.digest);
-    let raw="";
-    for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
-    item.data=btoa(raw);
-    delete item.digest;
+  const files=(plan.library?.items??[]).filter(item=>item.filename&&!item.storedBytes);
+  let next=0;
+  async function load(){
+    while(next<files.length){
+      const item=files[next++];
+      const bytes=await readFileBytes(bucket,slug,item.digest).catch(error=>{
+        next=files.length;
+        throw error;
+      });
+      let raw="";
+      for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      item.data=btoa(raw);
+      delete item.digest;
+    }
   }
+  await Promise.all(Array.from({length:readsAtOnce},load));
   return validatePlan(plan);
 }
 
