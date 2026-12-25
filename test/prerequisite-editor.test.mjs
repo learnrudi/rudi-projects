@@ -107,6 +107,12 @@ test("a saved link opens its exact source task at that project's own private add
   assert.deepEqual([shown.name,edition],["Permit",run("read",{id:"permit"}).revision]);
   // One address for each project, however often it is opened.
   assert.equal((await visit(url+source)).headers.get("location"),target);
+  // Following a link back lands on the first address again, not on a second copy.
+  const order=run("task",{id:"harbor",revision:run("read",{id:"harbor"}).revision,task:{name:"Order timber",start:"2027-02-09"}}).plan.tasks.at(-1).id;
+  const fee=run("task",{id:"permit",revision:edition,task:{name:"Pay the fee",start:"2027-02-10"}});
+  const back=run("prerequisite",{id:"permit",revision:fee.revision,taskId:fee.plan.tasks.at(-1).id,prerequisite:{project:"harbor",task:order}});
+  const [ref]=back.plan.tasks.at(-1).prerequisites;
+  assert.equal((await visit(address+"/source/"+Object.values(ref).join("/"))).headers.get("location"),new URL(url).pathname+"#task-"+order);
   // The opened address keeps every protection the first one has.
   const save=(origin,revision=edition)=>fetch(address,{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({revision,plan:shown})});
   assert.equal((await save("https://example.org")).status,403);

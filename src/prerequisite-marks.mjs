@@ -31,6 +31,7 @@ function rowSigns(t,holds){
   return signs;
 }
 // Rows stay in place. Only a sign that changed is replaced.
+let heldRows=0;
 function markHeldRows(){
   const linked=planHasPrerequisites(plan);
   const holds=new Map(linked?tasks.map(t=>[t.id,rowHold(t)]):[]);
@@ -51,4 +52,3 @@ function markHeldRows(){
   }
   heldRows=[...holds.values()].filter(hold=>hold?.own).length;
 }
-let heldRows=0;
