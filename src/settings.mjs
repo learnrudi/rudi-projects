@@ -104,6 +104,14 @@ function createFolder(){
     commit(next);
   });
 }
+// Contents stay out of the page, so remember only how large each listed file is.
+const listedSizes=new Map();
+const dataSize=data=>data.length*3/4-(data.endsWith("==")?2:data.endsWith("=")?1:0);
+async function embeddedSize(items){
+  if(items.some(item=>listedFile(item)&&!listedSizes.has(item.digest)))
+    for(const [digest,data] of await listedContents(items))listedSizes.set(digest,dataSize(data));
+  return items.reduce((sum,item)=>sum+(item.data?dataSize(item.data):listedFile(item)?listedSizes.get(item.digest)??0:0),0);
+}
 async function sendOnlineFile(file,digest){
   await pending;
   if(failed||unsaved)throw Error("Save a copy of your changes and refresh before uploading.");
@@ -159,13 +167,18 @@ function documentForm(upload,item){
     save.disabled=true;
     info.textContent=hint;
     if(!selected)return;
-    if(!selected.size||selected.size>(online?onlineFileLimit:1048576)){
+    if(!selected.size||selected.size>(online?onlineFileLimit:libraryFileLimit)){
       info.textContent=online?"Choose a nonempty file up to 50 MiB.":"Choose a nonempty file up to 1 MiB.";
       return;
     }
-    const embedded=lib.items.reduce((sum,doc)=>sum+(doc.data?atob(doc.data).length:0),0);
-    if(online&&(selected.size>1048576||embedded+selected.size>2097152)){
-      info.textContent="Checking file…";
+    info.textContent="Checking file…";
+    const full=await embeddedSize(lib.items)+selected.size>libraryLimit;
+    if(selected!==file.files[0])return;
+    if(!online&&full){
+      info.textContent="The Library holds up to 2 MiB of files. Link larger documents instead.";
+      return;
+    }
+    if(online&&(selected.size>libraryFileLimit||full)){
       try{
         const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",await selected.arrayBuffer()));
         if(selected!==file.files[0])return;
@@ -182,6 +195,7 @@ function documentForm(upload,item){
       if(selected!==file.files[0])return;
       attachment={filename:selected.name,data:reader.result.split(",")[1]};
       title.value=selected.name.slice(0,120);
+      info.textContent=hint;
       save.disabled=false;
     };
     reader.onerror=()=>{info.textContent="Unable to read this file."};

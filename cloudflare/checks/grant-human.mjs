@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {grantHuman} from "../grant-human.mjs";
-import {fixture,owner,origin,host} from "../workspace-fixture.mjs";
+import {fixture,owner,origin,host,listed} from "../workspace-fixture.mjs";
 import {examplePlans} from "../../scripts/examples.mjs";
 import {sendProjectEmail} from "../project-email.mjs";
 
@@ -56,7 +56,7 @@ test("direct viewer gets only Overview, immediate access, a private email and no
   assert.equal((await open(guest,other.slug)).status,403);
   const full=await snapshot(await send(path));
   assert.deepEqual(full.team.pop(),{type:"human",name:"New Contact",role:"Customer"});
-  assert.deepEqual(full,plan);
+  assert.deepEqual(full,listed(plan));
   assert.ok(!JSON.stringify(full).includes(guest));
   const [{code,state}]=await members();
   assert.equal(state,"accepted");
@@ -109,7 +109,7 @@ test("rejected, pending, concurrent and malformed grants leave no partial access
   await db.prepare("CREATE TRIGGER fail_access BEFORE INSERT ON members BEGIN SELECT RAISE(ABORT,'test'); END").run();
   assert.equal((await grant({email:"other@client.example"})).status,503);
   assert.deepEqual(await read(),pending);
-  assert.deepEqual(await snapshot(await send(path)),plan);
+  assert.deepEqual(await snapshot(await send(path)),listed(plan));
   assert.equal((await db.prepare("SELECT count(*) AS n FROM project_signin_links").first()).n,0);
 });
 

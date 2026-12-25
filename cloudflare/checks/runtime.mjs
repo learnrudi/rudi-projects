@@ -6,6 +6,7 @@ import {generateKeyPair,exportJWK,SignJWT} from "jose";
 import {projectsExample} from "../../scripts/projects-example.mjs";
 import {workerBundle} from "../bundle.mjs";
 import {decompose,storeFiles} from "../storage.mjs";
+import {listed} from "../workspace-fixture.mjs";
 
 const host="rudi-projects.example.com";
 const issuer="https://example.cloudflareaccess.com";
@@ -64,7 +65,12 @@ for(const roles of ["pilot","v1"])test("Worker verifies Access, project isolatio
   assert.match(html,/data-project-host="cloudflare"/);
   assert.doesNotMatch(html,/id="exampleData"|Cedar Bay Supply|id="exampleNav"/);
   const baseline=JSON.parse(html.split('id="baseline">')[1].split("</script>")[0]);
-  assert.deepEqual(baseline.plan,input);
+  assert.deepEqual(baseline.plan,listed(input));
+  const [first]=input.library.items.filter(item=>item.data);
+  const contents=async(token=jwt)=>get(token,url+"/files/"+first.id);
+  assert.equal(Buffer.from(await (await contents()).arrayBuffer()).toString("base64"),first.data);
+  assert.equal((await contents("")).status,401);
+  assert.equal((await contents(await sign({email:"someone@example.org"}))).status,403);
   assert.equal((await post(input,"initial","https://not.example.org")).status,403);
   assert.equal((await post({...input,name:""})).status,400);
   const edited=structuredClone(input);
@@ -75,7 +81,7 @@ for(const roles of ["pilot","v1"])test("Worker verifies Access, project isolatio
   const {revision}=await attempts.find(r=>r.ok).json();
   assert.equal((await db.prepare("SELECT count(*) AS n FROM edits").first()).n,1);
   const updated=await (await get()).text();
-  assert.ok(updated.includes(edited.library.items[0].data));
+  assert.equal(await (await get(jwt,url+"/files/"+edited.library.items[0].id)).text(),"Edited document");
   assert.ok(updated.includes(revision));
   await db.prepare("UPDATE members SET enabled=0").run();
   assert.equal((await get()).status,403);
@@ -95,6 +101,8 @@ for(const roles of ["pilot","v1"])test("Worker verifies Access, project isolatio
     assert.match(await (await get()).text(),/Confirmed by a contributor/);
   }
   await db.prepare("UPDATE members SET role='owner'").run();
+  // A missing file stops only that file.
   await bucket.delete([...files.keys()][1]);
-  assert.equal((await get()).status,503);
+  assert.equal((await get()).status,200);
+  assert.equal((await get(jwt,url+"/files/"+input.library.items.filter(item=>item.data)[1].id)).status,503);
 });

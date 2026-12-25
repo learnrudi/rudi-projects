@@ -400,8 +400,8 @@ const libraryState={folder:"",query:"",type:""};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function onlineFileURL(item){
   const base=location.pathname.split("/preview/")[0];
-  if(!/^\/(?:workspace|shared)\/plans\/w-[a-f0-9]{64}$/.test(base))throw Error("Open the saved online plan.");
-  return location.origin+base+"/files/"+item.id;
+  if(!/^\/(?:(?:workspace|shared)\/plans\/w-[a-f0-9]{64}|projects\/[a-z0-9-]+)$/.test(base))throw Error("Open the saved online plan.");
+  return location.origin+base+"/files"+(item?"/"+item.id:"");
 }
 function drawLibrary(root,top,lib=currentLibrary()){
   const writable=editing&&tabLevel("library")==="edit";
