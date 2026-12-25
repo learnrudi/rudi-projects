@@ -16,7 +16,8 @@ const work=(id,extra={})=>({id,kind:"work",status:"Planned",start:"2027-02-08",e
   notes:"",name:"Task "+id,group:"Build",assignee:"",lead:"",...extra});
 const sample=()=>validatePlan({...createPlan("Harbor pilot","2027-02"),team:[{type:"human",name:"Lee"}],
   tasks:[work("dock",{prerequisites:[ref("grant"),ref("survey")]}),work("footing",{parentId:"dock"}),work("timber",{start:"2027-02-09"})]});
-const secrets=/secret-permit|0b9f7a52|"grant"|"survey"|"prerequisites"/;
+// A saved link is three IDs. An owner, a name or a way in would have to come from somewhere else.
+const secrets=/secret-permit|0b9f7a52|"grant"|"survey"|"prerequisites"|Mira Sol|"owner":"/;
 const snapshot=async res=>decodePlan((await res.text()).split('id="baseline">')[1].split("</script>")[0]);
 
 async function hostedPlan(t,options){
@@ -75,6 +76,23 @@ test("a contributor's save keeps links they cannot see, and cannot add, move or 
   await save(next=>{next.tasks=next.tasks.filter(t=>t.id!=="dock"&&t.id!=="footing")},403);
   await save(next=>{next.tasks=next.tasks.filter(t=>t.id!=="timber")});
   assert.deepEqual((await stored()).tasks[0].prerequisites,plan.tasks[0].prerequisites);
+});
+
+test("a hosted plan keeps only the IDs of a link and has no address that opens its source",async t=>{
+  const {api,send,path,join,stored,plan}=await hostedPlan(t);
+  await join(member,"contributor");
+  const {tasks}=structuredClone(plan);
+  Object.assign(tasks[0].prerequisites[0],{owner:"Mira Sol",name:"Grant the permit",state:"Complete",met:true});
+  const {slug}=await (await api(owner,"save",{plan:{...plan,name:"Second harbor",tasks}})).json();
+  const copy=await (await send("/workspace/plans/"+slug)).text();
+  assert.doesNotMatch(copy.split('id="baseline">')[1].split("</script>")[0],/Mira Sol|Grant the permit|Complete/);
+  assert.deepEqual((await stored()).tasks[0].prerequisites,plan.tasks[0].prerequisites);
+  for(const actor of [owner,member])for(const route of ["/source/"+Object.values(ref("grant")).join("/"),"/prerequisites","/prerequisites/projects"]){
+    const response=await send(path+route,actor);
+    assert.ok(response.status>=400,actor+" "+route+" "+response.status);
+    assert.equal(response.headers.get("location"),null);
+    assert.doesNotMatch(await response.text(),secrets);
+  }
 });
 
 test("the owner's save cannot change a link the host cannot check, and Undo restores a deleted task",async t=>{
@@ -151,7 +169,7 @@ test("a client portal shows approved rows without the link or a false next step"
     rows:["dock","footing","timber"].map(id=>({id,kind:"work",title:"Reviewed "+id,group:0,team:""})),workspace:{team:[],documents:[]}};
   const show=(plan,tabs=Object.keys(levels))=>JSON.parse(renderView({review,meetings:[],page:"~REVIEWED_DATA~"},{document:JSON.stringify(plan)},false,tabs));
   const plan=sample(),linked=show(plan);
-  assert.doesNotMatch(JSON.stringify(linked),/secret-permit|0b9f7a52|rerequisite|Unavailable/);
+  assert.doesNotMatch(JSON.stringify(linked),/secret-permit|0b9f7a52|rerequisite|Unavailable|on hold|\/source\//);
   assert.equal(linked.next,"timber");
   const plain={...plan,tasks:plan.tasks.map(({prerequisites,...task})=>task)};
   assert.deepEqual({...linked,next:undefined},{...show(plain),next:undefined});

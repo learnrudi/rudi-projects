@@ -662,6 +662,93 @@ def without_a_server(browser):
     print("PASS a saved copy shows Unavailable, keeps the link and makes no requests")
 
 
+def hosted(browser):
+    """A hosted editor can't read other projects. The owner sees no more about them than anyone else."""
+    with TemporaryDirectory() as folder:
+        ids = held_workspace(folder)
+        run(["node", "--input-type=module", "-e", """
+          import {writeFileSync} from "node:fs";
+          import {build} from "./scripts/package.mjs";
+          import {workspace} from "./src/workspace.mjs";
+          import {encodePlan,validatePlan} from "./src/plan.mjs";
+          import {visibleDocument} from "./cloudflare/permissions.mjs";
+          const folder=process.argv[1],{plan}=workspace(folder,{})("read",{id:"harbor"});
+          for(const role of ["owner","contributor","viewer"]){
+            const shown=role==="owner"?plan:validatePlan(JSON.parse(visibleDocument(JSON.stringify(plan),["overview","gantt","tasks"])));
+            writeFileSync(folder+"/"+role+".html",build({mode:"editor",snapshot:encodePlan(shown,"7")})
+              .replace("<body>",'<body data-project-host="cloudflare" data-project-role="'+role+'">'));
+          }
+        """, folder], cwd=root, check=True)
+        address = "https://workspace.example/workspace/plans/w-" + "a" * 64
+        for role in ("owner", "contributor", "viewer"):
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page.set_default_timeout(6500)
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
+            page.route("**/*", lambda route, _, file=Path(folder, role + ".html"):
+                       route.fulfill(path=file, content_type="text/html; charset=utf-8"))
+            page.goto(address)
+            page.locator("#ganttTab").click()
+            for name, expected in {"dock": ["Unavailable Other project"], "yard": ["Unavailable Subtask · Other project"], "paint": []}.items():
+                assert signs(page, ids[name]) == expected, (role, name, signs(page, ids[name]))
+            page.locator(f'.job[data-task="{ids["dock"]}"] .name').click()
+            panel = page.locator("#panel")
+            if role != "viewer":
+                summary(panel).click()
+                expect(panel.locator(".prerequisiteList li")).to_have_count(1)
+                expect(panel.locator(".prerequisites :is(a,button,select,input)")).to_have_count(0)
+            expect(panel).to_contain_text("Unavailable")
+            names_nothing(panel.inner_html() + page.locator(".page").inner_html())
+            if role != "owner":
+                assert not any(key in page.content() for key in (ids["grant"], ids["form"], '"permits"', '"ledger"')), role
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            page.wait_for_timeout(100)
+            assert requests == [address], requests
+            page.close()
+    print("PASS a hosted owner, contributor and viewer see one generic state and no way into another project")
+
+
+def crowded(browser):
+    """A sign keeps its own place beside a date warning, an off-screen link sign and a subtask count."""
+    with TemporaryDirectory() as folder:
+        ids = held_workspace(folder)
+        task(folder, "harbor", id=ids["paint"], needs=[ids["dock"]])
+        link(folder, ids["yard"], ids["grant"])
+        plain = '.job[data-task="%s"]' % ids["oil"]
+        with editor(browser, folder) as page:
+            for width, height in ((1280, 800), (820, 900), (375, 740), (320, 640)):
+                page.set_viewport_size({"width": width, "height": height})
+                page.locator("#ganttTab").click()
+                scale = page.get_by_label("Timeline scale")
+                scale.evaluate("menu=>{menu.value='day';menu.dispatchEvent(new Event('change'))}")
+                dock = page.locator(f'.job[data-task="{ids["dock"]}"]')
+                expect(dock.locator(".clash")).to_be_visible()
+                expect(dock.locator(".held")).to_have_text("Waiting Other project")
+                assert signs(page, ids["yard"]) == ["Blocked Other project", "Overdue Subtask · Other project"]
+                page.locator("#chart").evaluate("chart=>{chart.scrollLeft=0}")
+                wrong = page.evaluate("""()=>[...document.querySelectorAll('.job:has(.held)')].filter(row=>row.offsetParent).flatMap(row=>{
+                  const cell=row.querySelector('.name').getBoundingClientRect(),box=el=>el.getBoundingClientRect();
+                  const others=[...row.querySelectorAll('.clash:not([hidden]),.linked,.childCount,.statusMark')].filter(el=>el.offsetParent).map(box);
+                  return [...row.querySelectorAll('.held')].filter(sign=>{
+                    const r=box(sign);
+                    return r.width<40||r.right>cell.right+1||r.bottom>cell.bottom+1||sign.scrollWidth>sign.clientWidth+1||
+                      others.some(o=>o.left<r.right-1&&o.right>r.left+1&&o.top<r.bottom-1&&o.bottom>r.top+1);
+                  }).map(sign=>sign.innerText);
+                })""")
+                assert not wrong, (width, wrong)
+            # A filter that hides a held subtask leaves no sign behind on rows it still shows.
+            page.set_viewport_size({"width": 1280, "height": 800})
+            task(folder, "harbor", id=ids["gate"], status="In progress")
+            page.reload()
+            page.locator("#listTab").click()
+            page.get_by_label("Filter by status").select_option("In progress")
+            expect(page.locator(f'.job[data-task="{ids["gate"]}"] .held')).to_have_text("Overdue Other project")
+            assert signs(page, ids["yard"]) == ["Blocked Other project"], "An open parent answers only for itself"
+            expect(page.locator(plain)).to_be_hidden()
+    print("PASS signs keep clear of the other marks from 320 to 1280 pixels and follow filters")
+
+
 def preview_as_member(browser):
     with TemporaryDirectory() as folder:
         ids = workspace(folder)
@@ -692,7 +779,7 @@ def preview_as_member(browser):
 with sync_playwright() as playwright:
     browser = launch_chrome(playwright)
     for check in [marks, open_source, by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
-                  without_a_server, preview_as_member]:
+                  crowded, without_a_server, hosted, preview_as_member]:
         if options.get("only", check.__name__) == check.__name__:
             check(browser)
     browser.close()

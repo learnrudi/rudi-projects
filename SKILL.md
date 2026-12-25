@@ -50,8 +50,9 @@ Never match by name. Use `operation` `remove` to drop one, or
 
 Read states with `projects_prerequisites`, `projects_inbox` or `projects_report`.
 Start work only when `ready` is true. Waiting, Blocked, Overdue and Unavailable
-all hold it. Unavailable means the other task couldn't be verified. Report that
-as it is. Don't guess which project it is, and don't change dates or statuses
+all hold it. A readable prerequisite includes its `owner`, the source task's
+assignee, so you can say who to ask. Unavailable means the other task couldn't
+be verified. Report that as it is. Don't guess which project it is, and don't change dates or statuses
 to clear it. If a save is refused, read the plan again before retrying.
 
 A linked plan uses a version 3 file. Every release before this one, including
