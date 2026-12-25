@@ -1,5 +1,6 @@
 // Isolated Worker tests only. The keys, D1 and R2 live for one test process.
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
 import {generateKeyPair,exportJWK,SignJWT} from "jose";
 import {fileHost} from "./library-shares.mjs";
@@ -9,6 +10,11 @@ export const host="rudi-projects.learnrudi.com";
 export const origin="https://"+host;
 export const owner="owner@example.org";
 const issuer="https://example.cloudflareaccess.com";
+
+// A hosted page lists small files by digest. Hash the original contents here, so a comparison
+// still proves that every file is the one that was saved.
+export const listed=({library,...plan})=>library?{...plan,library:{...library,items:library.items.map(({data,...item})=>
+  data===undefined?item:{...item,digest:createHash("sha256").update(Buffer.from(data,"base64")).digest("hex")})}}:plan;
 
 export async function fixture(github,{manager=false,shared,mail=false}={}){
   const {privateKey,publicKey}=await generateKeyPair("RS256");

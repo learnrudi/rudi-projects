@@ -84,19 +84,45 @@ function openPlan() {
   }
   return true;
 }
-// Portable copies use authenticated links for files too large to embed.
-function portableSnapshot(){
-  if(!plan.library?.items.some(item=>item.storedBytes))return plan;
-  const items=plan.library.items.map(item=>{
-    if(!item.storedBytes)return item;
+const listedFile=item=>!!item.digest&&!item.storedBytes;
+// A hosted page lists its small files without their contents. Load them together for a copy
+// or a size check. Leave out any that can't load, so a copy never waits on one.
+async function listedContents(items){
+  const found=new Map();
+  if(!items.some(listedFile))return found;
+  try{
+    const response=await fetch(onlineFileURL(),{mode:"same-origin",credentials:"same-origin",cache:"no-store",
+      redirect:"error",signal:AbortSignal.timeout(60000)});
+    if(response.ok)for(const {digest,data} of (await response.json()).files)found.set(digest,data);
+  }catch{
+    // Offline, signed out or too slow. The caller decides what to do without them.
+  }
+  return found;
+}
+// Portable copies hold the small files. Files too large to embed, and any that can't be
+// loaded now, become authenticated links.
+async function portableSnapshot(current=plan){
+  if(!current.library?.items.some(item=>item.digest))return {copy:current,linked:0};
+  if(current.library.items.some(listedFile))notice("Preparing your copy…");
+  const contents=await listedContents(current.library.items);
+  let linked=0;
+  const items=current.library.items.map(item=>{
+    if(!item.digest)return item;
     const {storedBytes,filename,digest,...fields}=item;
+    if(!storedBytes&&contents.has(digest))return {...fields,filename,data:contents.get(digest)};
+    if(!storedBytes)linked++;
     return {...fields,url:onlineFileURL(item)};
   });
-  return {...plan,library:{...plan.library,items}};
+  return {copy:{...current,library:{...current.library,items}},linked};
 }
-function saveCopy() {
+function reportLinked(count){
+  if(count)storageMessage("Your copy has every edit, but "+(count===1?"1 file":count+" files")+
+    " couldn’t be loaded and will open as a link after sign-in.",true);
+}
+async function saveCopy() {
   try {
-    const snapshot=encodePlan(portableSnapshot(),crypto.randomUUID());
+    const {copy,linked}=await portableSnapshot();
+    const snapshot=encodePlan(copy,crypto.randomUUID());
     delete template.querySelector("body").dataset.projectHost;
     delete template.querySelector("body").dataset.projectRole;
     delete template.querySelector("body").dataset.permissions;
@@ -105,11 +131,12 @@ function saveCopy() {
     const url=URL.createObjectURL(file);
     const link=add(document.body,"a");
     link.href=url;
-    link.download=(plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "rudi-project")+"-"+todayISO+".html";
+    link.download=(copy.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "rudi-project")+"-"+todayISO+".html";
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     notice("Check Downloads for your editable copy.");
+    reportLinked(linked);
   } catch {
     storageMessage("The download could not start. Keep this tab open and try Save copy again.",true);
   }
@@ -616,12 +643,14 @@ function showMember(member,type){
   },agent?"Reference connector names only. Never enter credentials.":"");
   inputs.name.focus();
 }
-function exportPlan(){
-  const id=plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,64).replace(/^-|-$/g,"")||"plan";
+async function exportPlan(){
+  const {copy,linked}=await portableSnapshot();
+  const id=copy.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,64).replace(/^-|-$/g,"")||"plan";
   const link=add(document.body,"a");
-  link.href=URL.createObjectURL(new Blob([encodePlan(portableSnapshot(),id)],{type:"application/json"}));
+  link.href=URL.createObjectURL(new Blob([encodePlan(copy,id)],{type:"application/json"}));
   link.download=id+".rudi.json";
   link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  reportLinked(linked);
 }
 
 function availableRoles(){

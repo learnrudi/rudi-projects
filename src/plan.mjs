@@ -220,8 +220,14 @@ export function documentLink(input) {
 }
 export const onlineFileLimit=50*1024*1024;
 export const onlinePlanLimit=500*1024*1024;
+// A hosted page lists each small file by its digest and loads the contents when someone opens it.
+// Everywhere else a listed file is refused, because a saved copy must carry the file itself.
+export const libraryFileLimit=1048576;
+export const libraryLimit=2097152;
+let listedFiles=false;
+export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library,sections) {
+function validateLibrary(library,sections,listed) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -252,8 +258,10 @@ function validateLibrary(library,sections) {
       stored+=storedBytes;
       return {id,title,...placement,...type,filename,storedBytes,digest};
     }
-    bytes+=binaryData(item.data,1048576,"document").length;
-    if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
+    if(listed&&item.data===undefined&&typeof item.digest==="string"&&/^[0-9a-f]{64}$/.test(item.digest))
+      return {id,title,...placement,...type,filename,digest:item.digest};
+    bytes+=binaryData(item.data,libraryFileLimit,"document").length;
+    if(bytes>libraryLimit)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
     return {id,title,...placement,...type,filename,data:item.data};
   });
   if(bytes+stored>onlinePlanLimit)throw Error("The online Library holds up to 500 MiB of files.");
@@ -274,7 +282,7 @@ function accessProfile(input){
   }
   return {role,tabs:Object.fromEntries(entries)};
 }
-export function validatePlan(plan) {
+export function validatePlan(plan,listed=listedFiles) {
   const result = createPlan(plan.name,plan.month,plan.type);
   if(plan.domain!==undefined){
     const domain=clean(plan.domain,"domain",80,false);
@@ -329,7 +337,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result));
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result),listed);
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -385,8 +393,8 @@ export function shiftDates(plan,task,mode,delta) {
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
 // with or without a finish. Every other plan keeps version 1.
 export const planVersions=[1,2,3];
-export function encodePlan(plan,edition) {
-  const valid=validatePlan(plan);
+export function encodePlan(plan,edition,listed=false) {
+  const valid=validatePlan(plan,listed);
   const version=planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }

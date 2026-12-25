@@ -8,14 +8,14 @@ import {accept,guestEmail,sharingEnabled,workspaceUser} from "./invitations.mjs"
 import {grantHuman} from "./grant-human.mjs";
 import {mailConfigured} from "./project-email.mjs";
 import {baseWorkspace,manageShares} from "./library-shares.mjs";
-import {attachment,downloadBody,uploadFile,verifyNewFiles} from "./online-files.mjs";
+import {attachment,downloadBody,uploadFile,verifyNewFiles,verifySmallFiles} from "./online-files.mjs";
 import {deliverFiles} from "./file-delivery.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction} from "./workspace.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
-import {decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
+import {decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
 
 const security={
   "Cache-Control":"private, no-store",
@@ -59,7 +59,7 @@ async function save(request,env,actor,project,tabs){
     const saved=JSON.parse(project.document);
     const expectedType=env.CLIENT==="rudi-online"?saved.type:"project";
     const plan=project.role==="owner"?{...input.plan,tasks:keepPrerequisites(saved.tasks,input.plan.tasks,true)}:input.plan;
-    next=await decompose(plan,project.slug,expectedType,env.CLIENT==="rudi-online");
+    next=await decompose(plan,project.slug,expectedType,env.CLIENT==="rudi-online",true);
   }catch{return reply(400)}
   if(project.role==="contributor"){
     // Compare the normalized stored records before allowing any object write.
@@ -73,13 +73,14 @@ async function save(request,env,actor,project,tabs){
     if(fields!==protectedFields(visibleDocument(project.document,tabs))&&
       (project.tabs!==null||fields!==protectedFields(project.document)))return reply(403);
     // Merge only the writable schedule into the complete plan, preserving hidden records.
-    const full=await hydrate(env.FILES,project.slug,project.document);
+    const full=JSON.parse(project.document);
     const {tasks:edited,sections}=JSON.parse(next.document);
     const tasks=keepPrerequisites(full.tasks,edited,false);
     if(!tasks)return reply(403);
-    try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online")}catch{return reply(400)}
+    try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch{return reply(400)}
   }else{
     if(env.CLIENT==="rudi-online"&&!await verifyNewFiles(env.FILES,project,next.document))return reply(400);
+    if(!await verifySmallFiles(env.FILES,project,next))return reply(400);
     await storeFiles(env.FILES,next.files);
   }
   // The membership and revision must still match after the R2 writes.
@@ -154,15 +155,16 @@ async function serve(request,env){
   const links=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/file-links$/.exec(url.pathname);
   const shareEnv=baseWorkspace(env)&&online?env:null;
   const upload=shareEnv&&/^\/workspace\/plans\/(w-[a-f0-9]{64})\/uploads$/.exec(url.pathname);
-  const file=/^\/(?:workspace|shared)\/plans\/(w-[a-f0-9]{64})\/files\/([a-zA-Z0-9_-]{1,80})$/.exec(url.pathname);
+  // One Library file by its ID, or every small file for a portable copy.
+  const file=/^(\/(?:(?:workspace|shared)\/plans|projects)\/[^/]+)\/files(?:\/([a-zA-Z0-9_-]{1,80}))?$/.exec(url.pathname);
   if(file&&request.method!=="GET"||upload&&request.method!=="POST")return reply(405);
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
   const access=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/(?:permissions|preview\/([1-9]\d{0,14})(?:\/draft\/([01]+))?)$/.exec(url.pathname);
-  const path=feed?.[1]??github?.[1]??access?.[1]??url.pathname;
-  // Match guest URLs exactly. No subroutes for permissions, previews, history or automation.
-  const match=file??(guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
+  const path=file?.[1]??feed?.[1]??github?.[1]??access?.[1]??url.pathname;
+  // Match guest URLs exactly. Files are the only subroute, with none for permissions, previews, history or automation.
+  const match=(guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(file?.[1]??url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
     /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path));
   if(github&&!match)return reply(404);
   if(feed&&(!match||request.method!=="GET"))return reply(404);
@@ -224,10 +226,10 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
-  return projectRequest(request,env,actor,match[1],access,guest,file?.[2],portfolioOwner);
+  return projectRequest(request,env,actor,match[1],access,guest,file,portfolioOwner);
 }
 
-async function projectRequest(request,env,actor,slug,access,guest,fileId,portfolioOwner){
+async function projectRequest(request,env,actor,slug,access,guest,files,portfolioOwner){
   const target=hosted(env);
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
@@ -254,10 +256,10 @@ async function projectRequest(request,env,actor,slug,access,guest,fileId,portfol
   if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
   if(request.method==="POST")return save(request,env,actor,project,tabs);
   const visible=owner?project.document:visibleDocument(project.document,tabs);
-  const file=fileId&&JSON.parse(visible).library?.items.find(item=>item.id===fileId&&item.storedBytes);
-  if(fileId&&!file)return reply(404);
+  const file=files?.[2]&&JSON.parse(visible).library?.items.find(item=>item.id===files[2]&&item.filename);
+  if(files?.[2]&&!file)return reply(404);
   const body=file&&await downloadBody(env.FILES,project.slug,file);
-  const plan=file?null:await hydrate(env.FILES,project.slug,visible);
+  const contents=files&&!file&&await readSmallFiles(env.FILES,project.slug,visible);
   const active=await env.DB.prepare(`SELECT 1 FROM members m JOIN projects p ON p.slug=m.project
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     WHERE m.project=? AND m.email=? AND m.enabled=1 AND m.role=? AND p.active=1 AND p.client=?
@@ -265,12 +267,13 @@ async function projectRequest(request,env,actor,slug,access,guest,fileId,portfol
     .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision,project.grantRevision).first();
   if(!active)return reply(403);
   if(file)return body?attachment(body,file.filename,security):reply(404);
+  if(contents)return reply(200,JSON.stringify(contents),"application/json");
   const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
   const choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email):null;
-  return page(plan,project,tabs,activity+managerId+controls+sharing,choices);
+  return page(JSON.parse(visible),project,tabs,activity+managerId+controls+sharing,choices);
 }
 
 async function permissions(request,env,actor,project,allowed){
@@ -294,7 +297,7 @@ async function preview(request,env,project,allowed,access){
   const tabs=await previewTabs(env.DB,env.CLIENT,project,Number(access[2]),allowed,access[3]);
   if(!tabs)return reply(404);
   if(!tabs.length)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan.");
-  const plan=await hydrate(env.FILES,project.slug,visibleDocument(project.document,tabs));
+  const plan=JSON.parse(visibleDocument(project.document,tabs));
   return page(plan,{...project,role:"viewer"},tabs,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
 }
 
@@ -308,7 +311,7 @@ function page(plan,project,tabs,attributes,choices){
   const scope=tabs?' data-visible-tabs="'+tabs.join(" ")+'"':"";
   const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker).replace('data-project-host="cloudflare"',
     'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+attributes).replace('id="baseline">null</script>',()=>
-    'id="baseline">'+encodePlan(plan,project.revision)+'</script>');
+    'id="baseline">'+encodePlan(plan,project.revision,true)+'</script>');
   return reply(200,html,"text/html");
 }
 

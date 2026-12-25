@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
-import {fixture,owner,origin} from "../workspace-fixture.mjs";
+import {fixture,listed,owner,origin} from "../workspace-fixture.mjs";
 
 const guest="pat+design@client.example";
 const plan=examplePlans().find(p=>p.type==="project");
@@ -60,7 +60,7 @@ test("one guest has independent file access and revocation on two projects",asyn
   assert.equal((await join(other.code)).status,200);
   const first=await snapshot(await visit(path));
   assert.deepEqual(first.plan.tasks,[]);
-  assert.deepEqual(first.plan.library.items,plan.library.items.map(({section,...item})=>item));
+  assert.deepEqual(first.plan.library.items,listed(plan).library.items.map(({section,...item})=>item));
   const readOther=async()=> (await snapshot(await visit(secondPath))).plan;
   assert.equal((await readOther()).library,undefined);
   const endpoint="/workspace/plans/"+slug+"/permissions";
@@ -120,7 +120,7 @@ test("guest contributors can update the shared schedule while hidden fields and 
   assert.equal((await save({tasks})).status,200);
   assert.equal((await save({tasks})).status,409);
   const full=await snapshot(await send("/workspace/plans/"+slug));
-  assert.deepEqual(full.plan,{...plan,tasks});
+  assert.deepEqual(full.plan,{...listed(plan),tasks});
   assert.equal((await admin("revoke",{email:guest,slug,code})).status,200);
   assert.equal((await save({tasks})).status,403);
 });

@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
-import {fixture,owner} from "../workspace-fixture.mjs";
+import {fixture,listed,owner} from "../workspace-fixture.mjs";
 import {initialize} from "../provision.mjs";
 import {availableTabs,effectiveTabs,visibleDocument} from "../permissions.mjs";
-import {builtInTabs,createPlan,validatePlan,withCapabilities} from "../../src/plan.mjs";
+import {allowListedFiles,builtInTabs,createPlan,validatePlan,withCapabilities} from "../../src/plan.mjs";
+
+// These tests edit plans as the hosted page does. The Worker keeps its own copy of this setting.
+allowListedFiles();
 
 const viewer="one@example.org",other="two@example.org";
 const snapshot=async res=>JSON.parse((await res.text()).split('id="baseline">')[1].split("</script>")[0]);
@@ -135,7 +138,7 @@ test("a pending email can start with one tab and cannot read anything until acce
   assert.equal((await api(other,"accept",{code})).status,403);
   assert.equal((await api(viewer,"accept",{code})).status,200);
   const allowed=await snapshot(await send(path,viewer));
-  assert.deepEqual(allowed.plan.library.items,plan.library.items.map(({section,...item})=>item));
+  assert.deepEqual(allowed.plan.library.items,listed(plan).library.items.map(({section,...item})=>item));
   assert.deepEqual(allowed.plan.tasks,[]);
   assert.equal((await send(path+"/permissions",owner,{...choice,revision:1})).status,409);
   assert.equal((await api(owner,"revoke",{slug,email,code})).status,200);
@@ -241,12 +244,12 @@ test("tab access is separate for every plan and account, and zero needs confirma
   for(const [url,actor] of [[path,other],[second.path,viewer],[path,owner]]){
     const {plan:copy}=await snapshot(await send(url,actor));
     assert.deepEqual(copy.tasks,plan.tasks);
-    assert.deepEqual(copy.library,plan.library);
+    assert.deepEqual(copy.library,listed(plan).library);
   }
   assert.equal((await save(["library"],{revision:2})).status,200);
   assert.equal((await list()).length,2);
   assert.equal((await save(allowed,{revision:3})).status,200);
-  assert.deepEqual((await snapshot(await send(path,viewer))).plan.library,plan.library);
+  assert.deepEqual((await snapshot(await send(path,viewer))).plan.library,listed(plan).library);
 });
 
 test("restricted contributor edits the shared schedule without replacing hidden fields",async t=>{
@@ -259,7 +262,7 @@ test("restricted contributor edits the shared schedule without replacing hidden 
   assert.equal((await update({...copy,objective:"replace"})).status,403);
   assert.equal((await update(copy)).status,200);
   const saved=await snapshot(await send(path));
-  assert.deepEqual(saved.plan,{...plan,name:"Edit",tasks:copy.tasks});
+  assert.deepEqual(saved.plan,{...listed(plan),name:"Edit",tasks:copy.tasks});
   assert.equal((await save(["overview"],{revision:1,projectRevision:saved.edition})).status,200);
   assert.equal((await send(path,viewer,{plan:copy,revision:saved.edition})).status,403);
   await db.prepare("UPDATE members SET enabled=0 WHERE project=? AND email=?").bind(slug,viewer).run();

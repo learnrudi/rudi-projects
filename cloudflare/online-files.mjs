@@ -1,5 +1,5 @@
-import {onlineFileLimit,onlinePlanLimit} from "../src/plan.mjs";
-import {fileKey,readFileBytes} from "./storage.mjs";
+import {libraryFileLimit,libraryLimit,onlineFileLimit,onlinePlanLimit} from "../src/plan.mjs";
+import {fileKey,readFileBytes,several,smallFiles} from "./storage.mjs";
 
 function matches(object,size,digest){
   const sum=object?.checksums?.sha256;
@@ -42,6 +42,25 @@ export async function verifyNewFiles(bucket,project,document){
     if(!matches(object,file.storedBytes,file.digest))return false;
   }
   return true;
+}
+
+// A page sends small files back by digest. The files already saved need no check. Anything else must
+// arrive with its bytes or already be in this plan's private prefix, such as a removal being undone.
+// The total has to fit a portable copy.
+export async function verifySmallFiles(bucket,project,{document,files}){
+  const key=({id,digest})=>id+" "+digest;
+  const saved=new Set(smallFiles(project.document).map(key));
+  const listed=smallFiles(document);
+  const added=listed.filter(file=>!saved.has(key(file)));
+  if(!added.length)return true;
+  const sizes=new Map(Array.from(files,([path,bytes])=>[path.split("/").at(-1),bytes.length]));
+  const unknown=[...new Set(listed.map(file=>file.digest))].filter(digest=>!sizes.has(digest));
+  await several(unknown,async digest=>{
+    const object=await bucket.head(fileKey(project.slug,digest));
+    if(object?.size<=libraryFileLimit&&matches(object,object.size,digest))sizes.set(digest,object.size);
+  });
+  return added.every(file=>sizes.has(file.digest))&&
+    listed.reduce((sum,file)=>sum+(sizes.get(file.digest)??0),0)<=libraryLimit;
 }
 
 export async function downloadBody(bucket,slug,file){

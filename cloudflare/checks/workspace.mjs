@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
 import {builtInTabs,createPlan,withCapabilities} from "../../src/plan.mjs";
-import {fixture,owner,origin} from "../workspace-fixture.mjs";
+import {fixture,owner,origin,listed} from "../workspace-fixture.mjs";
 
 const viewer="viewer@example.org",editor="editor@example.org";
 const api="/workspace/api";
@@ -55,7 +55,11 @@ test("online copies preserve every plan and file, reject wrong audiences and pro
     const {slug}=await created.json();
     assert.equal((await (await send(api,owner,body)).json()).slug,slug);
     const saved=await snapshot(await send(page(slug)));
-    assert.deepEqual(saved.plan,plan);
+    assert.deepEqual(saved.plan,listed(plan));
+    // The contents for a portable copy rebuild the original library exactly.
+    const {files,missing}=await (await send(page(slug)+"/files")).json();
+    assert.deepEqual([missing,files.map(({id,data})=>[id,data])],
+      [[],(plan.library?.items??[]).filter(item=>item.data).map(({id,data})=>[id,data])]);
     assert.equal((await send(page(slug),viewer)).status,403);
     assert.equal((await send("/projects/"+slug,owner,undefined,origin,"pilot")).status,403);
     const edit={revision:saved.edition,plan:{...plan,objective:"Verify the online copy"}};

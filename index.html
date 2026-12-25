@@ -2808,10 +2808,11 @@ function libraryFile(item){
 
 async function previewBytes(file,signal){
   if(file.data)return Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
-  const url=file.url||(file.storedBytes&&onlineFileURL(file));
+  // A digest marks a file that the hosted page lists without its contents.
+  const url=file.url||(file.digest&&onlineFileURL(file));
   if(!url||new URL(url).origin!==location.origin)throw Error("Unknown file");
   const response=await fetch(url,{signal,mode:"same-origin",credentials:"same-origin",cache:"no-store",redirect:"error"});
-  if(!response.ok||file.storedBytes&&!response.headers.has("content-disposition")||
+  if(!response.ok||file.digest&&!response.headers.has("content-disposition")||
      file.url&&response.headers.get("content-type")?.split(";")[0]!=="application/pdf")
     throw Error("File unavailable");
   const bytes=new Uint8Array(await response.arrayBuffer());
@@ -3566,8 +3567,8 @@ const libraryState={folder:"",query:"",type:""};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function onlineFileURL(item){
   const base=location.pathname.split("/preview/")[0];
-  if(!/^\/(?:workspace|shared)\/plans\/w-[a-f0-9]{64}$/.test(base))throw Error("Open the saved online plan.");
-  return location.origin+base+"/files/"+item.id;
+  if(!/^\/(?:(?:workspace|shared)\/plans\/w-[a-f0-9]{64}|projects\/[a-z0-9-]+)$/.test(base))throw Error("Open the saved online plan.");
+  return location.origin+base+"/files"+(item?"/"+item.id:"");
 }
 function drawLibrary(root,top,lib=currentLibrary()){
   const writable=editing&&tabLevel("library")==="edit";
@@ -5015,8 +5016,14 @@ export function documentLink(input) {
 }
 export const onlineFileLimit=50*1024*1024;
 export const onlinePlanLimit=500*1024*1024;
+// A hosted page lists each small file by its digest and loads the contents when someone opens it.
+// Everywhere else a listed file is refused, because a saved copy must carry the file itself.
+export const libraryFileLimit=1048576;
+export const libraryLimit=2097152;
+let listedFiles=false;
+export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library,sections) {
+function validateLibrary(library,sections,listed) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -5047,8 +5054,10 @@ function validateLibrary(library,sections) {
       stored+=storedBytes;
       return {id,title,...placement,...type,filename,storedBytes,digest};
     }
-    bytes+=binaryData(item.data,1048576,"document").length;
-    if(bytes>2097152)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
+    if(listed&&item.data===undefined&&typeof item.digest==="string"&&/^[0-9a-f]{64}$/.test(item.digest))
+      return {id,title,...placement,...type,filename,digest:item.digest};
+    bytes+=binaryData(item.data,libraryFileLimit,"document").length;
+    if(bytes>libraryLimit)throw Error("The Library holds up to 2 MiB of files. Link larger documents instead.");
     return {id,title,...placement,...type,filename,data:item.data};
   });
   if(bytes+stored>onlinePlanLimit)throw Error("The online Library holds up to 500 MiB of files.");
@@ -5069,7 +5078,7 @@ function accessProfile(input){
   }
   return {role,tabs:Object.fromEntries(entries)};
 }
-export function validatePlan(plan) {
+export function validatePlan(plan,listed=listedFiles) {
   const result = createPlan(plan.name,plan.month,plan.type);
   if(plan.domain!==undefined){
     const domain=clean(plan.domain,"domain",80,false);
@@ -5124,7 +5133,7 @@ export function validatePlan(plan) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result));
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result),listed);
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -5180,8 +5189,8 @@ export function shiftDates(plan,task,mode,delta) {
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
 // with or without a finish. Every other plan keeps version 1.
 export const planVersions=[1,2,3];
-export function encodePlan(plan,edition) {
-  const valid=validatePlan(plan);
+export function encodePlan(plan,edition,listed=false) {
+  const valid=validatePlan(plan,listed);
   const version=planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
@@ -5754,6 +5763,14 @@ function createFolder(){
     commit(next);
   });
 }
+// Contents stay out of the page, so remember only how large each listed file is.
+const listedSizes=new Map();
+const dataSize=data=>data.length*3/4-(data.endsWith("==")?2:data.endsWith("=")?1:0);
+async function embeddedSize(items){
+  if(items.some(item=>listedFile(item)&&!listedSizes.has(item.digest)))
+    for(const [digest,data] of await listedContents(items))listedSizes.set(digest,dataSize(data));
+  return items.reduce((sum,item)=>sum+(item.data?dataSize(item.data):listedFile(item)?listedSizes.get(item.digest)??0:0),0);
+}
 async function sendOnlineFile(file,digest){
   await pending;
   if(failed||unsaved)throw Error("Save a copy of your changes and refresh before uploading.");
@@ -5809,13 +5826,18 @@ function documentForm(upload,item){
     save.disabled=true;
     info.textContent=hint;
     if(!selected)return;
-    if(!selected.size||selected.size>(online?onlineFileLimit:1048576)){
+    if(!selected.size||selected.size>(online?onlineFileLimit:libraryFileLimit)){
       info.textContent=online?"Choose a nonempty file up to 50 MiB.":"Choose a nonempty file up to 1 MiB.";
       return;
     }
-    const embedded=lib.items.reduce((sum,doc)=>sum+(doc.data?atob(doc.data).length:0),0);
-    if(online&&(selected.size>1048576||embedded+selected.size>2097152)){
-      info.textContent="Checking file…";
+    info.textContent="Checking file…";
+    const full=await embeddedSize(lib.items)+selected.size>libraryLimit;
+    if(selected!==file.files[0])return;
+    if(!online&&full){
+      info.textContent="The Library holds up to 2 MiB of files. Link larger documents instead.";
+      return;
+    }
+    if(online&&(selected.size>libraryFileLimit||full)){
       try{
         const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",await selected.arrayBuffer()));
         if(selected!==file.files[0])return;
@@ -5832,6 +5854,7 @@ function documentForm(upload,item){
       if(selected!==file.files[0])return;
       attachment={filename:selected.name,data:reader.result.split(",")[1]};
       title.value=selected.name.slice(0,120);
+      info.textContent=hint;
       save.disabled=false;
     };
     reader.onerror=()=>{info.textContent="Unable to read this file."};
@@ -6434,19 +6457,45 @@ function openPlan() {
   }
   return true;
 }
-// Portable copies use authenticated links for files too large to embed.
-function portableSnapshot(){
-  if(!plan.library?.items.some(item=>item.storedBytes))return plan;
-  const items=plan.library.items.map(item=>{
-    if(!item.storedBytes)return item;
+const listedFile=item=>!!item.digest&&!item.storedBytes;
+// A hosted page lists its small files without their contents. Load them together for a copy
+// or a size check. Leave out any that can't load, so a copy never waits on one.
+async function listedContents(items){
+  const found=new Map();
+  if(!items.some(listedFile))return found;
+  try{
+    const response=await fetch(onlineFileURL(),{mode:"same-origin",credentials:"same-origin",cache:"no-store",
+      redirect:"error",signal:AbortSignal.timeout(60000)});
+    if(response.ok)for(const {digest,data} of (await response.json()).files)found.set(digest,data);
+  }catch{
+    // Offline, signed out or too slow. The caller decides what to do without them.
+  }
+  return found;
+}
+// Portable copies hold the small files. Files too large to embed, and any that can't be
+// loaded now, become authenticated links.
+async function portableSnapshot(current=plan){
+  if(!current.library?.items.some(item=>item.digest))return {copy:current,linked:0};
+  if(current.library.items.some(listedFile))notice("Preparing your copy…");
+  const contents=await listedContents(current.library.items);
+  let linked=0;
+  const items=current.library.items.map(item=>{
+    if(!item.digest)return item;
     const {storedBytes,filename,digest,...fields}=item;
+    if(!storedBytes&&contents.has(digest))return {...fields,filename,data:contents.get(digest)};
+    if(!storedBytes)linked++;
     return {...fields,url:onlineFileURL(item)};
   });
-  return {...plan,library:{...plan.library,items}};
+  return {copy:{...current,library:{...current.library,items}},linked};
 }
-function saveCopy() {
+function reportLinked(count){
+  if(count)storageMessage("Your copy has every edit, but "+(count===1?"1 file":count+" files")+
+    " couldn’t be loaded and will open as a link after sign-in.",true);
+}
+async function saveCopy() {
   try {
-    const snapshot=encodePlan(portableSnapshot(),crypto.randomUUID());
+    const {copy,linked}=await portableSnapshot();
+    const snapshot=encodePlan(copy,crypto.randomUUID());
     delete template.querySelector("body").dataset.projectHost;
     delete template.querySelector("body").dataset.projectRole;
     delete template.querySelector("body").dataset.permissions;
@@ -6455,11 +6504,12 @@ function saveCopy() {
     const url=URL.createObjectURL(file);
     const link=add(document.body,"a");
     link.href=url;
-    link.download=(plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "rudi-project")+"-"+todayISO+".html";
+    link.download=(copy.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "rudi-project")+"-"+todayISO+".html";
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     notice("Check Downloads for your editable copy.");
+    reportLinked(linked);
   } catch {
     storageMessage("The download could not start. Keep this tab open and try Save copy again.",true);
   }
@@ -6966,12 +7016,14 @@ function showMember(member,type){
   },agent?"Reference connector names only. Never enter credentials.":"");
   inputs.name.focus();
 }
-function exportPlan(){
-  const id=plan.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,64).replace(/^-|-$/g,"")||"plan";
+async function exportPlan(){
+  const {copy,linked}=await portableSnapshot();
+  const id=copy.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,64).replace(/^-|-$/g,"")||"plan";
   const link=add(document.body,"a");
-  link.href=URL.createObjectURL(new Blob([encodePlan(portableSnapshot(),id)],{type:"application/json"}));
+  link.href=URL.createObjectURL(new Blob([encodePlan(copy,id)],{type:"application/json"}));
   link.download=id+".rudi.json";
   link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  reportLinked(linked);
 }
 
 function availableRoles(){
@@ -8296,6 +8348,7 @@ const permissionPreview=document.body.dataset.preview;
 const guestPlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/shared\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const cloudflareProject=onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
 const shared=cloudflareProject||location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
+if(cloudflareProject)allowListedFiles();
 let revision,failed=false,pending=Promise.resolve();
 function saveShared(snapshot){
   unsaved=true;

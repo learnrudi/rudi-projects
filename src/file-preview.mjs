@@ -11,10 +11,11 @@ function libraryFile(item){
 
 async function previewBytes(file,signal){
   if(file.data)return Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
-  const url=file.url||(file.storedBytes&&onlineFileURL(file));
+  // A digest marks a file that the hosted page lists without its contents.
+  const url=file.url||(file.digest&&onlineFileURL(file));
   if(!url||new URL(url).origin!==location.origin)throw Error("Unknown file");
   const response=await fetch(url,{signal,mode:"same-origin",credentials:"same-origin",cache:"no-store",redirect:"error"});
-  if(!response.ok||file.storedBytes&&!response.headers.has("content-disposition")||
+  if(!response.ok||file.digest&&!response.headers.has("content-disposition")||
      file.url&&response.headers.get("content-type")?.split(";")[0]!=="application/pdf")
     throw Error("File unavailable");
   const bytes=new Uint8Array(await response.arrayBuffer());
