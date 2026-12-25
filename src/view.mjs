@@ -517,10 +517,15 @@ function renderEditorControls(pristine,phases){
     "Add a section in the toolbar or name one when you add the first task.";
   get("startProject").textContent=pristine?"New project":"Add work item";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
+  drawProgress();
+}
+// The footer counts signs that a folded section hides.
+function drawProgress(){
   const assigned=tasks.filter(t=>t.assignee).length;
   const done=tasks.filter(t=>t.status==="Done").length;
   const issues=tasks.filter(t=>scheduleIssues(t).length).length;
-  get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"");
+  get("progress").textContent=assigned+" of "+tasks.length+" assigned · "+done+" done"+(issues?" · "+issues+" with date conflicts":"")+
+    (heldRows?" · "+heldRows+" on hold":"");
 }
 function editorControls(start){
   placeWeekPicker();

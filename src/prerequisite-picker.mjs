@@ -36,6 +36,8 @@ async function refreshPrerequisites(){
 let shownStates="";
 function showHeldWork(){
   if(panel.open||!canReadProjects())return;
+  markHeldRows();
+  drawProgress();
   const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
   if(states===shownStates)return;
   shownStates=states;

@@ -34,7 +34,7 @@ test("the local editor lists other projects, offers their work and reads links f
   const {run,build,grant,get,post}=await editor(t);
   assert.deepEqual(await (await get("/prerequisites/projects")).json(),{projects:[{id:"other",name:"Other"},{id:"permit",name:"Permit"}]});
   const chosen=await (await post("/prerequisites/projects",{project:"permit"})).json();
-  assert.deepEqual(chosen.tasks,[{id:grant,name:"Permit work",group:"Planning",kind:"work",status:"Planned",start:"2027-02-08",due:"2027-02-12"}]);
+  assert.deepEqual(chosen.tasks,[{id:grant,name:"Permit work",group:"Planning",kind:"work",status:"Planned",owner:"",start:"2027-02-08",due:"2027-02-12"}]);
   assert.deepEqual([chosen.project,chosen.projectName,chosen.revision],["permit","Permit",run("read",{id:"permit"}).revision]);
   const {plan,revision}=run("read",{id:"harbor"});
   const next=linked(plan,build,{workspace:chosen.workspace,project:"permit",task:grant});
@@ -43,7 +43,7 @@ test("the local editor lists other projects, offers their work and reads links f
   assert.equal((await post("",{revision,plan:next})).status,200);
   const {reads}=await (await get("/prerequisites")).json();
   assert.deepEqual(reads.map(({workspace,revision:source,...rest})=>rest),
-    [{project:"permit",task:grant,projectName:"Permit",name:"Permit work",kind:"work",status:"Planned",start:"2027-02-08",due:"2027-02-12"}]);
+    [{project:"permit",task:grant,projectName:"Permit",name:"Permit work",kind:"work",status:"Planned",owner:"",start:"2027-02-08",due:"2027-02-12"}]);
   assert.equal((await get("/prerequisites")).headers.get("cache-control"),"no-store");
 });
 

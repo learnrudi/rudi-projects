@@ -120,6 +120,98 @@ def picture(page, name):
         page.screenshot(path=str(shots / (name + ".png")))
 
 
+def link(folder, waiting, source, project="permits", key="harbor", **value):
+    cli(folder, "prerequisite", id=key, revision=read(folder, key)["revision"], taskId=waiting,
+        prerequisite={"project": project, "task": source}, **value)
+
+
+def held_workspace(folder):
+    """Each state once: a held parent, a held subtask, a blocked row and one that can't be checked."""
+    ids = workspace(folder)
+    ids["piles"] = task(folder, "harbor", name="Set the piles", parentId=ids["dock"], start=day(6), end=day(7))
+    ids["yard"] = task(folder, "harbor", name="Fit out the yard and its long eastern boundary fence", start=day(-2), end=day(9))
+    ids["gate"] = task(folder, "harbor", name="Hang the gate", parentId=ids["yard"], start=day(1), end=day(3))
+    ids["oil"] = task(folder, "harbor", name="Oil the hinges", parentId=ids["yard"], start=day(4), end=day(5))
+    ids["ropes"] = task(folder, "harbor", name="Splice the ropes", start=day(0), end=day(2))
+    ids["timber"] = task(folder, "harbor", name="Order timber", start=day(2), end=day(3))
+    member = {"name": "Mira Sol", "type": "human"}
+    cli(folder, "member", id="permits", revision=read(folder, "permits")["revision"], member=member)
+    task(folder, "permits", id=ids["grant"], assignee="Mira Sol")
+    ids["form"] = task(folder, "permits", name="File the late form", start=day(-9), end=day(-3))
+    link(folder, ids["dock"], ids["grant"])
+    link(folder, ids["gate"], ids["form"])
+    link(folder, ids["ropes"], ids["survey"])
+    link(folder, ids["timber"], "row-3", "ledger")
+    Path(folder, "ledger.rudi.json").rename(Path(folder, "ledger.away"))
+    return ids
+
+
+def signs(page, key):
+    """What a row says about work in other projects, as one string for each sign."""
+    return [" ".join(text.split()) for text in page.locator(f'.job[data-task="{key}"] .held').all_inner_texts()]
+
+
+def look_again(page):
+    """Coming back to the tab reads the other projects, as it did before."""
+    with page.expect_response("**/prerequisites"):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+
+def marks(browser):
+    with TemporaryDirectory() as folder:
+        ids = held_workspace(folder)
+        shown = {"dock": ["Waiting Other project"], "yard": ["Overdue Subtask · Other project"],
+                 "ropes": ["Blocked Other project"], "timber": ["Unavailable Other project"], "paint": []}
+        with editor(browser, folder) as page:
+            for tab in ("gantt", "list"):
+                page.locator(f"#{tab}Tab").click()
+                # Until the first read returns, a held row can only say Unavailable.
+                expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+                expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_be_visible()
+                for name, expected in shown.items():
+                    assert signs(page, ids[name]) == expected, (tab, name, signs(page, ids[name]))
+                picture(page, f"marks-{tab}-1280-folded")
+            # Opening a parent moves the sign to the row it belongs to. An inherited wait is not a second problem.
+            page.locator("#expandAll").click()
+            assert signs(page, ids["yard"]) == []
+            assert signs(page, ids["gate"]) == ["Overdue Other project"]
+            assert signs(page, ids["oil"]) == []
+            assert signs(page, ids["dock"]) == ["Waiting Other project"]
+            assert signs(page, ids["piles"]) == ["Held with parent task"]
+            picture(page, "marks-list-1280-open")
+            page.locator("#ganttTab").click()
+            picture(page, "marks-gantt-1280-open")
+            page.locator("#collapseAll").click()
+            expect(page.locator("#progress")).to_contain_text("4 on hold")
+            page.locator(".fold").first.click()
+            # A screen reader hears the state and the source. A pointer gets the same words.
+            label = lambda name: page.locator(f'.job[data-task="{ids[name]}"] .name').get_attribute("aria-label")
+            assert "on hold, Waiting: Grant the permit in Permits desk, due " in label("dock"), label("dock")
+            assert "on hold, Overdue inside: Hang the gate" in label("yard"), label("yard")
+            assert "on hold, Unavailable: a requirement in another project can’t be checked" in label("timber"), label("timber")
+            assert "on hold" not in label("paint"), label("paint")
+            tip = page.locator(f'.job[data-task="{ids["dock"]}"] .held').get_attribute("title")
+            assert tip.startswith("Waiting: Grant the permit in Permits desk, due "), tip
+            # Finishing the source clears the signs. Reopening it brings them back. Nothing is saved here.
+            before = Path(folder, "harbor.rudi.json").read_bytes()
+            task(folder, "permits", id=ids["grant"], status="Done")
+            look_again(page)
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_count(0)
+            assert signs(page, ids["piles"]) == [] and "on hold" not in label("dock")
+            expect(page.locator("#progress")).to_contain_text("3 on hold")
+            task(folder, "permits", id=ids["grant"], status="In progress")
+            look_again(page)
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+            assert Path(folder, "harbor.rudi.json").read_bytes() == before, "A mark never saves anything"
+            # Finished work isn't held, whatever its source says.
+            task(folder, "harbor", id=ids["ropes"], status="Done")
+            page.reload()
+            page.locator("#ganttTab").click()
+            expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_text("Waiting Other project")
+            assert signs(page, ids["ropes"]) == []
+    print("PASS held rows and folded parents say so in Gantt and Tasks, and follow the source")
+
+
 def by_mouse(browser):
     with TemporaryDirectory() as folder:
         ids = workspace(folder)
@@ -505,7 +597,7 @@ def preview_as_member(browser):
 
 with sync_playwright() as playwright:
     browser = launch_chrome(playwright)
-    for check in [by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
+    for check in [marks, by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
                   without_a_server, preview_as_member]:
         if options.get("only", check.__name__) == check.__name__:
             check(browser)

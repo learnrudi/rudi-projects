@@ -42,7 +42,7 @@ test("a report returns the prerequisite's status, due date, source revision and 
   const [entry]=row.prerequisites;
   const {workspace:folder,checkedAt,...facts}=entry;
   assert.deepEqual(facts,{project:"permit",task:s.grant,projectName:"Permit review",name:"Permit granted",kind:"work",
-    status:"Planned",start:day(1),due:day(3),state:"Waiting",met:false,revision:s.run("read",{id:"permit"}).revision});
+    status:"Planned",owner:"",start:day(1),due:day(3),state:"Waiting",met:false,revision:s.run("read",{id:"permit"}).revision});
   assert.ok(Date.parse(checkedAt)>=before-1000&&Date.parse(checkedAt)<=Date.now());
   assert.match(folder,/^[0-9a-f-]{36}$/);
   assert.deepEqual([row.ready,row.waitingFor,row.needs],[false,[],[]]);
@@ -50,6 +50,21 @@ test("a report returns the prerequisite's status, due date, source revision and 
   assert.deepEqual([attention.ready,attention.waiting,attention.blockers],[[s.other],[s.build],[]]);
   assert.deepEqual(execute(s.run,"read",{id:"harbor"}).plan.tasks[0].prerequisites.map(p=>p.state),["Waiting"]);
   assert.equal(Object.hasOwn(s.row(s.other),"prerequisites"),false);
+});
+
+test("a readable prerequisite names its owner wherever its other details are returned",t=>{
+  const s=space(t);
+  s.link();
+  const owner=()=>s.row(s.build).prerequisites[0].owner;
+  assert.equal(owner(),"");
+  s.send("member","permit",{member:{type:"human",name:"Mira Sol"}});
+  s.change("permit",{id:s.grant,assignee:"Mira Sol"});
+  const found={report:s.row(s.build),read:execute(s.run,"read",{id:"harbor"}).plan.tasks[0],
+    inbox:execute(s.run,"inbox",{id:"harbor",name:"Ari"}).tasks[0],
+    prerequisites:execute(s.run,"prerequisites",{id:"harbor"}).tasks[0]};
+  for(const [action,row] of Object.entries(found))assert.equal(row.prerequisites[0].owner,"Mira Sol",action);
+  // The waiting plan still saves three IDs and nothing else.
+  assert.doesNotMatch(readFileSync(join(s.dir,"harbor.rudi.json"),"utf8"),/Mira/);
 });
 
 test("completing a prerequisite clears only its own link, and reopening it restores the block",t=>{
@@ -115,15 +130,16 @@ test("subtasks follow the parent's prerequisites everywhere work is offered",t=>
 
 test("an unreadable source is one generic state that never releases work or names anything",t=>{
   const s=space(t);
-  const survey=s.task("permit","Survey signed",[1,2],{status:"Done"});
+  s.send("member","permit",{member:{type:"human",name:"Mira Sol"}});
+  const survey=s.task("permit","Survey signed",[1,2],{status:"Done",assignee:"Mira Sol"});
   s.link();s.link(s.build,survey);
-  s.change("permit",{id:s.grant,status:"Done"});
+  s.change("permit",{id:s.grant,status:"Done",assignee:"Mira Sol"});
   assert.equal(s.row(s.build).ready,true);
   const file=join(s.dir,"permit.rudi.json"),raw=readFileSync(file,"utf8");
   const check=()=>{
     for(const [action,args] of [["report",{}],["read",{}],["inbox",{name:"Ari"}],["prerequisites",{}]]){
       const text=JSON.stringify(execute(s.run,action,{id:"harbor",...args}));
-      assert.doesNotMatch(text,/permit|survey/i,action);
+      assert.doesNotMatch(text,/permit|survey|mira|"owner"/i,action);
       assert.ok(!text.includes(s.grant)&&!text.includes(survey),action);
     }
     assert.deepEqual(s.row(s.build).prerequisites,[unavailable]);
@@ -156,7 +172,8 @@ test("a lookup returns prerequisites and finds dependents without a copy in the 
 
 test("a reporting-only session shows a generic state and never reads another project",t=>{
   const s=space(t);
-  s.link();s.change("permit",{id:s.grant,status:"Done"});
+  s.send("member","permit",{member:{type:"human",name:"Mira Sol"}});
+  s.link();s.change("permit",{id:s.grant,status:"Done",assignee:"Mira Sol"});
   const call=(name,args,id)=>JSON.stringify({jsonrpc:"2.0",id,method:"tools/call",params:{name,arguments:args}});
   const session=(flags,...requests)=>{
     const result=spawnSync(process.execPath,["scripts/projects.mjs","mcp",...flags,"--dir",s.dir],{encoding:"utf8",input:requests.join("\n")+"\n"});
@@ -165,7 +182,7 @@ test("a reporting-only session shows a generic state and never reads another pro
   };
   const [limited,denied]=session(["--report-only","harbor","--direct"],call("projects_report",{id:"harbor"},1),call("projects_prerequisites",{id:"harbor"},2));
   const text=limited.result.content[0].text;
-  assert.doesNotMatch(text,/permit/i);
+  assert.doesNotMatch(text,/permit|mira|"owner"/i);
   assert.ok(!text.includes(s.grant));
   const report=JSON.parse(text);
   assert.deepEqual(report.tasks.find(t=>t.id===s.build).prerequisites,[unavailable]);

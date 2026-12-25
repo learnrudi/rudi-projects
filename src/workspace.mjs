@@ -206,8 +206,8 @@ export function workspace(directory,locations,selected){
       const found=sources.get(project);
       const item=found?.plan&&found.workspace===workspace&&found.plan.tasks.find(t=>t.id===task);
       if(!item)return;
-      const {name,kind,status,start,end}=item;
-      return {projectName:found.plan.name,name,kind,status,start,due:end,revision:found.revision,checkedAt:found.checkedAt};
+      const {name,kind,status,assignee,start,end}=item;
+      return {projectName:found.plan.name,name,kind,status,owner:assignee,start,due:end,revision:found.revision,checkedAt:found.checkedAt};
     };
   }
   // `mark` announces a dependency change to other saves before their plans are read.
@@ -260,7 +260,7 @@ export function workspace(directory,locations,selected){
     if(valid(project)&&project!==id)try{found=projects("source",{id:project})}catch{ /* Reported as not found. */ }
     if(!found?.plan)throw new PrerequisiteError("That project can't be read. Choose it again or check your access.");
     return {workspace:projects("identify",{id:project}),project,projectName:found.plan.name,revision:found.revision,
-      tasks:found.plan.tasks.map(({id:key,name,group,kind,status,start,end})=>({id:key,name,group,kind,status,start,due:end}))};
+      tasks:found.plan.tasks.map(({id:key,name,group,kind,status,assignee,start,end})=>({id:key,name,group,kind,status,owner:assignee,start,due:end}))};
   }
   function assigned(plan,name){
     const tasks=memberTasks(plan,name);
