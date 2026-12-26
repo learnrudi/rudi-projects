@@ -417,6 +417,12 @@
       "title": "Fix Safari’s false access denial when opening Workforce",
       "merged_at": "2026-12-26T15:49:06Z",
       "merge_commit_sha": "3c303cef17ba8f26bbd181990d71509ebb51afb1"
+    },
+    {
+      "number": 70,
+      "title": "Show blockers and downstream effects in Portfolio Gantt",
+      "merged_at": "2026-12-26T16:05:28Z",
+      "merge_commit_sha": "907d915f753f8207441eba185c1abae815e29835"
     }
   ]
 }
