@@ -435,6 +435,12 @@
       "title": "Share the project Overview with read-only viewers and keep the current tab on reload",
       "merged_at": "2026-12-26T19:14:40Z",
       "merge_commit_sha": "b80ad491815aab73ad27643fd188ba1c772b5eec"
+    },
+    {
+      "number": 73,
+      "title": "Group team members in project editors and reviewed workspaces",
+      "merged_at": "2026-12-26T19:58:11Z",
+      "merge_commit_sha": "ab8aa96a7cf28c6714c37f9d1b6ff71b46c93082"
     }
   ]
 }
