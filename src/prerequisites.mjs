@@ -2,7 +2,7 @@
 // The dependent task saves three IDs and nothing else about it. Names, dates and
 // status come from a fresh read of the other project, never from this plan. These are
 // unrelated to plan.links, the web links on Overview.
-import {nextOpenTask} from "./display.mjs";
+import {nextOpenTask,prerequisiteStatus} from "./display.mjs";
 import {localDay} from "./weekly.mjs";
 
 const workspaceId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -39,7 +39,7 @@ export function prerequisiteStates(task,parent,read,now=new Date()){
     if(!found||!(Math.abs(now-Date.parse(found.checkedAt))<=prerequisiteAge)){missing[group]=true;continue}
     const {projectName,name,kind,status,owner,start,due,revision,checkedAt}=found;
     const met=status==="Done";
-    const state=met?"Complete":due<today?"Overdue":task.start<=today?"Blocked":"Waiting";
+    const state=prerequisiteStatus(task.start,due,status,today);
     states.push({...ref,projectName,name,kind,status,owner,start,due,state,met,
       ...(!met&&due>=task.start?{warning:"Due "+due+". This work starts "+task.start+"."}:{}),
       revision,checkedAt,...(group==="above"?{inherited:true}:{})});

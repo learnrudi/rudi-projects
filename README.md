@@ -222,6 +222,23 @@ Add and remove these links in the local editor, or let an agent do it with the [
 
 **Update every editor and tool before linking projects.** Releases before this one can't open a plan that has these links. They leave the file unchanged. See [Prerequisites in other projects](SHARING.md#prerequisites-in-other-projects) for agents, folders and file versions.
 
+### Review a portfolio with dependencies
+
+From the source checkout, pass the IDs of at least two existing plans. Only choose plans you may view together. For example, with `permits.rudi.json`, `dock.rudi.json` and `launch.rudi.json` in the selected folder, run
+
+```sh
+node scripts/projects.mjs portfolio permits dock launch --direct --dir /path/to/plans
+```
+
+Open the local address printed by the command. Keep it private. The combined timeline is read-only. Opening an individual plan or task goes to its normal editor. Stop the server with Control-C.
+
+- In **All tasks**, a label below a task names its blocking project. Select that row and choose **Open source** under **Depends on** to go to the exact task. An unverified prerequisite stays **Unavailable** and has no link.
+- **Holds up** counts direct unfinished tasks. Select the source to see **Downstream work**, including indirect effects and a link to each task. Completed work ends that path. A task reached by two paths appears once.
+- Use **All dependencies → Blocked or waiting** to include all holds, including overdue and unavailable prerequisites and manually blocked tasks. Use **Blocked**, **Waiting**, **Overdue**, **Unavailable** or **Holding up work** for a narrower view. The status filter still uses the saved status. On a phone, open **View options** first.
+- The portfolio rechecks on return and every 40 seconds while visible. A changed project list reloads the schedule. If access cannot be checked, reopen the portfolio to verify it. A hidden or out-of-range source can still affect the selected task when both plans are authorized.
+
+See [hosted portfolio access](CLOUDFLARE.md#prerequisites-in-other-projects) for the owner-only view. Public examples and reviewed exports do not look up private projects.
+
 ## Keep important links on Overview
 
 Choose **Add link** below the brief to save a title, a web address and an optional description. Use the arrows to change the order, or **Edit** to change or remove a reference. The first three links stay visible. Choose **Show all** for the rest. Opening a link uses a new tab and the provider’s existing permissions. Icons come from the editor, so saving a link never loads the site.

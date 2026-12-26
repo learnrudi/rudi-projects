@@ -43,7 +43,7 @@ export function page({reviewed,theme="",connected=false,portal=false,scheduleAda
     .replace(/<!-- EDIT -->([\s\S]*?)<!-- \/EDIT -->/g,(_,part)=>editing?part:"");
   if(!editing){
     const hash=createHash("sha256").update(js).digest("base64");
-    const csp=(connected||portal?"connect-src 'self'; ":"")+"default-src 'none'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; form-action 'none'";
+    const csp=(connected||portal||scheduleAdapter&&!reviewed.examples?"connect-src 'self'; ":"")+"default-src 'none'; img-src data: blob:; frame-src blob:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; form-action 'none'";
     html=html.replace("<head>",()=>'<head>\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
       .replace("<body>",portal?'<body class="readOnly" data-library-portal="true">':'<body class="readOnly">')
       .replace(/<button type="button" id="projectSettings"[^>]*>(.*?)<svg.*?<\/svg><\/button>/,scheduleAdapter?"$&":'<span id="projectSettings">$1</span>')

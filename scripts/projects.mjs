@@ -33,6 +33,7 @@ try{
   if(!command||command==="--help"){
     console.log("rudi-projects <command> [JSON or stdin] --dir <plan folder>\n"+
       "rudi-projects serve <id> --dir <plan folder>\nrudi-projects mcp --dir <plan folder>\n"+
+      "rudi-projects portfolio <id> <id> [...] --dir <plan folder>\n"+
       "--direct: Use only the selected --dir (default).\n"+
       "--registered: Include approved plan registrations for this workspace.\n"+
       "report: Check once or use --every <minutes> --checks <count> in the foreground.\n"+
@@ -48,7 +49,10 @@ try{
     if(direct&&registered)throw Error("Choose either --direct or --registered.");
     const run=workspace(directory,registered?undefined:{});
     if(command==="mcp")await stdio(run,limited?project:undefined);
-    else if(command==="serve")serve(run,input,url=>{
+    else if(command==="portfolio"){
+      const {localPortfolio}=await import("./portfolio.mjs");
+      serve(run,input,console.log,{portfolio:localPortfolio(run,args.slice(1))});
+    }else if(command==="serve")serve(run,input,url=>{
       console.log(url);
       if(args.includes("--open")&&process.platform==="darwin")execFile("open",[url],error=>{if(error)console.error("Open the local link above.")});
     },{materials:option("--materials"),workbook:option("--workbook")});

@@ -7,7 +7,7 @@ import {page} from "./shell.mjs";
 import {PrerequisiteError} from "./folder-identity.mjs";
 
 // One unguessable loopback URL per plan. No filesystem paths from HTTP.
-// The person chooses the first plan. Another project gets its own URL only when someone follows
+// Outside an explicitly selected portfolio, another project gets a URL only when someone follows
 // a link saved in a plan already shown here and the linked task can be read at that moment.
 function campaignFiles({materials,workbook}){
   const files=new Map();
@@ -73,7 +73,8 @@ export function serve(run,first,ready=console.log,options={}){
     shown.set(path,plan);
     return plan;
   }
-  const {path:start}=show(first,options,false);
+  const start=options.portfolio?"/portfolio/"+randomUUID():show(first,options,false).path;
+  const portfolio=options.portfolio?.(start,id=>show(id,{},true).path);
   const server=createServer(async(req,res)=>{
     const host="127.0.0.1:"+server.address().port;
     res.setHeader("Cache-Control","no-store");
@@ -82,6 +83,10 @@ export function serve(run,first,ready=console.log,options={}){
     res.setHeader("X-Content-Type-Options","nosniff");
     const fail=code=>{res.writeHead(code);res.end()};
     if(req.headers.host!==host)return fail(404);
+    if(portfolio&&req.url===start){
+      if(req.method!=="GET")return fail(405);
+      try{return portfolio(req,res)}catch{return fail(409)}
+    }
     const plan=shown.get(/^\/plan\/[0-9a-f-]{36}(?=\/|$)/.exec(req.url)?.[0]);
     if(!plan)return fail(404);
     const {id,path,current,files,nav,template,linked}=plan;
