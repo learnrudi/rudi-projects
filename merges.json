@@ -411,6 +411,12 @@
       "title": "Refresh Overview when a cross-project dependency changes off screen",
       "merged_at": "2026-12-26T15:30:43Z",
       "merge_commit_sha": "5286955128e49e8d5794b6c8825fb88b80a01f33"
+    },
+    {
+      "number": 69,
+      "title": "Fix Safari’s false access denial when opening Workforce",
+      "merged_at": "2026-12-26T15:49:06Z",
+      "merge_commit_sha": "3c303cef17ba8f26bbd181990d71509ebb51afb1"
     }
   ]
 }
