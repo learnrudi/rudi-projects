@@ -115,7 +115,7 @@ async function embeddedSize(items){
 async function sendOnlineFile(file,digest){
   await pending;
   if(failed||unsaved)throw Error("Save a copy of your changes and refresh before uploading.");
-  const response=await fetch(location.pathname+"/uploads",{method:"POST",mode:"same-origin",redirect:"error",
+  const response=await fetch(location.pathname+"/uploads",{...sameOriginPost,
     headers:{"Content-Type":"application/octet-stream","X-File-SHA256":digest,"X-Plan-Revision":revision},body:file});
   if(response.status===409)throw Error("The saved plan changed. Refresh before uploading again.");
   if(response.status!==204)throw Error("File upload failed. Check your connection and try again.");

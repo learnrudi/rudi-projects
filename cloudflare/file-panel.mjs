@@ -10,7 +10,7 @@ async function openFileLinks(){
   const options={redirect:"error",mode:"same-origin",cache:"no-store"};
   const changes="The saved plan has changed. Save a copy of any unsaved edits, then reload.";
   async function request(body){
-    const response=await fetch(endpoint,body?{...options,method:"POST",
+    const response=await fetch(endpoint,body?{...sameOriginPost,cache:"no-store",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:options);
     if(response.status===409)throw Error(changes);
     if(!response.ok)throw Error("Unavailable");

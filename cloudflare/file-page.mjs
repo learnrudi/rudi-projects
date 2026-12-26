@@ -9,8 +9,8 @@ function unavailable(){
   status.textContent="Ask the sender for a new link. This one may have expired or been turned off.";
 }
 async function request(index){
-  const response=await fetch("/s",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({token,index}),credentials:"omit",cache:"no-store",mode:"same-origin",redirect:"error"});
+  const response=await fetch("/s",{...sameOriginPost,headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({token,index}),credentials:"omit",cache:"no-store"});
   if(!response.ok)throw Error("Unavailable");
   return response;
 }

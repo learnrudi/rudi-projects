@@ -4412,6 +4412,11 @@ function placeSchedule(parts,t){
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
 }
 
+// WebKit sends Origin: null on same-origin POSTs under the page's no-referrer
+// policy. Send only the site origin on these requests, never the path or query.
+// Keep redirects blocked and the server's exact Origin check intact.
+const sameOriginPost={method:"POST",mode:"same-origin",redirect:"error",referrerPolicy:"strict-origin"};
+
 // One short-lived, keyboard-accessible picker shared by both schedule views.
 // Only the adapter knows whether a role is editable or a transfer is allowed.
 async function openAssignment(task,trigger,field){
@@ -5796,7 +5801,7 @@ async function embeddedSize(items){
 async function sendOnlineFile(file,digest){
   await pending;
   if(failed||unsaved)throw Error("Save a copy of your changes and refresh before uploading.");
-  const response=await fetch(location.pathname+"/uploads",{method:"POST",mode:"same-origin",redirect:"error",
+  const response=await fetch(location.pathname+"/uploads",{...sameOriginPost,
     headers:{"Content-Type":"application/octet-stream","X-File-SHA256":digest,"X-Plan-Revision":revision},body:file});
   if(response.status===409)throw Error("The saved plan changed. Refresh before uploading again.");
   if(response.status!==204)throw Error("File upload failed. Check your connection and try again.");
@@ -8380,7 +8385,7 @@ function saveShared(snapshot){
   storageMessage("Saving shared plan…");
   pending=pending.then(async()=>{
     if(failed)return;
-    const res=await fetch(location.pathname,{method:"POST",redirect:"error",mode:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
+    const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
     if(!res.ok)throw Error("Not saved");
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");

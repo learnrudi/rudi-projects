@@ -2,7 +2,7 @@
 // plan, policy flags, comment history or write credentials are embedded in the page.
 async function requestTask(operation){
   const response=await fetch(location.pathname,{
-    method:"POST",credentials:"same-origin",mode:"same-origin",redirect:"error",cache:"no-store",
+    ...sameOriginPost,credentials:"same-origin",cache:"no-store",
     headers:{"Content-Type":"application/json"},body:JSON.stringify(operation)
   });
   if(!response.ok)throw Error("Unavailable");

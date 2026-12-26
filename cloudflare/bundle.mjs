@@ -7,11 +7,12 @@ import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
 
 export async function workerBundle(){
   const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
-  const portalScript='const PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+read("dashboard.mjs")+"\n"+read("dashboard-clients.mjs")+"\n"+read("workspace-switcher.mjs")+"\n"+read("share-panel.mjs")+"\n"+read("workspace-page.mjs");
+  const post=read("../src/same-origin-post.mjs")+"\n";
+  const portalScript=post+'const PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+read("dashboard.mjs")+"\n"+read("dashboard-clients.mjs")+"\n"+read("workspace-switcher.mjs")+"\n"+read("share-panel.mjs")+"\n"+read("workspace-page.mjs");
   if(/<\/script/i.test(portalScript))throw Error("Unsafe portal script");
   const portalHash=createHash("sha256").update(portalScript).digest("base64");
   const wordmark=Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64");
-  const fileScript=read("file-page.mjs");
+  const fileScript=post+read("file-page.mjs");
   if(/<\/script/i.test(fileScript))throw Error("Unsafe file script");
   const fileHash=createHash("sha256").update(fileScript).digest("base64");
   const controls=read("../src/controls.css");

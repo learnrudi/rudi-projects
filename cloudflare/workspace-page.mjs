@@ -38,7 +38,7 @@ function heading(title,subtitle){
   if(subtitle)node(root,"p",subtitle);
 }
 async function request(action,fields={}){
-  const res=await fetch(home+"/api",{method:"POST",redirect:"error",credentials:"same-origin",mode:"same-origin",
+  const res=await fetch(home+"/api",{...sameOriginPost,credentials:"same-origin",
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);

@@ -45,7 +45,9 @@ test("online copies preserve every plan and file, reject wrong audiences and pro
   assert.equal((await send("/workspace","")).status,401);
   assert.equal((await send("/workspace",owner,undefined,origin,"pilot")).status,401);
   assert.equal((await send("/projects/building-rudi-projects")).status,401);
-  assert.equal((await send(api,owner,{action:"list"},"https://example.org")).status,403);
+  for(const from of ["null","","https://example.org"]){
+    assert.equal((await send(api,owner,{action:"list"},from)).status,403);
+  }
   assert.equal((await send(api,owner,{action:"save",plan:{}})).status,422);
   for(const plan of examplePlans()){
     const body={action:"save",plan};
