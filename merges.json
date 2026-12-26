@@ -399,6 +399,12 @@
       "title": "Load a hosted plan's files when they are opened",
       "merged_at": "2026-12-25T16:41:04Z",
       "merge_commit_sha": "e6216a058189286876cdddfca26b4734c206bfa7"
+    },
+    {
+      "number": 67,
+      "title": "Reflect subtask progress on parents and compact the Gantt and Tasks footer",
+      "merged_at": "2026-12-26T00:12:11Z",
+      "merge_commit_sha": "e05f556663fe385fa664dbe92804b5b8a0cb1999"
     }
   ]
 }
