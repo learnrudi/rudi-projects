@@ -30,7 +30,7 @@ export function page({reviewed,theme="",connected=false,portal=false,scheduleAda
   if(connected&&reviewed!==undefined)throw Error("A reviewed export cannot use the task service.");
   if(scheduleAdapter&&(connected||reviewed===undefined))throw Error("A schedule adapter requires a read-only page.");
   const editing=reviewed===undefined&&!connected;
-  const files=common.concat(editing||connected?["assignment.mjs","tab-permissions.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:scheduleAdapter?[]:["viewer.js"]);
+  const files=common.concat(editing||connected?["same-origin-post.mjs","assignment.mjs","tab-permissions.mjs"]:[],editing?editor:connected?["cloud-drag.mjs","team-interface.mjs","task-interface.mjs"]:scheduleAdapter?[]:["viewer.js"]);
   const js="const editing="+editing+";\n"+files.map(moduleText).join("\n")+(scheduleAdapter?"\n"+scheduleAdapter:"");
   const css=pageStyles({editing,connected,theme});
   if(/<\/script/i.test(js)||/<\/style/i.test(css))throw Error("Unsafe inline content.");

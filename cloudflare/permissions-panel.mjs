@@ -301,7 +301,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       const body={...details,email:viewer.email,accessRole:viewer.role??"viewer",
         member:person.name,role:person.role,projectRevision:data.projectRevision,tabs};
       try{
-        const res=await fetch(endpoint,{...options,method:"POST",headers:{"Content-Type":"application/json"},
+        const res=await fetch(endpoint,{...sameOriginPost,cache:"no-store",headers:{"Content-Type":"application/json"},
           body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
         if(res.status===409){
           status.textContent=viewer.fresh&&!data.sharing.viewerOnly?"Nothing saved. Reload to check changes. For an earlier invitation or removed sign-in, use Share project.":
@@ -402,7 +402,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     for(const el of root.querySelectorAll("select,button"))el.disabled=true;
     status.textContent="Saving…";
     try{
-      const result=await fetch(endpoint,{...options,method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const result=await fetch(endpoint,{...sameOriginPost,cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!result.ok)throw Error("Save failed");
       const data=await readRoster();
       if(!active())return;

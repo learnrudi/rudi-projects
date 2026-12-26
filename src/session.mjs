@@ -10,7 +10,7 @@ function saveShared(snapshot){
   storageMessage("Saving shared plan…");
   pending=pending.then(async()=>{
     if(failed)return;
-    const res=await fetch(location.pathname,{method:"POST",redirect:"error",mode:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
+    const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
     if(!res.ok)throw Error("Not saved");
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");

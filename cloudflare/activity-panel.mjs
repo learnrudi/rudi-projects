@@ -92,7 +92,7 @@ function openRepository(){
 
   async function request(input){
     const response=await fetch(location.pathname+"/github",{
-      method:input?"POST":"GET",redirect:"error",cache:"no-store",mode:"same-origin",
+      ...(input?sameOriginPost:{redirect:"error",mode:"same-origin"}),cache:"no-store",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(input),
       signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])
     });

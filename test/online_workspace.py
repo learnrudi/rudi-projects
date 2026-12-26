@@ -30,7 +30,12 @@ def exercise(browser,pipe,folder):
             url=urlsplit(req.url)
             path=url.path+("?"+url.query if url.query else "")
             info=dict(path=path,email=email,origin=req.headers.get("origin"))
-            if req.method=="POST": info["body"]=req.post_data_json
+            if req.method=="POST":
+                # Safari can send Origin: null under the document's no-referrer policy.
+                # Require the site origin but never disclose a plan or invitation path.
+                if info["origin"]!=host or req.header_value("referer")!=host+"/":
+                    issues.append("Unexpected workspace POST origin or referrer")
+                info["body"]=req.post_data_json
             print(json.dumps(info),file=pipe.stdin,flush=True)
             res=json.loads(pipe.stdout.readline())
             route.fulfill(**res)

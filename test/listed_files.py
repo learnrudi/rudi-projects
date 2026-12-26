@@ -39,6 +39,8 @@ def exercise(browser, pipe):
             if state["blocked"]:
                 return route.abort()
             info = dict(path=url.path, email=email, origin=req.headers.get("origin"))
+            if req.method == "POST" and (info["origin"] != host or req.header_value("referer") != host + "/"):
+                errors.append("Unexpected save or upload origin or referrer")
             if req.headers.get("content-type") == "application/octet-stream":
                 info["body"] = b64(req.post_data_buffer)
                 info["upload"] = dict(digest=req.headers["x-file-sha256"], revision=req.headers["x-plan-revision"])
