@@ -371,6 +371,48 @@ def by_mouse(browser):
     print("PASS choose, search, save and remove links; held work is never ready")
 
 
+def overview_after_switch(browser):
+    """A change picked up in Tasks or Gantt must be visible on returning to Overview."""
+    with TemporaryDirectory() as folder:
+        ids = workspace(folder)
+        link(folder, ids["dock"], ids["grant"])
+        before = Path(folder, "harbor.rudi.json").read_bytes()
+        with editor(browser, folder) as page:
+            status = page.locator(".overviewRow", has_text="Build the dock").locator(".overviewStatus")
+            mark = page.locator(f'.job[data-task="{ids["dock"]}"] .held')
+            expect(status).to_have_text("Waiting")
+            form = open_task(page, "Build the dock")
+            summary(form).click()
+            link_row = form.locator(".prerequisiteList li")
+            expect(link_row).to_contain_text("Permits desk · Waiting")
+            task(folder, "permits", id=ids["grant"], status="Done")
+            look_again(page)
+            expect(link_row).to_contain_text("Permits desk · Complete")
+            page.keyboard.press("Escape")
+            page.locator("#overviewTab").click()
+            expect(status).to_have_text("Ready")
+
+            page.locator("#ganttTab").click()
+            task(folder, "permits", id=ids["grant"], status="Planned")
+            look_again(page)
+            expect(mark).to_have_text("Waiting Other project")
+            page.locator("#overviewTab").click()
+            expect(status).to_have_text("Waiting")
+
+            # Losing access to a completed prerequisite must also withdraw readiness.
+            task(folder, "permits", id=ids["grant"], status="Done")
+            look_again(page)
+            expect(status).to_have_text("Ready")
+            page.locator("#listTab").click()
+            Path(folder, "permits.rudi.json").rename(Path(folder, "permits.away"))
+            look_again(page)
+            expect(mark).to_have_text("Unavailable Other project")
+            page.locator("#overviewTab").click()
+            expect(status).to_have_text("Waiting")
+            assert Path(folder, "harbor.rudi.json").read_bytes() == before
+    print("PASS Overview follows completion, reopening and loss of access across tabs without a reload")
+
+
 def refusals(browser):
     with TemporaryDirectory() as folder:
         ids = workspace(folder)
@@ -778,8 +820,8 @@ def preview_as_member(browser):
 
 with sync_playwright() as playwright:
     browser = launch_chrome(playwright)
-    for check in [marks, open_source, by_mouse, refusals, undo, unavailable, pending_choice, subtask, keyboard, keyboard_phone,
-                  crowded, without_a_server, hosted, preview_as_member]:
+    for check in [marks, open_source, by_mouse, overview_after_switch, refusals, undo, unavailable, pending_choice,
+                  subtask, keyboard, keyboard_phone, crowded, without_a_server, hosted, preview_as_member]:
         if options.get("only", check.__name__) == check.__name__:
             check(browser)
     browser.close()
