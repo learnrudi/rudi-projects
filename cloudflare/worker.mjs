@@ -1,3 +1,4 @@
+import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {availableTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
 import {managePlan} from "./manager.mjs";
@@ -317,8 +318,8 @@ function page(plan,project,tabs,attributes,choices){
 }
 
 export default {
-  scheduled,
+  scheduled(event,env,ctx){return whileAvailable(env,()=>scheduled(event,env,ctx))},
   async fetch(request,env){
-    try{return await serve(request,env)}catch{return reply(503,"Project temporarily unavailable.")}
+    try{return await whileAvailable(env,()=>serve(request,env))}catch{return reply(503,"Project temporarily unavailable.")}
   }
 };
