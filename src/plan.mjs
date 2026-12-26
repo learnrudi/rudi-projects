@@ -106,32 +106,48 @@ function checkHierarchy(result,plan,index) {
     if(parent.group!==item.group)throw Error("A subtask must be in the same section as its parent.");
   }
 }
-// Work on the validated copies so an undo snapshot never changes underneath the editor.
-// Only ordinary top-level work can own children. Decision milestones stay manual.
-function syncParentCompletion(tasks) {
-  const complete=new Map();
-  for(const task of tasks){
-    if(task.parentId)complete.set(task.parentId,complete.get(task.parentId)!==false && task.status==="Done");
+function subtaskProgress(tasks) {
+  const progress=new Map();
+  for(const {parentId,status} of tasks){
+    if(!parentId)continue;
+    const state=status==="Done"?"Done":"Planned";
+    const previous=progress.get(parentId);
+    progress.set(parentId,previous && previous!==state?"In progress":state);
   }
+  return progress;
+}
+
+// Only validated work parents have children. Keep their original open status
+// through partial and full completion so detaching subtasks is reversible.
+function syncParentProgress(tasks) {
+  const progress=subtaskProgress(tasks);
   for(const task of tasks){
-    if(complete.has(task.id)){
-      delete task.review;
-      delete task.completedOn;
-    }
-    if(complete.get(task.id)){
-      if(task.status!=="Done")task.resumeStatus=task.status;
+    const state=progress.get(task.id);
+    if(!state && !task.resumeStatus)continue;
+    delete task.review;
+    delete task.completedOn;
+    delete task.lastOpen;
+    const open=task.status==="Blocked"?"Blocked":task.resumeStatus??task.status;
+    delete task.resumeStatus;
+    if(state==="Done"){
+      if(open!=="Done")task.resumeStatus=open;
       task.status="Done";
-    }else if(task.resumeStatus){
-      if(task.status==="Done")task.status=task.resumeStatus;
-      delete task.resumeStatus;
-      delete task.completedOn;
-      delete task.review;
-      delete task.lastOpen;
-    }else if(complete.has(task.id) && task.status==="Done"){
-      // A previously finished standalone task now has open work.
+    }else if(state==="In progress" && open!=="Blocked"){
+      if(open==="Planned")task.resumeStatus=open;
       task.status="In progress";
-    }
+    }else if(state && task.status==="Done" && open!=="Blocked"){
+      // Reopening the only child also resumes work.
+      task.status="In progress";
+    }else task.status=open;
   }
+}
+
+function parentStatusError(progress,value) {
+  if(!progress || progress===value)return "";
+  if(progress==="Done")return "Reopen one of the subtasks first.";
+  if(value==="Done")return "Finish the remaining subtasks first.";
+  if(progress==="In progress" && value==="Planned")return "Some subtasks are already done.";
+  return "";
 }
 
 function validateLink(item) {
@@ -324,7 +340,7 @@ export function validatePlan(plan,listed=listedFiles) {
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
-  syncParentCompletion(result.tasks);
+  syncParentProgress(result.tasks);
   const visiting = new Set(), visited = new Set();
   function visit(id) {
     if (visited.has(id)) return;
@@ -352,9 +368,9 @@ export function validatePlan(plan,listed=listedFiles) {
 export function updateTask(plan, item) {
   const tasks = plan.tasks.slice();
   const index = tasks.findIndex(t=>t.id===item.id);
-  if(index>=0 && item.status!==tasks[index].status && tasks.some(t=>t.parentId===item.id)){
-    if(item.status==="Done")throw Error("Finish the remaining subtasks first.");
-    if(tasks[index].status==="Done")throw Error("Reopen one of the subtasks first.");
+  if(index>=0 && item.status!==tasks[index].status){
+    const reason=parentStatusError(subtaskProgress(tasks).get(item.id),item.status);
+    if(reason)throw Error(reason);
   }
   if(index>=0&&plan.type==="role"&&tasks[index].status!=="Done"&&item.status==="Done")item={...item,lastOpen:tasks[index].status};
   const moved=index>=0 && tasks[index].group!==item.group;

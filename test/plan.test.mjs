@@ -16,6 +16,41 @@ const item = {id:"t1",name:"First task",group:"Phase A",kind:"work",assignee:"Ra
   start:"2028-01-26",end:"2028-02-04",status:"Planned",notes:"",needs:[]};
 
 
+test("parent progress follows four subtasks, including old plans and undo",()=>{
+  const children=["a","b","c","d"].map(id=>({...item,id,parentId:item.id}));
+  let plan=app.validatePlan({...empty,tasks:[item,...children]});
+  const set=(i,status)=>plan=app.updateTask(plan,{...plan.tasks[i],status});
+  assert.equal(plan.tasks[0].status,"Planned");
+  for(let i=1;i<=4;i++){
+    set(i,"Done");
+    assert.equal(plan.tasks[0].status,i===4?"Done":"In progress");
+    assert.deepEqual(app.decodePlan(app.encodePlan(plan,"test")).plan,plan);
+  }
+  const finished=plan;
+  for(let i=4;i>=1;i--){
+    set(i,"Planned");
+    assert.equal(plan.tasks[0].status,i===1?"Planned":"In progress");
+  }
+  assert.equal(finished.tasks[0].status,"Done");
+  const older=[{...children[0],status:"Done"},item,{...children[1],status:"Done"},...children.slice(2)];
+  const loaded=app.validatePlan({...empty,tasks:older});
+  assert.equal(loaded.tasks[1].status,"In progress");
+  assert.equal(item.status,"Planned");
+  assert.throws(()=>app.updateTask(loaded,item),/subtask/);
+  assert.equal(app.removeTask(app.removeTask(loaded,"a"),"b").tasks[0].status,"Planned");
+});
+
+test("reopening even a single subtask resumes work without carrying a completion review",()=>{
+  const only={...item,id:"only",parentId:item.id,status:"Done"};
+  const plan=app.validatePlan({...empty,tasks:[item,only]});
+  const next=app.updateTask(plan,{...only,status:"Planned"});
+  assert.equal(next.tasks[0].status,"In progress");
+  assert.deepEqual(app.validatePlan(next),next);
+  const manual={...item,status:"Done",review:"correct",completedOn:item.end,lastOpen:"Planned"};
+  const added=app.updateTask({...empty,tasks:[manual]},{...only,status:"Planned"});
+  assert.deepEqual(added.tasks[0],{...item,status:"In progress"});
+});
+
 test("a parent's check follows its children across reopen, reparent, detach and reload",()=>{
   const first={...item,status:"Blocked"};
   const second={...item,id:"t2",name:"Another",status:"In progress"};

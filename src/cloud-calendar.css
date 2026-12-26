@@ -40,7 +40,7 @@
 #chart .job .when.inside {background:var(--paper);color:var(--ink)}
 #chart .job.dragging {background:var(--tint)}
 @media screen {
-  #schedule {grid-template-rows:auto minmax(0,1fr) auto}
+  #schedule {grid-template-rows:auto minmax(0,1fr)}
   #chart:not(.listing) {--labels:calc(var(--task-col) + var(--people))}
   #chart:not(.listing) :is(.sticky,#rows) {min-width:calc(var(--labels) + var(--calendar-width))}
   #chart:not(.listing) .axis {overflow:visible}

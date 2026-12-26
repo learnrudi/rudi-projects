@@ -138,6 +138,24 @@ def check_sections(page):
     print("PASS section first, task, subtask, reload, fold, rename and activity")
 
 
+def check_footer(page, tab, populated):
+    schedule = tab in ("ganttTab", "listTab") and populated
+    footer = page.locator("footer")
+    assert footer.locator(".key").is_visible() == (schedule and tab == "ganttTab")
+    width = page.viewport_size["width"]
+    assert footer.locator("#hint").is_visible() == (schedule and width > (1000 if tab == "ganttTab" else 680))
+    if not schedule:
+        return
+    assert footer.locator("#storageNote").is_visible() and footer.locator("#progress").is_visible()
+    bar = footer.bounding_box()
+    chart = page.locator("#chart").bounding_box()
+    assert abs(chart["y"] + chart["height"] - bar["y"]) < 1
+    assert abs(bar["y"] + bar["height"] - page.viewport_size["height"]) < 1
+    if width >= 768:
+        assert bar["height"] <= 28, ("Expected one compact row", bar)
+    assert footer.evaluate("el => el.scrollWidth <= el.clientWidth")
+
+
 def check_scroll(page):
     assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
     footer = page.locator("footer")
@@ -301,6 +319,7 @@ with TemporaryDirectory() as folder, sync_playwright() as playwright:
                 assert not page.locator("#saveCopy").is_visible()
             for tab in page.locator("#workspaceTabs button:visible").all():
                 tab.click()
+                check_footer(page, tab.get_attribute("id"), bool(count))
                 if tab.get_attribute("id") in ("ganttTab", "listTab"):
                     check_schedule_surface(page)
                     if count:
