@@ -8,6 +8,15 @@ CREATE TABLE IF NOT EXISTS projects (
   edited_at TEXT
 );
 
+-- Optional, operator-verified identity of an imported source. A matching
+-- slug alone never links a local workspace to a hosted project.
+CREATE TABLE IF NOT EXISTS portfolio_sources (
+  slug TEXT PRIMARY KEY REFERENCES projects(slug) ON DELETE CASCADE,
+  workspace TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  UNIQUE(workspace,source_id)
+);
+
 CREATE TABLE IF NOT EXISTS members (
   project TEXT NOT NULL REFERENCES projects(slug),
   email TEXT NOT NULL,

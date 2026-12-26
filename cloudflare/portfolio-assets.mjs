@@ -10,7 +10,7 @@ export const pickerScript=()=>read("portal-navigation.mjs")+"\n"+read("portal-sw
 // The public gallery supplies its built-in examples at build time instead.
 export function portfolioAssets({theme="",examples,loader=""}={}){
   const script=read("portal-navigation.mjs")+"\n"+(loader||
-    'const portfolioData=JSON.parse(get("schedule-data").textContent);')+"\n"+read("portfolio.mjs");
+    'const portfolioData=JSON.parse(get("schedule-data").textContent);')+"\n"+read("portfolio-dependencies.mjs")+"\n"+read("portfolio.mjs");
   let html=page({reviewed:{workspace:{},examples},scheduleAdapter:script,
     theme:theme+pickerStyles()+read("portfolio.css")});
   if(!examples){
@@ -19,6 +19,6 @@ export function portfolioAssets({theme="",examples,loader=""}={}){
   }
   const source=html.split('<script type="module">')[1].split("</script>")[0];
   const hash=createHash("sha256").update(source).digest("base64");
-  const csp="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+  const csp="default-src 'none'; "+(examples?"":"connect-src 'self'; ")+"img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
   return {html,hash,csp};
 }

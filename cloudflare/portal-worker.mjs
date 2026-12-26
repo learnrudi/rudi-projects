@@ -114,7 +114,9 @@ async function serve(request,env){
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
   if(dest.page==="portfolio"){
-    const html=await portfolioPage(env.DB,actor.email,config,config.portfolio);
+    const snapshot=request.headers.get("Accept")==="application/json";
+    const html=await portfolioPage(env.DB,actor.email,config,snapshot?null:config.portfolio);
+    if(snapshot&&html)return reply(200,html,"application/json; charset=utf-8");
     return html?reply(200,html,"text/html; charset=utf-8",{"content-security-policy":templates.portfolioCsp}):reply(403);
   }
   const record=dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):

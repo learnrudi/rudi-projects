@@ -2630,6 +2630,10 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
 </dialog>
 <script type="module">const editing=true;
 export const DAY = 86400000;
+export function prerequisiteStatus(start,due,status,today){
+  if(status==="Done")return "Complete";
+  return due<today?"Overdue":start<=today?"Blocked":"Waiting";
+}
 export function iso(time) {
   return new Date(time).toISOString().slice(0,10);
 }
@@ -3630,6 +3634,7 @@ function taskFilters(tools){
   }
   workFilters.clear=action(group,"Clear",()=>{
     workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+    if(workFilters.dependency)workFilters.dependency.value="";
     get("filter").value="all";
     get("filter").onchange();
   });
@@ -3720,7 +3725,7 @@ function populateFilters(){
   options(workFilters.Status,"All statuses",statuses);
 }
 function isFiltered(){
-  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value);
+  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
@@ -3738,6 +3743,7 @@ function applyFilters(reset){
     if(person.trim()&&!people.includes(person))continue;
     if(role&&!taskRoles(t).includes(role))continue;
     if(state&&state!==t.status)continue;
+    if(workFilters.dependency?.value&&!workFilters.matchesDependency(t,workFilters.dependency.value))continue;
     matching.add(t.id);
     groups.add(t.group);
     if(t.parentId)parents.add(t.parentId);
@@ -4759,7 +4765,7 @@ export function prerequisiteStates(task,parent,read,now=new Date()){
     if(!found||!(Math.abs(now-Date.parse(found.checkedAt))<=prerequisiteAge)){missing[group]=true;continue}
     const {projectName,name,kind,status,owner,start,due,revision,checkedAt}=found;
     const met=status==="Done";
-    const state=met?"Complete":due<today?"Overdue":task.start<=today?"Blocked":"Waiting";
+    const state=prerequisiteStatus(task.start,due,status,today);
     states.push({...ref,projectName,name,kind,status,owner,start,due,state,met,
       ...(!met&&due>=task.start?{warning:"Due "+due+". This work starts "+task.start+"."}:{}),
       revision,checkedAt,...(group==="above"?{inherited:true}:{})});
@@ -8401,6 +8407,7 @@ function saveShared(snapshot){
 if(openPlan()){
   const linkedTask=shared&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
+  if(shared&&location.hash==="#gantt")section="gantt";
   if(cloudflareProject&&location.hash==="#team")section="team";
   render();
   watchPrerequisites();

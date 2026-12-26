@@ -190,6 +190,7 @@ async function serve(request,env){
     if(!portfolioOwner)return reply(403);
     const data=await workspaceProjects(env.DB,actor.email,true);
     if(data.projects.length<2)return reply(404,"Portfolio requires at least two active plans you own.");
+    if(request.headers.get("Accept")==="application/json")return reply(200,safeData(data),"application/json");
     const html=PORTFOLIO_HTML.replace("~PORTFOLIO_DATA~",()=>safeData(data));
     return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8",
       "Content-Security-Policy":PORTFOLIO_CSP}});

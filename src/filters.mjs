@@ -19,6 +19,7 @@ function taskFilters(tools){
   }
   workFilters.clear=action(group,"Clear",()=>{
     workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+    if(workFilters.dependency)workFilters.dependency.value="";
     get("filter").value="all";
     get("filter").onchange();
   });
@@ -109,7 +110,7 @@ function populateFilters(){
   options(workFilters.Status,"All statuses",statuses);
 }
 function isFiltered(){
-  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value);
+  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
@@ -127,6 +128,7 @@ function applyFilters(reset){
     if(person.trim()&&!people.includes(person))continue;
     if(role&&!taskRoles(t).includes(role))continue;
     if(state&&state!==t.status)continue;
+    if(workFilters.dependency?.value&&!workFilters.matchesDependency(t,workFilters.dependency.value))continue;
     matching.add(t.id);
     groups.add(t.group);
     if(t.parentId)parents.add(t.parentId);

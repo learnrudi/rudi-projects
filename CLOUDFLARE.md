@@ -97,11 +97,15 @@ To connect an existing profile, select an unlinked email, choose **Link sign-in*
 
 ### Prerequisites in other projects
 
-A plan linked to other projects in the [local editor](SHARING.md#prerequisites-in-other-projects) can be saved online. The hosted workspace doesn't look up other projects. Held rows in Gantt and Tasks and the task form show one **Unavailable** requirement, without a picker, an owner or a way to open it, and that work can't be reported as ready, started or completed by Task Manager updates.
+A plan linked to other projects in the [local editor](SHARING.md#prerequisites-in-other-projects) can be saved online. An individual hosted editor doesn't look up other projects. Held rows in Gantt and Tasks and the task form show one **Unavailable** requirement, without a picker, an owner or a way to open it, and that work can't be reported as ready, started or completed by Task Manager updates.
 
 - Owners keep the saved links when they edit. The page has no control to add or remove one.
 - Everyone else sees only that a requirement is unavailable. The server leaves the linked IDs out of their copy and restores them on save. Only the owner can delete a linked task.
-- Client portals, portfolios and dashboards carry no link, count or detail.
+- Guest and reviewed views, dashboards and project switchers carry no dependency link, count or detail.
+
+The owner's **Portfolio Gantt** can follow a verified handoff between active projects the owner may open in the same tenant. The source must have a server-managed identity in `portfolio_sources` in the shared schema. A row binds one hosted `slug` to the confirmed local folder UUID (`workspace`) and project ID (`source_id`). The task ID must match in that source. No binding is inferred from the name, slug or an uploaded document. The table starts empty. Only register a mapping after verifying the source and destination as part of a separately approved import. Remove the mapping before repurposing a project. Saving a plan does not register or change a mapping.
+
+The HTML page and its same-origin JSON refresh apply the same ownership checks. Only linked, readable rows receive navigation anchors. Restricted or unmatched references collapse to a single **Unavailable** indication. The portfolio displays saved status and dependencies separately. It cannot change links, release a Task Manager hold, or start work. Test with `python3 -B test/portfolio_access.py` and `python3 -B test/portfolio_dependencies.py` after installing the browser and Worker test dependencies.
 
 Update every hosted workspace before importing a linked plan. An earlier Worker refuses the import. If you roll a workspace back after linked plans are saved there, its next save drops their links without a warning. Export linked plans before a rollback.
 

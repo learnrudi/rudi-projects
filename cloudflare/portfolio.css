@@ -27,3 +27,21 @@
   #chart .job .assigneeLabel::before {content:"· "}
   .phaseHeading .openProject {padding-inline:6px}
 }
+
+/* Keep dependency state separate from saved status and from the date axis. */
+.portfolioHold,.portfolioImpact {display:block;margin-top:3px;line-height:1.4;font-size:11.5px;font-weight:450;color:var(--sub);overflow-wrap:anywhere}
+.portfolioHold b {display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 4px;color:var(--ink);font-weight:600}
+.portfolioHold b:is([data-state="Blocked"],[data-state="Overdue"]),.dateConflict {color:#9a3412}
+.portfolioHold b[data-state="Unavailable"] {border-style:dashed}
+.portfolioImpact {color:var(--action);font-weight:600}
+.portfolioRelations {margin-top:18px}
+.portfolioRelations h3 {font-size:14px;margin:0 0 6px}
+.portfolioEndpoint {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0;font-size:13px}
+.portfolioEndpoint div {flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.portfolioEndpoint small {display:block;margin-top:3px;color:var(--sub);font-size:12px}
+.portfolioEndpoint a {display:inline-flex;align-items:center;min-height:32px;color:var(--action);font-weight:600;text-underline-offset:3px}
+.portfolioRelations p {font-size:13px;margin:0 0 10px}
+@media (max-width:680px) {
+  .portfolioEndpoint {gap:0}
+  .portfolioEndpoint a {min-height:44px}
+}

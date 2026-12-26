@@ -3,18 +3,21 @@
 const {branding,projects,links}=portfolioData;
 const modes=["Workstreams","All tasks","Milestones"];
 const tabs=get("workspaceTabs");
-const allItems=projects.flatMap(project=>project.rows);
-const [begin,finish]=fitSchedule(allItems);
+let snapshot=JSON.stringify(projects);
+function portfolioDates(){
+  const [begin,finish]=fitSchedule(projects.flatMap(project=>project.rows));
+  return {month:iso(Math.min(begin,Date.UTC(2099,11,1))).slice(0,7),endDate:iso(finish)};
+}
 const sections=[];
 for(const project of projects){
   let name=project.name;
   if(projects.some(other=>other!==project&&other.name===name))name+=" · "+project.slug;
   while(sections.includes(name))name+=" · "+project.slug;
   sections.push(name);
-  project.rows.sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end));
 }
-plan={type:"project",name:"Portfolio Gantt",month:iso(Math.min(begin,Date.UTC(2099,11,1))).slice(0,7),
-  endDate:iso(finish),branding,sections,team:[],tasks:[]};
+plan={type:"project",name:"Portfolio Gantt",...portfolioDates(),branding,sections,team:[],tasks:[]};
+
+let dependencies=dependencyGraph(projects);
 
 function workstream(id,name,items){
   const states=items.map(item=>item.status);
@@ -30,9 +33,10 @@ function workstream(id,name,items){
 
 function projectTasks(project,index,mode){
   const list=[];
-  // This schedule-only projection omits dependency data. Skip cross-project conflict scans.
+  // Stable edges live outside the display IDs and the visible task list.
   const items=project.rows.map((item,i)=>({...item,id:"p"+index+"t"+i,group:sections[index],
-    lead:item.group,assignee:"",needs:null}));
+    lead:item.group,assignee:"",needs:null,dependency:dependencies[index][i]}))
+    .sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end));
   if(mode==="Milestones")return items.filter(item=>item.kind==="decision");
   if(mode==="All tasks")return items;
   for(const [i,name] of project.groups.entries()){
@@ -70,13 +74,16 @@ function showTask(t,parent){
     field("Workstream","text",t.lead);
   }
   taskDateFields(field,t);
-  if(!children)field("Status","text",t.status,{wide:true});
+  if(!children){
+    field("Status","text",t.status,{wide:true});
+    dependencyDetails(content,t.dependency);
+  }
   if(children){
     const list=add(content,"section","workstreamItems");
     add(list,"h3","","Work items ("+children.length+")");
     for(const item of children){
       const link=action(list,item.name,()=>showTask(item,t),"workLink");
-      add(link,"small","",rangeLabel(item)+" · "+item.status);
+      add(link,"small","",[rangeLabel(item),item.status,...item.dependency.holds].join(" · "));
     }
   }
   const actions=drawerActions(content,"Close");
@@ -90,6 +97,7 @@ function scheduleLabels(grouped){
   filter.options[0].textContent="All projects";
   filter.title=activePhase||"All projects";
   workFilters.Assignee.hidden=true;
+  dependencyFilters();
   workFilters.Role.options[0].textContent="All workstreams";
   workFilters.Role.setAttribute("aria-label","Filter by workstream");
   document.querySelector(".axislead").firstElementChild.textContent=grouped?"Dates":"Workstream";
@@ -99,7 +107,7 @@ function scheduleLabels(grouped){
     if(grouped)lead.textContent=lead.title=rangeLabel(t);
     owner.textContent=owner.title=t.status;
     owner.classList.remove("muted");
-    name.setAttribute("aria-label",[t.name,grouped?"":t.lead,rangeLabel(t),t.status,"view details"].filter(Boolean).join(", "));
+    name.setAttribute("aria-label",[t.name,grouped?"":t.lead,rangeLabel(t),t.status,dependencyLabel(t),"view details"].filter(Boolean).join(", "));
   }
 }
 
@@ -124,13 +132,18 @@ tabs.hidden=false;
 tabs.setAttribute("aria-label","Portfolio view");
 for(const mode of modes)action(tabs,mode,()=>chooseMode(mode),"").setAttribute("aria-controls","chart");
 const note=get("storageNote");
-if(links&&!links.sample){
+if(links&&!links.sample&&!links.local){
   const home=add(add(document.querySelector("header"),"div","actions"),"a","portfolioHome",links.label);
   home.id="onlineAction";
   home.href=links.home;
 }
-note.append((links?.sample?"Sample data":"Owner only")+" · "+projects.length+(links?.sample?" plans":" projects"));
-get("progress").textContent=allItems.length+" items · "+allItems.filter(t=>t.status==="Done").length+" done";
+note.append((links?.sample?"Sample data":links?.local?"Local portfolio":"Owner only")+" · "+projects.length+(links?.sample?" plans":" projects"));
+function portfolioProgress(){
+  const all=dependencies.flat();
+  const held=all.filter(item=>item.holds.size||item.row.status==="Blocked").length;
+  get("progress").textContent=all.length+" items · "+all.filter(t=>t.row.status==="Done").length+" done"+(held?" · "+held+" on hold":"");
+}
+portfolioProgress();
 get("hint").textContent="Select a work item for details.";
 chooseMode(modes[0]);
 const fitButton=document.querySelector(".fitTime");
@@ -139,3 +152,48 @@ fitButton.setAttribute("aria-label",fitButton.textContent);
 document.querySelector('.timeOptions option[value="fit"]').textContent=fitButton.textContent;
 projectMenu(projects,{gantt:()=>true,canLeave:()=>true,links});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});
+
+// Re-check membership and both ends through the same owner-only route. Never
+// retain a stale drawer, cached schedule or project picker on access loss.
+function followPortfolio(){
+  let turn=0,stopped=false;
+  function clear(){
+    stopped=true;
+    if(panel.open)panel.close();
+    document.body.replaceChildren();
+    add(document.body,"p","screen","Portfolio unavailable. Reload to check access.");
+  }
+  async function check(){
+    if(stopped||document.hidden)return;
+    const current=++turn;
+    try{
+      const response=await fetch(location.pathname,{cache:"no-store",redirect:"error",
+        headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error("Unavailable");
+      const next=(await response.json()).projects;
+      if(current!==turn)return;
+      const latest=JSON.stringify(next);
+      const now=new Date();
+      if(next.length!==projects.length||next.some(({slug,name,path},i)=>
+          slug!==projects[i].slug||name!==projects[i].name||path!==projects[i].path)||
+          now.toDateString()!==today.toDateString()){
+        clear();
+        location.reload();
+        return;
+      }
+      if(latest===snapshot)return;
+      if(panel.open)panel.close();
+      get("schedule-data")?.remove();
+      snapshot=latest;
+      projects.splice(0,projects.length,...next);
+      Object.assign(plan,portfolioDates());
+      dependencies=dependencyGraph(projects);
+      const mode=tabs.querySelector('[aria-controls=chart][aria-pressed=true]').textContent;
+      portfolioProgress();
+      chooseMode(mode);
+    }catch{if(current===turn)clear()}
+  }
+  document.addEventListener("visibilitychange",check);
+  setInterval(check,40000);
+}
+if(!links?.sample&&location.protocol!=="file:")followPortfolio();

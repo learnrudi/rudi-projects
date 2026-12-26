@@ -1,4 +1,8 @@
 export const DAY = 86400000;
+export function prerequisiteStatus(start,due,status,today){
+  if(status==="Done")return "Complete";
+  return due<today?"Overdue":start<=today?"Blocked":"Waiting";
+}
 export function iso(time) {
   return new Date(time).toISOString().slice(0,10);
 }
