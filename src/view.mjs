@@ -32,7 +32,7 @@ let storeForPage;
 let lastUndo;
 let hideNotice;
 let unsaved=false;
-const localNote="Edits stay in this browser. Use More → Save copy.";
+const localNote="Browser only · More → Save copy";
 function notice(message,canUndo=false) {
   clearTimeout(hideNotice);
   get("noticeText").textContent=message;
@@ -339,6 +339,11 @@ function suggestedDates(group) {
   const day=todayISO<firstDay || todayISO>lastDay ? firstDay : todayISO;
   return {start:day,end:iso(Math.min(Date.parse(day)+4*DAY,Date.parse(lastDay)))};
 }
+function parentStatusHint(progress){
+  if(progress==="Done")return "All subtasks are done. Reopen one to resume work.";
+  if(progress==="In progress")return "Some subtasks are done. This task stays in progress unless you mark it blocked.";
+  return "The first completed subtask starts progress. The last one completes this task.";
+}
 function showTask(item,owner="",group="",parent=null) {
   if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
@@ -390,15 +395,14 @@ function showTask(item,owner="",group="",parent=null) {
   });
   syncDates();
   const status=field("Status","select",t.status,{wide:true,choices:statuses.map(s=>[s,s])});
-  const hasChildren=plan.tasks.some(other=>other.parentId===t.id);
-  if(hasChildren){
-    status.disabled=t.status==="Done";
-    if(!status.disabled)status.querySelector('option[value="Done"]').disabled=true;
-    add(status.parentElement,"small","parentHint",status.disabled?
-      "All subtasks are done. Reopen one to clear the check.":"This task completes when all its subtasks are done.");
+  const progress=subtaskProgress(base.tasks).get(t.id);
+  if(progress){
+    status.disabled=progress==="Done";
+    for(const option of status.options)option.disabled=!!parentStatusError(progress,option.value);
+    add(status.parentElement,"small","parentHint",parentStatusHint(progress));
   }
-  const readResult=hasChildren?()=>({}):completionFields(field,t,status);
-  const repeat=t.parentId||hasChildren?null:repeatPicker(field,t);
+  const readResult=progress?()=>({}):completionFields(field,t,status);
+  const repeat=t.parentId||progress?null:repeatPicker(field,t);
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
@@ -660,15 +664,14 @@ function availableRoles(){
 function localOptions(task,field){
   if(field==="lead"||field==="status"){
     const role=field==="lead";
-    const children=!role&&tasks.some(t=>t.parentId===task.id);
-    const locked=children&&task.status==="Done";
+    const progress=!role&&subtaskProgress(plan.tasks).get(task.id);
     const choices=role?["",...availableRoles()]:statuses;
     return {
       assigned:[{id:task[field],name:task[field]||"No role"}],
       options:()=>choices.filter(value=>value!==task[field]).map(value=>({
-        id:value,name:value||"No role",disabled:locked||(children&&value==="Done")
+        id:value,name:value||"No role",disabled:!!parentStatusError(progress,value)
       })),
-      hint:children?(locked?"Reopen a subtask to change the parent’s status.":"The parent completes when every subtask is done."):"",
+      hint:progress?parentStatusHint(progress):"",
       save:(_,value)=>applyEdit(task,{[field]:value})
     };
   }

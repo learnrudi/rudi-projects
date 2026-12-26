@@ -67,6 +67,19 @@ def check_tree(page):
     picker.select_option(label="All sections")
     expand.press("Enter")
     assert visible.count() == 3
+    parent = page.locator(".parentTask .statusCell").first
+    assert parent.inner_text() == "In progress"
+    parent.get_by_role("button").click()
+    choices = page.locator(".assignmentPicker .pickerChoices")
+    for value in ("Planned", "Done"):
+        assert choices.get_by_role("button", name=value, exact=True).is_disabled()
+    assert choices.get_by_role("button", name="Blocked").is_enabled()
+    page.locator(".assignmentPicker .cancel").click()
+    page.locator("#rows").get_by_text("Design links",exact=True).click()
+    status = page.locator("#panel").get_by_role("combobox", name="Status")
+    assert status.input_value() == "In progress"
+    assert status.locator('option[value="Planned"]').evaluate("option => option.disabled")
+    page.locator("#panel .cancel").click()
     assert page.evaluate("localStorage.length") == 0
     page.get_by_text("Check titles",exact=True).click()
     assert page.get_by_label("Parent task").locator("option:checked").inner_text()=="Design links"
@@ -90,6 +103,8 @@ def check_tree(page):
     page.locator("#panel .saveEdit").click()
     assert page.locator(".parentTask .childCount").first.inner_text()=="2 / 2"
     assert page.locator(".parentTask .statusCell").first.inner_text()=="Done"
+    notice = page.locator("#notice").bounding_box()
+    assert notice["y"] + notice["height"] <= page.locator("footer").bounding_box()["y"]
     assert overall.locator(".completionPercent").inner_text() == "43%"
     assert page.locator(".fold .completionPercent").first.inner_text() == "60%"
     assert counts.first.inner_text() == "3/5 done", "Parent and subtask should both count"
@@ -98,9 +113,10 @@ def check_tree(page):
     page.locator("#rows").get_by_text("Verify keyboard",exact=True).click()
     page.locator("#panel").get_by_role("combobox",name="Status").select_option(label="Planned")
     page.locator("#panel .saveEdit").click()
-    assert page.locator(".parentTask .statusMark").first.inner_text()==""
+    assert page.locator(".parentTask .statusMark").first.inner_text()=="◐"
     assert counts.first.inner_text() == "1/5 done"
     assert page.locator(".parentTask .childCount").first.inner_text()=="1 / 2"
+    assert parent.text_content()=="In progress"
     for width in [1440,1024,768,390,320]:
         page.set_viewport_size({"width":width,"height":720})
         for key in ("gantt","list"):

@@ -15,8 +15,8 @@ button {padding:0;border:0;background:none}
 button:focus-visible,summary:focus-visible {outline:3px solid var(--ink);outline-offset:-3px;z-index:2}
 button svg,.fold svg {height:var(--control-icon);width:var(--control-icon);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .page {max-width:1720px;margin:auto;padding:0 clamp(12px,1.65vw,28px) 20px}
-header,.identity,.project,.actions,.chartfoot,.key,.key>span,.guidance,.panelhead,.fold {display:flex;align-items:center}
-header,.chartfoot,.guidance,.panelhead {justify-content:space-between;gap:14px}
+header,.identity,.project,.actions,.key,.key>span,.guidance,.panelhead,.fold {display:flex;align-items:center}
+header,.guidance,.panelhead {justify-content:space-between;gap:14px}
 header {min-height:68px;padding:8px 1px}
 .identity,.project {gap:13px;white-space:nowrap}
 .wordmark {display:block;width:46px;height:auto;flex:none}
@@ -28,7 +28,7 @@ h1 {font-size:17px;line-height:1.3;font-weight:640;letter-spacing:-.025em}
 .actions button,.panelhead button {display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
 .actions button {height:var(--control);padding:0 10px;gap:6px;font-size:var(--control-label);font-weight:500;color:var(--sub);white-space:nowrap}
 .actions button:hover,.panelhead button:hover {background:var(--wash);color:var(--deep-teal)}
-.chartfoot {flex-wrap:wrap;padding:12px 2px 0}
+.chartfoot {display:contents}
 h2 {font-size:19px;line-height:1.25;letter-spacing:-.024em}
 .key {gap:9px 19px;flex-wrap:wrap;color:var(--sub);font-size:12px;font-weight:500}
 .key>span {gap:8px}
@@ -164,7 +164,6 @@ body:has(dialog[open]) {overflow:hidden}
   .actions button span {display:none}
   .key {display:grid;grid-template-columns:auto auto;gap:7px 15px;font-size:11px}
   .key .call,.key .decision {margin-inline:5px}
-  .chartfoot {gap:8px}
   .edition {font-size:11px}
   .axis .months {font-size:12px}
   .job {display:flex;flex-direction:column;gap:2px;padding:6px 0 0}
@@ -205,7 +204,6 @@ body:has(dialog[open]) {overflow:hidden}
   .project {flex-direction:row;gap:10px}
   h1 {font-size:15px}
   .actions,.hint,.fold svg,.phaseAdd,dialog {display:none!important}
-  .chartfoot {padding:6px 0 0}
   .period,.edition {font-size:9px}
   .key {font-size:9px;display:flex}
   .key i {height:7px}
@@ -266,7 +264,7 @@ header .actions #onlineAction:hover {background:var(--active-wash)}
   .listing .job {min-height:clamp(25px,calc((100svh - 110px - var(--phases) * var(--group-height)) / var(--count)),42px)}
 }
 .listing .axis {min-height:42px;font-weight:550;font-size:12px}
-.listing :is(.track,.lead,.axislead,#scale,.statusMark),.listing + .chartfoot .key {display:none}
+.listing :is(.track,.lead,.axislead,#scale,.statusMark),#schedule:has(.listing) + .guidance .key {display:none}
 .listing .name {align-items:center}
 .listing .fromCell,.listing .endCell {font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding-block:3px}
 .badge {font-size:11.5px;font-weight:550;color:var(--sub);padding:3px 0;white-space:nowrap}
@@ -357,7 +355,7 @@ header .actions #onlineAction:hover {background:var(--active-wash)}
 #empty {position:relative;padding:clamp(50px,12vh,135px) 0;border-bottom:1px solid var(--line)}
 #empty h2 {font-size:clamp(34px,4.4vw,60px);letter-spacing:-.04em;font-weight:550;line-height:1.12;max-width:58%}
 #empty p {color:var(--sub);margin:16px 0 24px;font-size:clamp(17px,1.5vw,20px);max-width:min(52%,42ch)}
-#schedule:has(#empty:not([hidden])) .chartfoot {display:none}
+#schedule:is([hidden],:has(#empty:not([hidden]))) + .guidance .chartfoot {display:none}
 #eyebrow,.fold span,.check {overflow-wrap:anywhere}
 #eyebrow {min-width:0}
 .panelhead form {flex:none}
@@ -611,10 +609,10 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 .parentTask .taskTitle {font-weight:600;margin-right:7px}
 @media screen {
   html {scrollbar-gutter:auto}
-  .page {display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100dvh;padding-bottom:0}
+  .page {position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100dvh;padding-bottom:0}
   .page > .screen,.page > #schedule {grid-row:2;min-height:0;min-width:0}
   .screen {width:100%;padding-bottom:16px}
-  #schedule {display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+  #schedule {display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
   .screen,#chart {overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;outline:none}
   :is(.screen,#chart,#workspaceTabs,dialog,.choices,.commands) {scrollbar-width:none;scrollbar-gutter:auto}
   :is(.screen,#chart,#workspaceTabs,dialog,.choices,.commands)::-webkit-scrollbar {display:none}
@@ -625,7 +623,12 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   #rows {overflow-x:clip}
   .guidance {grid-row:3;align-items:center;border-top:1px solid var(--line);font-size:12px;padding:7px 2px;line-height:1.4}
   .guidance .edition {text-align:right}
-  .chartfoot {padding:7px 2px;min-width:0}
+  /* Keep the legend, editing hint and status together. Let long warnings wrap. */
+  #schedule:not([hidden]) + .guidance {display:flex;flex-wrap:wrap;gap:2px 16px;padding-block:4px;overflow-wrap:anywhere}
+  /* Anchor Undo above the schedule footer even when a warning wraps. */
+  #schedule:not([hidden]) ~ #notice {position:absolute;grid-row:2 / 3;bottom:8px}
+  .chartfoot .key {gap:3px 10px}
+  .chartfoot .key>span {gap:6px}
   .chartfoot:has(.hint:empty) {display:none}
   .phaseRename,.addSubtask {color:var(--sub);font-size:12px;font-weight:500}
   .phaseRename {padding:0 7px}
@@ -680,11 +683,16 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .editActions {flex-wrap:wrap}
   .phaseAdd,.phaseRename {min-height:44px;padding-inline:7px}
 }
+@media screen and (max-width:1000px) {
+  #schedule:not(:has(.listing)) + .guidance .hint {display:none}
+}
 @media screen and (max-width:680px) {
   .guidance {display:grid;gap:2px;padding:5px 1px}
   .guidance .edition {text-align:left}
-  .chartfoot {padding:4px 0}
-  .chartfoot .key {gap:4px 10px}
+  #schedule:not([hidden]) + .guidance {padding-block:2px;gap:0 4px;font-size:11px}
+  .chartfoot .key {display:flex;gap:2px 8px}
+  .chartfoot .key>span {gap:5px}
+  .chartfoot .key :is(.call,.decision) {margin:0}
   .job .lead {padding-left:var(--indent)}
   .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
   .taskFold {height:44px}
@@ -697,7 +705,6 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
 }
 
 @media screen and (max-height:480px) {
-  .chartfoot {display:none}
   .guidance {font-size:11px;padding:3px 0}
 }
 @media print {

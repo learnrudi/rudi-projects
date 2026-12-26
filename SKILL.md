@@ -30,11 +30,12 @@ of its work. Use `projects_task` (CLI `task`) with `task.group` for the
 section. To add a subtask, supply the top-level task ID as `task.parentId`
 and omit the group to inherit it. Set `parentId` to an empty string to
 detach. Each item has its own dates, assignee and dependencies.
-Use 0.7.0 or later across writers for automatic completion. A work parent
-is Done when all its subtasks are Done. Reopening a subtask restores the
-previous open status. Adding unfinished work to a manually completed
-standalone task changes its status to In progress. Decision milestones
-remain manual. Change the relevant subtask to close or reopen its parent.
+A planned parent moves to In progress when some subtasks are Done
+and to Done when all are Done. Reopening a subtask resumes work.
+An explicit Blocked status takes priority while work remains and returns
+if you reopen a completed parent. Decision milestones stay manual.
+Change the relevant subtask to close or reopen its parent. Use matching
+editors and tools so older writers do not discard partial progress.
 Moving a parent moves the section of its subtasks. Counts include each
 item once. Use saved statuses to report progress. Agent execution and
 permissions remain with the connected host.

@@ -149,7 +149,7 @@
   #chart .job {min-height:var(--row)}
   #schedule:has(#empty:not([hidden])) .timeTools>:not(.workActions),
   .page:has(#workspaceTabs[hidden]) #schedule .timeTools {display:none}
-  .page:has(#workspaceTabs[hidden]) #schedule {grid-template-rows:minmax(0,1fr) auto}
+  .page:has(#workspaceTabs[hidden]) #schedule {grid-template-rows:minmax(0,1fr)}
 }
 @media screen and (min-width:681px) and (max-width:890px) {
   #chart.listing .axis .listOnly {padding-inline:4px}
