@@ -61,6 +61,54 @@ def refresh(page):
     return event.value
 
 
+def check_same_day(page):
+    # Two prerequisites for one task. Only the decision needs the pending label.
+    decision = task("permits", "Authorize pickup", 0, kind="decision", group="Approvals")
+    pack = task("permits", "Pack supplies", 0, group="Approvals")
+    collect = task("launch", "Collect materials", 0, group="Opening")
+    for source in (decision, pack):
+        link("launch", collect, "permits", source)
+    assert refresh(page).ok
+    progress = page.locator("#progress")
+    expect(progress).to_contain_text("2 open same-day handoffs")
+    pending = page.locator(".job", has_text="Collect materials")
+    expect(pending.locator(".portfolioHold")).to_contain_text("Pending decision")
+    expect(pending.locator("button.name")).to_have_accessible_name(re.compile("Pending decision"))
+    shot(page, "same-day-rows")
+    page.locator(".job", has_text="Authorize pickup").locator("button.name").click()
+    drawer = page.locator("#panel")
+    expect(drawer).to_contain_text("Authorize pickup before Collect materials")
+    page.keyboard.press("Escape")
+    page.get_by_label("Filter by project").select_option(label="Harbor Opening")
+    page.get_by_label("Timeline scale").select_option("month")
+    expect(progress).to_contain_text("2 open same-day handoffs")
+    pending.locator("button.name").click()
+    expect(drawer.locator(".handoffState")).to_have_count(2)
+    expect(drawer.get_by_text("Same day · Pending decision")).to_have_count(1)
+    expect(drawer).to_contain_text("Authorize pickup before Collect materials")
+    expect(drawer).to_contain_text("Pack supplies before Collect materials")
+    expect(drawer.locator(".dateConflict")).to_have_count(0)
+    shot(page, "same-day-details")
+    page.set_viewport_size({"width": 375, "height": 812})
+    expect(drawer.get_by_role("link", name="Open Authorize pickup in City Permits")).to_be_visible()
+    assert drawer.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    shot(page, "same-day-phone")
+    page.keyboard.press("Escape")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.set_viewport_size({"width": 1360, "height": 850})
+    page.get_by_role("button", name="Clear", exact=True).click()
+    for source, status, count in [(decision, "Done", 1), (pack, "Done", 0), (decision, "Planned", 1)]:
+        cli("task", "permits", task={"id": source, "status": status})
+        assert refresh(page).ok
+        suffix = "" if count == 1 else "s"
+        expect(progress).to_contain_text(f"{count} open same-day handoff{suffix}")
+        expect(pending.locator(".portfolioHold")).to_have_count(int(count > 0))
+        expect(pending.get_by_text("Pending decision", exact=False)).to_have_count(int(status == "Planned"))
+        if status == "Done" and count == 1:
+            shot(page, "same-day-one")
+    print("PASS same-day order, decision, distinct handoffs, completion and reopening")
+
+
 def check(page, grant):
     def mode(name):
         page.get_by_role("button", name=name, exact=True).click()
@@ -74,6 +122,10 @@ def check(page, grant):
     expect(build.locator(".portfolioHold")).to_contain_text("Waiting City Permits")
     expect(row("Test the lights").locator(".portfolioHold")).to_contain_text("Blocked City Permits")
     expect(row("Permit granted").locator(".portfolioImpact")).to_have_text("Holds up 2 tasks")
+    expect(page.locator("#progress")).not_to_contain_text("same-day")
+    row("Test the lights").locator("button.name").click()
+    expect(page.locator(".dateConflict")).to_have_text("Due after this task starts.")
+    page.keyboard.press("Escape")
     shot(page, "overview")
     row("Permit granted").locator("button.name").press("Enter")
     drawer = page.locator("#panel")
@@ -138,6 +190,7 @@ def check(page, grant):
     expect(row("Follow-up review")).to_be_visible()
     mode("Fit portfolio")
     assert page.locator("#chart").get_attribute("data-range-end") >= later
+    check_same_day(page)
     build.locator("button.name").click()
     (folder / "permits.rudi.json").rename(folder / "permits.away")
     assert refresh(page).ok
@@ -145,6 +198,8 @@ def check(page, grant):
     mode("All tasks")
     expect(build.locator(".portfolioHold")).to_contain_text("Unavailable")
     assert "City Permits" not in page.content() and grant not in page.content()
+    expect(page.locator("#progress")).not_to_contain_text("same-day")
+    expect(page.locator(".portfolioHold", has_text="Pending decision")).to_have_count(0)
     build.locator("button.name").click()
     expect(drawer.locator(".portfolioEndpoint a")).to_have_count(1)  # downstream only
     expect(drawer).to_contain_text("cannot be checked")
