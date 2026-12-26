@@ -423,6 +423,12 @@
       "title": "Show blockers and downstream effects in Portfolio Gantt",
       "merged_at": "2026-12-26T16:05:28Z",
       "merge_commit_sha": "907d915f753f8207441eba185c1abae815e29835"
+    },
+    {
+      "number": 71,
+      "title": "Clarify same-day handoffs in Portfolio Gantt",
+      "merged_at": "2026-12-26T16:44:28Z",
+      "merge_commit_sha": "8119afe1ed855decc6007899ec4d5113c8e52326"
     }
   ]
 }
