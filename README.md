@@ -154,7 +154,11 @@ The [managed integration guide](MANAGED-TASKS.md) describes the local server ada
 
 ## Workspace branding and Library
 
-Select a file title or filename to preview a PDF, PNG, JPEG, text, Markdown or CSV file. Modern Word, Excel and PowerPoint files show a text preview where supported. Choose **Open in new tab** for a separate view or **Download** for the original file. If the preview is unavailable, download the original and open it in its app. External links still open at the provider. Approved portal PDFs and online files use the same sign-in and Library permissions as before.
+Select a title or filename to open the Library viewer. Use the left and right arrows to move through files in the filtered list. External links open at their provider. Choose **Full screen** to expand the viewer, **Open in new tab** for a separate view or **Download** for the original. Press Escape to dismiss the search box or close the viewer.
+
+For PDFs, use the thumbnails, enter a page number or scroll. Zoom, fit the page or fit its width. Use **Find in PDF** (⌘F or Ctrl+F) to search embedded text. Scanned images need a text layer for search. The browser renders the file locally with PDF.js. Hosted pages load the pinned renderer on demand from the signed-in site. File access and downloads still require Library permission.
+
+PNG, JPEG, plain text, Markdown and CSV open directly. Word paragraphs, PowerPoint slides and Excel cells use extracted text. Images, macros and advanced formatting in Office documents are omitted. Download the original for full fidelity or if a preview is unavailable.
 
 To give a partner files without a login, open a saved plan in the RUDI workspace as its owner. After the [one-time file sharing setup](CLOUDFLARE.md#one-time-file-hostname-setup), select **Library → Share**, choose an uploaded document or a folder, review the included files and expiration, then create and copy the link. Anyone with it can download those files. Future uploads and external links stay private to their existing audience. Revoke a link from the same panel. [Sharing guide](CLOUDFLARE.md#share-files-without-a-partner-login)
 

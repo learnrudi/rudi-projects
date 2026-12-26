@@ -123,7 +123,11 @@ async function serve(request,env){
   const record=dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):
     await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
   if(!record)return reply(403);
+  const rendererType="application/vnd.rudi.pdf-engine";
+  const engine=request.method==="GET"&&request.headers.get("Accept")===rendererType;
+  const renderer=()=>reply(200,templates.pdfAsset,rendererType);
   if(dest.page==="editor"){
+    if(engine&&url.pathname===editor)return renderer();
     return ownerPage(request,env,actor,record,url.pathname,{...config,slug:record.slug,
       editorPath:"/projects/"+record.slug,privatePlan:record.slug!==slug});
   }
@@ -145,6 +149,7 @@ async function serve(request,env){
     if(await checksum(body)!==dest.digest)return reply(503);
     return reply(200,body,"application/pdf");
   }
+  if(dest.page==="view"&&engine)return renderer();
   if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits,dest.guest),"text/html; charset=utf-8");
   return reply(404);
 }

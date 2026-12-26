@@ -57,7 +57,7 @@ function documentTable(root,items,lib){
     const cell=add(row,"td");
     const file=libraryFile(doc);
     if(file){
-      const open=()=>previewFile(file);
+      const open=()=>previewFile(items,doc);
       name.textContent="";
       const title=action(name,doc.title,open,"fileTitle");
       title.tabIndex=-1;

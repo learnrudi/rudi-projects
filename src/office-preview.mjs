@@ -63,7 +63,7 @@ async function officePreview(bytes,kind){
   const strings=parts.get("xl/sharedStrings.xml");
   const dictionary=strings?elements(await xml(strings),"si").map(words):[];
   parts.delete("xl/sharedStrings.xml");
-  const lines=[];
+  const lines=[],sections=[];
   let room=1024*1024;
   const line=value=>{
     if((room-=value.length+1)<0)fail();
@@ -71,27 +71,63 @@ async function officePreview(bytes,kind){
   };
   for(const name of [...parts.keys()].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}))){
     const doc=await xml(parts.get(name));
+    const section={heading:"",rows:[]};
+    sections.push(section);
     if(kind==="xlsx"){
-      line("Sheet "+name.match(/\d+/)[0]);
+      line(section.heading="Sheet "+name.match(/\d+/)[0]);
       for(const row of elements(doc,"row")){
-        const cells=[];
+        const cells=[],values=[];
         let width=0;
         for(const cell of elements(row,"c")){
           const value=elements(cell,"v")[0]?.textContent??words(cell);
           const text=cell.getAttribute("t")==="s"?dictionary[Number(value)]??"":value;
           if((width+=text.length+1)>room)fail();
           const ref=cell.getAttribute("r");
+          values.push({ref,text});
           cells.push(ref?ref+"  "+text:text);
         }
+        section.rows.push(values);
         line(cells.join("\t"));
       }
     }else{
-      if(kind==="pptx")line("Slide "+name.match(/\d+/)[0]);
-      for(const paragraph of elements(doc,"p"))line(words(paragraph));
+      if(kind==="pptx")line(section.heading="Slide "+name.match(/\d+/)[0]);
+      for(const paragraph of elements(doc,"p")){
+        const text=words(paragraph);
+        section.rows.push(text);
+        line(text);
+      }
     }
     line("");
   }
   const result=lines.join("\n").trim();
   if(!result)fail();
-  return result;
+  return {text:result,sections};
+}
+
+// Build a readable layout from extracted text. Never inject Office markup or links.
+function officePages(body,sections,type){
+  const stack=add(body,"div","officePages "+type);
+  stack.tabIndex=0;
+  let budget=15000;
+  for(const {heading,rows} of sections){
+    const page=add(stack,"article","officePage");
+    if(heading)add(page,"h3","",heading);
+    const table=type==="xlsx"?add(page,"table"):null;
+    for(const row of rows){
+      if((budget-=table?row.length+1:1)<0){
+        add(page,"p","","Preview shortened. Open in a new tab for the rest of the text.");
+        return;
+      }
+      if(!table){
+        add(page,"p","",row);
+        continue;
+      }
+      const tr=add(table,"tr");
+      for(const {ref,text} of row){
+        const cell=add(tr,"td");
+        if(ref)add(cell,"small","",ref);
+        cell.append(text);
+      }
+    }
+  }
 }
