@@ -7665,8 +7665,8 @@ async function refreshPrerequisites(){
   }catch{return false} // Earlier answers stop counting when they get old.
   finally{showHeldWork();redrawForm()}
 }
-// Row signs change in place. Overview is redrawn only when a state changed, and never
-// underneath an open form.
+// Switching tabs reveals the existing Overview. Keep it current even while hidden,
+// but defer updates under an open form until the panel closes.
 let shownStates="";
 function showHeldWork(){
   if(!canReadProjects())return;
@@ -7676,7 +7676,7 @@ function showHeldWork(){
   const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
   if(states===shownStates)return;
   shownStates=states;
-  if(section==="overview")drawOverview();
+  if(viewKeys().includes("overview"))drawOverview();
 }
 function watchPrerequisites(){
   if(!canReadProjects())return;
