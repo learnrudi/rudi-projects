@@ -257,6 +257,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   const tabs=owner?null:effectiveTabs(allowed,project.tabs,project.layout,document.type);
   if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
   if(request.method==="POST")return save(request,env,actor,project,tabs);
+  if(!files&&wantsRenderer(request))return renderer();
   const visible=owner?project.document:visibleDocument(project.document,tabs);
   const file=files?.[2]&&JSON.parse(visible).library?.items.find(item=>item.id===files[2]&&item.filename);
   if(files?.[2]&&!file)return reply(404);
@@ -299,8 +300,17 @@ async function preview(request,env,project,allowed,access){
   const tabs=await previewTabs(env.DB,env.CLIENT,project,Number(access[2]),allowed,access[3]);
   if(!tabs)return reply(404);
   if(!tabs.length)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan.");
+  if(wantsRenderer(request))return renderer();
   const plan=JSON.parse(visibleDocument(project.document,tabs));
   return page(plan,{...project,role:"viewer"},tabs,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
+}
+
+const rendererType="application/vnd.rudi.pdf-engine";
+function wantsRenderer(request){
+  return request.method==="GET"&&request.headers.get("Accept")===rendererType;
+}
+function renderer(){
+  return new Response(PDF_ASSET,{headers:{...security,"Content-Type":rendererType}});
 }
 
 function safeData(data){
@@ -314,7 +324,8 @@ function page(plan,project,tabs,attributes,choices){
   const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker).replace('data-project-host="cloudflare"',
     'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+attributes).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision,true)+'</script>');
-  return reply(200,html,"text/html");
+  const policy=security["Content-Security-Policy"].replace("; base-uri"," "+PDF_POLICY+"; base-uri");
+  return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":policy}});
 }
 
 export default {

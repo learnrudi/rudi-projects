@@ -2,7 +2,7 @@
   "name": "rudi-projects-cloudflare",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {"node":">=24"},
   "scripts": {
     "test": "node --test checks/*.mjs",
     "build": "node bundle.mjs",
@@ -13,6 +13,12 @@
     "release:plan": "node keychain.mjs --plan-release",
     "release": "node keychain.mjs --publish"
   },
-  "dependencies": {"jose": "6.3.1"},
-  "devDependencies": {"esbuild": "0.28.2", "miniflare": "5.20261217.1"}
+  "dependencies": {
+    "jose": "6.3.1",
+    "pdfjs-dist": "6.4.299"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261217.1"
+  }
 }

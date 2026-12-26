@@ -77,6 +77,15 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   await db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'v1',?,1)").bind(slug,client,initial.document).run();
   await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,owner).run();
   await db.prepare("INSERT INTO viewer_access(project,email) VALUES(?,?)").bind(slug,reader).run();
+  const engine=(path,token)=>mf.dispatchFetch(origin+path,{headers:{
+    "Cf-Access-Jwt-Assertion":token,Accept:"application/vnd.rudi.pdf-engine"}});
+  assert.equal((await engine(editor,b)).status,401);
+  assert.equal((await engine(view,await sign("unknown@example.org","view"))).status,403);
+  for(const [path,token] of [[editor,a],[view,b],[editor+"/preview",a]]){
+    const result=await engine(path,token);
+    assert.equal(result.headers.get("content-type"),"application/vnd.rudi.pdf-engine");
+    assert.ok(await result.text()===readFileSync(new URL("../../assets/pdfjs.gz",import.meta.url),"base64"));
+  }
   assert.equal((await send(editor,b)).status,401);
   assert.equal((await send(view,a)).status,401);
   assert.equal((await send(editor,await sign(reader,"owner"))).status,403);

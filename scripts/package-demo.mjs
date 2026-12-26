@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {galleryPage,exampleNav,exampleStyles} from "./package.mjs";
 import {examplePlans} from "./examples.mjs";
+import {pdfPolicy} from "../src/pdf-assets.mjs";
 import {planReader} from "../src/shell.mjs";
 import {pickerScript,pickerStyles,portfolioAssets} from "../cloudflare/portfolio-assets.mjs";
 
@@ -26,7 +27,7 @@ export function demoFiles(){
     throw Error("Expected the standalone sample gallery.");
   const hash=createHash("sha256").update(source).digest("base64");
   const headers=`/*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-${hash}' 'sha256-${portfolio.hash}'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-${hash}' 'sha256-${portfolio.hash}' ${pdfPolicy}; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()

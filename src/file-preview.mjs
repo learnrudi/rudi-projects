@@ -5,7 +5,7 @@ function libraryFile(item){
   if(!item.url||document.body.dataset.libraryPortal!=="true")return;
   const url=new URL(item.url);
   if(url.origin!==location.origin||url.search||url.hash||
-      !/^\/(?:projects\/)?[a-z0-9-]+\/library\/[a-zA-Z0-9_-]+\.pdf$/.test(url.pathname))return;
+      !/^\/(?:(?:projects|shared)\/)?[a-z0-9-]+\/library\/[a-zA-Z0-9_-]+\.pdf$/.test(url.pathname))return;
   return {...item,filename:url.pathname.split("/").pop()};
 }
 
@@ -35,103 +35,112 @@ function previewType(filename,bytes){
   if(["docx","xlsx","pptx"].includes(suffix))return suffix;
 }
 
-function previewFile(file){
+function previewFile(items,selected){
+  const shown=items.filter(item=>libraryFile(item));
+  const files=shown.map(libraryFile);
+  let index=shown.indexOf(selected),current;
   const dialog=add(document.body,"dialog","filePreview");
   dialog.setAttribute("aria-labelledby","previewTitle");
-  const bar=add(dialog,"div","previewBar");
-  const info=add(bar,"div","previewInfo");
-  add(info,"h2","",file.title).id="previewTitle";
-  const details=add(info,"div","previewMeta",file.filename);
-  const controls=add(bar,"div","previewControls");
-  const open=add(controls,"a","previewOpen","Open in new tab");
-  open.target="_blank";
-  open.rel="noopener noreferrer";
-  open.hidden=true;
-  const download=action(controls,"Download",saveOriginal,"previewDownload");
-  download.hidden=true;
-  const close=button(bar,"previewClose","Close preview",()=>dialog.close());
-  close.textContent="×";
+  const header=previewHeader(dialog,files,move);
   const body=add(dialog,"div","previewBody");
-  function message(text){
-    body.replaceChildren();
-    add(body,"p","previewMessage",text).setAttribute("role","status");
-  }
-  const controller=new AbortController(),urls=[];
-  function localURL(bytes,type){
-    const url=URL.createObjectURL(new Blob([bytes],{type}));
-    urls.push(url);
-    return url;
+  function move(step){
+    if(!files[index+step])return;
+    current?.abort();
+    current=new AbortController();
+    index+=step;
+    header.reset(index);
+    showLibraryFile(files[index],body,header,current.signal);
   }
   dialog.onclose=()=>{
-    controller.abort();
+    current?.abort();
     dialog.remove();
-    for(const url of urls)URL.revokeObjectURL(url);
   };
   dialog.onclick=event=>{
     if(event.target!==dialog)return;
     const box=dialog.getBoundingClientRect();
     if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();
   };
+  dialog.onkeydown=event=>{
+    if(event.target.matches("input")||event.altKey||event.metaKey||event.ctrlKey)return;
+    if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+      event.preventDefault();
+      move(event.key==="ArrowLeft"?-1:1);
+    }
+  };
   dialog.showModal();
-  close.focus({preventScroll:true});
-  message("Loading preview…");
+  header.close.focus({preventScroll:true});
+  move(0);
+}
+
+function showLibraryFile(file,body,{details,open,download},signal){
+  function message(text){
+    body.replaceChildren();
+    add(body,"p","previewMessage",text).setAttribute("role","status");
+  }
+  const stop=new AbortController();
+  const previewSignal=AbortSignal.any([stop.signal,signal]);
   function unavailable(){
+    stop.abort();
     open.hidden=download.hidden=true;
     open.removeAttribute("href");
     message("Unable to open this file. Check your sign-in and Library access, then try again.");
   }
-  async function saveOriginal(){
-    // Recheck online access at download time, even if the preview is still open.
+  message("Loading preview…");
+  body.scrollTop=body.scrollLeft=0;
+  download.onclick=async()=>{
     download.disabled=true;
     try{
-      const bytes=await previewBytes(file,controller.signal);
-      if(!dialog.open)return;
+      // Recheck permissions even when the document is already on screen.
+      const bytes=await previewBytes(file,signal);
+      if(signal.aborted)return;
       const link=document.createElement("a");
       link.download=file.filename;
       link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     }catch{
-      if(dialog.open)unavailable();
+      if(!signal.aborted)unavailable();
     }finally{
-      download.disabled=false;
+      if(!signal.aborted)download.disabled=false;
     }
-  }
+  };
   async function display(){
-    const bytes=await previewBytes(file,controller.signal);
-    if(!dialog.open)return;
+    const bytes=await previewBytes(file,signal);
+    previewSignal.throwIfAborted();
     const type=previewType(file.filename,bytes);
     const size=bytes.length>=1048576?(bytes.length/1048576).toFixed(1)+" MB":Math.max(1,Math.round(bytes.length/1024))+" KB";
     details.textContent=(file.filename===file.title?file.filename.split(".").pop().toUpperCase():file.filename)+" · "+size;
     download.hidden=false;
     if(!type)return message("Preview unavailable. Download the original to open it in its app.");
     const office=["docx","xlsx","pptx"].includes(type);
-    const text=office?await officePreview(bytes,type):null;
-    if(!dialog.open)return;
+    const extracted=office?await officePreview(bytes,type):null;
+    previewSignal.throwIfAborted();
     if(office)details.textContent+=" · Text preview";
-    const src=localURL(text??bytes,office||type==="text/plain"?"text/plain;charset=utf-8":type);
-    open.href=file.url||src;
+    const src=file.url||URL.createObjectURL(new Blob([extracted?.text??bytes],{type:office||type==="text/plain"?"text/plain;charset=utf-8":type}));
+    if(!file.url)previewSignal.addEventListener("abort",()=>URL.revokeObjectURL(src),{once:true});
+    open.href=src;
     open.hidden=false;
     body.replaceChildren();
     if(type==="application/pdf"){
-      if(navigator.pdfViewerEnabled===false)return message("Use Open in new tab or Download to view this PDF on your device.");
-      const frame=add(body,"iframe","previewPDF");
-      frame.title=file.title;
-      frame.src=src+"#toolbar=0&view=FitH";
-    }else if(type.startsWith("image/")){
+      const root=add(body,"section","previewPDF");
+      return pdfReader(root,bytes,previewSignal);
+    }
+    if(type.startsWith("image/")){
       const image=add(body,"img","previewImage");
       image.alt=file.title;
-      image.onerror=()=>message("This image could not be displayed. Download the original to check the file.");
+      image.onerror=()=>{if(image.isConnected)message("Could not display this image. Download the original to check the file.")};
       image.src=src;
+    }else if(office){
+      officePages(body,extracted.sections,type);
     }else{
       const limit=1024*1024;
-      const shown=text??new TextDecoder().decode(bytes.subarray(0,limit));
-      const pre=add(body,"pre","previewText",shown+(text===null&&bytes.length>limit?"\n\nPreview limited to 1 MB. Open in a new tab for the full file.":""));
+      const shown=new TextDecoder().decode(bytes.subarray(0,limit));
+      const pre=add(body,"pre","previewText",shown+(bytes.length>limit?"\n\nPreview limited to 1 MB. Open in a new tab for the full file.":""));
       pre.tabIndex=0;
     }
   }
   display().catch(()=>{
-    if(!dialog.open)return;
+    if(previewSignal.aborted)return;
     if(download.hidden)unavailable();
     else message("Preview unavailable. Download the original to open it in its app.");
   });

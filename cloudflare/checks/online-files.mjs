@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture,owner,origin} from "../workspace-fixture.mjs";
+import {pdfAsset} from "../../src/pdf-assets.mjs";
 import {checksum} from "../storage.mjs";
 import {createPlan,validatePlan,onlineFileLimit} from "../../src/plan.mjs";
 
@@ -31,6 +32,11 @@ test("50 MiB presentation streams to private R2, stays out of saves and download
   assert.equal(saved.status,200);
   const html=await (await send(path)).text();
   assert.ok(html.length<1000000);
+  const requestEngine=email=>send(path,email,undefined,origin,"online",undefined,"application/vnd.rudi.pdf-engine");
+  const library=await requestEngine(owner);
+  assert.match(library.headers.get("content-type"),/^application\/vnd\.rudi\.pdf-engine/);
+  assert.ok(await library.text()===pdfAsset);
+  assert.equal((await requestEngine("unauthorized@example.org")).status,403);
   assert.ok(html.includes('"storedBytes":52428800'));
   const edited=await save({...plan,name:"Revised"},(await saved.json()).revision);
   assert.equal(edited.status,200);

@@ -1,0 +1,106 @@
+/* File viewer */
+dialog.filePreview {
+  --panel:#1e2229;--edge:#ffffff21;--lit:#83e2d4;
+  width:min(1460px,96vw);height:94dvh;max-width:100vw;max-height:100dvh;
+  overflow:hidden;background:#34383e;color:#f8f9fa;border-radius:12px;
+  box-shadow:0 20px 90px #080a0c80;font-size:14px;
+}
+dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+dialog.filePreview.expanded {width:100vw;height:100dvh;border-radius:0}
+.filePreview::backdrop {background:#10141ada}
+dialog.filePreview [hidden] {display:none}
+.filePreview :is(button,a):not(.pdfThumbnail) {
+  border:0;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:36px;height:36px;padding:0;color:inherit;border-radius:8px;background:transparent;
+}
+.filePreview :is(button,a):not(:disabled):hover {background:#ffffff18}
+.filePreview button[aria-pressed=true] {color:var(--lit);background:#93ecd314}
+.filePreview :is(button,a,input):focus-visible {outline:2px solid var(--lit);outline-offset:-2px}
+.filePreview button:disabled {opacity:.32;cursor:default}
+.filePreview svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.previewBar,.previewNav,.previewControls,.pdfTools,.pdfPager,.pdfZoom,.pdfFind {
+  display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;
+}
+.previewBar {gap:13px;padding:10px 16px 10px 10px;background:var(--panel);border-bottom:1px solid var(--edge)}
+.fileBadge {padding:4px 6px;color:white;background:#426bb4;border-radius:4px;font:700 11px/1.15 system-ui}
+.fileBadge[data-kind=PDF] {background:#cf4042}
+.fileBadge:is([data-kind=XLSX],[data-kind=CSV]) {background:#15825c}
+.fileBadge[data-kind=PPTX] {background:#c05724}
+.previewInfo {flex:1;min-width:0}
+.previewInfo h2,.previewMeta {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.previewInfo h2 {font-size:15px;font-weight:600;line-height:1.4;letter-spacing:-.01em;color:white}
+.previewMeta {color:#c2c8d2;font-size:12px;margin-top:2px}
+.previewControls {padding-left:12px;border-left:1px solid var(--edge)}
+.previewNav {font-size:13px}
+.previewNav span {min-width:40px;text-align:center}
+.previewBody {min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+.previewMessage {padding:40px 16px;text-align:center;color:#e5eaf0}
+.previewImage {display:block;width:100%;height:100%;object-fit:contain;padding:16px}
+.previewText,.officePage {color:#20262d;background:white;margin:22px auto;width:min(92%,900px);padding:clamp(18px,5vw,68px);box-shadow:0 3px 12px #0003}
+.previewText {min-height:90%;font:14px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.officePage {overflow:auto;line-height:1.65;overflow-wrap:anywhere}
+.docx .officePage {min-height:90%;font:18px/1.65 Georgia,serif}
+.officePage p {margin-bottom:1em}
+.officePage h3 {margin-bottom:14px;color:#4b596b;font-size:14px}
+.pptx .officePage {aspect-ratio:16/9;font-size:clamp(14px,1.5vw,19px)}
+.pptx .officePage p:first-of-type {font-weight:650;font-size:1.55em}
+.xlsx .officePage {padding:22px;width:94%}
+.xlsx table {border-collapse:collapse;table-layout:auto;width:auto}
+.xlsx td {border:1px solid #d9dfe3;padding:8px 12px;min-width:9em;white-space:pre-wrap;vertical-align:top}
+.xlsx small {display:block;color:#527368;font-size:11px}
+.previewPDF {position:relative;height:100%;display:flex;flex-direction:column}
+.pdfTools {flex:none;justify-content:center;padding:6px 8px;gap:14px;background:#282d34;border-bottom:1px solid var(--edge);font-size:13px}
+.pdfZoom,.pdfPager {border-inline-start:1px solid var(--edge);padding-left:14px}
+.pdfPager input,.pdfFind input {appearance:none;font:inherit;min-width:0;border:1px solid #ffffff30;background:#171a1f;color:white;border-radius:5px;padding:5px 8px;line-height:1.4}
+.pdfPager input {width:44px;text-align:center}
+.pdfZoom span {min-width:44px;text-align:center}
+.pdfFind {position:absolute;right:12px;top:56px;z-index:3;border-radius:8px;background:var(--panel);box-shadow:0 6px 28px #0005;padding:6px;max-width:100%;font-size:13px}
+.pdfFind span {white-space:nowrap;padding:0 5px}
+.pdfFind input {flex:1}
+.pdfFind input::placeholder {color:#b6bdc9}
+.pdfStage {position:relative;display:flex;flex:1;min-height:0}
+.pdfRail,.pdfScroll {position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-color:#747982 transparent;scrollbar-width:thin}
+.pdfRail {flex:none;background:#25292f;width:172px;padding:16px 0;border-right:1px solid var(--edge)}
+.pdfThumbnail {display:block;width:112px;margin:0 auto 18px;padding:4px;line-height:1.25}
+.pdfThumbnail>span,.pdfPaper {display:block;background:white;position:relative;box-shadow:0 2px 9px #0004;overflow:hidden}
+.pdfThumbnail small {display:block;padding-top:9px;color:#ced3db}
+.pdfThumbnail[aria-current] span {outline:3px solid var(--lit);outline-offset:2px}
+.pdfThumbnail[aria-current] small {color:var(--lit);font-weight:bold}
+.pdfScroll {flex:1;min-width:0;scrollbar-gutter:stable both-edges}
+.pdfStack {margin:auto;padding:12px 0}
+.pdfPaper+.pdfPaper {margin-top:14px}
+.pdfStage canvas {display:block;width:100%;height:100%}
+.pdfPaper .previewMessage {color:#50575c}
+.pdfText {position:absolute;inset:0;overflow:clip;line-height:1;text-align:left;text-size-adjust:none;--min-font-size:1}
+.pdfText :is(span,br) {position:absolute;white-space:pre;cursor:text;color:transparent;transform-origin:0 0}
+.pdfText span {font-size:calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height));transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1)) scale(calc(1 / var(--min-font-size)))}
+dialog.filePreview a.pdfLink {position:absolute;display:block;cursor:pointer;border-radius:0}
+dialog.filePreview a.pdfLink:hover {background:#4485ee25;outline:1px solid #4485ee70}
+.pdfText mark {color:transparent;background:#ffbf0080}
+.pdfText ::selection {background:#4485ee55}
+@media(max-width:760px) {
+  dialog.filePreview {width:100vw;height:100dvh;border-radius:0}
+  .filePreview :is(button,a):not(.pdfThumbnail) {width:40px;height:42px;min-width:0}
+  .previewBar {padding:4px 6px;gap:4px;flex-wrap:wrap}
+  .previewInfo h2 {font-size:14px}
+  .previewMeta {font-size:11px}
+  .previewNav {order:2;margin-inline:auto}
+  .previewBar:has(.previewNav:not([hidden]))::after {content:"";order:1;flex-basis:100%;border-bottom:1px solid var(--edge)}
+  .previewControls {padding-left:2px;gap:0}
+  dialog.filePreview .previewControls button.previewExpand {display:none}
+  .fileBadge {display:none}
+  .pdfTools {padding:3px 1px;gap:0;justify-content:space-evenly;font-size:12px}
+  .pdfTools :is(.pdfZoom,.pdfPager) {padding-left:1px;gap:0}
+  .pdfZoom span {min-width:34px}
+  .pdfPager input {width:32px;font-size:16px;padding-inline:1px;margin-right:4px}
+  dialog.filePreview .pdfTools .pdfPager button {display:none}
+  .pdfRail {position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 14px #0003}
+  .pdfScroll {scrollbar-gutter:auto}
+  .pdfFind {right:0;top:49px;gap:1px}
+  .pdfFind input {font-size:16px}
+  .officePage,.previewText {width:96%;margin:10px auto}
+}
+@media(max-width:375px){
+  dialog.filePreview .pdfTools .pdfZoom .pdfFit {display:none}
+  .pdfTools .pdfZoom button,.pdfTools>button {width:36px}
+}
