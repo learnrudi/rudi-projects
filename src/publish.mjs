@@ -20,12 +20,16 @@ function date(value) {
 function reviewedWorkspace(plan,{branding,team=[],documents=[],strategy,target,sections=[],reviews={}},tabs,meetings){
   if(![team,documents,sections].every(Array.isArray))throw Error("Review the team and documents.");
   const seen=new Set();
-  const members=team.map(({name,role})=>{
-    if(!plan.team.some(m=>m.type==="human"&&m.name===name&&m.role===role)||
+  const members=team.map(({name,role,teamGroup})=>{
+    const member=plan.team.find(m=>m.type==="human"&&m.name===name);
+    if(!member||member.role!==role||
        seen.has(name)||!role||name.includes("@")||role.includes("@"))
       throw Error("Review each team name and responsibility against the current plan.");
     seen.add(name);
-    return {name,role};
+    // Sharing a name and role does not also approve the private group label.
+    if(teamGroup===undefined)return {name,role};
+    if(label(teamGroup,80)!==teamGroup||teamGroup.includes("@")||member.teamGroup!==teamGroup)throw Error("Review the team group.");
+    return {name,role,teamGroup};
   });
   return {
     team:tabs.team==="view"?members:[],

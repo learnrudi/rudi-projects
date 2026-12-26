@@ -168,6 +168,11 @@
     gap:1px 6px;padding-inline:6px
   }
   #team .teamGrid:has(.memberLoad) {--progress-track:72px}
+  #team.peopleOnly .teamGrid {grid-template-columns:0 minmax(0,1fr) var(--progress-track,) var(--toggle-track,)}
+  #team.peopleOnly .teamGrid.columnHead:not(:has(.memberLoad)),
+  #team.peopleOnly .teamGrid .memberRole .fieldLabel {display:none}
+  #team .teamGroup h3 {padding-inline:12px}
+  #team .teamGroup+.teamGroup {margin-top:12px}
   #team .teamGrid.memberHeading {padding-block:8px}
   #team .teamGrid>.caption {grid-area:1/1/3/2;font-size:10px}
   #team .teamGrid .memberName {grid-area:1/2}

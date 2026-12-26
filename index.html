@@ -1187,6 +1187,24 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
 #team .memberLoad {text-align:right;width:128px;line-height:1.25}
 .memberLoad progress {display:block;accent-color:var(--deep-teal);height:6px;width:100%;margin-top:4px}
 #team .member[hidden],#team .helper:not([hidden])+.teamGrid {display:none}
+#team.groupedTeam .columnHead {background:transparent}
+#team .teamGroup[hidden] {display:none}
+#team .teamGroup+.teamGroup {margin-top:18px}
+#team .teamGroup h3 {
+  display:flex;align-items:center;gap:9px;margin:0;padding:10px 9px;
+  font-size:15px;font-weight:600;color:var(--ink);background:var(--active-wash);overflow-wrap:anywhere
+}
+#team .groupSize {
+  min-width:20px;padding:1px 5px;text-align:center;border-radius:10px;background:var(--page);
+  font-size:12px;font-weight:550;color:var(--sub);font-variant-numeric:tabular-nums
+}
+#team.peopleOnly .teamGrid :is(.memberType,.supervisor) {display:none}
+#team.peopleOnly .teamGrid {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) var(--access-track,) var(--progress-track,) var(--toggle-track,)
+}
+#team.groupedTeam .teamGrid.memberHeading {padding-block:11px}
+#team.groupedTeam .teamGrid .memberRole {line-height:1.45}
+#team.peopleOnly .memberHeading .memberRole .fieldValue {font-size:14px}
 /* Keep the header and rows on identical tracks, including restricted views. */
 #team .teamGrid {
   display:grid;align-items:center;gap:0 var(--team-gap);padding-inline:9px;
@@ -2200,6 +2218,11 @@ dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
     gap:1px 6px;padding-inline:6px
   }
   #team .teamGrid:has(.memberLoad) {--progress-track:72px}
+  #team.peopleOnly .teamGrid {grid-template-columns:0 minmax(0,1fr) var(--progress-track,) var(--toggle-track,)}
+  #team.peopleOnly .teamGrid.columnHead:not(:has(.memberLoad)),
+  #team.peopleOnly .teamGrid .memberRole .fieldLabel {display:none}
+  #team .teamGroup h3 {padding-inline:12px}
+  #team .teamGroup+.teamGroup {margin-top:12px}
   #team .teamGrid.memberHeading {padding-block:8px}
   #team .teamGrid>.caption {grid-area:1/1/3/2;font-size:10px}
   #team .teamGrid .memberName {grid-area:1/2}
@@ -3399,6 +3422,7 @@ function rosterTools(root){
       button.dataset.count=count;
     }
     for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
+    for(const group of root.querySelectorAll(".teamGroup"))updateGroupCount(group);
     empty.hidden=members.some(row=>!row.hidden);
     empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
   }
@@ -3422,6 +3446,37 @@ function memberProgress(parent,items){
   meter.value=done;
   meter.setAttribute("aria-label","Completed assignments");
 }
+function updateGroupCount(group){
+  const count=group.querySelectorAll(".member:not([hidden])").length;
+  group.hidden=!count;
+  group.querySelector(".groupSize").textContent=count;
+}
+
+// A group is display text only. Work from the roster already visible to this viewer.
+function teamSections(root,members){
+  const groups=new Map();
+  for(const member of members.values()){
+    const name=member.teamGroup||"";
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name).push(member);
+  }
+  const other=groups.get("");
+  groups.delete("");
+  const grouped=groups.size>0;
+  root.classList.toggle("groupedTeam",grouped);
+  root.classList.toggle("peopleOnly",grouped&&[...members.values()].every(m=>m.type==="human"));
+  if(!grouped)return [[root,other??[]]];
+  if(other)groups.set("",other);
+  return Array.from(groups,([name,rows],i)=>{
+    const group=add(root,"section","teamGroup");
+    const heading=add(group,"h3","",name||"Ungrouped");
+    heading.id="team-group-"+i;
+    group.setAttribute("aria-labelledby",heading.id);
+    add(heading,"span","groupSize",String(rows.length)).setAttribute("aria-hidden","true");
+    return [group,rows];
+  });
+}
+
 function drawTeam(){
   const root=get("team");
   root.replaceChildren();
@@ -3442,9 +3497,9 @@ function drawTeam(){
     if(roster&&showsSchedule())labels.push(["memberLoad","Tasks done"]);
     columnHead(root,"teamGrid",labels);
   }
-  for(const m of members.values()){
+  for(const [section,people] of teamSections(root,members))for(const m of people){
     const list=memberTasks(editing?scopedPlan:plan,m.name);
-    const row=add(root,"div","member");
+    const row=add(section,"div","member");
     row.dataset.name=m.name;
     row.dataset.type=m.type;
     const head=add(row,editing?"button":"div","memberHeading teamGrid");
@@ -5156,6 +5211,8 @@ export function validatePlan(plan,listed=listedFiles) {
     names.add(name.toLowerCase());
     if(!["human","agent"].includes(input.type)) throw Error("Invalid member type.");
     const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
+    const teamGroup=clean(input.teamGroup??"","team group",80,false);
+    if(teamGroup)member.teamGroup=teamGroup;
     if(input.access!==undefined){
       if(input.type!=="human")throw Error("Only people can have project access.");
       member.access=accessProfile(input.access);
@@ -7052,6 +7109,10 @@ function showMember(member,type){
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
+  inputs.teamGroup=field("Team group","text",member?.teamGroup??"",{
+    max:80,wide:true,suggestions:plan.team.map(m=>m.teamGroup).filter(Boolean)
+  });
+  inputs.teamGroup.placeholder="Optional · Choose a group or enter a new one";
   if(viewerPermissions&&member&&!agent){
     const note=add(content,"div","editInfo");
     inputs.name.oninput=()=>{note.textContent=inputs.name.value.trim()!==member.name?
