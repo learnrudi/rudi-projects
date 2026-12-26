@@ -284,6 +284,20 @@ Use `"action":"reuse"` for another project. The optional `logo` is a PNG data UR
 
 ## Recovery and limits
 
+### Guarded database recovery
+
+Time Travel can revive memberships and file links. Use the private Node operator in [recovery-operator.mjs](cloudflare/recovery-operator.mjs) for a supervised restore. The Worker has no restore route. This procedure requires the guarded Worker on every reader and writer sharing the storage pair, an exclusive operator and a separate authorization for any live restore. A direct dashboard rollback bypasses the safeguard.
+
+1. Verify the exact account, database name and UUID, private bucket name and creation date against the approved receipt. Pass that pair as `{account,database,uuid,bucket,created}` to `recoveryOperator(connection, approved, {drain,retain})`. Use the scoped Cloudflare connection. Keep the bucket private and protect the entire `recovery/v1/` prefix from deletion, lifecycle rules and ordinary application writes.
+2. Before an incident, call `capture()` for each recovery point. Store its returned receipt separately. It binds the D1 bookmark to the project revisions, document digests and verified copies of the referenced files. Copies in this bucket cover accidental object changes. Loss of the bucket requires a separate backup.
+3. Suspend direct writers and call `restorePoint(pointReceipt)`. The independent R2 markers close both Workers, including file and scheduled routes. The supplied `drain` callback must return true only after outstanding writes have drained and the exclusive maintenance window is confirmed. Keep other writers and access changes paused until verification finishes. The `retain` callback must durably save the run receipt outside this storage pair or throw. The current permission snapshot must be readable before rollback.
+4. Recovery compares the entire target inventory, disables reinstated memberships and shares, repairs missing or corrupt content by digest, and rereads permissions and files before releasing the hold. Other permission changes, unknown tables, unavailable copies or inconsistent evidence stop release. Unreferenced objects stay outside the manifest. Never delete unrelated objects during repair.
+5. On failure keep traffic closed. Verify the actual restore outcome, account, storage pair, retained receipts and current access independently. For a confirmed rollback, repair the missing evidence from trusted copies and call `resume(runReceipt)` under the same exclusive conditions. This repeats verification without another rollback. If the restore is unconfirmed or receipts are missing, keep the hold for operator review. Never clear the markers manually.
+
+The grant fixture exercises the proposed app withdrawal rule. A real desktop grant store requires its own integration and acceptance before use. Run `node --test cloudflare/checks/recovery.mjs cloudflare/checks/portal.mjs` locally to check denial, repairs, signed-in requests and stale receipts without contacting Cloudflare.
+
+### Launch verification
+
 The launcher verifies account and resource ownership, checks private storage and seeds a disabled project. For a new company it stages a closed Worker and checks DNS conflicts before configuring Access. It checks the policy and Worker bindings, confirms the Access redirect and then enables the project. Adding a project leaves a live Worker on its existing version. Test the approved user and a denied user before distributing any new link.
 
 If DNS or TLS is pending, retry with the identical inputs, including the original workspace choice and month. Keep the ignored `private/cloudflare-rudi.local.json` and `private/launch/` in this checkout. Receipts record resource IDs, fingerprints and progress. The launcher refuses changes to an existing request, unrecognized infrastructure, partial listings or modified grants. An interrupted or uncertain write may require manual reconciliation. Verify the provider state and any active process before resolving a lock. No automatic deletion occurs.

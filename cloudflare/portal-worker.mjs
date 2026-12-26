@@ -1,3 +1,4 @@
+import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {managePlan} from "./manager.mjs";
 import {recordSave,history} from "./activity.mjs";
@@ -148,5 +149,5 @@ async function serve(request,env){
   return reply(404);
 }
 export default {async fetch(request,env){
-  try{return await serve(request,env)}catch{return reply(503,"Project temporarily unavailable.")}
+  try{return await whileAvailable(env,()=>serve(request,env))}catch{return reply(503,"Project temporarily unavailable.")}
 }};

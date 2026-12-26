@@ -1,0 +1,57 @@
+// Operator only. Keep an independent, complete list of permitted rows outside
+// the D1 rollback. Never promote an old role or recreate a missing grant.
+import {createHash} from "node:crypto";
+
+const fixed=["project_tab_access","project_signin_links","original_tab_layouts","portfolio_sources",
+  "workspace_invites","workspace_memberships","workspace_clients","workspace_client_plans","library_delivery",
+  "viewer_access","portal_approvals","plan_ids","plan_sources","plan_github"];
+const history=["edits","workspace_activity","plan_activity","plan_sync"];
+const grants={
+  members:{active:"enabled=1",disable:"enabled=0",where:"project=? AND email=?",args:r=>[r.project,r.email]},
+  library_shares:{active:"revoked IS NULL",disable:"revoked=unixepoch()*1000",where:"id=?",args:r=>[r.id]},
+  // Synthetic grant adapter only. An unknown production grant schema stops recovery.
+  drill_app_grants:{active:"enabled=1",disable:"enabled=0",where:"id=?",args:r=>[r.id]}
+};
+const known=new Set(["projects",...fixed,...history,...Object.keys(grants)]);
+const fingerprint=row=>createHash("sha256").update(JSON.stringify(row,Object.keys(row).sort())).digest("hex");
+
+async function authorityTables(query){
+  const rows=await query("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name");
+  const names=rows.map(row=>row.name).filter(name=>!name.startsWith("sqlite_")&&!name.startsWith("_cf_"));
+  if(!names.includes("projects")||!names.includes("members")||names.some(n=>!known.has(n)))
+    throw Error("Unrecognized recovery schema");
+  return names;
+}
+
+// SQL identifiers come only from the closed lists above. Unhandled permission
+// changes (including tab downgrades) need review while the workspace is closed.
+export async function permissions(query){
+  const tables=await authorityTables(query);
+  const rows=await query("SELECT slug,client,active FROM projects ORDER BY slug");
+  const result={tables,projects:rows.map(fingerprint)};
+  for(const name of fixed){
+    if(tables.includes(name))result[name]=(await query("SELECT * FROM "+name)).map(fingerprint).sort();
+  }
+  for(const [name,rule] of Object.entries(grants)){
+    if(!tables.includes(name))continue;
+    const active=await query("SELECT * FROM "+name+" WHERE "+rule.active);
+    result[name]=active.map(fingerprint).sort();
+  }
+  return result;
+}
+
+export async function reconcile(query,current){
+  const tables=await authorityTables(query);
+  if(JSON.stringify(tables)!==JSON.stringify(current.tables))throw Error("Restore changed schema");
+  let denied=0;
+  for(const [name,rule] of Object.entries(grants)){
+    if(!tables.includes(name))continue;
+    const allowed=new Set(current[name]);
+    for(const row of await query("SELECT * FROM "+name+" WHERE "+rule.active)){
+      if(allowed.has(fingerprint(row)))continue;
+      await query("UPDATE "+name+" SET "+rule.disable+" WHERE "+rule.where,rule.args(row));
+      denied++;
+    }
+  }
+  return denied;
+}

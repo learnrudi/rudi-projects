@@ -8,6 +8,7 @@ import {readFileSync} from "node:fs";
 import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
 import {generateKeyPair,exportJWK,SignJWT} from "jose";
 import {createPlan,encodePlan} from "../../src/plan.mjs";
+import {holdKey,readyKey} from "../recovery-gate.mjs";
 import {portalBundle} from "../portal-bundle.mjs";
 import {portalTabs,profileKey,themeCSS} from "../portal-profile.mjs";
 import {prepare} from "../request.mjs";
@@ -84,6 +85,13 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   assert.equal((await send("/projects"+pdf,b)).status,401);
   assert.equal((await send("/projects"+pdf,a)).status,200);
   assert.match(await (await send(editor,a)).text(),/PRIVATE new work/);
+  const recovery=crypto.randomUUID();
+  await files.put(holdKey,recovery);
+  for(const [path,token] of [[editor,a],[view,b],["/projects"+pdf,a]]){
+    assert.equal((await send(path,token)).status,503);
+  }
+  await files.put(readyKey,recovery);
+  assert.equal((await send(editor,a)).status,200);
   const second="/projects/second";
   const secondPlan=createPlan("PRIVATE second","2027-01");
   const insert=async (key,partition,enabled)=>{
