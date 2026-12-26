@@ -441,6 +441,12 @@
       "title": "Group team members in project editors and reviewed workspaces",
       "merged_at": "2026-12-26T19:58:11Z",
       "merge_commit_sha": "ab8aa96a7cf28c6714c37f9d1b6ff71b46c93082"
+    },
+    {
+      "number": 74,
+      "title": "Keep Workforce closed through database recovery and verify access before reopening",
+      "merged_at": "2026-12-26T20:02:06Z",
+      "merge_commit_sha": "6ff984f9fe561eb4eec6008243b59058c4c13c6b"
     }
   ]
 }
