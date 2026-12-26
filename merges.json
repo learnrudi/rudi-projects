@@ -447,6 +447,12 @@
       "title": "Keep Workforce closed through database recovery and verify access before reopening",
       "merged_at": "2026-12-26T20:02:06Z",
       "merge_commit_sha": "6ff984f9fe561eb4eec6008243b59058c4c13c6b"
+    },
+    {
+      "number": 75,
+      "title": "Add searchable PDF previews and file navigation to the Library",
+      "merged_at": "2026-12-26T21:23:11Z",
+      "merge_commit_sha": "678927dd38110e98d2191590c76c75a26cacb120"
     }
   ]
 }
