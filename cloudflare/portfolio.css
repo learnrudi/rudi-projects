@@ -39,6 +39,7 @@
 .portfolioEndpoint {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0;font-size:13px}
 .portfolioEndpoint div {flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .portfolioEndpoint small {display:block;margin-top:3px;color:var(--sub);font-size:12px}
+.portfolioEndpoint .handoffState {color:#884600;font-weight:600;margin:0 0 3px}
 .portfolioEndpoint a {display:inline-flex;align-items:center;min-height:32px;color:var(--action);font-weight:600;text-underline-offset:3px}
 .portfolioRelations p {font-size:13px;margin:0 0 10px}
 @media (max-width:680px) {

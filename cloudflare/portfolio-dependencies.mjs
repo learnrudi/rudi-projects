@@ -11,8 +11,11 @@ function dependencyGraph(projects){
       const source=lookup[index]?.get(id);
       if(!source){item.holds.add("Unavailable");continue}
       const state=prerequisiteStatus(row.start,source.row.end,source.row.status,todayISO);
-      item.inputs.push({source,state});
-      if(state==="Complete"||row.status==="Done")continue;
+      // Matching dates describe the order of work. They never release the hold.
+      const sameDay=!!row.start&&source.row.end===row.start;
+      const open=state!=="Complete"&&row.status!=="Done";
+      item.inputs.push({source,state,sameDay,open});
+      if(!open)continue;
       source.outputs.push(item);
       item.holds.add(state);
     }
@@ -53,7 +56,9 @@ function dependencyLabel(t){
       .map(input=>sections[input.source.index])));
     const projects=[...names];
     const label=projects.length?projects[0]+(projects.length>1?" +"+(projects.length-1):""):"Other project";
-    const text=children&&held.length>1?held.length+" on hold":label;
+    const pending=held.some(item=>item.inputs.some(input=>
+      input.open&&input.sameDay&&input.source.row.kind==="decision"));
+    const text=(children&&held.length>1?held.length+" on hold":label)+(pending?" · Pending decision":"");
     const line=add(title,"small","portfolioHold");
     add(line,"b","",state).dataset.state=state;
     line.append(" "+text);
@@ -92,11 +97,17 @@ function dependencyDetails(parent,item){
     add(list,"h3","",title);
     return list;
   }
-  function endpoint(list,node,state,source){
+  function endpoint(list,node,state,source,handoff){
     const {row,index}=node;
     const entry=add(list,"div","portfolioEndpoint");
     const identity=add(entry,"div");
-    add(identity,"strong","",row.name);
+    if(handoff){
+      const first=handoff.source.row;
+      add(identity,"small","handoffState",first.kind==="decision"?"Same day · Pending decision":"Same day");
+      add(identity,"strong","",first.name);
+      identity.append(" before ");
+      add(identity,"strong","",source?item.row.name:row.name);
+    }else add(identity,"strong","",row.name);
     add(identity,"small","",sections[index]+" · "+state+" · Due "+shortDate(row.end));
     const open=add(entry,"a","",source?"Open source":"Open task");
     open.href=projectPath(projects[index])+"#task-"+row.anchor;
@@ -104,15 +115,19 @@ function dependencyDetails(parent,item){
   }
   if(inputs.length||row.unavailable){
     const list=section("Depends on");
-    for(const {source,state} of inputs){
-      endpoint(list,source,state,true);
-      if(state!=="Complete"&&source.row.end>=row.start&&row.status!=="Done")
-        add(list,"p","dateConflict","Due on or after this task starts.");
+    for(const input of inputs){
+      const {source,state,open,sameDay}=input;
+      endpoint(list,source,state,true,open&&sameDay&&input);
+      if(open&&source.row.end>row.start)
+        add(list,"p","dateConflict","Due after this task starts.");
     }
     if(row.unavailable)add(list,"p","unavailableSource","Unavailable · A prerequisite cannot be checked.");
   }
   const impact=downstream(item);
   if(!impact.length)return;
   const list=section("Downstream work ("+impact.length+")");
-  for(const {item:target,depth} of impact)endpoint(list,target,depth===1?"Direct":"Indirect",false);
+  for(const {item:target,depth} of impact){
+    const handoff=depth===1&&target.inputs.find(input=>input.source===item&&input.sameDay);
+    endpoint(list,target,depth===1?"Direct":"Indirect",false,handoff);
+  }
 }

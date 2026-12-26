@@ -141,7 +141,12 @@ note.append((links?.sample?"Sample data":links?.local?"Local portfolio":"Owner o
 function portfolioProgress(){
   const all=dependencies.flat();
   const held=all.filter(item=>item.holds.size||item.row.status==="Blocked").length;
-  get("progress").textContent=all.length+" items · "+all.filter(t=>t.row.status==="Done").length+" done"+(held?" · "+held+" on hold":"");
+  const handoffs=all.flatMap(item=>item.inputs.filter(input=>input.sameDay));
+  const open=handoffs.filter(input=>input.open).length;
+  const summary=[all.length+" items",all.filter(t=>t.row.status==="Done").length+" done"];
+  if(held)summary.push(held+" on hold");
+  if(handoffs.length)summary.push(open+" open same-day handoff"+(open===1?"":"s"));
+  get("progress").textContent=summary.join(" · ");
 }
 portfolioProgress();
 get("hint").textContent="Select a work item for details.";
