@@ -625,6 +625,10 @@ function showMember(member,type){
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
+  inputs.teamGroup=field("Team group","text",member?.teamGroup??"",{
+    max:80,wide:true,suggestions:plan.team.map(m=>m.teamGroup).filter(Boolean)
+  });
+  inputs.teamGroup.placeholder="Optional · Choose a group or enter a new one";
   if(viewerPermissions&&member&&!agent){
     const note=add(content,"div","editInfo");
     inputs.name.oninput=()=>{note.textContent=inputs.name.value.trim()!==member.name?

@@ -220,6 +220,7 @@ function rosterTools(root){
       button.dataset.count=count;
     }
     for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
+    for(const group of root.querySelectorAll(".teamGroup"))updateGroupCount(group);
     empty.hidden=members.some(row=>!row.hidden);
     empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
   }
@@ -243,6 +244,37 @@ function memberProgress(parent,items){
   meter.value=done;
   meter.setAttribute("aria-label","Completed assignments");
 }
+function updateGroupCount(group){
+  const count=group.querySelectorAll(".member:not([hidden])").length;
+  group.hidden=!count;
+  group.querySelector(".groupSize").textContent=count;
+}
+
+// A group is display text only. Work from the roster already visible to this viewer.
+function teamSections(root,members){
+  const groups=new Map();
+  for(const member of members.values()){
+    const name=member.teamGroup||"";
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name).push(member);
+  }
+  const other=groups.get("");
+  groups.delete("");
+  const grouped=groups.size>0;
+  root.classList.toggle("groupedTeam",grouped);
+  root.classList.toggle("peopleOnly",grouped&&[...members.values()].every(m=>m.type==="human"));
+  if(!grouped)return [[root,other??[]]];
+  if(other)groups.set("",other);
+  return Array.from(groups,([name,rows],i)=>{
+    const group=add(root,"section","teamGroup");
+    const heading=add(group,"h3","",name||"Ungrouped");
+    heading.id="team-group-"+i;
+    group.setAttribute("aria-labelledby",heading.id);
+    add(heading,"span","groupSize",String(rows.length)).setAttribute("aria-hidden","true");
+    return [group,rows];
+  });
+}
+
 function drawTeam(){
   const root=get("team");
   root.replaceChildren();
@@ -263,9 +295,9 @@ function drawTeam(){
     if(roster&&showsSchedule())labels.push(["memberLoad","Tasks done"]);
     columnHead(root,"teamGrid",labels);
   }
-  for(const m of members.values()){
+  for(const [section,people] of teamSections(root,members))for(const m of people){
     const list=memberTasks(editing?scopedPlan:plan,m.name);
-    const row=add(root,"div","member");
+    const row=add(section,"div","member");
     row.dataset.name=m.name;
     row.dataset.type=m.type;
     const head=add(row,editing?"button":"div","memberHeading teamGrid");

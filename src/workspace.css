@@ -197,6 +197,24 @@
 #team .memberLoad {text-align:right;width:128px;line-height:1.25}
 .memberLoad progress {display:block;accent-color:var(--deep-teal);height:6px;width:100%;margin-top:4px}
 #team .member[hidden],#team .helper:not([hidden])+.teamGrid {display:none}
+#team.groupedTeam .columnHead {background:transparent}
+#team .teamGroup[hidden] {display:none}
+#team .teamGroup+.teamGroup {margin-top:18px}
+#team .teamGroup h3 {
+  display:flex;align-items:center;gap:9px;margin:0;padding:10px 9px;
+  font-size:15px;font-weight:600;color:var(--ink);background:var(--active-wash);overflow-wrap:anywhere
+}
+#team .groupSize {
+  min-width:20px;padding:1px 5px;text-align:center;border-radius:10px;background:var(--page);
+  font-size:12px;font-weight:550;color:var(--sub);font-variant-numeric:tabular-nums
+}
+#team.peopleOnly .teamGrid :is(.memberType,.supervisor) {display:none}
+#team.peopleOnly .teamGrid {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) var(--access-track,) var(--progress-track,) var(--toggle-track,)
+}
+#team.groupedTeam .teamGrid.memberHeading {padding-block:11px}
+#team.groupedTeam .teamGrid .memberRole {line-height:1.45}
+#team.peopleOnly .memberHeading .memberRole .fieldValue {font-size:14px}
 /* Keep the header and rows on identical tracks, including restricted views. */
 #team .teamGrid {
   display:grid;align-items:center;gap:0 var(--team-gap);padding-inline:9px;
