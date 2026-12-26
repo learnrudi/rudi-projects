@@ -51,6 +51,8 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     page.get_by_label("Section name", exact=True).fill("Verify permissions")
     find("#panel .saveEdit").click()
     page.reload()
+    assert find("#ganttTab").get_attribute("aria-pressed") == "true"
+    find("#libraryTab").click()
     location.select_option(label="Verify permissions")
     assert rows.locator("th").all_text_contents() == ["Task handoff example"]
     rows.get_by_role("button", name="Edit").click()

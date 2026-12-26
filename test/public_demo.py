@@ -196,8 +196,8 @@ def check_isolation(browser,files,first):
         first.once("dialog",lambda d:d.accept() if confirm else d.dismiss())
         first.get_by_role("button",name="Reset this example").click()
         if confirm:
-            first.locator(".followRow").first.wait_for()
-            first.locator("#pipelineTab").click()
+            expect(first.get_by_label("Stage for Robin Ellis")).to_have_value("Qualified")
+            expect(first.locator("#pipelineTab")).to_have_attribute("aria-pressed","true")
         assert first.get_by_label("Stage for Robin Ellis").input_value()==("Qualified" if confirm else "Do not contact")
     print("PASS separate anonymous sessions, three examples, reset and cancel")
 
