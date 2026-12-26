@@ -53,7 +53,7 @@ def library(page):
     page.get_by_label("Document URL").fill("https://docs.google.com/presentation/d/sample")
     page.get_by_role("button",name="Save document").click()
     page.reload()
-    page.locator("#libraryTab").click()
+    assert page.locator("#libraryTab").get_attribute("aria-pressed")=="true"
     assert "Reviews" in page.locator("#records").inner_text()
     assert page.locator("#records a").get_attribute("href").endswith("/d/sample")
     page.get_by_role("button",name="Preview example.txt").click()
@@ -92,8 +92,12 @@ def viewer(browser,folder):
     for width in (1280,390,320):
         page.set_viewport_size({"width":width,"height":700})
         page.locator("#overviewTab").click()
-        assert "Run a pilot." in page.locator("#overview").inner_text()
-        page.locator("#overview").get_by_text("Launch →").click()
+        pane=page.locator("#overview")
+        assert pane.locator(".overviewStatus").inner_text()=="Active"
+        if pane.locator("#overview-brief").is_hidden():
+            pane.get_by_role("button",name="Project brief",exact=True).click()
+        assert "Run a pilot." in pane.inner_text()
+        pane.locator(".workstream",has_text="Launch").click()
         assert page.locator("#filter").input_value()=="0"
         page.locator("#listTab").click()
         assert page.locator(".job").is_visible()

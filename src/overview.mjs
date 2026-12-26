@@ -1,4 +1,4 @@
-// The project editor shares task status and readiness with Task Manager.
+// Both adapters supply only the tasks and actions available in their own view.
 function drawProjectOverview(root){
   const opened=root.querySelector(".detailToggle[aria-expanded=true]")?.getAttribute("aria-controls");
   root.replaceChildren();
@@ -6,19 +6,20 @@ function drawProjectOverview(root){
   page.classList.toggle("namesYears",repeatsMonths());
   const keys=viewKeys();
   const schedule=showsSchedule();
-  const report=schedule?taskReport(plan,new Date(),readPrerequisite):null;
+  const report=schedule?overviewReport():null;
   const head=add(page,"div","viewHeading");
   const heading=add(head,"h2");
   if(report?.total)projectProgress(page,heading,report);
   else heading.textContent="Project overview";
-  if(keys.includes("team"))projectTeam(head,schedule);
-  const outputs=keys.includes("deliverables")?plan.deliverables??[]:[];
+  if(keys.includes("team")&&(editing||plan.team.length))projectTeam(head,schedule);
+  const outputs=editing&&keys.includes("deliverables")?plan.deliverables??[]:[];
   if(schedule||outputs.length)projectAttention(page,report?.tasks??[],outputs,schedule);
   if(report?.total||schedule&&sectionNames(plan).length){
     const grid=add(page,"div","overviewGrid");
     projectStreams(grid);
     projectDates(grid,report.tasks);
   }
+  if(plan.reviews?.length)drawReviewDates(page,plan.reviews);
   projectDetails(page,opened,keys);
 }
 
@@ -41,6 +42,7 @@ function projectProgress(page,heading,{counts,total}){
     const filter=button(panel,"statusFilter",counts[status]+" "+text,()=>{
       const tab=viewKeys().includes("list")?"list":"gantt";
       workFilters.Assignee.value=workFilters.Role.value="";
+      if(workFilters.dependency)workFilters.dependency.value="";
       workFilters.Status.value=status;
       get("filter").value="all";
       get("filter").onchange();
@@ -85,28 +87,13 @@ function overviewList(block,rows,limit,renderRow){
 
 function projectAttention(grid,work,outputs,schedule){
   const block=overviewSection(grid,"Up next");
-  if(!previewSession)action(block.firstChild,"Task Manager",openManager,"overviewLink").setAttribute("aria-haspopup","dialog");
-  const active=new Set(work.filter(t=>t.status==="In progress"&&!t.waitingFor.length&&!unmetPrerequisites(t.prerequisites)).map(t=>t.id));
-  const items=[];
-  for(const task of work){
-    let label;
-    if(task.status==="Blocked")label="Blocked";
-    else if(active.has(task.id))label="Active";
-    else if(task.ready)label=task.kind==="decision"?"Decision":"Ready";
-    else if(task.status!=="Done"&&unmetPrerequisites(task.prerequisites))label="Waiting";
-    else if(task.status==="Planned"&&task.waitingFor.every(id=>active.has(id)))label="Waiting";
-    if(label)items.push({label,name:task.name,owner:task.assignee,date:task.end,open:()=>openOverviewTask(task)});
-  }
-  for(const item of outputs){
-    if(!["In review","Blocked"].includes(item.status))continue;
-    const open=()=>tabLevel("deliverables")==="edit"?recordForm("deliverable",item):selectSection("deliverables");
-    items.push({label:item.status,name:item.name,owner:item.owner,date:item.due,open});
-  }
+  if(editing)overviewManager(block);
+  const items=attentionItems(work,outputs);
   const order=["Blocked","In review","Decision","Active","Ready","Waiting"];
   items.sort((a,b)=>order.indexOf(a.label)-order.indexOf(b.label)||(a.date||"~").localeCompare(b.date||"~"));
   if(items.some(item=>item.label==="Blocked"||item.label==="In review"))block.querySelector("h3").textContent="Needs attention";
   if(!items.length){
-    if(schedule&&!work.length&&!previewSession){
+    if(editing&&schedule&&!work.length&&!previewSession){
       action(block,"Add your first task",()=>showTask(),"overviewLink");
     }else add(block,"p","helper",work.length&&work.every(t=>t.status==="Done")?"All tasks complete.":"No items need attention.");
     return;
@@ -142,6 +129,7 @@ function projectStreams(grid){
     const {done,total}=phaseRows.get(name);
     const row=button(list,"workstream",name+", "+done+" of "+total+" done",()=>{
       workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+      if(workFilters.dependency)workFilters.dependency.value="";
       openWorkstream(i);
     });
     row.title=name;
@@ -157,7 +145,9 @@ function projectDates(grid,work){
   const block=overviewSection(grid,"Key dates");
   overviewList(block,milestones,3,(list,task)=>{
     const date=shortDate(task.start);
-    const row=button(list,"overviewDate",date+", "+task.name+", "+kinds.get(task.kind)+", "+(task.assignee||"Unassigned"),()=>openOverviewTask(task));
+    const owner=editing?task.assignee||"Unassigned":task.lead;
+    const label=[date,task.name,kinds.get(task.kind),owner].filter(Boolean).join(", ");
+    const row=button(list,"overviewDate",label,()=>openOverviewTask(task));
     add(row,"time","",overviewDay(task.start)).dateTime=task.start;
     add(row,"span","overviewTask",task.name);
     row.title=row.getAttribute("aria-label");
@@ -170,10 +160,10 @@ function projectTeam(head,schedule){
   if(!count)action(members,"Build team",()=>selectSection("team"),"overviewLink");
   for(const person of plan.team.slice(0,4)){
     const agent=person.type==="agent";
-    const load=schedule?memberTasks(plan,person.name).length:null;
+    const load=editing&&schedule?memberTasks(plan,person.name).length:null;
     const assigned=load===null?"":load+(load===1?" task":" tasks");
     const label=[person.name,agent?"Agent":"Human",person.role,assigned].filter(Boolean).join(" · ");
-    const row=button(members,"workLink",label,()=>openTeamMember(person.name));
+    const row=button(members,"workLink",label,()=>editing?openTeamMember(person.name):selectSection("team"));
     row.title=label;
     const initials=person.name.split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join("").toUpperCase();
     add(row,"span",agent?"agentAvatar":"humanAvatar",initials);
@@ -222,12 +212,11 @@ function projectDetails(page,opened,keys){
     add(brief,"h4","",label);
     add(brief,"p","",text);
   }
-  const links=tabLevel("overview")==="edit";
+  const links=editing&&tabLevel("overview")==="edit";
   const library=keys.includes("library")&&plan.library?.items?.length;
   if(links||library){
     const resources=part("Resources","overview-resources");
     if(library)action(resources,"View project documents →",()=>selectSection("library"),"overviewLink");
-    if(links)drawLinks(resources);
+    if(links)overviewEditActions(area,resources);
   }
-  if(links)viewAction(area,"Edit brief",()=>showProject(),"edit");
 }

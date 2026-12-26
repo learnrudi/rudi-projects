@@ -41,6 +41,8 @@
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(30px,6vw,82px);
   margin-top:var(--section-gap);
 }
+#overview .projectOverview>h3 {margin:var(--section-gap) 0 12px;letter-spacing:-.02em}
+.projectOverview .reviewDates time {display:grid;grid-template-columns:8em minmax(0,1fr)}
 .overviewBlock:only-child {grid-column:1/-1}
 .overviewHead {gap:18px;min-height:36px;margin-bottom:4px}
 #overview .overviewHead h3 {margin:0 auto 0 0;font-size:17px;letter-spacing:-.02em}

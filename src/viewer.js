@@ -5,7 +5,7 @@ const viewKeys=()=>navigation(review.tabs);
 
 function reviewedLibrary(){
   const items=[...(workspace.documents??[])];
-  if(viewKeys().includes("library")){
+  if(viewKeys().includes("library")&&workspace.textDownloads!==false){
     const download=(title,filename,lines)=>{
       const bytes=new TextEncoder().encode(lines.join("\n"));
       let data="";
@@ -35,6 +35,28 @@ function reviewedPlan(){
       kind:row.kind,status:row.status,start:row.start,end:row.end,needs:row.needs,assignee:""})),
     library:reviewedLibrary(),next:review.next};
 }
+
+// Only reviewed schedule rows contribute to progress and attention items.
+function overviewReport(){
+  const counts=Object.fromEntries(statuses.map(status=>[status,0]));
+  for(const task of tasks)counts[task.status]++;
+  return {counts,total:tasks.length,tasks};
+}
+
+function attentionItems(work){
+  // Honor a reviewed replacement (including null) without inferring why a task was skipped.
+  const next=plan.next===undefined?nextOpenTask(work)?.id:plan.next;
+  const items=[];
+  for(const task of work){
+    let label;
+    if(task.status==="Blocked")label="Blocked";
+    else if(task.status==="In progress")label="Active";
+    else if(task.id===next)label=task.kind==="decision"?"Decision":"Ready";
+    if(label)items.push({label,name:task.name,owner:task.lead,date:task.end,open:()=>showTask(task)});
+  }
+  return items;
+}
+
 function showTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[review.groups.indexOf(t.group)%palette.length][0],t.id);
   const summary=add(content,"dl","taskSummary");

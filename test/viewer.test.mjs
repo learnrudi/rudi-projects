@@ -93,9 +93,9 @@ test("one shared view ships without private editor capabilities",()=>{
   const guest=build({snapshot,profile});
   for(const id of ["workspaceTabs","overviewTab","teamTab","ganttTab","listTab","libraryTab","schedule","rows","panel"])
     for(const html of [editor,guest])assert.ok(html.includes('id="'+id+'"'),id);
-  for(const fn of ["renderTask","renderGroup","drawTeam","drawOverview","drawLibrary","selectSection"])
+  for(const fn of ["renderTask","renderGroup","drawTeam","drawOverview","drawProjectOverview","drawLibrary","selectSection"])
     for(const html of [editor,guest])assert.ok(html.includes("function "+fn+"("),fn);
-  assert.doesNotMatch(guest,/id="(?:addTask|moreActions|addSection|baseline|undo)"|function (?:commit|editor|enableDragging|saveShared|saveCopy)\(|localStorage|<form|<input/);
+  assert.doesNotMatch(guest,/id="(?:addTask|moreActions|addSection|baseline|undo)"|function (?:commit|editor|enableDragging|saveShared|saveCopy|overviewEditActions|overviewManager|taskReport)\(|localStorage|<form|<input/);
   assert.match(guest,/script-src 'sha256-/);
 });
 

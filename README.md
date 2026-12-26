@@ -166,7 +166,9 @@ The default viewer excludes these fields. For a reviewed workspace, add a `works
 
 ## Shared interface in Projects 0.9.0
 
-Editor and reviewed exports share the template, tabs, Team, schedule and Library. Reviewed exports keep their read-only Overview. Editors include the local forms, storage and save logic. A reviewed export receives only the approved projection and has no writer. Regenerate older HTML files to adopt the shared layout.
+The editor and reviewed workspaces share the project Overview layout. Reviewers can filter approved work by status, open read-only task details, browse workstreams and key dates, and expand the brief. Scheduled reviews stay visible on Overview. Team shortcuts and the document link follow the viewer’s tab permissions. Private assignments, notes, comments, unapproved tasks and editor actions stay out of the reviewed data. Regenerate older HTML files to adopt the layout.
+
+Reloading keeps the selected tab in that browser history entry. The app checks the current tab permissions first. If access has changed, it opens the first available tab. A new visit starts on the default tab unless the link selects a permitted one.
 
 In a private export profile, `workspace.tabs` can narrow the read-only audience. If supplied, every omitted tab is hidden. For example, `{"overview":"view","team":"view","gantt":"view","tasks":"view","library":"view"}` enables the five reviewed areas. Use `"hidden"` to omit an area explicitly. Gantt and Tasks share the same approved schedule fields. Hide both to omit the schedule. Deliverables and Analytics remain private. The profile rejects write access and unknown areas. Everyone with a copy receives the same snapshot.
 
