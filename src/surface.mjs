@@ -112,7 +112,15 @@ function render() {
   const allowed=viewKeys();
   if(allowed.includes("overview"))drawOverview();
   if(allowed.includes("team"))drawTeam();
-  selectSection(section);
+  // Restore only a tab from this history entry, after rechecking today's permissions.
+  if(firstRender){
+    firstRender=false;
+    const saved=history.state?.workforceTab;
+    const linked=location.hash==="#tasks"?"list":location.hash.slice(1);
+    if(allowed.includes(linked))section=linked;
+    else if(allowed.includes(saved))section=saved;
+  }
+  selectSection(section,true);
 }
 get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
 new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
@@ -124,9 +132,9 @@ panel.addEventListener("click",event=>{
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
 });
 
-let section="overview",ganttScroll=0;
+let section="overview",ganttScroll=0,firstRender=true;
 const pristinePlan=()=>editing&&!previewSession&&plan.name==="Untitled project"&&!plan.tasks.length&&!plan.sections?.length&&!plan.team.length&&!plan.links?.length&&!plan.objective;
-function selectSection(name){
+function selectSection(name,rendering=false){
   const allowed=viewKeys();
   const details=get("details");
   if(details?.getAttribute("aria-expanded")==="true"){
@@ -153,6 +161,15 @@ function selectSection(name){
   if(section==="gantt"&&switching)ganttScroll=chart.scrollLeft;
   section=name;
   const start=pristinePlan();
+  if(!start&&name&&(!editing||!previewSession||previewSession.hosted)){
+    const clearLink=!rendering&&location.hash;
+    if(clearLink||history.state?.workforceTab!==name){
+      // Keep separate browser tabs independent and never persist a plan or access decision.
+      try{
+        history.replaceState({...history.state,workforceTab:name},"",clearLink?location.href.split("#")[0]:undefined);
+      }catch{ /* Sandboxed embeds can disable history changes. Navigation still works. */ }
+    }
+  }
   get("workspaceTabs").hidden=start;
 
   get("overview").hidden=start||name!=="overview";
@@ -273,7 +290,7 @@ function drawTeam(){
 }
 function drawOverview(){
   const root=get("overview");
-  if(editing&&plan.type==="project")return drawProjectOverview(root);
+  if(plan.type==="project"&&typeof drawProjectOverview==="function")return drawProjectOverview(root);
   root.replaceChildren();
   const controls=viewHeading(root,plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
   const hero=add(root,"div","hero");
@@ -368,7 +385,9 @@ function drawScheduleSummary(root){
       }
     });
   }
-  const meetings=plan.reviews??tasks.filter(t=>t.kind==="meeting").map(t=>({date:t.start,name:t.name}));
+  drawReviewDates(root,plan.reviews??tasks.filter(t=>t.kind==="meeting").map(t=>({date:t.start,name:t.name})));
+}
+function drawReviewDates(root,meetings){
   if(meetings.length){
     add(root,"h3","","Scheduled reviews");
     const dates=add(root,"div","reviewDates");

@@ -73,7 +73,7 @@ def check(page, kind):
     press("Save item")
     page.get_by_label("Complete Pilot", exact=True).check()
     page.reload()
-    page.get_by_text("Releases", exact=True).click()
+    assert page.get_by_role("button", name="Releases", exact=True).get_attribute("aria-pressed") == "true"
     assert page.get_by_label("Complete Pilot", exact=True).is_checked()
     assert not page.get_by_text("Check dates", exact=True).is_visible()
     page.get_by_role("button",name="Notes for Pilot").click()
