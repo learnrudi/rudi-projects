@@ -429,6 +429,12 @@
       "title": "Clarify same-day handoffs in Portfolio Gantt",
       "merged_at": "2026-12-26T16:44:28Z",
       "merge_commit_sha": "8119afe1ed855decc6007899ec4d5113c8e52326"
+    },
+    {
+      "number": 72,
+      "title": "Share the project Overview with read-only viewers and keep the current tab on reload",
+      "merged_at": "2026-12-26T19:14:40Z",
+      "merge_commit_sha": "b80ad491815aab73ad27643fd188ba1c772b5eec"
     }
   ]
 }
