@@ -1,12 +1,14 @@
+import {readFileSync} from "node:fs";
 import {isDeepStrictEqual} from "node:util";
 import {signature} from "./client-access.mjs";
 import {portalBundle} from "./portal-bundle.mjs";
 import {selectPortal} from "./portal-guests.mjs";
 import {portalSite} from "./portal-store.mjs";
 import {applyReviewed,prepareReviewed} from "./reviewed-release.mjs";
+import {requireVersion} from "./release-version.mjs";
 import {query} from "./provision.mjs";
 
-// Only update the Worker of a portal whose complete project set has been reviewed.
+// Limit Worker and schema changes to a portal whose complete project set has been reviewed.
 export function checkPortfolio(input,clients,data){
   const target=selectPortal(input,clients,data);
   const {privateProjects,pendingProject,portalRelease}=data.resources;
@@ -34,17 +36,57 @@ export async function portfolioRelease({operator,store,issuer,input,apply,client
     checkPortfolio(input,clients,data);
     return prepareReviewed(operator,portalSite(store,data,source),issuer,fetch);
   }
+  return releaseReviewedPortfolio(review,apply,input.proof);
+}
+
+// Reuse just this table from the shared schema. Never rerun project setup or
+// populate source mappings from slugs on an existing reviewed portal.
+function sourceTable(){
+  const schema=readFileSync(new URL("./schema.sql",import.meta.url),"utf8");
+  const statement=schema.match(/^CREATE TABLE IF NOT EXISTS portfolio_sources \([^;]+\);$/m)?.[0];
+  if(!statement)throw Error("Missing portfolio source schema");
+  // A concurrent creation must stop this release, even with matching columns.
+  return statement.replace(" IF NOT EXISTS","").slice(0,-1);
+}
+
+async function sourceStatus({operator,receipt},statement){
+  const rows=await query(operator.api,receipt.db,
+    "SELECT type,sql FROM sqlite_master WHERE name='portfolio_sources' COLLATE NOCASE");
+  if(!rows.length)return "missing";
+  const normalize=sql=>sql.trim().replace(/\s+/g," ");
+  if(rows.length!==1||rows[0].type!=="table"||normalize(rows[0].sql)!==normalize(statement))
+    throw Error("Unexpected portfolio source schema. Review before publishing");
+  return "current";
+}
+
+async function createSourceTable(entry,statement){
+  await requireVersion(entry,entry.previous);
+  const {operator,receipt}=entry;
+  await query(operator.api,receipt.db,statement);
+  const rows=await query(operator.api,receipt.db,"SELECT 1 FROM portfolio_sources LIMIT 1");
+  if(rows.length||await sourceStatus(entry,statement)!=="current")
+    throw Error("Expected an empty portfolio source table");
+}
+
+export async function releaseReviewedPortfolio(review,apply,approvedProof){
   const entry=await review();
   const projects=await summary(entry);
-  const {build,before,previous,target}=entry;
-  const proof=signature([target,previous,build,before.hash,projects]);
-  const result={host:target.host,build,projects,inventory:before.hash,version:previous};
-  if(!apply)return {...result,proof,status:entry.change?"planned":"current"};
-  if(input.proof!==proof)throw Error("Review this exact portfolio release before publishing");
-  if(!entry.change)return {...result,status:"current"};
-  await applyReviewed(entry);
+  const {build,before,previous,target,receipt}=entry;
+  const statement=sourceTable();
+  const portfolioSources=await sourceStatus(entry,statement);
+  const worker=entry.change?"update":"current";
+  const proof=signature([target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement]);
+  const result={host:target.host,build,projects,inventory:before.hash,version:previous,worker,portfolioSources};
+  const change=entry.change||portfolioSources==="missing";
+  if(!apply)return {...result,proof,status:change?"planned":"current"};
+  if(approvedProof!==proof)throw Error("Review this exact portfolio release before publishing");
+  if(!change)return {...result,status:"current"};
+  if(portfolioSources==="missing")await createSourceTable(entry,statement);
+  if(entry.change)await applyReviewed(entry);
   const after=await review();
-  if(after.change||after.before.hash!==before.hash||!isDeepStrictEqual(await summary(after),projects))
+  if(after.change||after.before.hash!==before.hash||after.receipt.db!==receipt.db||after.build!==build||
+    (!entry.change&&after.previous!==previous)||await sourceStatus(after,statement)!=="current"||
+    !isDeepStrictEqual(await summary(after),projects))
     throw Error("Recheck the portal version and project inventory");
-  return {...result,version:after.previous,status:"published"};
+  return {...result,version:after.previous,worker:"current",portfolioSources:"current",status:"published"};
 }
