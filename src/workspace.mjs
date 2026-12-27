@@ -178,6 +178,10 @@ function openWorkspace(directory,locations,selected,pilot){
     const flat=join(root,id+suffix);
     return tree?tree.file(id,flat):flat;
   };
+  const lockFile=id=>{
+    const base=join(root,id+suffix);
+    return tree?tree.lock(id,base):base+".lock";
+  };
   const projects=selected??((action,args)=>run(action,args));
   // Tasks this session has seen saved. Undo can bring one back that other projects wait for.
   const seen=new Set();
@@ -212,7 +216,7 @@ function openWorkspace(directory,locations,selected,pilot){
   // The saved file and folder ID of one project. No links are followed from here.
   function source(id,settled){
     const found={workspace:folderId(),plan:null};
-    if(settled&&addingDependencies(join(root,id+suffix+".lock")))
+    if(settled&&addingDependencies(lockFile(id)))
       throw new PrerequisiteError("Another project in this chain is being saved. Try again.");
     try{return {...found,...load(id)}}
     catch(error){if(error.code==="ENOENT")return found;throw error}
@@ -412,8 +416,8 @@ function openWorkspace(directory,locations,selected,pilot){
       return {id,revision,member,objective:plan.objective,tasks:assigned(plan,member.name),owned:["deliverables","prospects"].flatMap(k=>enabled(plan,k)?plan[k]:[]).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
     }
     if(tree&&(action==="create"||action==="initialize"))throw Error("The tree pilot only edits existing plans.");
-    // Both layouts share the same per-ID lock, including dependency checks.
-    const base=join(root,id+suffix),lock=base+".lock",tmp=base+"."+randomUUID();
+    // Guarded trees reserve the legacy lock. All supported writers use lockFile.
+    const base=join(root,id+suffix),lock=lockFile(id),tmp=base+"."+randomUUID();
     writeFileSync(lock,"saving",{flag:"wx",mode:0o600});
     try{
       if(!tree)guardFlatSave(root,id);
