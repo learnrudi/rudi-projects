@@ -477,6 +477,12 @@
       "title": "Use a searchable Team table and remove repeated tab titles",
       "merged_at": "2026-12-27T01:50:05Z",
       "merge_commit_sha": "03fd42767cdfb9236fea3dd4255a9a54c3e8cb7d"
+    },
+    {
+      "number": 80,
+      "title": "Pilot single-file initiative folders in explicit local workspaces",
+      "merged_at": "2026-12-27T20:57:23Z",
+      "merge_commit_sha": "bdfa6ae494b9bf153e85ea25fd4048a773dfa9f8"
     }
   ]
 }
