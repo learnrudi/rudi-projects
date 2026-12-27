@@ -495,6 +495,12 @@
       "title": "Block flat-file writers during and after an initiative migration",
       "merged_at": "2026-12-27T21:26:33Z",
       "merge_commit_sha": "d964fd5ce0c8abba8f43468d4c748edbb8f82e63"
+    },
+    {
+      "number": 83,
+      "title": "Create supervised adaptive teams and make Workforce the primary skill",
+      "merged_at": "2026-12-27T21:43:03Z",
+      "merge_commit_sha": "3c033d7b47acee7d6c169bc2d3a7c4e19d7e1e2a"
     }
   ]
 }
