@@ -501,6 +501,12 @@
       "title": "Create supervised adaptive teams and make Workforce the primary skill",
       "merged_at": "2026-12-27T21:43:03Z",
       "merge_commit_sha": "3c033d7b47acee7d6c169bc2d3a7c4e19d7e1e2a"
+    },
+    {
+      "number": 84,
+      "title": "Use Project Manager, Campaign Manager and Operations Manager for new initiatives",
+      "merged_at": "2026-12-27T21:45:34Z",
+      "merge_commit_sha": "20d2dec518184909f3b2e8a5f6237b224682f1f4"
     }
   ]
 }
