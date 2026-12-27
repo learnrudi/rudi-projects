@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {encodePlan} from "../src/plan.mjs";
 import {build} from "./package.mjs";
 import {execFile} from "node:child_process";
-import {hostWorkspace,workspace} from "../src/workspace.mjs";
+import {hostWorkspace,initiativeWorkspace,workspace} from "../src/workspace.mjs";
 import {stdio,execute,tools} from "../src/mcp.mjs";
 import {serve} from "../src/serve.mjs";
 import {monitor} from "./monitor.mjs";
@@ -19,9 +19,12 @@ function flag(name){
   return true;
 }
 const direct=flag("--direct"),registered=flag("--registered");
+const tree=flag("--initiative-tree");
 const [command,input]=args;
 function option(flag){return args.includes(flag)?args[args.indexOf(flag)+1]:undefined;}
 try{
+  if(tree&&(!direct||registered||pos<0||!directory))
+    throw Error("The initiative tree pilot requires --direct --dir <owner folder>.");
   const polling=args.includes("--every")||args.includes("--checks");
   if(polling&&command!=="report")throw Error("Polling is only available for report.");
   const project=option("--report-only");
@@ -35,6 +38,7 @@ try{
       "rudi-projects serve <id> --dir <plan folder>\nrudi-projects mcp --dir <plan folder>\n"+
       "rudi-projects portfolio <id> <id> [...] --dir <plan folder>\n"+
       "--direct: Use only the selected --dir (default).\n"+
+      "--initiative-tree: Pilot existing <id>/initiative.rudi.json and flat plans with --direct --dir.\n"+
       "--registered: Include approved plan registrations for this workspace.\n"+
       "report: Check once or use --every <minutes> --checks <count> in the foreground.\n"+
       "mcp --report-only <id> --direct --dir <plan folder>: Offer a single read-only project tool.\n"+
@@ -47,7 +51,7 @@ try{
     if(!directory)throw Error("Select a plan folder using --dir or RUDI_PROJECTS_DIR.");
     if(direct&&pos<0)throw Error("--direct requires an explicit --dir.");
     if(direct&&registered)throw Error("Choose either --direct or --registered.");
-    const run=workspace(directory,registered?undefined:{});
+    const run=tree?initiativeWorkspace(directory):workspace(directory,registered?undefined:{});
     if(command==="mcp")await stdio(run,limited?project:undefined);
     else if(command==="portfolio"){
       const {localPortfolio}=await import("./portfolio.mjs");

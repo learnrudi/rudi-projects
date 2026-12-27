@@ -247,6 +247,10 @@ The CLI uses the same operations as MCP. Prefix the names below with projects_ f
 
 Every operation takes the plan id. Reads use numeric offset and limit (default 10, maximum 50) for record lists. All writes need the current revision from the latest read or successful edit. Read returns the brief, team and tasks plus record counts. Use the paginated tools for individual records. Reload an open editor after an external edit.
 
+### Single-file rehearsal
+
+The [K–12 initiative tree pilot](docs/k12-initiative-tree.md) exercises a fictional project in a private temporary directory. The local `--initiative-tree` flag requires `--direct --dir` and the owner folder one level above the initiative. Existing workspaces keep their normal layout.
+
 ### Plans stored with their projects
 
 CLI, editor and MCP commands stay in their selected directory by default.
