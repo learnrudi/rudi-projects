@@ -489,6 +489,12 @@
       "title": "Organize the Workforce workspace and add collapsible Library folders",
       "merged_at": "2026-12-27T20:58:57Z",
       "merge_commit_sha": "2a50345c29d08872b9f408d0cc1ac77407d5b303"
+    },
+    {
+      "number": 82,
+      "title": "Block flat-file writers during and after an initiative migration",
+      "merged_at": "2026-12-27T21:26:33Z",
+      "merge_commit_sha": "d964fd5ce0c8abba8f43468d4c748edbb8f82e63"
     }
   ]
 }
