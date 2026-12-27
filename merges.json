@@ -507,6 +507,12 @@
       "title": "Use Project Manager, Campaign Manager and Operations Manager for new initiatives",
       "merged_at": "2026-12-27T21:45:34Z",
       "merge_commit_sha": "20d2dec518184909f3b2e8a5f6237b224682f1f4"
+    },
+    {
+      "number": 85,
+      "title": "Repair missing portfolio source tables in scoped portal releases",
+      "merged_at": "2026-12-27T22:15:47Z",
+      "merge_commit_sha": "a03d21cf1a73bddc7e5d8492791887ebaccbbea2"
     }
   ]
 }
