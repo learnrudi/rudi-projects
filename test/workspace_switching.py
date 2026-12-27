@@ -73,10 +73,18 @@ def exercise(browser, pipe):
     toggle.focus()
     toggle.press("Enter")
     expect(rudi_link).to_have_attribute("aria-current", "page")
+    handoff = studio_link.get_attribute("href")
     toggle.press("Escape")
     expect(menu).to_be_hidden()
     expect(toggle).to_be_focused()
-    page.get_by_role("link", name="Clients", exact=True).click()
+    page.locator("#accountMenu summary").click()
+    page.get_by_role("button", name="Clients", exact=True).click()
+    portals = page.get_by_role("dialog", name="Clients")
+    expect(portals).to_contain_text("Each client portal checks your sign-in")
+    expect(portals.get_by_role("link", name="Example Studio")).to_have_attribute("href", handoff)
+    page.keyboard.press("Escape")
+    page.get_by_role("link", name="Settings", exact=True).click()
+    page.get_by_role("link", name="Manage existing client labels").click()
     expect(page.get_by_text("Unassigned", exact=True)).to_be_visible()
 
     def fit(screen):
@@ -100,7 +108,13 @@ def exercise(browser, pipe):
             toggle.click()
         visits.clear()
         actions.clear()
-        studio_link.click()
+        if width == 390:
+            toggle.click()
+            page.locator("#accountMenu summary").click()
+            page.get_by_role("button", name="Clients", exact=True).click()
+            portals.get_by_role("link", name="Example Studio").click()
+        else:
+            studio_link.click()
         page.wait_for_url(studio + "/projects/portfolio/gantt")
         expect(page.get_by_role("link", name="Open Studio Launch Gantt")).to_be_visible()
         expect(page.get_by_role("link", name="Open Private training Gantt")).to_be_visible()
@@ -124,7 +138,7 @@ def exercise(browser, pipe):
             page.go_back()
             page.wait_for_url(studio + "/projects/portfolio/gantt")
         page.go_back()
-        expect(page.get_by_role("link", name="Clients", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Clients", exact=True)).to_be_visible()
         expect(page.get_by_text("Unassigned", exact=True)).to_be_visible()
         assert page.url == home + "#clients"
         assert "Studio Launch" not in page.content()

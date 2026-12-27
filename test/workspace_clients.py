@@ -67,7 +67,7 @@ def exercise(browser, pipe):
     def fit(name):
         for width in (320, 390, 615, 801, 1280):
             page.set_viewport_size(dict(width=width, height=830))
-            assert page.locator("header").count() == page.locator("nav").count() == 1
+            assert page.locator("header").count() == page.locator("body > nav").count() == 1
             assert page.evaluate("""document.documentElement.scrollWidth<=innerWidth &&
               [...document.querySelectorAll('main,dialog[open],.clientEntry,.clientActions')].every(
                 el=>el.scrollWidth<=el.clientWidth+1)"""), (name, width)
@@ -76,7 +76,8 @@ def exercise(browser, pipe):
                 path.parent.mkdir(exist_ok=True, parents=True)
                 page.screenshot(path=path, animations="disabled")
 
-    page.get_by_role("link", name="Clients", exact=True).click()
+    page.get_by_role("link", name="Settings", exact=True).click()
+    page.get_by_role("link", name="Manage existing client labels").click()
     named("Clients")
     page.get_by_text("Unassigned", exact=True).wait_for()
     new_client("Riverbend Studio")
@@ -144,8 +145,9 @@ def exercise(browser, pipe):
     named("Saved online")
     page.goto(home + "#projects")
     named("Projects")
-    page.get_by_label("Search projects").fill("Riverbend")
-    assert page.locator(".planRow").count() == 3
+    assert "Riverbend Studio" not in page.locator(".planList").inner_text()
+    page.get_by_label("Search projects").fill("Sample workshop")
+    assert page.locator(".planRow").count() == 1
     fit("category")
     page.goto(home + "#clients")
     named("Clients")

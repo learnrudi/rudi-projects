@@ -366,6 +366,11 @@ def check_final_day(browser, folder):
 
 def check_portfolio(browser, folder):
     page=open_page(browser,folder,"portfolio")
+    collapsed=page.locator("#chart button.fold[aria-expanded=false]")
+    collapsed.first.wait_for()
+    assert collapsed.count()==3
+    for group in page.locator("#chart button.fold").all():
+        group.click()
     page.locator("#chart .job").first.wait_for()
     assert visible_range(page)==("2026-12-01","2034-12-31")
     page.get_by_role("button",name="All tasks",exact=True).click()

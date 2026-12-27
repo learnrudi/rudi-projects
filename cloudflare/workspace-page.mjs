@@ -42,6 +42,10 @@ async function request(action,fields={}){
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);
+  if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
+  if(body?.reason==="unitInput")throw Error("Use a valid business unit name or selection.");
+  if(body?.reason==="duplicateUnit")throw Error("This business unit already exists.");
+  if(body?.reason==="profileChanged")throw Error("The profile changed or is already linked. Reload and check Team.");
   if(body?.reason==="reservedClient")throw Error("Unassigned is reserved for plans without a client. Choose another name.");
   if(body?.reason==="clientName")throw Error("A client with this name already exists.");
   if(body?.reason==="clientInput")throw Error("Enter a valid name and check your selections.");
@@ -155,7 +159,7 @@ async function start(){
   const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
   if(recovered)history.replaceState(null,"",home+location.hash);
   const saving=["import","save"].includes(path[0]);
-  const data=await request(path.length?"identity":"list",saving?{withClients:true}:{});
+  const data=await request(path.length?"identity":"list",saving?{withClients:true}:path.length?{}:{dashboard:true});
   const {email,creator}=data;
   if(guestPortal){
     document.title="Project invitation · RUDI Workforce";
@@ -179,6 +183,19 @@ async function start(){
     return saveScreen(data.clients);
   }
   if(data.workspaces)workspaceSwitcher(data.workspaces);
+  if(creator||data.workspaces){
+    const menu=document.querySelector("#accountMenu");
+    const action=button(menu.querySelector(".accountOptions"),"Clients",()=>{
+      menu.open=false;
+      menu.querySelector("summary").focus();
+      const dialog=panelFor("Clients");
+      node(dialog,"p","Each client portal checks your sign-in and access before opening.");
+      for(const space of data.workspaces??[])
+        link(dialog,space.name,home+"/spaces/"+space.id,"workLine").rel="noreferrer";
+      if(!data.workspaces?.length)node(dialog,"p","No connected client portals.");
+    });
+    menu.querySelector("#signOut").before(action);
+  }
   dashboard(data);
   if(recovered)signInTip();
 }

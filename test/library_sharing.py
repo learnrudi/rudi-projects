@@ -51,6 +51,8 @@ def exercise(browser, pipe):
         return page
 
     def click(page, name):
+        if name in ("New folder", "Upload file"):
+            page.get_by_role("button", name="Add", exact=True).click()
         page.get_by_role("button", name=name, exact=True).click()
 
     def check_size(page, name):
@@ -58,7 +60,9 @@ def exercise(browser, pipe):
             page.set_viewport_size({"width": width, "height": 820})
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (name, width)
             if name == "library":
-                for control in page.locator("#records .viewAction").all():
+                assert page.locator("#records .libraryShare").is_visible()
+                assert page.locator("#records .libraryAdd").is_visible()
+                for control in page.locator("#records .libraryShare, #records .libraryAdd").all():
                     assert control.evaluate("""button => [...button.children].some(el =>
                         el.getBoundingClientRect().width > 8 && el.getBoundingClientRect().height > 8)""")
             if page.locator("#panel:visible").count():

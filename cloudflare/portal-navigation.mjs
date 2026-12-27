@@ -38,7 +38,8 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
     home.href=links.home;
     home.onclick=event=>{if(!canLeave())event.preventDefault()};
   }
-  destination(portfolio,"Portfolio Gantt").classList.add("allProjects");
+  const workspace=portfolio==="/workspace/portfolio";
+  if(!workspace)destination(portfolio,"Portfolio Gantt").classList.add("allProjects");
   const heading=append("div","commandLabel",links.sample?"Examples":"Projects");
   const search=projects.length>=8?append("input","projectSearch",""):null;
   const list=append("div","projectList","");
@@ -68,9 +69,9 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
   }
   const strip=get("workspaceTabs");
   const jump=add(strip,"a","portfolioLink","Portfolio");
-  jump.href=portfolio;
-  jump.title="Open portfolio Gantt";
-  if(location.pathname===portfolio)jump.setAttribute("aria-current","page");
+  jump.href=workspace?links.home+"#portfolio":portfolio;
+  jump.title=workspace?"All Initiatives":"Open portfolio Gantt";
+  if(!workspace&&location.pathname===portfolio)jump.setAttribute("aria-current","page");
   jump.onclick=event=>{if(!canLeave())event.preventDefault()};
   const trigger=add(strip,"button","projectPicker");
   trigger.type="button";

@@ -15,3 +15,33 @@ test("campaign teams survive export and legacy files default to projects",()=>{
  assert.throws(()=>app.validatePlan({...base,team:[human,human]}),/unique/);
  assert.throws(()=>app.validatePlan({...base,type:"other"}),/type/);
 });
+
+for(const type of ["project","campaign","role"]){
+  test(type+" preserves team groups and supervision through a profile change and two file saves",()=>{
+    const team=[{...human,teamGroup:"Operations"},{...agent,teamGroup:"Research"}];
+    const work={id:"a",kind:"work",status:"Planned",start:"2027-01-08",end:"2027-01-08",
+      needs:[],notes:"",name:"Review",group:"Build",assignee:"Ari, Scout",lead:"Owner"};
+    // V2 represents a chosen finish date. Operations are ongoing by design.
+    for(const version of type==="role"?[1,3]:[1,2,3]){
+      const input={...app.createPlan("Launch","2027-01",type),team,tasks:[{...work}]};
+      if(version===2)input.endDate="2027-03-31";
+      if(version===3)input.tasks[0].prerequisites=[{
+        workspace:"0b9f7a52-6f0e-4c39-9d1b-2f1f3f0c1a77",project:"brief",task:"t1"}];
+      const raw=JSON.stringify({version,edition:"legacy",plan:input});
+      const first=app.decodePlan(raw).plan;
+      const saved=app.encodePlan(first,"round-trip");
+      assert.equal(JSON.parse(saved).version,version);
+      const {plan}=app.decodePlan(saved);
+      const renamed=app.putMember(plan,{...plan.team[0],name:"Jordan"},"Ari");
+      const reopened=app.decodePlan(app.encodePlan(renamed,"later")).plan;
+      assert.deepEqual(reopened.team.map(m=>m.teamGroup),["Operations","Research"]);
+      assert.equal(reopened.team[1].supervisor,"Jordan");
+      assert.equal(reopened.tasks[0].assignee,"Jordan, Scout");
+      assert.deepEqual(reopened.tasks[0].prerequisites,input.tasks[0].prerequisites);
+      assert.equal(reopened.endDate,input.endDate);
+      assert.equal(reopened.tasks[0].start,work.start);
+      assert.equal(reopened.tasks[0].end,work.end);
+      assert.equal(reopened.type,type);
+    }
+  });
+}

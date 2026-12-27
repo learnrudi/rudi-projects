@@ -42,19 +42,25 @@ def identity(page):
 
 def library(page):
     page.get_by_role("button", name="Library", exact=True).click()
+    page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("button", name="New folder").click()
     page.get_by_label("Folder name").fill("Reviews")
     page.get_by_role("button",name="Create folder").click()
+    page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("button", name="Upload file").click()
     page.get_by_label("Choose file").set_input_files({"name":"example.txt","mimeType":"text/plain","buffer":b"sample"})
     page.get_by_role("button",name="Save file").click()
-    page.get_by_role("button",name="Link document").click()
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_role("button",name="Add link").click()
     page.get_by_label("Document title").fill("Deck")
     page.get_by_label("Document URL").fill("https://docs.google.com/presentation/d/sample")
     page.get_by_role("button",name="Save document").click()
     page.reload()
     assert page.locator("#libraryTab").get_attribute("aria-pressed")=="true"
     assert "Reviews" in page.locator("#records").inner_text()
+    folder = page.get_by_role("button", name="Reviews folder, 1 file · 1 link")
+    assert folder.get_attribute("aria-expanded") == "false"
+    folder.click()
     assert page.locator("#records a").get_attribute("href").endswith("/d/sample")
     page.get_by_role("button",name="Preview example.txt").click()
     assert page.locator(".previewText").inner_text()=="sample"

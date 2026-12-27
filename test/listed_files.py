@@ -57,6 +57,8 @@ def exercise(browser, pipe):
         return page, state
 
     def click(page, name):
+        if name in ("New folder", "Upload file"):
+            page.get_by_role("button", name="Add", exact=True).click()
         page.get_by_role("button", name=name, exact=True).click()
 
     def saved(page):
@@ -118,7 +120,8 @@ def exercise(browser, pipe):
     print("PASS Save copy and Export JSON still carry every file and open offline")
 
     page.once("dialog", lambda d: d.accept())
-    page.get_by_role("row").filter(has_text="Notes").get_by_role("button", name="Remove").click()
+    click(page, "Options for Notes")
+    click(page, "Remove")
     saved(page)
     page.locator("#undo").click()
     page.get_by_role("button", name="Preview Notes").wait_for()
@@ -126,7 +129,8 @@ def exercise(browser, pipe):
     page.reload()
     click(page, "Library")
     assert preview(page, "Notes") == "Harbor notes"
-    page.get_by_role("row").filter(has_text="Brief").get_by_role("button", name="Edit").click()
+    click(page, "Options for Brief")
+    click(page, "Edit")
     page.get_by_label("Document title").fill("Signed brief")
     click(page, "Save file")
     saved(page)
@@ -136,7 +140,7 @@ def exercise(browser, pipe):
     print("PASS renaming a file and undoing a removal keep its contents")
 
     state["blocked"] = True
-    page.get_by_role("button", name="New folder").click()
+    click(page, "New folder")
     page.get_by_label("Folder name").fill("Unsaved folder")
     click(page, "Create folder")
     page.locator("#storageNote").filter(has_text="Save a copy before reloading").wait_for()

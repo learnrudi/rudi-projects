@@ -1,5 +1,5 @@
 /* File browsing shares the same search, filters and preview actions in both layouts. */
-body:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff;--ink:#20252a;--sub:#444b51;--line:#d8dde2}
+body.readOnly:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff;--ink:#20252a;--sub:#444b51;--line:#d8dde2}
 #records .librarySwitch {
   display:flex;flex:none;position:relative;align-self:center;color:#24272a;
   --segment:54px;--track:32px;--edge:#767b7e;--tint:#c2e7ff;--selected:#004a77

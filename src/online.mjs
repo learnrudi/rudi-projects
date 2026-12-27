@@ -41,7 +41,7 @@ function onlineControls(start){
     control.id="onlineAction";
     get("accessSettings").before(control);
     const menu=get("moreActions").querySelector(".commands");
-    const entry=action(menu,hosted?"All plans":accountLabel,myPlans,"workspaceHome");
+    const entry=action(menu,hosted?"All initiatives":accountLabel,hosted?()=>window.open(onlineHome+"#portfolio","_blank","noopener"):myPlans,"workspaceHome");
     controlIcon(entry,"workspace");
     menu.prepend(entry);
   }

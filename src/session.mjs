@@ -27,7 +27,8 @@ if(openPlan()){
   const linkedTask=shared&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(shared&&location.hash==="#gantt")section="gantt";
-  if(cloudflareProject&&location.hash==="#team")section="team";
+  const memberLink=cloudflareProject&&/^#team\/(\d+)\/([^/]+)$/.exec(location.hash);
+  if(cloudflareProject&&(location.hash==="#team"||memberLink))section="team";
   render();
   watchPrerequisites();
   if(publicStarter&&pristinePlan()){
@@ -35,6 +36,12 @@ if(openPlan()){
     if(planTypes.includes(kind))showProject(kind);
   }
   if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
+  if(memberLink&&section==="team"){
+    const person=plan.team[Number(memberLink[1])];
+    if(person&&encodeURIComponent(revision)===memberLink[2])openTeamMember(person.name);
+    else notice("The team has changed. Choose a profile from the current list.");
+  }
   if(linkedTask)showTask(linkedTask);
+  else if(cloudflareProject&&location.origin===workspaceHost&&location.hash==="#gantt"&&section==="gantt")setExpansion(false);
   if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&!pristinePlan())openManager();
 }

@@ -93,6 +93,8 @@ with sync_playwright() as pw:
     page.goto(url)
     tasks = page.get_by_role("button", name="All tasks", exact=True)
     tasks.click()
+    for group in page.locator("#chart button.fold[aria-expanded=false]").all()[::-1]:
+        group.click()
     row = page.locator(".job", has_text="Repair the dock")
     expect(row.locator(".portfolioHold")).to_contain_text("City Permits")
     expect(row.locator(".portfolioHold")).to_contain_text("Pending decision")
@@ -104,12 +106,16 @@ with sync_playwright() as pw:
     expect(page.locator("#panel").get_by_label("Work item name")).to_have_value("Permit granted")
     page.goto(url)
     tasks.click()
+    for group in page.locator("#chart button.fold[aria-expanded=false]").all()[::-1]:
+        group.click()
     row.locator("button.name").click()
     expect(source).to_be_visible()
     snapshot = "withdrawn"
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     expect(page.locator("#panel")).to_be_hidden()
     tasks.click()
+    for group in page.locator("#chart button.fold[aria-expanded=false]").all()[::-1]:
+        group.click()
     expect(row.locator(".portfolioHold")).to_contain_text("Unavailable")
     expect(row).not_to_contain_text("Pending decision")
     expect(page.locator("#progress")).not_to_contain_text("same-day")
