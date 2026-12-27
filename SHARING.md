@@ -249,7 +249,7 @@ Every operation takes the plan id. Reads use numeric offset and limit (default 1
 
 ### Single-file rehearsal
 
-The [K–12 initiative tree pilot](docs/k12-initiative-tree.md) exercises a fictional project in a private temporary directory. The local `--initiative-tree` flag requires `--direct --dir` and the owner folder one level above the initiative. Existing workspaces keep their normal layout.
+The [K–12 initiative tree pilot](docs/k12-initiative-tree.md) exercises a fictional project in a private temporary directory. The local `--initiative-tree` flag requires `--direct --dir` and the owner folder one level above the initiative. Existing workspaces keep their normal layout. For a [guarded migration](docs/k12-initiative-tree.md#guarded-migrations), preserve the permanent legacy lock directory and upgrade every writer to 0.9.12 or later.
 
 ### Plans stored with their projects
 

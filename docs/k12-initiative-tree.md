@@ -51,6 +51,12 @@ python3 -B test/initiative_tree.py
 
 The Chrome test uses the repository's Playwright setup. It compares the complete saved object at desktop and phone widths. The Node suite moves only its own fictional file between flat and nested locations, checks the original ID and revision, edits it, moves the current bytes back and verifies the ordinary reader sees the latest update. It also exercises mixed plans, prerequisites, locks, duplicate IDs, missing files, redirects through links, directory replacement and data the writer cannot preserve.
 
+## Guarded migrations
+
+For a separately approved move, verify an independent restore and the exact current bytes first. Use Workforce 0.9.12 or later for guarded saves. While all writers are idle, reserve the old exclusive-create path by creating a new directory `<id>.rudi.json.lock/` in the owner folder. Stop if that path or `<id>.rudi.json.tree.lock` already exists. Put the exact UTF-8 `guardText` from `src/initiative-tree.mjs` in its `README.md`. Keep this directory permanently. It contains no plan data. Old writers that require the flat lock cannot create a second plan.
+
+Recheck the revision, move the unchanged file into the ID folder without replacing anything and reopen with the tree flags. Guarded saves and prerequisite checks use the transient sibling `<id>.rudi.json.tree.lock`. Unguarded rehearsals keep their original lock. Never clear a reservation as a stale lock. A rollback requires all writers stopped, exclusive ownership of the active lock, a verified copy of the latest nested bytes and an absent flat destination. Move those bytes back first, then retire the reservation and reopen. Never restore an older copy over later work.
+
 ## Before any live migration
 
 - Coordinate the Workforce loader, distributed stack, organization locator and K–12 enrollment and capture checks. Keep the current pilot binding in place until the replacement verifies the same approved organization, initiative, manager, supervisor and enrolled worktrees.
