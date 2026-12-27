@@ -483,6 +483,12 @@
       "title": "Pilot single-file initiative folders in explicit local workspaces",
       "merged_at": "2026-12-27T20:57:23Z",
       "merge_commit_sha": "bdfa6ae494b9bf153e85ea25fd4048a773dfa9f8"
+    },
+    {
+      "number": 81,
+      "title": "Organize the Workforce workspace and add collapsible Library folders",
+      "merged_at": "2026-12-27T20:58:57Z",
+      "merge_commit_sha": "2a50345c29d08872b9f408d0cc1ac77407d5b303"
     }
   ]
 }
