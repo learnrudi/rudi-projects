@@ -3,6 +3,7 @@ import {isDeepStrictEqual} from "node:util";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
+import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
 import {taskReport} from "./task-manager.mjs";
 import {createPlan,validatePlan,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
@@ -101,6 +102,13 @@ function keyCount(raw){
   return raw.replace(/"(?:[^"\\]|\\.)*"/gu,"").split(":").length-1;
 }
 
+// Tree mode changes the layout only. Stop before a writer can drop fields
+// or collapse duplicate keys in an unsupported record.
+function checkRoundTrip(raw,encoded){
+  if(keyCount(raw)!==keyCount(encoded)||!isDeepStrictEqual(JSON.parse(raw),JSON.parse(encoded)))
+    throw Error("This initiative needs a compatible writer. No changes saved.");
+}
+
 function registeredLocations(root){
   const file=join(homedir(),".config","rudi-projects","locations.json");
   const stat=lstatSync(file,{throwIfNoEntry:false});
@@ -150,21 +158,37 @@ export function hostWorkspace(){
 // A registered plan runs in its own folder. `selected` lets it reach the projects of the
 // workspace the person opened, and nothing else.
 export function workspace(directory,locations,selected){
+  return openWorkspace(directory,locations,selected,false);
+}
+
+// Local pilot only. Never consult registrations or a host profile.
+export function initiativeWorkspace(directory){
+  return openWorkspace(directory,{},undefined,true);
+}
+
+function openWorkspace(directory,locations,selected,pilot){
   const root=checkedDirectory(directory);
   const opened=lstatSync(root,{bigint:true});
   if(!opened.isDirectory())throw Error("Expected a project directory.");
   const routes=locations===undefined?registeredLocations(resolve(directory)):parseLocations(locations);
   // Keep the selected directory identity for the lifetime of the editor/MCP session.
   const targets=new Map();
+  const tree=pilot?initiativeTree(root):null;
+  const planFile=id=>{
+    const flat=join(root,id+suffix);
+    return tree?tree.file(id,flat):flat;
+  };
   const projects=selected??((action,args)=>run(action,args));
   // Tasks this session has seen saved. Undo can bring one back that other projects wait for.
   const seen=new Set();
   function load(id){
-    const file=join(root,id+suffix);
+    const file=planFile(id);
     const stat=lstatSync(file);
     if(!stat.isFile()||stat.size>4000000)throw Error("Invalid plan file.");
     const raw=readFileSync(file,"utf8");
-    return {id,revision:hash(raw),plan:decodePlan(raw,id).plan};
+    const {plan}=decodePlan(raw,id);
+    if(tree)checkRoundTrip(raw,encodePlan(plan,id));
+    return {id,revision:hash(raw),plan};
   }
   function read(id){
     const saved=load(id);
@@ -308,12 +332,13 @@ export function workspace(directory,locations,selected){
     if(action==="list"){
       const direct=readdirSync(root).filter(f=>f.endsWith(suffix))
         .map(f=>f.slice(0,-suffix.length)).filter(valid);
+      if(tree)direct.push(...tree.ids(valid));
       return [...new Set([...direct,...routes.keys()])].sort().map(id=>{
         try{
           const {plan,revision}=run("read",{id});
           return {id,name:plan.name,type:plan.type,revision};
         }catch{
-          return {id,error:routes.has(id)?"Unavailable or duplicate project location":"Unreadable plan"};
+          return {id,error:tree||routes.has(id)?"Unavailable or duplicate project location":"Unreadable plan"};
         }
       });
     }
@@ -386,9 +411,13 @@ export function workspace(directory,locations,selected){
       if(!member)throw Error("Unknown member.");
       return {id,revision,member,objective:plan.objective,tasks:assigned(plan,member.name),owned:["deliverables","prospects"].flatMap(k=>enabled(plan,k)?plan[k]:[]).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
     }
-    const file=join(root,id+suffix),lock=file+".lock",tmp=file+"."+randomUUID();
+    if(tree&&(action==="create"||action==="initialize"))throw Error("The tree pilot only edits existing plans.");
+    // Both layouts share the same per-ID lock, including dependency checks.
+    const base=join(root,id+suffix),lock=base+".lock",tmp=base+"."+randomUUID();
     writeFileSync(lock,"saving",{flag:"wx",mode:0o600});
     try{
+      if(!tree)guardFlatSave(root,id);
+      const file=planFile(id);
       let plan,before;
       if(action==="create"||action==="initialize"){
         if(lstatSync(file,{throwIfNoEntry:false}))throw Error("Plan already exists.");
@@ -398,11 +427,13 @@ export function workspace(directory,locations,selected){
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");
         before=current.plan;
         plan=action==="prerequisite"?changePrerequisite(id,before,args):apply(action,before,args);
+        if(tree&&action==="replace")checkRoundTrip(JSON.stringify(args.plan),JSON.stringify(plan));
         if(plan===before)return {id,revision:current.revision,changed:false,plan};
       }
       checkDependencies(id,before,plan,()=>writeFileSync(lock,dependencyLock()));
       const raw=encodePlan(plan,id);
       if(Buffer.byteLength(raw)>4000000)throw Error("Plan exceeds 4 MB.");
+      if(tree)planFile(id); // Recheck the pinned destination before publishing.
       writeFileSync(tmp,raw,{flag:"wx",mode:0o600});
       renameSync(tmp,file);
       remember(id,plan);
