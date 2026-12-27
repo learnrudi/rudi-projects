@@ -471,6 +471,12 @@
       "title": "Keep initiative discovery inside the owning Workforce workspace",
       "merged_at": "2026-12-27T01:13:42Z",
       "merge_commit_sha": "9403c65bdce28c31eec6ee0c036730e93609a856"
+    },
+    {
+      "number": 79,
+      "title": "Use a searchable Team table and remove repeated tab titles",
+      "merged_at": "2026-12-27T01:50:05Z",
+      "merge_commit_sha": "03fd42767cdfb9236fea3dd4255a9a54c3e8cb7d"
     }
   ]
 }
