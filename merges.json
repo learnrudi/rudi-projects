@@ -453,6 +453,12 @@
       "title": "Add searchable PDF previews and file navigation to the Library",
       "merged_at": "2026-12-26T21:23:11Z",
       "merge_commit_sha": "678927dd38110e98d2191590c76c75a26cacb120"
+    },
+    {
+      "number": 76,
+      "title": "Add a thumbnail grid, list switch and compact phone controls to the Library",
+      "merged_at": "2026-12-27T00:29:33Z",
+      "merge_commit_sha": "9ab8e9782eef83d59aa30d7106c0ad9077d20337"
     }
   ]
 }
