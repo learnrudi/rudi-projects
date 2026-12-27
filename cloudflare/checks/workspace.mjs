@@ -119,6 +119,7 @@ test("workspace lists only enabled plans and owner-authorized originals with min
   const {send,db,dispose}=await fixture();
   t.after(dispose);
   const [project,campaign,role]=examplePlans();
+  project.team[0].teamGroup="Example design";
   const list=async who=>(await send(api,who,{action:"list"})).json();
   for(const [slug,client,active,enabled,grant] of [
     ["building-rudi-projects","rudi",1,1,"owner"],["launch-verification","rudi",1,1,"owner"],
@@ -140,7 +141,7 @@ test("workspace lists only enabled plans and owner-authorized originals with min
   assert.equal(first.done,project.tasks.filter(t=>t.status==="Done").length);
   assert.equal(first.blocked,project.tasks.filter(t=>t.status==="Blocked").length);
   assert.equal(first.nextTask.due,project.tasks.filter(t=>t.status!=="Done").map(t=>t.end).sort()[0]);
-  assert.deepEqual(first.team,project.team.map(({name,type,role})=>({name,type,role})));
+  assert.deepEqual(first.team,project.team.map(({name,type,role,teamGroup})=>({name,type,role,...(teamGroup?{teamGroup}:{})})));
   assert.doesNotMatch(JSON.stringify(plans),/"(?:document|library|notes|files|access|objective|strategy|comments|skills|edited_by)":/);
   assert.equal((await send(api,owner,{action:"members",slug:first.slug})).status,403);
   assert.deepEqual((await list(viewer)).plans,[]);

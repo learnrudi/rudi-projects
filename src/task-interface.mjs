@@ -55,11 +55,14 @@ function displayWorkspace(data){
     return manageMembers(data.accessList);
   }
   if(!manage.hidden&&viewKeys().includes("team")){
-    const members=get("team").querySelectorAll(".member");
-    for(const [i,member] of members.entries()){
-      const id=plan.team[i].id;
-      if(data.accessList.some(person=>person.id===id))
-        action(member,"Task access",()=>accessPanel(id)).setAttribute("aria-label","Task access for "+plan.team[i].name);
+    // Table order can differ from the plan, even before the first sort click.
+    const allowedIds=new Set(data.accessList.map(person=>person.id));
+    const people=new Map(plan.team.map(person=>[person.name,person]));
+    for(const row of get("team").querySelectorAll(".member")){
+      const person=people.get(row.dataset.name);
+      if(!person||!allowedIds.has(person.id))continue;
+      action(row.querySelector(".personName"),"Task access",()=>accessPanel(person.id))
+        .setAttribute("aria-label","Task access for "+person.name);
     }
   }
 }

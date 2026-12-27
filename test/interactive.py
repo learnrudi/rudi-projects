@@ -254,10 +254,10 @@ def check(page, pilot, roadmap):
     assert first.locator(".roleLabel").inner_text()=="Research lead"
     assert first.locator(".assigneeLabel").inner_text()=="Unassigned"
     page.locator("#teamTab").click()
-    for label,count in [("Agents",1),("Humans",4),("All",5)]:
-        page.locator(".teamFilter").get_by_text(label,exact=True).click()
+    for label,count in [("Agent",1),("Human",4),("",5)]:
+        page.get_by_label("Filter by team type").select_option(label)
         assert page.locator("#team .member:visible").count()==count
-        if label=="Agents":
+        if label=="Agent":
             member=page.locator("#team .member:visible")
             assert not member.locator(".supervisor").is_visible()
             member.locator(".memberHeading").click()

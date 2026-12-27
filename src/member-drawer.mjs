@@ -10,7 +10,7 @@ function openTeamMember(name){
   selectSection("team");
   const row=[...get("team").querySelectorAll(".member")].find(el=>el.dataset.name===name);
   if(!row)return;
-  if(row.hidden)get("team").querySelector('.teamChoice[value="all"]').click();
+  if(row.hidden)get("team").querySelector(".directoryReset").click();
   row.scrollIntoView({block:"nearest",behavior:"instant"});
   row.querySelector("button.memberHeading").click();
 }
@@ -19,7 +19,7 @@ function clearMember(restore){
   trigger.removeAttribute("aria-current");
   memberView=null;
   if(restore&&section==="team"){
-    const row=memberRows().find(button=>button.parentElement.dataset.name===name);
+    const row=memberRows().find(button=>button.closest(".member").dataset.name===name);
     get("team").scrollTop=scrollTop;
     (row||get("teamTab")).focus({preventScroll:true});
     row?.scrollIntoView({block:"nearest",behavior:"instant"});
@@ -30,7 +30,7 @@ panel.addEventListener("close",()=>{
 });
 // Close before another command reuses #panel. A different row updates it in place.
 function dismissMember(event){
-  if(!memberView||memberView.back||panel.contains(event.target)||event.target.closest("#team button.memberHeading"))return;
+  if(!memberView||memberView.back||panel.contains(event.target)||event.target.closest("#team tr.member"))return;
   clearMember(false);
   panel.close();
 }

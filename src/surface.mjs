@@ -200,33 +200,6 @@ function selectSection(name,rendering=false){
   get("period").hidden=start;
   if(!start)revealSelectedTab();
 }
-let rosterFilter="all";
-function rosterTools(root){
-  const bar=add(root,"div","rosterBar");
-  const options=add(bar,"div","teamFilter");
-  options.setAttribute("role","group");
-  options.setAttribute("aria-label","Team type");
-  const buttons=[];
-  for(const [value,label] of [["all","All"],["human","Humans"],["agent","Agents"]]){
-    const control=action(options,label,()=>{rosterFilter=value;refresh()},"teamChoice");
-    control.value=value;
-    buttons.push(control);
-  }
-  const empty=add(root,"p","helper");
-  function refresh(){
-    const members=[...root.querySelectorAll(".member[data-type]")];
-    for(const button of buttons){
-      button.setAttribute("aria-pressed",String(button.value===rosterFilter));
-      const count=members.filter(row=>button.value==="all"||button.value===row.dataset.type).length;
-      button.dataset.count=count;
-    }
-    for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
-    for(const group of root.querySelectorAll(".teamGroup"))updateGroupCount(group);
-    empty.hidden=members.some(row=>!row.hidden);
-    empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
-  }
-  return {refresh};
-}
 const showsSchedule=()=>viewKeys().some(key=>key==="gantt"||key==="list");
 function memberProgress(parent,items){
   if(!showsSchedule())return;
@@ -245,42 +218,11 @@ function memberProgress(parent,items){
   meter.value=done;
   meter.setAttribute("aria-label","Completed assignments");
 }
-function updateGroupCount(group){
-  const count=group.querySelectorAll(".member:not([hidden])").length;
-  group.hidden=!count;
-  group.querySelector(".groupSize").textContent=count;
-}
-
-// A group is display text only. Work from the roster already visible to this viewer.
-function teamSections(root,members){
-  const groups=new Map();
-  for(const member of members.values()){
-    const name=member.teamGroup||"";
-    if(!groups.has(name))groups.set(name,[]);
-    groups.get(name).push(member);
-  }
-  const other=groups.get("");
-  groups.delete("");
-  const grouped=groups.size>0;
-  root.classList.toggle("groupedTeam",grouped);
-  root.classList.toggle("peopleOnly",grouped&&[...members.values()].every(m=>m.type==="human"));
-  if(!grouped)return [[root,other??[]]];
-  if(other)groups.set("",other);
-  return Array.from(groups,([name,rows],i)=>{
-    const group=add(root,"section","teamGroup");
-    const heading=add(group,"h3","",name||"Ungrouped");
-    heading.id="team-group-"+i;
-    group.setAttribute("aria-labelledby",heading.id);
-    add(heading,"span","groupSize",String(rows.length)).setAttribute("aria-hidden","true");
-    return [group,rows];
-  });
-}
-
+// Build the roster strictly from the active plan and its existing access checks.
 function drawTeam(){
   const root=get("team");
   root.replaceChildren();
   const controls=viewHeading(root,"Team");
-  const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
     if(viewerPermissions)viewAction(controls,"Manage access",()=>viewerPermissions(),"settings","Access");
     if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
@@ -290,36 +232,25 @@ function drawTeam(){
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
     if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
-  if(members.size){
-    const labels=[["memberType","Type"],["memberName","Name"],["memberRole","Role"],["supervisor","Supervisor"]];
-    if(editing)labels.push(["memberAccess","Access level"]);
-    if(roster&&showsSchedule())labels.push(["memberLoad","Tasks done"]);
-    columnHead(root,"teamGrid",labels);
+  function profile(cell,member,row){
+    const trigger=button(cell,"memberHeading",member.name,()=>openMember(member,trigger));
+    trigger.setAttribute("aria-haspopup","dialog");
+    trigger.setAttribute("aria-controls","panel");
+    add(trigger,"b","memberName",member.name);
+    row.onclick=event=>{
+      if(!trigger.contains(event.target)&&!window.getSelection()?.toString())trigger.click();
+    };
   }
-  for(const [section,people] of teamSections(root,members))for(const m of people){
-    const list=memberTasks(editing?scopedPlan:plan,m.name);
-    const row=add(section,"div","member");
-    row.dataset.name=m.name;
-    row.dataset.type=m.type;
-    const head=add(row,editing?"button":"div","memberHeading teamGrid");
-    if(editing){
-      head.type="button";
-      head.setAttribute("aria-haspopup","dialog");
-      head.setAttribute("aria-controls","panel");
-      head.onclick=()=>openMember(m,head);
-    }
-    add(head,"small","caption memberType",m.type==="unlinked"?"Guest":m.type);
-    add(head,"b","memberName",m.name||"Unassigned");
-    labeledValue(head,"small","memberRole","Role",m.role||"—");
-    if(m.type==="agent")labeledValue(head,"small","supervisor","Supervisor",m.supervisor||"Unassigned");
-    else add(head,"small","supervisor notApplicable","—");
-    if(editing){
-      if(m.type==="human")labeledValue(head,"small","memberAccess","Access",accessLabel(m));
-      else add(head,"small","memberAccess notApplicable","—");
-    }
-    if(roster)memberProgress(head,list);
+  function permissions(cell,member){
+    if(member.type==="human")add(cell,"span","fieldValue",accessLabel(member));
   }
-  roster?.refresh();
+  function progress(cell,member){
+    memberProgress(cell,memberTasks(editing?scopedPlan:plan,member.name));
+  }
+  teamTable(root,[...members.values()],{
+    profile:editing&&profile,permissions:editing&&permissions,
+    progress:(editing||hosted)&&showsSchedule()&&progress
+  });
 }
 function drawOverview(){
   const root=get("overview");

@@ -274,7 +274,6 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       try{next=putMember(plan,{type:"human",name:name.value,role:role.value})}
       catch(error){status.textContent=error.message;return}
       if(!viewer||choice.teamOnly){
-        if(rosterFilter!=="all")rosterFilter="human";
         commit(next);
         panel.close();
         return;
@@ -323,7 +322,6 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
         revision=result.revision;
         plan=next;
         lastUndo=null;
-        if(rosterFilter!=="all")rosterFilter="human";
         const reread=await readRoster();
         const row=reread.viewers.find(item=>item.email===body.email);
         if(row?.linkId!==result.linkId||row.member!==person.name||

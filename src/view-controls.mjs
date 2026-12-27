@@ -2,7 +2,7 @@
 // Callers supply only the actions that their host and the current grant allow.
 function viewHeading(root,title){
   const heading=add(root,"div","viewHeading");
-  add(heading,"h2","",title);
+  add(heading,"h2",root.id==="overview"?"":"tabTitle",title);
   return add(heading,"div","viewActions");
 }
 

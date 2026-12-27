@@ -1,0 +1,90 @@
+/* One directory for plan rosters and the workspace. Keep the navigation
+   label accessible without spending a second line on the current tab. */
+.tabTitle {
+  position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.screen .viewHeading:has(.tabTitle) {justify-content:flex-end}
+.screen .viewHeading:has(.tabTitle):has(.viewActions:empty),
+.projectOverview .viewHeading:has(.tabTitle:only-child) {display:contents}
+.directoryTools,.directoryStatus,.directoryTable {
+  --dir-rule:var(--line,var(--rule));--dir-label:var(--sub,var(--muted));--dir-link:var(--action,var(--teal))
+}
+.directoryTools {display:flex;gap:10px;align-items:center}
+.directoryTools :is(input,select),.directorySort {
+  font:inherit;font-size:14px;height:var(--control-primary);color:inherit;min-width:0;
+  padding:4px 10px;border:1px solid var(--dir-rule);border-radius:var(--control-radius);background:transparent
+}
+.directoryTools input {flex:1.5 1 0}
+.directoryTools select {flex:1 1 0;text-overflow:ellipsis}
+.directoryTools input:only-child {max-width:440px}
+.directoryStatus {display:flex;flex-wrap:wrap;align-items:center;gap:0 15px;min-height:40px;color:var(--dir-label);font-size:13px}
+.directoryReset {font:inherit;min-height:var(--control);color:var(--dir-link);font-weight:550}
+.directorySort {display:none}
+.directoryTable {width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.directoryTable :is(th,td) {text-align:left;padding:9px 10px;vertical-align:middle;border-bottom:1px solid var(--dir-rule)}
+.directoryTable th {font-size:13px;font-weight:550;color:var(--dir-label);padding-block:2px}
+.directoryTable th button {color:inherit;font:inherit;width:100%;text-align:left;min-height:var(--control)}
+.directoryTable th[aria-sort],.directoryTable th button:hover {color:var(--dir-link)}
+.directoryTable th[aria-sort="ascending"] button::after {content:" ↑"}
+.directoryTable th[aria-sort="descending"] button::after {content:" ↓"}
+.directoryTable :is(.memberName,.personPlan a) {font-weight:550}
+.directoryTable :is(.memberGroup,.memberType,.supervisor,.memberAccess) {font-size:13px;color:var(--dir-label)}
+.directoryTable th.memberType {width:12%}
+.directoryTable th.personProgress {width:125px}
+.directoryTable .memberAccess {white-space:pre-line}
+.directoryTable tbody tr:hover {background:var(--wash)}
+.directoryTable tbody tr:has(button) {cursor:pointer}
+.directoryTable tbody tr:has([aria-current]) {background:var(--active-wash);box-shadow:inset 3px 0 var(--dir-link)}
+.directoryTable tbody :is(.memberGroup,.memberRole,.supervisor,.memberAccess):empty::before {content:"—"}
+#team .directoryTable button.memberHeading {border:0;padding:0;min-height:var(--control);font:inherit;color:inherit;text-align:left;overflow-wrap:anywhere}
+#team .directoryTable .memberName {font-size:14px}
+#team .directoryTable:has(.memberHeading) td {padding-block:5px}
+#team .directoryTable .memberLoad {display:block;width:auto}
+#team .directoryTable .loadLabel {font-size:12px}
+#team .directoryTable .memberHeading:hover {color:var(--dir-link)}
+.directoryTable :focus-visible,.directoryStatus :focus-visible,.directoryTools :focus-visible {outline:2px solid var(--dir-link);outline-offset:1px}
+.directoryTable[hidden],.directoryTable tr[hidden],.directoryReset[hidden] {display:none}
+@media (min-width:681px) {
+  .directoryTable th.memberRole {width:34%}
+  .directoryTable:has(.personPlan,.memberAccess) th.memberRole {width:21%}
+  .directoryTable .memberAccess {width:20%}
+}
+@media (max-width:900px){
+  .directoryTable :is(th,td) {padding-inline:5px}
+  .directoryTable th.personProgress {width:98px}
+  .directoryTable th.memberType {width:10%}
+  .directoryTable .loadDetail {display:block}
+  .directoryTable .loadDetail::before {content:none}
+}
+@media (max-width:680px){
+  .directoryTools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .directoryTools input,.directoryTools select:last-child:nth-child(even) {grid-column:1/-1}
+  .directoryTools :is(input,select),.directorySort {width:100%;max-width:none;font-size:16px;height:44px}
+  .directoryStatus {min-height:50px;gap:0 8px}
+  .directorySort {display:block;margin-left:auto;width:auto;max-width:54%;padding-inline:4px;border-color:transparent;font-size:14px}
+  .directoryStatus .directoryReset {order:3}
+  .directoryTable thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .directoryTable thead button {display:none}
+  .directoryTable,.directoryTable tbody {display:block}
+  .directoryTable tbody tr {display:grid;align-items:baseline;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:4px 10px;padding:11px 2px;border-bottom:1px solid var(--dir-rule)}
+  .directoryTable tbody tr:first-child {border-top:1px solid var(--dir-rule)}
+  .directoryTable tbody td,#team .directoryTable:has(.memberHeading) td {padding:0;border:none;width:auto}
+  .directoryTable .personName {grid-column:1}
+  .directoryTable .memberType {grid-area:1/2;text-align:right}
+  .directoryTable .memberRole {grid-column:1;grid-row:2}
+  .directoryTable .memberGroup {grid-column:2;grid-row:2;text-align:right}
+  .directoryTable tr:not(:has(.memberType,.personProgress)) .memberGroup {grid-row:1}
+  .directoryTable tr:not(:has(.memberGroup:not(:empty),.memberType,.personProgress)) .personName {grid-column:1/-1}
+  .directoryTable tr:not(:has(.memberGroup:not(:empty))) .memberRole,
+  .directoryTable tr:not(:has(.memberType,.personProgress)) .memberRole {grid-column:1/-1}
+  .directoryTable .personPlan,.directoryTable .memberAccess {grid-column:1/-1}
+  .directoryTable .personPlan a {display:block;padding-block:8px}
+  .directoryTable .personProgress {grid-area:1/2;text-align:right}
+  .directoryTable tr:has(.personProgress) .memberType {grid-area:3/1;text-align:left;font-size:12px}
+  .directoryTable tr:has(.personProgress) .memberGroup {grid-area:3/2}
+  .directoryTable tr:has(.personProgress) .memberRole {grid-column:1/-1}
+  .directoryTable tbody td:empty,.directoryTable .supervisor,.directoryTable .memberAccess,.directoryTable .loadUnit {display:none}
+  [data-permissions="enabled"] .directoryTable .memberAccess:not(:empty) {display:block}
+  #team .directoryTable button.memberHeading {min-height:0}
+}

@@ -1,3 +1,30 @@
+let rosterFilter="all";
+function rosterTools(root){
+  const bar=add(root,"div","rosterBar");
+  const options=add(bar,"div","teamFilter");
+  options.setAttribute("role","group");
+  options.setAttribute("aria-label","Team type");
+  const buttons=[];
+  for(const [value,label] of [["all","All"],["human","Humans"],["agent","Agents"]]){
+    const control=action(options,label,()=>{rosterFilter=value;refresh()},"teamChoice");
+    control.value=value;
+    buttons.push(control);
+  }
+  const empty=add(root,"p","helper");
+  function refresh(){
+    const members=[...root.querySelectorAll(".member[data-type]")];
+    for(const button of buttons){
+      button.setAttribute("aria-pressed",String(button.value===rosterFilter));
+      const count=members.filter(row=>button.value==="all"||button.value===row.dataset.type).length;
+      button.dataset.count=count;
+    }
+    for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
+    empty.hidden=members.some(row=>!row.hidden);
+    empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
+  }
+  return {refresh};
+}
+
 // Included only in the connected document. Everything in the drawer is a
 // request to the server. The server independently resolves the signed-in actor.
 const tabNames={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",

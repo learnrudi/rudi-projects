@@ -34,17 +34,16 @@ def check_columns(pane, key, width):
             meter=row.locator("progress")
             assert row.locator("small").inner_text()==meter.get_attribute("value")+"/"+meter.get_attribute("max")
     elif key == "team":
-        fields = ["memberType", "memberName", "memberLoad"]
-        names = ["Type", "Name", "Tasks done"]
+        table=pane.locator(".directoryTable")
+        assert table.is_visible()
+        assert pane.get_by_label("Sort team by").is_visible()==phone
+        assert table.locator("thead button").first.is_visible()!=phone
         if not phone:
-            fields[2:2] = ["memberRole", "supervisor", "memberAccess"]
-            names[2:2] = ["Role", "Supervisor", "Access level"]
-        labels(".columnHead > span", names)
-        for kind in ("human", "agent"):
-            aligned(".columnHead", f'[data-type="{kind}"] button.memberHeading', [("."+f, "."+f) for f in fields])
-        role_caption = pane.locator(".memberRole .fieldLabel").first
-        assert role_caption.evaluate("el=>el.getClientRects().length>0 && getComputedStyle(el).clipPath==='none'") == phone
-        assert "1 blocked" in pane.locator(".member .memberLoad").first.inner_text()
+            labels("thead th",["Name","Type","Role","Supervisor","Access level","Tasks done"])
+            for kind in ("human","agent"):
+                fields=["personName","memberType","memberRole","supervisor","memberAccess","personProgress"]
+                aligned("thead tr", f'tbody [data-type="{kind}"]',[("."+f, "."+f) for f in fields])
+        assert pane.locator(".member .memberLoad").filter(has_text="1 blocked").count()>=1
     elif key in ("gantt", "list"):
         if phone:
             if key == "list":
@@ -149,19 +148,19 @@ def check_phone(page, url):
     assert brief.locator(".filing select").is_visible() and brief.locator(".docActions").is_visible()
     assert brief.locator(".filing .fieldLabel").inner_text() == "Section / folder"
     find("#teamTab").click()
-    owner = find("#team .member").first
+    owner = find("#team .member").filter(has_text="Project owner").first
     assert owner.locator(".memberAccess").is_hidden()
     drawer = find("#panel.memberDrawer")
     owner.locator(".memberHeading").click()
     assert drawer.get_by_text("Project owner",exact=True).is_visible() and "1 blocked" in drawer.inner_text()
     drawer.get_by_role("button",name="Close details").click()
-    find(".teamFilter").get_by_text("Agents", exact=True).click()
+    page.get_by_label("Filter by team type").select_option("Agent")
     agent = find("#team .member:visible").first
     agent.locator(".memberHeading").click()
     assert drawer.get_by_text("Brandon Z. Hoff",exact=True).is_visible()
     assert not drawer.get_by_text("Access level",exact=True).count()
     page.keyboard.press("Escape")
-    assert find("#team .columnHead").is_visible()
+    assert find("#team .directorySort").is_visible()
     find("#ganttTab").click()
     find("#viewOptions").click()
     assert find(".scheduleSheet").evaluate("d=>d.open && d.scrollWidth<=d.clientWidth")
@@ -217,7 +216,6 @@ try:
         for width in (1280, 1440, 1024, 890, 768, 681, 568, 511, 390, 320):
             page.set_viewport_size({"width":width,"height":810})
             nav = find("#workspaceTabs").bounding_box()
-            top = None
             for key in ("overview","team","library","custom-decisions","deliverables","analytics","gantt","list"):
                 find("#"+key+"Tab").click()
                 assert find("#workspaceTabs").bounding_box()==nav
@@ -247,11 +245,10 @@ try:
                     assert pane.locator(".progressToggle").bounding_box()["x"]==heading["x"]
                     assert pane.locator(".overviewMembers").bounding_box()["x"]>=heading["x"]+heading["width"]
                     continue
-                top = top or heading["y"]
-                assert abs(heading["y"]-top)<=1,(width,key,top,heading)
+                assert heading["width"]<=1 and heading["height"]<=1,(key,width,heading)
                 for button in pane.locator(".viewActions button:visible").all():
                     box = button.bounding_box()
-                    assert box["x"]>=heading["x"]+heading["width"],(key,width)
+                    assert box["x"]>=nav["x"]-1,(key,width)
                     assert box["x"]+box["width"]<=width
                     assert button.evaluate("el=>getComputedStyle(el).backgroundColor")=="rgba(0, 0, 0, 0)"
                 if key in ("library","deliverables","analytics"):

@@ -117,29 +117,10 @@ function upcoming(parent,plans){
 }
 
 function teamDirectory(parent,plans){
-  const profiles=new Map();
-  for(const plan of plans)for(const person of plan.team){
-    const key=JSON.stringify([person.type,person.name]);
-    if(!profiles.has(key))profiles.set(key,{...person,work:[]});
-    profiles.get(key).work.push({plan,role:person.role});
-  }
-  node(parent,"p","People and agents listed in your plans. Manage sign-in access in Settings.");
-  if(!profiles.size)return node(parent,"p","No team profiles yet.");
-  for(const [type,label] of [["human","Humans"],["agent","Agents"]]){
-    const group=[...profiles.values()].filter(p=>p.type===type).sort((a,b)=>a.name.localeCompare(b.name));
-    if(!group.length)continue;
-    node(parent,"h2",label+" · "+group.length,"groupTitle");
-    listHead(parent,"teamGrid",["Name","Role","Plan"]);
-    for(const person of group){
-      const row=node(parent,"div",undefined,"profile teamGrid");
-      node(row,"strong",person.name);
-      for(const {plan,role} of person.work){
-        const item=node(row,"div");
-        detail(item,"Role",role||"Team member");
-        link(item,planLabel(plan),planHref(plan)+"#team");
-      }
-    }
-  }
+  const people=plans.flatMap(plan=>plan.team.map(({name,role,type,teamGroup})=>({
+    name,role,type,teamGroup,initiative:planLabel(plan),slug:plan.slug,href:planHref(plan)+"#team"
+  })));
+  teamTable(parent,people,{directory:true});
 }
 function workspaceAccess(parent,plans,creator){
   node(parent,"p","Signed in through Cloudflare Access. Each plan has its own permissions.");
@@ -219,11 +200,11 @@ function dashboard(data){
     document.title=tabs[tab]+" · RUDI Workforce";
     if(tab==="clients")return showClients(plans,clients,id,refresh,highlight);
     const top=node(root,"div",undefined,"pageHeading");
-    node(top,"h1",tabs[tab]);
+    node(top,"h1",tabs[tab],"tabTitle");
     if(tab==="team")return teamDirectory(root,plans);
     if(tab==="settings")return workspaceAccess(root,plans,creator);
     const selection=kind?plans.filter(p=>p.type===kind):plans;
-    if(selection.length)planSummary(kind?top:root,selection,kind);
+    if(selection.length)planSummary(top,selection,kind);
     planList(root,selection,kind,creator,top);
     if(creator)creationMenu(top,kind);
     if(!kind)upcoming(root,plans);

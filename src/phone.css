@@ -153,7 +153,6 @@
   #records .tabItem .workLink {padding-right:10px}
 
   /* People and agents share a name/role column and one progress indicator. */
-  #team {--phone-team:1}
   #team.permissionsTeam .member .teamLine {display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding-block:9px}
   #team.permissionsTeam .teamLine>.caption {grid-area:1/1;width:auto}
   #team.permissionsTeam .teamLine>span {grid-area:1/2;overflow-wrap:anywhere}
@@ -161,33 +160,6 @@
   #team.permissionsTeam .teamLine .teamBadges {display:none}
   #team.permissionsTeam .teamLine button.textAction {grid-area:2/2;justify-self:start}
   #team.permissionsTeam .teamLine button.secondary {grid-area:2/3;justify-self:end}
-}
-@container (max-width:640px) or style(--phone-team: 1) {
-  #team .teamGrid {
-    grid-template-columns:45px minmax(0,1fr) var(--progress-track,) var(--toggle-track,);
-    gap:1px 6px;padding-inline:6px
-  }
-  #team .teamGrid:has(.memberLoad) {--progress-track:72px}
-  #team.peopleOnly .teamGrid {grid-template-columns:0 minmax(0,1fr) var(--progress-track,) var(--toggle-track,)}
-  #team.peopleOnly .teamGrid.columnHead:not(:has(.memberLoad)),
-  #team.peopleOnly .teamGrid .memberRole .fieldLabel {display:none}
-  #team .teamGroup h3 {padding-inline:12px}
-  #team .teamGroup+.teamGroup {margin-top:12px}
-  #team .teamGrid.memberHeading {padding-block:8px}
-  #team .teamGrid>.caption {grid-area:1/1/3/2;font-size:10px}
-  #team .teamGrid .memberName {grid-area:1/2}
-  #team .teamGrid .memberRole {grid-area:2/2}
-  #team .teamGrid .memberLoad {grid-area:1/3/3/4}
-  #team .teamGrid.columnHead .memberLoad {grid-row:1;white-space:nowrap}
-  #team .teamGrid.columnHead :is(.memberRole,.supervisor,.memberAccess),
-  #team .teamGrid .notApplicable,#team button.teamGrid :is(.supervisor,.memberAccess),#team .teamGrid .loadUnit {display:none}
-  [data-permissions="enabled"] #team button.teamGrid .memberAccess:not(.notApplicable) {display:block}
-  #team .teamGrid .fieldLabel {display:inline;position:static;clip-path:none;width:auto;height:auto;white-space:normal}
-  #team .teamGrid :is(.supervisor,.memberAccess) {grid-area:3/2/4/-1;margin-top:4px}
-  #team .teamGrid.memberHeading>small:not(.caption) {font-size:12px}
-  #team button.teamGrid::after {grid-area:1/-2/3/-1}
-  #team .teamGrid .loadDetail {display:block;color:#a2432b}
-  #team .teamGrid .loadDetail::before {content:none}
 }
 @media screen and (max-width:360px) {
   header .identity {gap:7px}
