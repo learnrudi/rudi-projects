@@ -5,7 +5,7 @@ import {createPlan,encodePlan} from "../src/plan.mjs";
 
 function example(){
   const plan=createPlan("Unlisted name","2027-04");
-  plan.team.push({type:"human",name:"Internal contact"});
+  plan.team.unshift({type:"human",name:"Internal contact"});
   plan.tasks.push({id:"a",name:"Private draft",notes:"Confidential material",
     lead:"Private team",assignee:"Internal contact",kind:"work",status:"In progress",group:"Private phase",
     start:"2027-04-03",end:"2027-04-08",needs:[]});

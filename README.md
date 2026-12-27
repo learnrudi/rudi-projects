@@ -4,6 +4,39 @@ RUDI Workforce brings Projects, Campaigns and Operations together in one workspa
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
 
+## Agent skills
+
+| Example in Codex | What the agent does |
+| --- | --- |
+| `$rudi-workforce` | Lists initiatives in the active organization and routes follow-up requests. |
+| `$rudi-initiatives open Launch Plan` | Verifies the match before opening it. Also supports list, find, create and edit. |
+| `$rudi-initiative-manager review the selected team` | Checks the adaptive team. Changes require authorized work and a verified selection. |
+| `$rudi-task-manager what is blocked?` | Reports on the selected initiative without editing it. |
+
+Workforce is the primary operator. Install companions with
+`rudi install stack:rudi-projects --with-related-skills`. Existing local
+`$rudi-project` and `$rudi-projects` shortcuts still route to Workforce.
+The CLI remains `rudi-projects` and MCP tools retain the `projects_*` prefix.
+The agent host runs these skills within the user's existing permissions.
+
+## Adaptive teams in RUDI Workforce
+
+Workforce organizes initiatives by type. Projects and Campaigns cover targeted work.
+Operations use the ongoing Role format (`role` in stored plans and tools). For each authorized creation or implementation change,
+use the **RUDI Initiative Manager** skill (`rudi-initiative-manager`) with
+the selected initiative. Check the existing Team on startup, on material
+changes and before finishing. Reuse one verified supervisor and manager.
+Keep regular specialties as Core and occasional ones as On demand. Preserve
+existing responsibilities. The delivery agent can combine roles freely.
+A read-only request, an unrelated conversation or a missing binding must
+never trigger roster edits.
+
+New initiatives start with a manager profile. When the human is confirmed,
+`create` accepts `supervisor` as a display name on supporting writers. With
+an older writer, verify the result and use revision-checked `member` edits.
+Leave missing supervision at Setup required. Reconcile existing initiatives
+only during authorized work. A profile grants no access or execution.
+
 ## Explore the examples
 
 [Try the public demo](https://rudi-projects-demo.pages.dev/) without signing in, or open the standalone `index.html`. Select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
