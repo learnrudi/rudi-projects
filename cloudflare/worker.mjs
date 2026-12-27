@@ -120,8 +120,7 @@ async function workspace(request,env,actor,path){
   if(request.method==="GET"&&space){
     const dest=await workspaceRoute(env,actor,space[1],space[2]);
     if(!dest)return reply(404,"Workspace unavailable. Return to the RUDI workspace and check your sign-in.");
-    if(dest.home)return portal();
-    return new Response(null,{status:302,headers:{...security,Location:dest.href}});
+    return new Response(null,{status:302,headers:{...security,Location:dest}});
   }
   if(request.method==="GET"&&/^\/workspace(?:\/(?:save|import|members\/w-[a-f0-9]{64}|join\/[a-f0-9-]{36}))?$/.test(path))
     return portal();

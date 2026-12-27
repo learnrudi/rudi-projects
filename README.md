@@ -20,7 +20,9 @@ The examples use fictional teams and illustrative dates and statuses. The Projec
 
 ### Open the RUDI workspace
 
-Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://rudi-projects.learnrudi.com/workspace). Overview lists your saved plans, progress and next tasks. When the workspace owner has two or more active plans, **Portfolio** opens a read-only timeline of their original and online plans. Each plan still opens in its own editor. Use the **Workspace** menu to visit a separate organization. Projects, Campaigns and Roles have separate searchable lists. Team shows the people and agents assigned to your plans. Settings shows your permissions and links to branding and invitations where available.
+Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://rudi-projects.learnrudi.com/workspace). Overview lists your saved plans, progress and next tasks. When the workspace owner has two or more active plans, **Portfolio** opens a read-only timeline of their original and online plans. Each plan still opens in its own editor. Projects, Campaigns and Roles have separate searchable lists. Team shows the people and agents assigned to your plans. Settings shows your permissions and links to branding and invitations where available.
+
+**Switch organizations** from the Workforce menu at the top left. It lists organization names only. Selecting a name opens that organization’s private site in the same tab. After it verifies access, you’ll see its portfolio or its only project. Use Back to return to RUDI. Search, team assignments and portfolio totals stay within the current organization.
 
 Open the email menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
 
@@ -30,7 +32,7 @@ Open the email menu at the top right of the workspace to view **My profile**, op
 
 In the [workspace’s Clients tab](https://rudi-projects.learnrudi.com/workspace#clients), the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
 
-Client names are private to the workspace owner. They do not grant access. Each plan keeps its own URL, team, invitations, Library and file links when moved. Review existing permissions before reusing work for a different audience. [Client organization and dedicated portals](CLOUDFLARE.md#organize-work-by-client)
+Client labels group work that RUDI owns. To review initiatives owned by the client, enter that organization’s workspace. Client names are private to the workspace owner. They do not grant access. Each plan keeps its own URL, team, invitations, Library and file links when moved. Review existing permissions before reusing work for a different audience. [Client organization and dedicated portals](CLOUDFLARE.md#organize-work-by-client)
 
 ### Save a browser draft online
 

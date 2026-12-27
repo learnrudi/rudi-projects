@@ -70,7 +70,7 @@ function editClient(refresh,group){
 }
 
 function newClientProject(refresh,group){
-  clientDialog("New project","Create a private project for "+group.name+". Invite people after it’s saved.",
+  clientDialog("New project","Create a RUDI project labeled "+group.name+". Invite people after it’s saved.",
     "Create project",(_,field)=>{
       const requestId=crypto.randomUUID();
       const now=new Date();
@@ -117,7 +117,7 @@ function movePlan(refresh,p,clients){
 function clientIndex(top,clients,groups,refresh){
   button(top,"New client",()=>editClient(refresh),"primary");
   const tools=node(root,"div",undefined,"clientTools");
-  node(tools,"p","Only you see clients. Each plan has its own access.");
+  node(tools,"p","These labels group RUDI’s own plans. Open a client’s workspace to see their initiatives.");
   const search=node(tools,"input");
   search.type="search";
   search.placeholder="Search clients or plans";

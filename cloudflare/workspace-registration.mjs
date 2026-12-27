@@ -15,11 +15,14 @@ export async function recordMembership(run,identity,workspace,apply){
   const {email,issuer}=identity;
   const {name,host,slug,project,portfolio}=workspace;
   if(!validWorkspace(workspace))throw Error("Invalid workspace destination or label");
+  // Old operator inputs may verify a legacy label. Never add a project
+  // title to the directory. The existing schema needs a non-null value.
   const read=async()=>{
     const [row]=await run(`SELECT name,host,slug,project,portfolio,enabled,role FROM workspace_memberships
       WHERE issuer=? AND email=? AND (host=? OR name=? COLLATE NOCASE)`,[issuer,email,host,name]);
     if(!row)return false;
-    if(row.name!==name||row.host!==host||row.slug!==slug||row.project!==project||
+    if(row.name!==name||row.host!==host||row.slug!==slug||
+       (row.project&&project!==undefined&&row.project!==project)||
        row.portfolio!==portfolio||row.enabled!==1||row.role!=="owner")
       throw Error("Existing workspace membership differs. Review it before making changes.");
     return true;
@@ -28,7 +31,7 @@ export async function recordMembership(run,identity,workspace,apply){
   if(!apply)return "planned";
   await run(`INSERT INTO workspace_memberships(id,issuer,email,role,name,host,slug,project,portfolio)
     VALUES(?,?,?,'owner',?,?,?,?,?) ON CONFLICT DO NOTHING`,
-    [crypto.randomUUID(),issuer,email,name,host,slug,project,portfolio]);
+    [crypto.randomUUID(),issuer,email,name,host,slug,"",portfolio]);
   if(!await read())throw Error("Workspace membership could not be verified");
   return "registered";
 }

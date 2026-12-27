@@ -3,6 +3,8 @@ name: rudi-projects
 description: Manage shared projects and campaigns in RUDI Workforce, including read-only progress checks with RUDI Task Manager.
 ---
 
+In Codex, use the organization of the original working directory for every initiative lookup, including lists, status, search, files and edits. Check the local workspace instructions before discovery. On an unverified, mixed or different owner, stop and direct the user to open the owning workspace. Do not change directories, consult another organization’s tools or reuse its results. A client label on the current organization’s work leaves ownership unchanged.
+
 For read-only project monitoring and reports use the built-in
 [RUDI Task Manager](.agents/skills/rudi-task-manager/SKILL.md) and
 `projects_report` (CLI `report`). Keep monitoring separate from editing.

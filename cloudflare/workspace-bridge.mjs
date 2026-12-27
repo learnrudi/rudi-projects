@@ -27,7 +27,7 @@ if(process.argv.includes("--switch")){
  await portal.db.prepare("INSERT INTO members VALUES('training',?,'owner',1)").bind(owner).run();
  const run=async(sql,params)=>(await test.db.prepare(sql).bind(...params).all()).results;
  await recordMembership(run,{email:owner,issuer:"https://example.cloudflareaccess.com"},
-   {name:"Example Studio",host:new URL(portal.origin).hostname,slug:portal.slug,project:"Studio Launch",portfolio:1},true);
+   {name:"Example Studio",host:new URL(portal.origin).hostname,slug:portal.slug,portfolio:1},true);
 }
 for await (const line of createInterface({input:process.stdin})){
  const {path,email,body,origin,public:isPublic,upload,site}=JSON.parse(line);

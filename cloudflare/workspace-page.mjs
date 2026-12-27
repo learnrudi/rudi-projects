@@ -154,7 +154,6 @@ function signInTip(){
 async function start(){
   const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
   if(recovered)history.replaceState(null,"",home+location.hash);
-  if(!guestPortal&&path[0]==="spaces")return portalWorkspace(path[1]);
   const saving=["import","save"].includes(path[0]);
   const data=await request(path.length?"identity":"list",saving?{withClients:true}:{});
   const {email,creator}=data;
