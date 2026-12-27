@@ -5,7 +5,7 @@ import {pdfAsset,pdfDigest,pdfPolicy} from "./pdf-assets.mjs";
 
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
-const common=["display.mjs","visibility.mjs","document-table.mjs","library-grid.mjs","library-thumbnails.mjs","file-preview.mjs","preview-controls.mjs","pdf-engine.mjs","pdf-reader.mjs","pdf-search.mjs","office-preview.mjs","view-controls.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
+const common=["display.mjs","visibility.mjs","document-table.mjs","library-grid.mjs","library-thumbnails.mjs","file-preview.mjs","preview-controls.mjs","pdf-engine.mjs","pdf-reader.mjs","pdf-search.mjs","office-preview.mjs","view-controls.mjs","team-table.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
 const editor=["weekly.mjs","prerequisites.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","role.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
   "task-manager.mjs","prerequisite-picker.mjs","prerequisite-marks.mjs","manager-panel.mjs","overview-editor.mjs","overview.mjs","online.mjs","session.mjs"];
 
@@ -25,7 +25,7 @@ export function pageStyles({editing=false,connected=false,theme=""}={}){
   return [read("layout.css"),read("controls.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
     editing||connected?read("insights.css"):"",read("design-system.css"),
-    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css")+"\n"+read("prerequisites.css"):"",read("phone.css"),!connected?read("overview.css"):"",read("file-preview.css"),read("library-grid.css"),theme].join("\n");
+    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css")+"\n"+read("prerequisites.css"):"",read("phone.css"),!connected?read("overview.css"):"",read("file-preview.css"),read("library-grid.css"),read("team-table.css"),theme].join("\n");
 }
 
 export function page({reviewed,theme="",connected=false,portal=false,hostedPDF=false,scheduleAdapter=""}={}){

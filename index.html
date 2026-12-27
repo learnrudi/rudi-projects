@@ -1125,7 +1125,6 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
 .permissionsEditor .accessSummary strong {display:block;margin-top:10px}
 .permissionsEditor>.textAction {grid-column:1/-1;justify-self:start}
 [data-permissions] :is(.memberAccess .fieldValue,.memberFacts dd,.accessRow small) {white-space:pre-line;overflow-wrap:anywhere}
-[data-permissions] #team .teamGrid:has(.memberAccess) {--access-track:minmax(0,1.35fr)}
 .tabVisibility {display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--line);font-size:13px}
 .tabVisibility span {color:var(--sub);margin-right:auto;font-variant-numeric:tabular-nums}
 .tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}
@@ -1193,44 +1192,7 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
 #team .memberHeading small {font-size:12px}
 #team .memberLoad {text-align:right;width:128px;line-height:1.25}
 .memberLoad progress {display:block;accent-color:var(--deep-teal);height:6px;width:100%;margin-top:4px}
-#team .member[hidden],#team .helper:not([hidden])+.teamGrid {display:none}
-#team.groupedTeam .columnHead {background:transparent}
-#team .teamGroup[hidden] {display:none}
-#team .teamGroup+.teamGroup {margin-top:18px}
-#team .teamGroup h3 {
-  display:flex;align-items:center;gap:9px;margin:0;padding:10px 9px;
-  font-size:15px;font-weight:600;color:var(--ink);background:var(--active-wash);overflow-wrap:anywhere
-}
-#team .groupSize {
-  min-width:20px;padding:1px 5px;text-align:center;border-radius:10px;background:var(--page);
-  font-size:12px;font-weight:550;color:var(--sub);font-variant-numeric:tabular-nums
-}
-#team.peopleOnly .teamGrid :is(.memberType,.supervisor) {display:none}
-#team.peopleOnly .teamGrid {
-  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) var(--access-track,) var(--progress-track,) var(--toggle-track,)
-}
-#team.groupedTeam .teamGrid.memberHeading {padding-block:11px}
-#team.groupedTeam .teamGrid .memberRole {line-height:1.45}
-#team.peopleOnly .memberHeading .memberRole .fieldValue {font-size:14px}
-/* Keep the header and rows on identical tracks, including restricted views. */
-#team .teamGrid {
-  display:grid;align-items:center;gap:0 var(--team-gap);padding-inline:9px;
-  grid-template-columns:var(--type-width) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr)
-    var(--access-track,) var(--progress-track,) var(--toggle-track,)
-}
-#team {container-type:inline-size;--team-gap:14px;--type-width:64px}
-@media screen and (min-width:681px) and (max-width:760px) {
-  #team {--team-gap:8px;--type-width:50px}
-}
-#team .teamGrid:has(.memberAccess) {--access-track:minmax(0,.9fr);--toggle-track:16px}
-#team .teamGrid:has(.memberLoad) {--progress-track:130px}
-#team .teamGrid>.memberLoad,#team .teamGrid>.caption {width:auto}
-#team .teamGrid.memberHeading {position:relative;border-top:0;border-bottom:1px solid var(--line);font-size:var(--value-size)}
-#team .teamGrid.memberHeading>small:not(.caption) {font-size:var(--label-size)}
-#team .teamGrid small>span {font:inherit}
-@media screen and (min-width:681px) {
-  #team .teamGrid .fieldLabel {display:inline;position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-}
+#team .member[hidden] {display:none}
 @media screen and (max-width:680px) {
   #team .teamLine {gap:5px}
   #team .teamLine .memberLoad {width:auto;text-align:left}
@@ -1641,11 +1603,9 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   .teamChoice:hover {background:var(--wash)}
   .teamChoice[aria-pressed=true] {background:var(--active-wash);color:var(--action);font-weight:600}
   #team .memberHeading {min-height:var(--row);text-align:left}
-  #team button.teamGrid[aria-current] {background:var(--active-wash);box-shadow:inset 3px 0 var(--action);color:var(--action)}
   #team .teamLine>span {font-size:var(--value-size);min-width:0}
   #team .memberHeading b,.tabItem b {font-weight:550}
-  #team button.teamGrid::after,.noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
-  #team button.teamGrid::after {transform:rotate(-45deg);margin-block:0}
+  .noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
   .noteToggle[aria-expanded=true]::after {transform:rotate(225deg);margin-block:3px 0}
   .itemGrid {display:grid;grid-template-columns:minmax(0,1fr) 80px 44px;gap:0 6px;align-items:center;padding-inline:9px}
   .itemGrid.columnHead span:nth-child(3) {text-align:center}
@@ -2183,7 +2143,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #records .tabItem .workLink {padding-right:10px}
 
   /* People and agents share a name/role column and one progress indicator. */
-  #team {--phone-team:1}
   #team.permissionsTeam .member .teamLine {display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding-block:9px}
   #team.permissionsTeam .teamLine>.caption {grid-area:1/1;width:auto}
   #team.permissionsTeam .teamLine>span {grid-area:1/2;overflow-wrap:anywhere}
@@ -2191,33 +2150,6 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #team.permissionsTeam .teamLine .teamBadges {display:none}
   #team.permissionsTeam .teamLine button.textAction {grid-area:2/2;justify-self:start}
   #team.permissionsTeam .teamLine button.secondary {grid-area:2/3;justify-self:end}
-}
-@container (max-width:640px) or style(--phone-team: 1) {
-  #team .teamGrid {
-    grid-template-columns:45px minmax(0,1fr) var(--progress-track,) var(--toggle-track,);
-    gap:1px 6px;padding-inline:6px
-  }
-  #team .teamGrid:has(.memberLoad) {--progress-track:72px}
-  #team.peopleOnly .teamGrid {grid-template-columns:0 minmax(0,1fr) var(--progress-track,) var(--toggle-track,)}
-  #team.peopleOnly .teamGrid.columnHead:not(:has(.memberLoad)),
-  #team.peopleOnly .teamGrid .memberRole .fieldLabel {display:none}
-  #team .teamGroup h3 {padding-inline:12px}
-  #team .teamGroup+.teamGroup {margin-top:12px}
-  #team .teamGrid.memberHeading {padding-block:8px}
-  #team .teamGrid>.caption {grid-area:1/1/3/2;font-size:10px}
-  #team .teamGrid .memberName {grid-area:1/2}
-  #team .teamGrid .memberRole {grid-area:2/2}
-  #team .teamGrid .memberLoad {grid-area:1/3/3/4}
-  #team .teamGrid.columnHead .memberLoad {grid-row:1;white-space:nowrap}
-  #team .teamGrid.columnHead :is(.memberRole,.supervisor,.memberAccess),
-  #team .teamGrid .notApplicable,#team button.teamGrid :is(.supervisor,.memberAccess),#team .teamGrid .loadUnit {display:none}
-  [data-permissions="enabled"] #team button.teamGrid .memberAccess:not(.notApplicable) {display:block}
-  #team .teamGrid .fieldLabel {display:inline;position:static;clip-path:none;width:auto;height:auto;white-space:normal}
-  #team .teamGrid :is(.supervisor,.memberAccess) {grid-area:3/2/4/-1;margin-top:4px}
-  #team .teamGrid.memberHeading>small:not(.caption) {font-size:12px}
-  #team button.teamGrid::after {grid-area:1/-2/3/-1}
-  #team .teamGrid .loadDetail {display:block;color:#a2432b}
-  #team .teamGrid .loadDetail::before {content:none}
 }
 @media screen and (max-width:360px) {
   header .identity {gap:7px}
@@ -2605,6 +2537,97 @@ body:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff;--ink:#2
   .documentGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
   .documentCard {break-inside:avoid}
   .cardOptions,.cardMenu,.librarySwitch {display:none}
+}
+
+/* One directory for plan rosters and the workspace. Keep the navigation
+   label accessible without spending a second line on the current tab. */
+.tabTitle {
+  position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.screen .viewHeading:has(.tabTitle) {justify-content:flex-end}
+.screen .viewHeading:has(.tabTitle):has(.viewActions:empty),
+.projectOverview .viewHeading:has(.tabTitle:only-child) {display:contents}
+.directoryTools,.directoryStatus,.directoryTable {
+  --dir-rule:var(--line,var(--rule));--dir-label:var(--sub,var(--muted));--dir-link:var(--action,var(--teal))
+}
+.directoryTools {display:flex;gap:10px;align-items:center}
+.directoryTools :is(input,select),.directorySort {
+  font:inherit;font-size:14px;height:var(--control-primary);color:inherit;min-width:0;
+  padding:4px 10px;border:1px solid var(--dir-rule);border-radius:var(--control-radius);background:transparent
+}
+.directoryTools input {flex:1.5 1 0}
+.directoryTools select {flex:1 1 0;text-overflow:ellipsis}
+.directoryTools input:only-child {max-width:440px}
+.directoryStatus {display:flex;flex-wrap:wrap;align-items:center;gap:0 15px;min-height:40px;color:var(--dir-label);font-size:13px}
+.directoryReset {font:inherit;min-height:var(--control);color:var(--dir-link);font-weight:550}
+.directorySort {display:none}
+.directoryTable {width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.directoryTable :is(th,td) {text-align:left;padding:9px 10px;vertical-align:middle;border-bottom:1px solid var(--dir-rule)}
+.directoryTable th {font-size:13px;font-weight:550;color:var(--dir-label);padding-block:2px}
+.directoryTable th button {color:inherit;font:inherit;width:100%;text-align:left;min-height:var(--control)}
+.directoryTable th[aria-sort],.directoryTable th button:hover {color:var(--dir-link)}
+.directoryTable th[aria-sort="ascending"] button::after {content:" ↑"}
+.directoryTable th[aria-sort="descending"] button::after {content:" ↓"}
+.directoryTable :is(.memberName,.personPlan a) {font-weight:550}
+.directoryTable :is(.memberGroup,.memberType,.supervisor,.memberAccess) {font-size:13px;color:var(--dir-label)}
+.directoryTable th.memberType {width:12%}
+.directoryTable th.personProgress {width:125px}
+.directoryTable .memberAccess {white-space:pre-line}
+.directoryTable tbody tr:hover {background:var(--wash)}
+.directoryTable tbody tr:has(button) {cursor:pointer}
+.directoryTable tbody tr:has([aria-current]) {background:var(--active-wash);box-shadow:inset 3px 0 var(--dir-link)}
+.directoryTable tbody :is(.memberGroup,.memberRole,.supervisor,.memberAccess):empty::before {content:"—"}
+#team .directoryTable button.memberHeading {border:0;padding:0;min-height:var(--control);font:inherit;color:inherit;text-align:left;overflow-wrap:anywhere}
+#team .directoryTable .memberName {font-size:14px}
+#team .directoryTable:has(.memberHeading) td {padding-block:5px}
+#team .directoryTable .memberLoad {display:block;width:auto}
+#team .directoryTable .loadLabel {font-size:12px}
+#team .directoryTable .memberHeading:hover {color:var(--dir-link)}
+.directoryTable :focus-visible,.directoryStatus :focus-visible,.directoryTools :focus-visible {outline:2px solid var(--dir-link);outline-offset:1px}
+.directoryTable[hidden],.directoryTable tr[hidden],.directoryReset[hidden] {display:none}
+@media (min-width:681px) {
+  .directoryTable th.memberRole {width:34%}
+  .directoryTable:has(.personPlan,.memberAccess) th.memberRole {width:21%}
+  .directoryTable .memberAccess {width:20%}
+}
+@media (max-width:900px){
+  .directoryTable :is(th,td) {padding-inline:5px}
+  .directoryTable th.personProgress {width:98px}
+  .directoryTable th.memberType {width:10%}
+  .directoryTable .loadDetail {display:block}
+  .directoryTable .loadDetail::before {content:none}
+}
+@media (max-width:680px){
+  .directoryTools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .directoryTools input,.directoryTools select:last-child:nth-child(even) {grid-column:1/-1}
+  .directoryTools :is(input,select),.directorySort {width:100%;max-width:none;font-size:16px;height:44px}
+  .directoryStatus {min-height:50px;gap:0 8px}
+  .directorySort {display:block;margin-left:auto;width:auto;max-width:54%;padding-inline:4px;border-color:transparent;font-size:14px}
+  .directoryStatus .directoryReset {order:3}
+  .directoryTable thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .directoryTable thead button {display:none}
+  .directoryTable,.directoryTable tbody {display:block}
+  .directoryTable tbody tr {display:grid;align-items:baseline;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:4px 10px;padding:11px 2px;border-bottom:1px solid var(--dir-rule)}
+  .directoryTable tbody tr:first-child {border-top:1px solid var(--dir-rule)}
+  .directoryTable tbody td,#team .directoryTable:has(.memberHeading) td {padding:0;border:none;width:auto}
+  .directoryTable .personName {grid-column:1}
+  .directoryTable .memberType {grid-area:1/2;text-align:right}
+  .directoryTable .memberRole {grid-column:1;grid-row:2}
+  .directoryTable .memberGroup {grid-column:2;grid-row:2;text-align:right}
+  .directoryTable tr:not(:has(.memberType,.personProgress)) .memberGroup {grid-row:1}
+  .directoryTable tr:not(:has(.memberGroup:not(:empty),.memberType,.personProgress)) .personName {grid-column:1/-1}
+  .directoryTable tr:not(:has(.memberGroup:not(:empty))) .memberRole,
+  .directoryTable tr:not(:has(.memberType,.personProgress)) .memberRole {grid-column:1/-1}
+  .directoryTable .personPlan,.directoryTable .memberAccess {grid-column:1/-1}
+  .directoryTable .personPlan a {display:block;padding-block:8px}
+  .directoryTable .personProgress {grid-area:1/2;text-align:right}
+  .directoryTable tr:has(.personProgress) .memberType {grid-area:3/1;text-align:left;font-size:12px}
+  .directoryTable tr:has(.personProgress) .memberGroup {grid-area:3/2}
+  .directoryTable tr:has(.personProgress) .memberRole {grid-column:1/-1}
+  .directoryTable tbody td:empty,.directoryTable .supervisor,.directoryTable .memberAccess,.directoryTable .loadUnit {display:none}
+  [data-permissions="enabled"] .directoryTable .memberAccess:not(:empty) {display:block}
+  #team .directoryTable button.memberHeading {min-height:0}
 }
 
 @media screen {
@@ -4078,7 +4101,7 @@ function officePages(body,sections,type){
 // Callers supply only the actions that their host and the current grant allow.
 function viewHeading(root,title){
   const heading=add(root,"div","viewHeading");
-  add(heading,"h2","",title);
+  add(heading,"h2",root.id==="overview"?"":"tabTitle",title);
   return add(heading,"div","viewActions");
 }
 
@@ -4209,6 +4232,147 @@ function statusChart(root,counts){
   add(center,"b","",percent);
   add(center,"small","","complete");
   add(card,"span","reportFoot",total?counts.Done+" of "+total+" tasks complete":"No scheduled tasks");
+}
+
+// Both the workspace and a single plan supply only their visible roster.
+// Search and sorting use the displayed directory fields, never profile or access data.
+function teamTable(root,people,{directory=false,profile,permissions,progress}={}){
+  function make(parent,tag,cls,label){
+    const element=document.createElement(tag);
+    if(cls)element.className=cls;
+    if(label!=null)element.textContent=label;
+    parent.append(element);
+    return element;
+  }
+  const compare=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"}).compare;
+  const labelType={human:"Human",agent:"Agent",unlinked:"Guest",team:"Team"};
+  const rows=people.map(person=>({
+    person,name:person.name,type:labelType[person.type]||"Team",role:person.role||"",
+    group:person.teamGroup||"",initiative:person.initiative
+  }));
+  const multipleTypes=new Set(rows.map(row=>row.type)).size>1;
+  const grouped=rows.some(row=>row.group);
+  const columns=[["name","Name","personName"]];
+  if(multipleTypes)columns.push(["type","Type","memberType"]);
+  columns.push(["role","Role","memberRole"]);
+  if(grouped)columns.push(["group","Group","memberGroup"]);
+  if(directory)columns.push(["initiative","Initiative","personPlan"]);
+  if(profile&&people.some(p=>p.type==="agent"))columns.push(["supervisor","Supervisor","supervisor"]);
+  if(permissions)columns.push([null,"Access level","memberAccess"]);
+  if(progress)columns.push([null,"Tasks done","personProgress"]);
+
+  const sortable=columns.filter(([key])=>key);
+  function filters(){
+    const tools=make(root,"div","directoryTools");
+    const search=make(tools,"input");
+    search.type="search";
+    search.placeholder="Search team";
+    search.setAttribute("aria-label",search.placeholder);
+    const picks=[];
+    for(const [key,title] of sortable){
+      if(key==="name"||key==="supervisor")continue;
+      const options=new Map(rows.map(row=>[key==="initiative"?row.person.slug:row[key],row[key]]));
+      if(options.size<2)continue;
+      const control=make(tools,"select");
+      control.setAttribute("aria-label","Filter by team "+title.toLowerCase());
+      control.add(new Option("All "+title.toLowerCase()+"s",""));
+      const entries=[...options].sort((a,b)=>compare(a[1],b[1]));
+      for(const [id,text] of entries)control.add(new Option(text||"No "+title.toLowerCase(),id||""));
+      picks.push({key,control});
+      control.onchange=refresh;
+    }
+    return {search,picks};
+  }
+  const {search,picks}=filters();
+  const status=make(root,"div","directoryStatus");
+  const count=make(status,"span");
+  count.setAttribute("role","status");
+  const clear=make(status,"button","directoryReset","Clear filters");
+  clear.type="button";
+  clear.onclick=()=>{
+    search.value="";
+    for(const {control} of picks)control.selectedIndex=0;
+    refresh();
+    search.focus();
+  };
+  let sort="name",order=1;
+  const mobile=make(status,"select","directorySort");
+  mobile.setAttribute("aria-label","Sort team by");
+  for(const [key,title] of sortable){
+    mobile.add(new Option(title+" ↑",key));
+    mobile.add(new Option(title+" ↓",key+"-desc"));
+  }
+  mobile.onchange=()=>{
+    sort=mobile.value.split("-")[0];
+    order=mobile.value.endsWith("-desc")?-1:1;
+    refresh();
+  };
+  const table=make(root,"table","directoryTable");
+  table.setAttribute("aria-label",directory?"Team assignments":"Team members");
+  const header=table.createTHead().insertRow();
+  const headings=[];
+  for(const [key,title,cls] of columns){
+    const cell=make(header,"th",cls);
+    cell.scope="col";
+    if(!key){cell.textContent=title;continue}
+    cell.setAttribute("aria-label",title);
+    const button=make(cell,"button","",title);
+    button.type="button";
+    button.title="Sort by "+title.toLowerCase();
+    button.onclick=()=>{
+      order=sort===key?-order:1;
+      sort=key;
+      refresh();
+    };
+    headings.push({cell,key});
+  }
+  const body=table.createTBody();
+  function drawRow(row){
+    const {person}=row;
+    const tr=make(body,"tr",directory?"profile":"member");
+    tr.dataset.name=row.name;
+    tr.dataset.type=person.type;
+    row.tr=tr;
+    row.supervisor=person.supervisor||"";
+    row.search=sortable.map(([key])=>row[key]).join(" ").toLowerCase();
+    for(const [key,,cls] of columns){
+      const cell=make(tr,"td",cls);
+      if(key==="name"){
+        if(profile)profile(cell,person,tr);
+        else make(cell,"strong","memberName",row.name);
+      }else if(key==="initiative"){
+        const anchor=make(cell,"a","",row.initiative);
+        anchor.href=person.href;
+      }else if(key)cell.textContent=row[key];
+      else if(cls==="memberAccess")permissions(cell,person);
+      else progress(cell,person);
+    }
+  }
+  rows.forEach(drawRow);
+  function refresh(){
+    const query=search.value.trim().toLowerCase();
+    const active=picks.filter(({control})=>control.selectedIndex>0);
+    clear.hidden=!query&&!active.length;
+    for(const {cell,key} of headings){
+      if(key===sort)cell.setAttribute("aria-sort",order===1?"ascending":"descending");
+      else cell.removeAttribute("aria-sort");
+    }
+    mobile.value=sort+(order===1?"":"-desc");
+    const sorted=rows.slice().sort((a,b)=>order*compare(a[sort],b[sort])||compare(a.name,b.name));
+    let total=0;
+    for(const row of sorted){
+      row.tr.hidden=!row.search.includes(query)||active.some(({key,control})=>
+        (key==="initiative"?row.person.slug:row[key])!==control.value);
+      if(!row.tr.hidden)total++;
+    }
+    if(sorted.some((row,i)=>row.tr!==body.rows[i]))body.replaceChildren(...sorted.map(row=>row.tr));
+    const label=directory?"assignment":"member";
+    count.textContent=total?(total===rows.length?total:total+" of "+rows.length)+" "+label+(rows.length===1?"":"s"):
+      rows.length?"No matching "+label+"s":"No team "+label+"s yet.";
+    table.hidden=!total;
+  }
+  search.oninput=refresh;
+  refresh();
 }
 
 "use strict";
@@ -4413,33 +4577,6 @@ function selectSection(name,rendering=false){
   get("period").hidden=start;
   if(!start)revealSelectedTab();
 }
-let rosterFilter="all";
-function rosterTools(root){
-  const bar=add(root,"div","rosterBar");
-  const options=add(bar,"div","teamFilter");
-  options.setAttribute("role","group");
-  options.setAttribute("aria-label","Team type");
-  const buttons=[];
-  for(const [value,label] of [["all","All"],["human","Humans"],["agent","Agents"]]){
-    const control=action(options,label,()=>{rosterFilter=value;refresh()},"teamChoice");
-    control.value=value;
-    buttons.push(control);
-  }
-  const empty=add(root,"p","helper");
-  function refresh(){
-    const members=[...root.querySelectorAll(".member[data-type]")];
-    for(const button of buttons){
-      button.setAttribute("aria-pressed",String(button.value===rosterFilter));
-      const count=members.filter(row=>button.value==="all"||button.value===row.dataset.type).length;
-      button.dataset.count=count;
-    }
-    for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
-    for(const group of root.querySelectorAll(".teamGroup"))updateGroupCount(group);
-    empty.hidden=members.some(row=>!row.hidden);
-    empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
-  }
-  return {refresh};
-}
 const showsSchedule=()=>viewKeys().some(key=>key==="gantt"||key==="list");
 function memberProgress(parent,items){
   if(!showsSchedule())return;
@@ -4458,42 +4595,11 @@ function memberProgress(parent,items){
   meter.value=done;
   meter.setAttribute("aria-label","Completed assignments");
 }
-function updateGroupCount(group){
-  const count=group.querySelectorAll(".member:not([hidden])").length;
-  group.hidden=!count;
-  group.querySelector(".groupSize").textContent=count;
-}
-
-// A group is display text only. Work from the roster already visible to this viewer.
-function teamSections(root,members){
-  const groups=new Map();
-  for(const member of members.values()){
-    const name=member.teamGroup||"";
-    if(!groups.has(name))groups.set(name,[]);
-    groups.get(name).push(member);
-  }
-  const other=groups.get("");
-  groups.delete("");
-  const grouped=groups.size>0;
-  root.classList.toggle("groupedTeam",grouped);
-  root.classList.toggle("peopleOnly",grouped&&[...members.values()].every(m=>m.type==="human"));
-  if(!grouped)return [[root,other??[]]];
-  if(other)groups.set("",other);
-  return Array.from(groups,([name,rows],i)=>{
-    const group=add(root,"section","teamGroup");
-    const heading=add(group,"h3","",name||"Ungrouped");
-    heading.id="team-group-"+i;
-    group.setAttribute("aria-labelledby",heading.id);
-    add(heading,"span","groupSize",String(rows.length)).setAttribute("aria-hidden","true");
-    return [group,rows];
-  });
-}
-
+// Build the roster strictly from the active plan and its existing access checks.
 function drawTeam(){
   const root=get("team");
   root.replaceChildren();
   const controls=viewHeading(root,"Team");
-  const roster=editing||hosted?rosterTools(root):null;
   if(editing&&tabLevel("team")==="edit"){
     if(viewerPermissions)viewAction(controls,"Manage access",()=>viewerPermissions(),"settings","Access");
     if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
@@ -4503,36 +4609,25 @@ function drawTeam(){
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))
     if(name&&!members.has(name))members.set(name,{name,type:"unlinked"});
-  if(members.size){
-    const labels=[["memberType","Type"],["memberName","Name"],["memberRole","Role"],["supervisor","Supervisor"]];
-    if(editing)labels.push(["memberAccess","Access level"]);
-    if(roster&&showsSchedule())labels.push(["memberLoad","Tasks done"]);
-    columnHead(root,"teamGrid",labels);
+  function profile(cell,member,row){
+    const trigger=button(cell,"memberHeading",member.name,()=>openMember(member,trigger));
+    trigger.setAttribute("aria-haspopup","dialog");
+    trigger.setAttribute("aria-controls","panel");
+    add(trigger,"b","memberName",member.name);
+    row.onclick=event=>{
+      if(!trigger.contains(event.target)&&!window.getSelection()?.toString())trigger.click();
+    };
   }
-  for(const [section,people] of teamSections(root,members))for(const m of people){
-    const list=memberTasks(editing?scopedPlan:plan,m.name);
-    const row=add(section,"div","member");
-    row.dataset.name=m.name;
-    row.dataset.type=m.type;
-    const head=add(row,editing?"button":"div","memberHeading teamGrid");
-    if(editing){
-      head.type="button";
-      head.setAttribute("aria-haspopup","dialog");
-      head.setAttribute("aria-controls","panel");
-      head.onclick=()=>openMember(m,head);
-    }
-    add(head,"small","caption memberType",m.type==="unlinked"?"Guest":m.type);
-    add(head,"b","memberName",m.name||"Unassigned");
-    labeledValue(head,"small","memberRole","Role",m.role||"—");
-    if(m.type==="agent")labeledValue(head,"small","supervisor","Supervisor",m.supervisor||"Unassigned");
-    else add(head,"small","supervisor notApplicable","—");
-    if(editing){
-      if(m.type==="human")labeledValue(head,"small","memberAccess","Access",accessLabel(m));
-      else add(head,"small","memberAccess notApplicable","—");
-    }
-    if(roster)memberProgress(head,list);
+  function permissions(cell,member){
+    if(member.type==="human")add(cell,"span","fieldValue",accessLabel(member));
   }
-  roster?.refresh();
+  function progress(cell,member){
+    memberProgress(cell,memberTasks(editing?scopedPlan:plan,member.name));
+  }
+  teamTable(root,[...members.values()],{
+    profile:editing&&profile,permissions:editing&&permissions,
+    progress:(editing||hosted)&&showsSchedule()&&progress
+  });
 }
 function drawOverview(){
   const root=get("overview");
@@ -7152,7 +7247,7 @@ function openTeamMember(name){
   selectSection("team");
   const row=[...get("team").querySelectorAll(".member")].find(el=>el.dataset.name===name);
   if(!row)return;
-  if(row.hidden)get("team").querySelector('.teamChoice[value="all"]').click();
+  if(row.hidden)get("team").querySelector(".directoryReset").click();
   row.scrollIntoView({block:"nearest",behavior:"instant"});
   row.querySelector("button.memberHeading").click();
 }
@@ -7161,7 +7256,7 @@ function clearMember(restore){
   trigger.removeAttribute("aria-current");
   memberView=null;
   if(restore&&section==="team"){
-    const row=memberRows().find(button=>button.parentElement.dataset.name===name);
+    const row=memberRows().find(button=>button.closest(".member").dataset.name===name);
     get("team").scrollTop=scrollTop;
     (row||get("teamTab")).focus({preventScroll:true});
     row?.scrollIntoView({block:"nearest",behavior:"instant"});
@@ -7172,7 +7267,7 @@ panel.addEventListener("close",()=>{
 });
 // Close before another command reuses #panel. A different row updates it in place.
 function dismissMember(event){
-  if(!memberView||memberView.back||panel.contains(event.target)||event.target.closest("#team button.memberHeading"))return;
+  if(!memberView||memberView.back||panel.contains(event.target)||event.target.closest("#team tr.member"))return;
   clearMember(false);
   panel.close();
 }
@@ -8170,7 +8265,6 @@ function showMember(member,type){
     const next={...member,type};
     for(const [key,el] of Object.entries(inputs))next[key]=el.value;
     const updated=putMember(plan,next,member?.name);
-    if(!member&&rosterFilter!=="all")rosterFilter=type;
     if(memberView)memberView.name=next.name.trim();
     commit(updated);
     if(member&&!agent&&next.name.trim()!==member.name)viewerPermissions?.refresh();
@@ -9257,7 +9351,7 @@ function drawProjectOverview(root){
   const head=add(page,"div","viewHeading");
   const heading=add(head,"h2");
   if(report?.total)projectProgress(page,heading,report);
-  else heading.textContent="Project overview";
+  else {heading.textContent="Project overview";heading.className="tabTitle"}
   if(keys.includes("team")&&(editing||plan.team.length))projectTeam(head,schedule);
   const outputs=editing&&keys.includes("deliverables")?plan.deliverables??[]:[];
   if(schedule||outputs.length)projectAttention(page,report?.tasks??[],outputs,schedule);

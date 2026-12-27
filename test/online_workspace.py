@@ -135,7 +135,7 @@ def exercise(browser,pipe,folder):
             assert link.startswith(host+"/shared/plans/")
             screenshot(q,"add-human-"+delivery)
             click(box,"Done")
-            q.locator("#team .memberHeading").filter(has_text=person).get_by_text(address,exact=False).wait_for()
+            q.locator("#team tr.member").filter(has_text=person).get_by_text(address,exact=False).wait_for()
             assert address not in q.locator("#baseline").text_content()
             guest=session(address).new_page()
             assert guest.goto(link).status==200
@@ -189,7 +189,7 @@ def exercise(browser,pipe,folder):
         q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
         q.reload()
         click(q,"Team")
-        taylor=q.locator("#team .memberHeading").filter(has_text="Taylor Kim")
+        taylor=q.locator("#team tr.member").filter(has_text="Taylor Kim")
         taylor.get_by_text("No linked sign-in",exact=True).wait_for()
         assert "taylor@client.example" not in q.locator("#baseline").text_content()
         people.reload()
@@ -297,7 +297,9 @@ def exercise(browser,pipe,folder):
             assert menu.is_hidden() and trigger.evaluate("e=>e===document.activeElement")
     def switch(tab,name):
         tab.locator("nav").get_by_role("link",name=name,exact=True).click()
-        tab.get_by_role("heading",name=name,exact=True).wait_for()
+        heading=tab.get_by_role("heading",name=name,exact=True)
+        heading.wait_for()
+        assert heading.bounding_box()["height"]<=1
     def check_tablet(email, can_create):
         tablet=session(email,touch=True)
         page=tablet.new_page()
@@ -309,7 +311,7 @@ def exercise(browser,pipe,folder):
             for width,height in [(320,740),(507,1024),(650,980),(744,1133),(800,1080),(801,1080),(834,1194),(1194,834),(1376,1032)]:
                 page.set_viewport_size({"width":width,"height":height})
                 assert page.evaluate("""() => document.documentElement.scrollWidth<=innerWidth &&
-                    [...document.querySelectorAll("main, .pageHeading, .planGrid, .teamGrid, .accessGrid, .dueGrid")]
+                    [...document.querySelectorAll("main, .pageHeading, .planGrid, .directoryTable, .accessGrid, .dueGrid")]
                       .every(e=>e.scrollWidth<=e.clientWidth+1)"""), (title,width)
                 assert page.locator(".planSearch,.createActions>a,.createActions summary,.accessLinks a").evaluate_all(
                     "els=>els.every(e=>e.offsetHeight>=44)"),(title,width,page.evaluate("""() => ({
@@ -329,7 +331,7 @@ def exercise(browser,pipe,folder):
                         }"""),(title,width)
                     if not can_create and title!="Overview":
                         assert page.locator(".planSearch").evaluate(
-                            "e=>e.getBoundingClientRect().top<document.querySelector('h1').getBoundingClientRect().bottom")
+                            "e=>e.getBoundingClientRect().top<document.querySelector('.pageHeading').getBoundingClientRect().bottom")
         tablet.close()
         print("PASS touch workspace for", "owner" if can_create else "viewer")
 
@@ -347,7 +349,7 @@ def exercise(browser,pipe,folder):
         assert page.locator("#profileEmail").inner_text()=="owner@example.org"
         click(page,"Close")
         toggle.click()
-        page.get_by_role("heading",name="Projects",exact=True).click()
+        page.locator(".planSearch").click()
         assert not signout.is_visible()
         toggle.click()
         page.get_by_role("link",name="Workspace settings").click()
@@ -624,7 +626,7 @@ def exercise(browser,pipe,folder):
         box.wait_for(state="hidden")
         q.reload()
         click(q,"Team")
-        casey=q.locator("#team .memberHeading").filter(has_text="Casey Smith")
+        casey=q.locator("#team tr.member").filter(has_text="Casey Smith")
         casey.get_by_text("friend@example.org",exact=False).wait_for()
         assert friend.reload().status==200
         friend.locator("#teamTab").wait_for()
@@ -642,7 +644,7 @@ def exercise(browser,pipe,folder):
         box.get_by_label("Unlinked sign-in email").wait_for()
         click(box,"Cancel")
         print("PASS approved email auto-link, duplicate and owner protection, preview, cancel and tab enforcement")
-        q.locator("#team .memberHeading").filter(has_text="Alex Rivera").click()
+        q.locator("#team tr.member").filter(has_text="Alex Rivera").click()
         click(box,"Permissions")
         box.get_by_label("Unlinked sign-in email").select_option(label="friend@example.org")
         assert not box.get_by_role("button",name="Save permissions").count()
@@ -653,7 +655,7 @@ def exercise(browser,pipe,folder):
         click(box,"Cancel")
         q.reload()
         click(q,"Team")
-        alex=q.locator("#team .memberHeading").filter(has_text="Alex Rivera")
+        alex=q.locator("#team tr.member").filter(has_text="Alex Rivera")
         alex.get_by_text("friend@example.org",exact=False).wait_for()
         alex.click()
         click(box,"Permissions")
@@ -743,10 +745,9 @@ def exercise(browser,pipe,folder):
             }""")
             top=rows.first.bounding_box()["y"]
             assert top<245,(width,name,top)
-            title=home.locator("h1").bounding_box()
+            summary=home.locator(".summaryLine").bounding_box()
             actions=home.locator(".createActions").bounding_box()
-            assert title["x"]+title["width"]<=actions["x"],(width,name)
-            assert home.locator("h1").evaluate("h=>h.scrollHeight < 35"),(width,name)
+            assert summary["x"]+summary["width"]<=actions["x"],(width,name)
             if width>700:
                 field=query.bounding_box()
                 assert abs(field["y"]-actions["y"])<3 and field["x"]+field["width"]<actions["x"]
@@ -754,7 +755,16 @@ def exercise(browser,pipe,folder):
         print("PASS",name,"desktop list starts at",round(top),"px")
     switch(home,"Team")
     assert home.locator(".profile").count()>0
-    columns(home,"teamGrid",["Name","Role","Plan"],["strong",":scope>div>span","a"])
+    team=home.get_by_role("table",name="Team assignments")
+    assert team.locator("th").all_text_contents()==["Name","Type","Role","Initiative"]
+    team.get_by_role("button",name="Initiative").click()
+    assert team.locator("th.personPlan").get_attribute("aria-sort")=="ascending"
+    home.get_by_label("Filter by team initiative").select_option(index=1)
+    assert len(set(team.locator("tr:visible .personPlan a").all_text_contents()))==1
+    home.get_by_label("Search team").fill("missing member")
+    assert team.is_hidden()
+    home.get_by_role("button",name="Clear filters").click()
+    assert team.is_visible()
     screenshot(home,"workspace-team")
     home.locator(".profile a").first.click()
     home.locator('#teamTab[aria-pressed=true]').wait_for()
@@ -768,8 +778,11 @@ def exercise(browser,pipe,folder):
     for title in ["Settings","Team","Campaigns","Roles","Projects","Overview"]:
         switch(home,title)
         if title=="Team":
-            columns(home,"teamGrid",["Name","Plan"],["strong","a"])
-            assert home.locator(".profile .phoneLabel").first.inner_text().strip()=="Role ·"
+            home.get_by_label("Sort team by").select_option("role-desc")
+            assert home.locator(".profile .memberType").first.evaluate(
+                "e=>e.clientWidth>=48 && e.offsetHeight<32"), "Member type needs a full line"
+            assert home.locator(".profile .memberRole").first.is_visible()
+            assert home.locator(".profile .personPlan a").first.is_visible()
         if title=="Settings":
             columns(home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
         screenshot(home,"mobile-"+title.lower())

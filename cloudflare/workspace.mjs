@@ -75,7 +75,9 @@ async function listPlans(env,actor,creator){
     ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
     json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
-    (SELECT json_group_array(json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'))
+    (SELECT json_group_array(json_patch(
+      json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'),
+      json_object('teamGroup',t.value->>'$.teamGroup')))
       FROM json_each(p.document,'$.team') t) AS team,
     (SELECT json_object('total',count(*),'done',count(*) FILTER(WHERE j.value->>'$.status'='Done'),
       'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j) AS progress,

@@ -10,7 +10,7 @@ function drawProjectOverview(root){
   const head=add(page,"div","viewHeading");
   const heading=add(head,"h2");
   if(report?.total)projectProgress(page,heading,report);
-  else heading.textContent="Project overview";
+  else {heading.textContent="Project overview";heading.className="tabTitle"}
   if(keys.includes("team")&&(editing||plan.team.length))projectTeam(head,schedule);
   const outputs=editing&&keys.includes("deliverables")?plan.deliverables??[]:[];
   if(schedule||outputs.length)projectAttention(page,report?.tasks??[],outputs,schedule);

@@ -117,11 +117,9 @@
   .teamChoice:hover {background:var(--wash)}
   .teamChoice[aria-pressed=true] {background:var(--active-wash);color:var(--action);font-weight:600}
   #team .memberHeading {min-height:var(--row);text-align:left}
-  #team button.teamGrid[aria-current] {background:var(--active-wash);box-shadow:inset 3px 0 var(--action);color:var(--action)}
   #team .teamLine>span {font-size:var(--value-size);min-width:0}
   #team .memberHeading b,.tabItem b {font-weight:550}
-  #team button.teamGrid::after,.noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
-  #team button.teamGrid::after {transform:rotate(-45deg);margin-block:0}
+  .noteToggle::after {content:"";width:6px;height:6px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 5px 3px;flex:none}
   .noteToggle[aria-expanded=true]::after {transform:rotate(225deg);margin-block:3px 0}
   .itemGrid {display:grid;grid-template-columns:minmax(0,1fr) 80px 44px;gap:0 6px;align-items:center;padding-inline:9px}
   .itemGrid.columnHead span:nth-child(3) {text-align:center}

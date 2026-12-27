@@ -208,7 +208,7 @@ function showClients(plans,clients,id,refresh,highlight){
   if(detail)link(root,"← All clients","#clients","backClients");
   const top=node(root,"div",undefined,"pageHeading clientTop");
   const title=detail?group?.name??"Unassigned":"Clients";
-  node(top,"h1",title);
+  node(top,"h1",title,detail?"":"tabTitle");
   document.title=title+" · RUDI Workforce";
   if(!detail)return clientIndex(top,clients,groups,refresh);
   clientWork(top,group,groups.get(id)??[],clients,groups.get("unassigned")??[],refresh,highlight);

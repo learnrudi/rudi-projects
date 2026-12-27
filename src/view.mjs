@@ -644,7 +644,6 @@ function showMember(member,type){
     const next={...member,type};
     for(const [key,el] of Object.entries(inputs))next[key]=el.value;
     const updated=putMember(plan,next,member?.name);
-    if(!member&&rosterFilter!=="all")rosterFilter=type;
     if(memberView)memberView.name=next.name.trim();
     commit(updated);
     if(member&&!agent&&next.name.trim()!==member.name)viewerPermissions?.refresh();

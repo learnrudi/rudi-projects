@@ -13,7 +13,7 @@ def team_layout(page):
         const team = document.querySelector("#team");
         const nodes = document.querySelectorAll(
             "#exampleNav, #exampleNav a, header, #period, #weekPicker, #workspaceTabs, " +
-            "#team, #team .columnHead, #team .memberHeading, #team .memberHeading > *"
+            "#team, #team .directoryTable tr, #team .directoryTable :is(td,th)"
         );
         return [team.scrollTop, ...Array.from(nodes, node => {
             const {x,y,width,height} = node.getBoundingClientRect();
@@ -57,7 +57,7 @@ def check_plan(page, kind):
     assert find("#team [aria-current]").count() == 1
     page.keyboard.press("Escape")
     page.wait_for_function("document.activeElement.matches('button.memberHeading')")
-    find('.teamChoice[value="agent"]').click()
+    page.get_by_label("Filter by team type").select_option("Agent")
     first.press("Enter")
     for width in (1024, 768, 681, 680, 390, 320):
         page.set_viewport_size({"width": width, "height": 780})
@@ -82,7 +82,7 @@ def check_plan(page, kind):
     assert panel.is_hidden() and find("#listTab").get_attribute("aria-pressed") == "true"
     assert page.get_by_label("Filter by assignee").input_value() == name
     find("#teamTab").tap()
-    assert find('.teamChoice[value="agent"]').get_attribute("aria-pressed") == "true"
+    assert page.get_by_label("Filter by team type").input_value() == "Agent"
     first.tap()
     page.set_viewport_size({"width": 1280, "height": 780})
     page.wait_for_function("!document.querySelector('#panel').matches(':modal')")
