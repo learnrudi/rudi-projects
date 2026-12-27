@@ -85,6 +85,7 @@ function pdfSearch(pdf,tools,root,go,signal){
     }),180);
   };
   function show(visible){
+    if(visible)root.classList.remove("reading");
     bar.hidden=!visible;
     toggle.setAttribute("aria-pressed",String(visible));
     if(visible)input.focus();

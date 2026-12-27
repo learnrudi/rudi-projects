@@ -155,10 +155,11 @@ async function pdfReader(root,bytes,signal){
     thumbs[n-1].parentElement.setAttribute("aria-current","page");
     if(!rail.hidden)centerThumb();
   }
+  const barOffset=()=>parseFloat(getComputedStyle(stack).paddingTop);
   function go(n){
     if(!Number.isInteger(n)||n<1||n>pdf.numPages)n=current;
     input.value=n;
-    view.scrollTop=pages[n-1].offsetTop-12;
+    view.scrollTop=pages[n-1].offsetTop-barOffset();
     update(n);
   }
   showRail(!mobile()&&pdf.numPages>1);
@@ -170,21 +171,29 @@ async function pdfReader(root,bytes,signal){
     const anchor=pages[current-1];
     const fraction=Math.max(0,(view.scrollTop-anchor.offsetTop)/Math.max(1,anchor.offsetHeight));
     const width=(view.clientWidth-(mobile()?16:44))/first.width;
-    const height=(view.clientHeight-24)/first.height;
+    const height=(view.clientHeight-barOffset()-12)/first.height;
     const factor=mode==="auto"?Math.min(width,1.38):mode==="width"?width:mode==="page"?Math.min(width,height):mode;
     scale=Math.min(5,Math.max(.1,factor));
     stack.style.width=Math.round(first.width*scale)+"px";
     value.textContent=Math.round(scale*100)+"%";
     less.disabled=scale<=.1;
     more.disabled=scale>=5;
-    view.scrollTop=anchor.offsetTop+(fraction?Math.min(1,fraction)*anchor.offsetHeight:-12);
+    view.scrollTop=anchor.offsetTop+(fraction?Math.min(1,fraction)*anchor.offsetHeight:-barOffset());
     view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;
     redraw();
   }
   resize(mode);
   const observer=new ResizeObserver(()=>resize(mode));
   observer.observe(view);
+  let lastScroll=0;
+  function revealTools(){root.classList.remove("reading")}
+  view.onclick=revealTools;
+  tools.onfocusin=revealTools;
   view.onscroll=()=>{
+    if(view.scrollTop<45||view.scrollTop<lastScroll)revealTools();
+    else if(view.scrollTop>lastScroll&&rail.hidden&&root.querySelector(".pdfFind").hidden)
+      root.classList.add("reading");
+    lastScroll=view.scrollTop;
     const mark=view.scrollTop+Math.min(view.clientHeight*.45,300,pages[current-1].offsetHeight/2);
     let n=current;
     while(n<pdf.numPages&&pages[n].offsetTop<=mark)n++;

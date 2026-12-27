@@ -2436,28 +2436,168 @@ dialog.filePreview a.pdfLink:hover {background:#4485ee25;outline:1px solid #4485
 @media(max-width:760px) {
   dialog.filePreview {width:100vw;height:100dvh;border-radius:0}
   .filePreview :is(button,a):not(.pdfThumbnail) {width:40px;height:42px;min-width:0}
-  .previewBar {padding:4px 6px;gap:4px;flex-wrap:wrap}
-  .previewInfo h2 {font-size:14px}
+  .previewBar {padding:2px 4px;gap:2px}
+  dialog.filePreview .previewBar :is(button,a) {width:44px;height:44px}
+  .previewBar .previewNav {gap:0}
+  .previewBar .previewNav span {display:none}
+  .previewInfo {padding-inline:3px}
+  .previewInfo h2 {max-width:100%;font-size:14px}
   .previewMeta {font-size:11px}
-  .previewNav {order:2;margin-inline:auto}
-  .previewBar:has(.previewNav:not([hidden]))::after {content:"";order:1;flex-basis:100%;border-bottom:1px solid var(--edge)}
   .previewControls {padding-left:2px;gap:0}
   dialog.filePreview .previewControls button.previewExpand {display:none}
   .fileBadge {display:none}
-  .pdfTools {padding:3px 1px;gap:0;justify-content:space-evenly;font-size:12px}
+  .pdfTools {position:absolute;inset:0 0 auto;z-index:3;padding:1px;gap:0;justify-content:space-evenly;font-size:12px}
+  .previewPDF.reading .pdfTools:not(:focus-within) {transform:translateY(-105%)}
+  .previewPDF {overflow:hidden}
+  .pdfStage .pdfStack {padding-top:55px}
+  .pdfStage .pdfRail {padding-top:60px}
   .pdfTools :is(.pdfZoom,.pdfPager) {padding-left:1px;gap:0}
   .pdfZoom span {min-width:34px}
   .pdfPager input {width:32px;font-size:16px;padding-inline:1px;margin-right:4px}
   dialog.filePreview .pdfTools .pdfPager button {display:none}
   .pdfRail {position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 14px #0003}
   .pdfScroll {scrollbar-gutter:auto}
-  .pdfFind {right:0;top:49px;gap:1px}
+  .pdfFind {right:0;top:46px;gap:1px}
   .pdfFind input {font-size:16px}
   .officePage,.previewText {width:96%;margin:10px auto}
 }
 @media(max-width:375px){
   dialog.filePreview .pdfTools .pdfZoom .pdfFit {display:none}
   .pdfTools .pdfZoom button,.pdfTools>button {width:36px}
+}
+
+/* File browsing shares the same search, filters and preview actions in both layouts. */
+body:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff;--ink:#20252a;--sub:#444b51;--line:#d8dde2}
+#records .librarySwitch {
+  display:flex;flex:none;position:relative;align-self:center;color:#24272a;
+  --segment:54px;--track:32px;--edge:#767b7e;--tint:#c2e7ff;--selected:#004a77
+}
+.librarySwitch button {
+  display:flex;align-items:center;justify-content:center;gap:5px;position:relative;
+  width:var(--segment);height:var(--control);color:inherit;isolation:isolate;-webkit-tap-highlight-color:transparent;border-radius:var(--shape)
+}
+.librarySwitch button:first-child {--shape:100px 0 0 100px}
+.librarySwitch button:last-child {--shape:0 100px 100px 0;margin-left:-1px}
+.librarySwitch button::before {
+  content:"";position:absolute;inset:calc((100% - var(--track))/2) 0;z-index:-1;
+  border:1px solid var(--edge);border-radius:var(--shape);background:white
+}
+.librarySwitch button:hover::before {background:#f0f4f8}
+.librarySwitch button[aria-pressed=true] {color:var(--selected)}
+.librarySwitch button[aria-pressed=true]::before {background:var(--tint)}
+.librarySwitch button[aria-pressed=true]::after {
+  content:"";order:-1;width:10px;height:5px;transform:translateY(-1.5px) rotate(-45deg);
+  background:transparent;border-radius:0;border-left:2px solid currentColor;border-bottom:2px solid currentColor
+}
+.libraryFilters .librarySwitch button:focus-visible {outline:0;z-index:1}
+.librarySwitch button:focus-visible::before {outline:2px solid #00639a;outline-offset:2px}
+.librarySwitch svg {width:19px;height:19px;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:butt}
+.librarySwitch button[data-view=grid] svg {width:18px;height:18px}
+.libraryFilters .libraryFilterToggle {display:none}
+.libraryFilterToggle {position:relative;place-items:center;width:var(--control-primary);min-height:var(--control);color:var(--sub)}
+.libraryFilterToggle svg {width:20px;height:20px;stroke-width:1.7}
+.libraryFilterToggle:is([aria-expanded=true],:hover) {color:var(--action)}
+.libraryFilters button:focus-visible,.documentGrid :is(button,a,select):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+
+.documentGrid {
+  display:grid;align-items:start;margin:0;padding:2px 0 18px;list-style:none;
+  gap:18px 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr))}
+.documentCard {
+  position:relative;min-width:0;scroll-margin-top:62px;container-type:inline-size;
+  --title-height:52px;--tile:#f0f4f9;--thumb-ratio:1.45}
+.documentCard .cardFace {
+  display:flex;flex-direction:column;width:100%;text-align:left;text-decoration:none;color:var(--ink);
+  padding:0 8px 8px;background:var(--tile);border-radius:13px;--thumb-radius:7px}
+#records .documentCard:is(:hover,:focus-within) .cardFace {background:#e6edf6}
+.cardThumb {
+  display:flex;align-items:flex-start;justify-content:center;overflow:hidden;width:100%;
+  aspect-ratio:var(--thumb-ratio);background:white;border-radius:var(--thumb-radius)
+}
+.cardThumb canvas {display:block;width:100%;height:auto}
+/* Keep thin printed edge rules out of PDF previews without moving the page contents. */
+.cardThumb canvas:not(.cardImage) {clip-path:inset(calc(1cqw + 1px) 0 0)}
+.cardThumb .cardImage {height:100%;object-fit:cover}
+.cardFallback,.cardThumb[role=status] {display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;color:#576276;font-size:13px;padding:8px}
+.cardFallback {margin:auto;min-width:0;flex-direction:column;overflow-wrap:anywhere}
+.documentGrid .cardFallback svg {width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linejoin:round}
+.cardTitle {overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;font-size:14px;font-weight:500}
+.fileLine {display:flex;align-items:center;width:100%;height:var(--title-height);gap:10px;padding:0 33px 0 7px}
+.kindMark {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:#3977d5;border-radius:3px;color:#fff;font:700 7.4px/1 system-ui;letter-spacing:-.2px;min-width:17px;height:17px}
+.kindMark[data-kind=PDF] {background:#f03e3b}
+.kindMark:is([data-kind=CSV],[data-kind=XLS],[data-kind=XLSX]) {background:#087d55}
+.kindMark:is([data-kind=PPT],[data-kind=PPTX]) {background:#c16626}
+.kindMark:is([data-kind=JPG],[data-kind=PNG],[data-kind=JPEG]) {background:#8055a5}
+.cardOptions {
+  position:absolute;display:grid;place-items:center;width:36px;height:40px;border-radius:50%;
+  top:calc((var(--title-height) - 40px)/2);right:4px;color:#282f37}
+.cardOptions svg {width:19px;height:19px;stroke-width:3.1}
+#records .cardOptions:hover {background:#15283e0d}
+.cardMenu {
+  position:fixed;inset:auto;margin:0;width:min(224px,95vw);padding:5px;max-height:80dvh;
+  color:var(--ink);background:var(--paper);border-radius:11px;
+  box-shadow:0 2px 14px #16243826;font-size:14px
+}
+.cardMenu button,.cardMenu select {font:inherit;color:inherit;display:block;width:100%;text-align:left;padding:7px 12px;min-height:var(--control);border-radius:6px}
+.cardMenu button:hover {background:var(--active-wash);color:var(--action)}
+.cardMenu select {border:1px solid var(--line);background:var(--paper);margin-top:4px}
+
+.fileRows {width:100%;border-collapse:collapse;table-layout:fixed;font:14px/1.4 system-ui;color:var(--sub)}
+.fileRows :is(td,th) {text-align:left;padding:0 12px;border-bottom:1px solid #d9dce1;height:50px;font-weight:400}
+.fileRows thead th {height:42px;font-size:13px;font-weight:500}
+.fileRows thead th:first-child {width:48%}
+.fileRows thead th:nth-child(2){width:16%}
+.fileRows thead th:last-child {width:48px;padding:0}
+.fileRows tbody tr:is(:hover,:focus-within){background:#f5f8fb}
+.fileRows .fileOpen,.fileRows .fileLocation {text-decoration:none;display:flex;align-items:center;gap:13px;width:100%;text-align:left;min-height:44px;font-weight:500;color:var(--ink)}
+.fileRows .fileLocation {gap:7px;font-weight:400;color:#454b50}
+.fileRows .fileLocation svg {width:18px;height:18px;fill:currentColor;flex:none}
+.fileRows .rowName {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fileRows tbody td:last-child {padding:0;text-align:center}
+.fileRows .cardOptions {position:static;margin:auto}
+#records .fileRows button:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+.fileRows .fileOpen:hover {color:var(--action)}
+@media (max-width:680px),(any-pointer:coarse){
+  #records .librarySwitch {--segment:49px;--track:34px}
+  .fileLine {padding-right:36px}
+  .cardOptions {width:44px;height:44px;top:calc((var(--title-height) - 44px)/2);right:0}
+}
+@media(max-width:680px){
+  #records .documentGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #records .documentCard {--title-height:60px;--thumb-ratio:1.08}
+  #records .documentCard .cardFace {padding:0 6px 6px}
+  #records .fileLine {padding:0 38px 0 3px;gap:6px}
+  .cardTitle {font-size:13px;-webkit-line-clamp:3}
+  .kindMark {min-width:15px;height:15px;font-size:7px}
+  .fileRows tr>:nth-child(2),.fileRows tr>:nth-child(3){display:none}
+  .fileRows thead th:first-child {width:auto}
+  .fileRows :is(td,th) {padding-inline:5px;height:49px}
+  .fileRows .fileOpen {font-size:13px;gap:9px;padding:4px 0}
+  .fileRows .rowName {white-space:normal;overflow-wrap:anywhere}
+  #records:has(.libraryFilters) .viewHeading:has(.viewActions:empty) {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;overflow:hidden;margin:0
+  }
+  #records:has(.libraryFilters) .viewHeading {margin-bottom:0}
+  #records .libraryFilters {
+    display:grid;grid-template-columns:minmax(0,1fr) 44px auto;gap:5px;
+    padding-block:0;margin:0 0 10px;position:static
+  }
+  #records .libraryFilters input {grid-column:auto;min-width:0;width:100%;font-size:16px}
+  .libraryFilters .libraryFilterToggle {display:grid}
+  .libraryFilterToggle.isFiltered::after {content:"";position:absolute;top:8px;right:7px;background:var(--action);width:7px;height:7px;border-radius:50%}
+  #records .libraryFilters select {order:1;max-width:100%;width:100%}
+  #records .libraryFilters select:last-of-type {grid-column:2/-1}
+  #records .libraryFilters select:first-of-type[hidden]+select {grid-column:1/-1}
+  #records .libraryFilters:not(.showFilters) select {display:none}
+  #records .libraryList {margin-top:0}
+}
+@media(max-width:355px){
+  #records .fileLine {gap:4px}
+  .cardTitle {font-size:12px}
+}
+@media print {
+  .documentGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .documentCard {break-inside:avoid}
+  .cardOptions,.cardMenu,.librarySwitch {display:none}
 }
 
 @media screen {
@@ -2904,11 +3044,296 @@ function documentTable(root,items,lib){
     if(!lib)continue;
     const actions=add(row,"td","docActions");
     action(actions,"Edit",()=>documentForm(!doc.url,doc));
-    action(actions,"Remove",()=>{
-      if(confirm("Remove “"+doc.title+"” from this workspace?"))
-        saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
+    action(actions,"Remove",()=>removeLibraryItem(lib,doc));
+  }
+}
+function removeLibraryItem(lib,doc){
+  if(confirm("Remove “"+doc.title+"” from this workspace?"))
+    saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
+}
+
+// Only the view name is a preference. File content and filters never enter storage.
+let libraryView,libraryWork;
+function stopLibrary(){
+  libraryWork?.abort();
+  libraryWork=undefined;
+}
+function librarySwitch(filters,display){
+  const portal=document.body.dataset.libraryPortal==="true";
+  const storageKey=portal?"workforce.library.viewer":"workforce.library.editor";
+  if(!libraryView){
+    const saved=typeof libraryPreference==="function"&&libraryPreference(storageKey);
+    libraryView=["list","grid"].includes(saved)?saved:portal?"grid":"list";
+  }
+  const group=add(filters,"div","librarySwitch");
+  group.setAttribute("role","group");
+  group.setAttribute("aria-label","Library layout");
+  for(const [view,label] of [["list","List view"],["grid","Grid view"]]){
+    const control=button(group,"",label,()=>{
+      if(libraryView===view)return;
+      libraryView=view;
+      if(typeof libraryPreference==="function")libraryPreference(storageKey,view);
+      update();
+      display();
+    });
+    control.title=label;
+    control.dataset.view=view;
+    controlIcon(control,view);
+  }
+  function update(){
+    for(const el of group.children)el.setAttribute("aria-pressed",String(el.dataset.view===libraryView));
+  }
+  update();
+}
+
+function libraryFilterToggle(filters,folder,kind){
+  const control=button(filters,"libraryFilterToggle","Filters",()=>{
+    const expanded=filters.classList.toggle("showFilters");
+    control.setAttribute("aria-expanded",String(expanded));
+  });
+  control.title="Filters";
+  controlIcon(control,"filters");
+  control.setAttribute("aria-expanded","false");
+  filters.onkeydown=event=>{
+    if(event.key==="Escape"&&filters.classList.contains("showFilters")){
+      filters.classList.remove("showFilters");
+      control.setAttribute("aria-expanded","false");
+      control.focus();
+    }
+  };
+  return ()=>{
+    const count=Number(!!folder.value)+Number(!!kind.value);
+    control.classList.toggle("isFiltered",!!count);
+    control.setAttribute("aria-label",count?"Filters, "+count+" active":"Filters");
+  };
+}
+
+function cardOptions(card,doc,file,lib,open,signal){
+  if(!lib&&!file)return;
+  const toggle=button(card,"cardOptions","Options for "+doc.title,null);
+  controlIcon(toggle,"more");
+  const menu=add(card,"div","cardMenu");
+  menu.popover="auto";
+  toggle.popoverTargetElement=menu;
+  menu.ontoggle=()=>{
+    if(!menu.matches(":popover-open"))return;
+    const box=toggle.getBoundingClientRect();
+    const y=box.bottom+menu.offsetHeight>innerHeight?box.top-menu.offsetHeight:box.bottom;
+    menu.style.top=Math.max(4,y)+"px";
+    menu.style.left=Math.max(4,box.right-menu.offsetWidth)+"px";
+    menu.querySelector("button").focus({preventScroll:true});
+  };
+  function option(label,run){
+    return action(menu,label,()=>{
+      menu.hidePopover();
+      toggle.focus({preventScroll:true});
+      run();
+    },"cardOption");
+  }
+  if(file){
+    option("Open preview",open);
+    const download=option("Download",async()=>{
+      download.disabled=true;
+      try{await downloadLibraryFile(file,signal)}
+      catch{
+        if(!signal.aborted)cardUnavailable(card);
+      }finally{download.disabled=false}
     });
   }
+  if(lib){
+    option("Edit",()=>documentForm(!doc.url,doc));
+    option("Remove",()=>removeLibraryItem(lib,doc));
+    const select=add(menu,"select");
+    select.setAttribute("aria-label","File "+doc.title+" under");
+    filingOptions(select,lib,filingValue(doc));
+    select.onchange=()=>refileDocument(lib,doc,select.value);
+  }
+}
+
+function fileMark(parent,kind){
+  const icon=add(parent,"span","kindMark",kind);
+  icon.setAttribute("aria-hidden","true");
+  icon.dataset.kind=kind;
+}
+
+function fileTarget(parent,cls,doc,file,open){
+  const target=file?button(parent,cls,"Preview "+doc.title,open):add(parent,doc.url?"a":"div",cls);
+  if(file)target.setAttribute("aria-haspopup","dialog");
+  else if(doc.url){
+    target.href=doc.url;
+    target.target="_blank";
+    target.rel="noopener noreferrer";
+    target.setAttribute("aria-label",doc.title+" · "+target.host);
+  }
+  const detail=[documentKind(doc),doc.section||doc.folder].filter(Boolean).join(" · ");
+  target.title=doc.title+" · "+detail;
+  target.setAttribute("aria-description",detail);
+  return target;
+}
+
+// The reviewed portal can open and download files, with no filing or editing controls.
+function reviewedFileRows(root,items){
+  libraryWork=new AbortController();
+  const table=add(root,"table","fileRows");
+  table.setAttribute("aria-label","Documents");
+  const headings=add(add(table,"thead"),"tr");
+  for(const label of ["Name","Type","Location",""]){
+    const th=add(headings,"th","",label);
+    th.scope="col";
+    if(!label)th.setAttribute("aria-label","Actions");
+  }
+  const body=add(table,"tbody");
+  for(const doc of items){
+    const row=add(body,"tr");
+    const name=add(row,"th");
+    name.scope="row";
+    const open=()=>previewFile(items,doc);
+    const file=libraryFile(doc);
+    const link=fileTarget(name,"fileOpen",doc,file,open);
+    fileMark(link,file?fileKind(file):doc.url?"Link":"File");
+    add(link,"span","rowName",doc.title);
+    add(row,"td","",documentKind(doc));
+    const folder=add(add(row,"td"),"span","fileLocation");
+    controlIcon(folder,"folder");
+    add(folder,"span","rowName",doc.section||doc.folder||"Project-wide");
+    cardOptions(add(row,"td"),doc,file,null,open,libraryWork.signal);
+  }
+}
+
+function fileKind(file){
+  const extension=file.filename.split(".").pop().toUpperCase();
+  return /^[A-Z0-9]{1,6}$/.test(extension)?extension:"File";
+}
+
+// Reuse cards during search so typing does not download the same file on every key.
+function documentGrid(lib){
+  const cards=new Map();
+  let visible;
+  const grid=document.createElement("ul");
+  grid.className="documentGrid";
+  grid.setAttribute("aria-label","Documents");
+  libraryWork=new AbortController();
+  const {signal}=libraryWork;
+  signal.addEventListener("abort",()=>{
+    cards.clear();
+    grid.remove();
+    grid.replaceChildren();
+  },{once:true});
+  const watch=libraryThumbnails(signal);
+  function cardFor(doc){
+    if(cards.has(doc))return cards.get(doc);
+    const file=libraryFile(doc);
+    const kind=file?fileKind(file):doc.url?"Link":"File";
+    const card=add(grid,"li","documentCard");
+    cards.set(doc,card);
+    const open=()=>previewFile(visible,doc,cards);
+    const target=fileTarget(card,"cardFace",doc,file,open);
+    const line=add(target,"span","fileLine");
+    fileMark(line,kind);
+    add(line,"span","cardTitle",doc.title);
+    const thumb=add(target,"span","cardThumb");
+    thumb.setAttribute("aria-hidden","true");
+    const fallback=add(thumb,"span","cardFallback",file?kind:target.host||documentKind(doc));
+    controlIcon(fallback,doc.url&&!file?"link":"sheet");
+    cardOptions(card,doc,file,lib,open,signal);
+    if(file&&/\.(?:pdf|png|jpe?g)$/i.test(file.filename))watch(thumb,file);
+    return card;
+  }
+  return items=>{
+    visible=items;
+    grid.replaceChildren(...items.map(cardFor));
+    return grid;
+  };
+}
+
+// Cards reuse the authorized file route. External links never enter this queue.
+function cardUnavailable(card){
+  const thumb=card?.querySelector(".cardThumb");
+  if(!thumb)return;
+  thumb.removeAttribute("aria-hidden");
+  thumb.setAttribute("role","status");
+  thumb.textContent="Preview unavailable";
+}
+
+async function libraryArtwork(bytes,type,signal){
+  const canvas=document.createElement("canvas");
+  const context=canvas.getContext("2d");
+  if(type==="application/pdf"){
+    const pdf=await readPDF(bytes,signal);
+    const page=await pdf.getPage(1);
+    signal.throwIfAborted();
+    const pageSize=page.getViewport({scale:1});
+    const scale=Math.min(650/pageSize.width,980/pageSize.height);
+    const viewport=page.getViewport({scale});
+    canvas.width=Math.ceil(viewport.width);
+    canvas.height=Math.ceil(viewport.height);
+    const task=page.render({canvas,viewport,annotationMode:0});
+    signal.addEventListener("abort",()=>task.cancel(),{once:true});
+    await task.promise;
+  }else if(type==="image/png"||type==="image/jpeg"){
+    const image=await createImageBitmap(new Blob([bytes],{type}));
+    try{
+      const scale=Math.min(1,700/Math.max(image.width,image.height));
+      canvas.width=Math.max(1,Math.round(image.width*scale));
+      canvas.height=Math.max(1,Math.round(image.height*scale));
+      context.drawImage(image,0,0,canvas.width,canvas.height);
+      canvas.className="cardImage";
+    }finally{image.close()}
+  }else throw Error("Unsupported thumbnail");
+  return canvas;
+}
+
+function libraryThumbnails(signal){
+  const sources=new WeakMap(),queue=new Set(),running=new Map();
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting)queue.add(target);
+      else{
+        queue.delete(target);
+        running.get(target)?.abort();
+      }
+    }
+    pump();
+  });
+  signal.addEventListener("abort",()=>{
+    observer.disconnect();
+    queue.clear();
+    for(const job of running.values())job.abort();
+  },{once:true});
+  function pump(){
+    if(signal.aborted)return;
+    for(const node of queue){
+      if(running.size>=2)break;
+      if(running.has(node))continue;
+      queue.delete(node);
+      const job=new AbortController();
+      running.set(node,job);
+      render(node,job).finally(()=>{
+        job.abort();
+        running.delete(node);
+        pump();
+      });
+    }
+  }
+  async function render(node,job){
+    const file=sources.get(node);
+    const {signal}=job;
+    try{
+      const bytes=await previewBytes(file,signal);
+      signal.throwIfAborted();
+      const canvas=await libraryArtwork(bytes,previewType(file.filename,bytes),signal);
+      signal.throwIfAborted();
+      if(!node.hasAttribute("role"))node.replaceChildren(canvas);
+    }catch{
+      if(!signal.aborted)cardUnavailable(node.closest(".documentCard"));
+    }finally{
+      if(!signal.aborted)observer.unobserve(node);
+    }
+  }
+  return (node,file)=>{
+    sources.set(node,file);
+    observer.observe(node);
+  };
 }
 
 // Only the hosted portal can treat a reviewed PDF link as a file. Ordinary
@@ -2948,7 +3373,17 @@ function previewType(filename,bytes){
   if(["docx","xlsx","pptx"].includes(suffix))return suffix;
 }
 
-function previewFile(items,selected){
+async function downloadLibraryFile(file,signal){
+  const bytes=await previewBytes(file,signal);
+  if(signal.aborted)return;
+  const link=document.createElement("a");
+  link.download=file.filename;
+  link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+
+function previewFile(items,selected,cards){
   const shown=items.filter(item=>libraryFile(item));
   const files=shown.map(libraryFile);
   let index=shown.indexOf(selected),current;
@@ -2962,7 +3397,7 @@ function previewFile(items,selected){
     current=new AbortController();
     index+=step;
     header.reset(index);
-    showLibraryFile(files[index],body,header,current.signal);
+    showLibraryFile(files[index],body,header,current.signal,cards?.get(shown[index]));
   }
   dialog.onclose=()=>{
     current?.abort();
@@ -2985,7 +3420,7 @@ function previewFile(items,selected){
   move(0);
 }
 
-function showLibraryFile(file,body,{details,open,download},signal){
+function showLibraryFile(file,body,{details,open,download},signal,card){
   function message(text){
     body.replaceChildren();
     add(body,"p","previewMessage",text).setAttribute("role","status");
@@ -2993,6 +3428,7 @@ function showLibraryFile(file,body,{details,open,download},signal){
   const stop=new AbortController();
   const previewSignal=AbortSignal.any([stop.signal,signal]);
   function unavailable(){
+    cardUnavailable(card);
     stop.abort();
     open.hidden=download.hidden=true;
     open.removeAttribute("href");
@@ -3004,13 +3440,7 @@ function showLibraryFile(file,body,{details,open,download},signal){
     download.disabled=true;
     try{
       // Recheck permissions even when the document is already on screen.
-      const bytes=await previewBytes(file,signal);
-      if(signal.aborted)return;
-      const link=document.createElement("a");
-      link.download=file.filename;
-      link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      await downloadLibraryFile(file,signal);
     }catch{
       if(!signal.aborted)unavailable();
     }finally{
@@ -3121,6 +3551,7 @@ function previewHeader(dialog,files,move){
     back.disabled=index===0;
     next.disabled=index===files.length-1;
     position.textContent=(index+1)+" / "+files.length;
+    nav.setAttribute("aria-label","File "+(index+1)+" of "+files.length);
     title.textContent=title.title=file.title;
     details.textContent=file.filename;
     const format=file.filename.split(".").pop().toUpperCase();
@@ -3343,10 +3774,11 @@ async function pdfReader(root,bytes,signal){
     thumbs[n-1].parentElement.setAttribute("aria-current","page");
     if(!rail.hidden)centerThumb();
   }
+  const barOffset=()=>parseFloat(getComputedStyle(stack).paddingTop);
   function go(n){
     if(!Number.isInteger(n)||n<1||n>pdf.numPages)n=current;
     input.value=n;
-    view.scrollTop=pages[n-1].offsetTop-12;
+    view.scrollTop=pages[n-1].offsetTop-barOffset();
     update(n);
   }
   showRail(!mobile()&&pdf.numPages>1);
@@ -3358,21 +3790,29 @@ async function pdfReader(root,bytes,signal){
     const anchor=pages[current-1];
     const fraction=Math.max(0,(view.scrollTop-anchor.offsetTop)/Math.max(1,anchor.offsetHeight));
     const width=(view.clientWidth-(mobile()?16:44))/first.width;
-    const height=(view.clientHeight-24)/first.height;
+    const height=(view.clientHeight-barOffset()-12)/first.height;
     const factor=mode==="auto"?Math.min(width,1.38):mode==="width"?width:mode==="page"?Math.min(width,height):mode;
     scale=Math.min(5,Math.max(.1,factor));
     stack.style.width=Math.round(first.width*scale)+"px";
     value.textContent=Math.round(scale*100)+"%";
     less.disabled=scale<=.1;
     more.disabled=scale>=5;
-    view.scrollTop=anchor.offsetTop+(fraction?Math.min(1,fraction)*anchor.offsetHeight:-12);
+    view.scrollTop=anchor.offsetTop+(fraction?Math.min(1,fraction)*anchor.offsetHeight:-barOffset());
     view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;
     redraw();
   }
   resize(mode);
   const observer=new ResizeObserver(()=>resize(mode));
   observer.observe(view);
+  let lastScroll=0;
+  function revealTools(){root.classList.remove("reading")}
+  view.onclick=revealTools;
+  tools.onfocusin=revealTools;
   view.onscroll=()=>{
+    if(view.scrollTop<45||view.scrollTop<lastScroll)revealTools();
+    else if(view.scrollTop>lastScroll&&rail.hidden&&root.querySelector(".pdfFind").hidden)
+      root.classList.add("reading");
+    lastScroll=view.scrollTop;
     const mark=view.scrollTop+Math.min(view.clientHeight*.45,300,pages[current-1].offsetHeight/2);
     let n=current;
     while(n<pdf.numPages&&pages[n].offsetTop<=mark)n++;
@@ -3470,6 +3910,7 @@ function pdfSearch(pdf,tools,root,go,signal){
     }),180);
   };
   function show(visible){
+    if(visible)root.classList.remove("reading");
     bar.hidden=!visible;
     toggle.setAttribute("aria-pressed",String(visible));
     if(visible)input.focus();
@@ -3679,6 +4120,10 @@ function controlIcon(control,icon){
     export:"M8 5H6v5l-2 2 2 2v5h2M16 5h2v5l2 2-2 2v5h-2M13 9l-2 6",
     print:"M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1",
     reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6",
+    grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    list:"M3 5h18M3 12h18M3 19h18",
+    more:"M12 5v.1M12 12v.1M12 19v.1",
+    sheet:"M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4",
     filters:"M3 5h18M6 12h12M10 19h4",
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",
@@ -3942,6 +4387,7 @@ function selectSection(name,rendering=false){
     tab.setAttribute("aria-pressed",String(key===name));
   }
   const records=get("records");
+  stopLibrary();
   records.hidden=start||["overview","team","gantt","list"].includes(name);
   if(!records.hidden){
     records.setAttribute("aria-label",get(name+"Tab").textContent);
@@ -4231,8 +4677,16 @@ function drawLibrary(root,top,lib=currentLibrary()){
   const types=[...new Set(lib.items.map(documentKind))].sort();
   const kind=timeSelect(filters,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
   if(types.includes(libraryState.type))kind.value=libraryState.type;
+  const updateFilters=libraryFilterToggle(filters,folder,kind);
+  librarySwitch(filters,display);
   const list=add(root,"div","libraryList");
+  let showCards;
   function display(){
+    if(libraryView==="list"||!showCards){
+      stopLibrary();
+      showCards=undefined;
+    }
+    updateFilters();
     libraryState.folder=folder.value;
     libraryState.type=kind.value;
     libraryState.query=search.value;
@@ -4241,7 +4695,13 @@ function drawLibrary(root,top,lib=currentLibrary()){
     const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
       (!kind.value||kind.value===documentKind(doc))&&
       [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
-    if(matches.length)documentTable(list,matches,writable?lib:null);
+    if(matches.length){
+      if(libraryView==="grid"){
+        showCards??=documentGrid(writable?lib:null);
+        list.append(showCards(matches));
+      }else if(!editing&&document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
+      else documentTable(list,matches,writable?lib:null);
+    }
     if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }
   search.oninput=folder.onchange=kind.onchange=display;
@@ -5051,6 +5511,16 @@ function placeSchedule(parts,t){
   when.style.left=inside?percent((left+right)/2):before?"":visible?"calc("+clear(right)+" + var(--date-gap,10px))":"8px";
   when.style.right=before&&!inside?"calc("+clear(days-left)+" + var(--date-gap,10px))":"";
   if(!visible&&length)when.textContent=(raw<0?"‹ ":"")+when.textContent+(raw>=days?" ›":"");
+}
+
+// Available only to the editor and hosted Library. No project or file identifiers.
+function libraryPreference(key,view){
+  try{
+    if(view)localStorage.setItem(key,view);
+    else return localStorage.getItem(key);
+  }catch{
+    // Storage may be disabled. The current page still remembers the choice.
+  }
 }
 
 // WebKit sends Origin: null on same-origin POSTs under the page's no-referrer

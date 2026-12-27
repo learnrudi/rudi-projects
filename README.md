@@ -154,7 +154,11 @@ The [managed integration guide](MANAGED-TASKS.md) describes the local server ada
 
 ## Workspace branding and Library
 
-Select a title or filename to open the Library viewer. Use the left and right arrows to move through files in the filtered list. External links open at their provider. Choose **Full screen** to expand the viewer, **Open in new tab** for a separate view or **Download** for the original. Press Escape to dismiss the search box or close the viewer.
+Use **Grid view** to browse thumbnails and filenames or **List view** to see details such as file type and folder. The editor starts in List view and the reviewed online portal starts in Grid view. Each remembers its layout separately in this browser when storage is available. On phones, use **Filters** beside search to show folder and type choices.
+
+The grid loads visible PDFs, PNGs and JPEGs through the same access checks as the viewer. Your browser draws the first page or image without saving thumbnail files. External links show the provider and open only when selected.
+
+Select a thumbnail, title or filename to open the Library viewer. Use the left and right arrows to move through files in the filtered list. External links open at their provider. Choose **Full screen** to expand the viewer, **Open in new tab** for a separate view or **Download** for the original. Press Escape to dismiss the search box or close the viewer.
 
 For PDFs, use the thumbnails, enter a page number or scroll. Zoom, fit the page or fit its width. Use **Find in PDF** (⌘F or Ctrl+F) to search embedded text. Scanned images need a text layer for search. The browser renders the file locally with PDF.js. Hosted pages load the pinned renderer on demand from the signed-in site. File access and downloads still require Library permission.
 

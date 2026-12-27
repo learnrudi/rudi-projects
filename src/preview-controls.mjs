@@ -60,6 +60,7 @@ function previewHeader(dialog,files,move){
     back.disabled=index===0;
     next.disabled=index===files.length-1;
     position.textContent=(index+1)+" / "+files.length;
+    nav.setAttribute("aria-label","File "+(index+1)+" of "+files.length);
     title.textContent=title.title=file.title;
     details.textContent=file.filename;
     const format=file.filename.split(".").pop().toUpperCase();
