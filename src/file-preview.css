@@ -5,7 +5,7 @@ dialog.filePreview {
   overflow:hidden;background:#34383e;color:#f8f9fa;border-radius:12px;
   box-shadow:0 20px 90px #080a0c80;font-size:14px;
 }
-dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+dialog.filePreview[open] {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 dialog.filePreview.expanded {width:100vw;height:100dvh;border-radius:0}
 .filePreview::backdrop {background:#10141ada}
 dialog.filePreview [hidden] {display:none}

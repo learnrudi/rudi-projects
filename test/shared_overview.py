@@ -64,6 +64,21 @@ def check(browser):
         assert page.locator("#detail-title").inner_text()=="Wrap"
         assert not page.locator("#panel input,#panel textarea,#panel select").count()
         page.keyboard.press("Escape")
+        for tab in ("gantt","list"):
+            page.locator("#"+tab+"Tab").click()
+            chart=page.locator("#chart")
+            assert "Unassigned" not in chart.inner_text()
+            assert not chart.locator('[aria-label*="Unassigned"],.assigneeLabel:visible').count()
+            assert chart.locator(".roleLabel").first.inner_text()=="Project team"
+            if width>680:
+                assert chart.locator(".axislead").inner_text().strip()=="Role"
+            else:
+                page.locator("#viewOptions").click()
+            assert page.get_by_label("Filter by assignee").is_hidden()
+            assert page.get_by_label("Filter by role").is_visible()
+            if width<=680:
+                page.keyboard.press("Escape")
+        page.locator("#overviewTab").click()
     pane.locator(".overviewDate").click()
     assert page.locator("#detail-title").inner_text()=="Release"
     page.keyboard.press("Escape")

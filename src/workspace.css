@@ -41,6 +41,12 @@
 #chart .contextOnly .childCount {display:none}
 .lead .muted {color:var(--sub);opacity:.75}
 .roleLabel,.assigneeLabel {display:block;white-space:normal;overflow-wrap:anywhere}
+#chart.rolesOnly .axislead span+span {display:none}
+#chart.rolesOnly :is(.axislead,.job .lead) {grid-template-columns:minmax(0,1fr)}
+#chart.rolesOnly .job .roleLabel {max-width:100%}
+@media screen and (min-width:681px) {
+  #schedule #chart.rolesOnly {--people:clamp(116px,15vw,170px)}
+}
 .agentName::before {content:"◇";margin-right:4px;font-weight:650;color:var(--deep-teal)}
 @media screen and (min-width:681px) {
   #chart {--task-col:284px;--people:270px;--axis:var(--task-col) var(--people) minmax(0,1fr)}
@@ -160,6 +166,7 @@
   #chart.listing .axisname {min-height:30px}
   #chart.listing .axis {display:block}
   .page:has(#details) #chart.listing .axis::after {display:flex;align-items:center;height:53px;content:"Role   ·   Assigned to   ·   Dates   ·   Status";font-size:12px;color:var(--sub);padding-left:12px;white-space:pre;border-top:1px solid var(--line)}
+  .page:has(#details) #chart.listing.rolesOnly .axis::after {content:"Role   ·   Dates   ·   Status"}
   .actions .exitPreview {font-size:11px}
 }
 

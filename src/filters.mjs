@@ -1,5 +1,7 @@
 // A matching child keeps a dimmed parent for context. Filtered folds are
 // independent so clearing a filter restores the user's original tree.
+// The reviewed viewer maps approved roles only. Editors and portfolio adapters keep their own assignments.
+const rolesOnly=typeof reviewedPlan==="function";
 const workFilters={};
 const filteredBranches=new Set();
 const filteredSections=new Set();
@@ -17,6 +19,8 @@ function taskFilters(tools){
     workFilters[key].setAttribute("aria-controls","rows");
     workFilters[key].onchange=()=>applyFilters(true);
   }
+  workFilters.Assignee.hidden=rolesOnly;
+  get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
     workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
     if(workFilters.dependency)workFilters.dependency.value="";
@@ -99,7 +103,7 @@ function populateFilters(){
   const people=distinct(tasks.flatMap(peopleFor));
   const unassigned=workFilters.Assignee.value===" ";
   options(workFilters.Assignee,"All assignees",people);
-  if(tasks.some(t=>!peopleFor(t).length)){
+  if(!rolesOnly&&tasks.some(t=>!peopleFor(t).length)){
     const empty=add(workFilters.Assignee,"option","","Unassigned");
     empty.value=" ";
     empty.selected=unassigned;
