@@ -114,6 +114,12 @@ async function serve(request,env){
   const actor=await authenticate(request,env,dest).catch(()=>null);
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
+  if(dest.page==="workspace"){
+    const projects=await ownerProjects(env.DB,actor.email,client);
+    if(!projects.some(project=>project.slug===slug))return reply(403);
+    const path=!dest.primary&&projects.length>1?"/projects/portfolio/gantt":config.editorPath;
+    return reply(302,null,undefined,{Location:path});
+  }
   if(dest.page==="portfolio"){
     const snapshot=request.headers.get("Accept")==="application/json";
     const html=await portfolioPage(env.DB,actor.email,config,snapshot?null:config.portfolio);

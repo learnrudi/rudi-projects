@@ -10,14 +10,7 @@
 #workspaceSwitcher a{min-height:var(--control);overflow-wrap:anywhere}
 #workspaceSwitcher [aria-current]{color:var(--teal);background:#e9efea;font-weight:600}
 #workspaceSwitcher [aria-current]::after{content:"✓";margin-left:auto;padding-left:12px}
-.dedicated header{border-bottom:1px solid var(--rule);padding-bottom:10px}
-.dedicated main{overflow-wrap:anywhere}
-.dedicated .listTools a{font-size:14px}
-.workspaceProject{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:18px 14px;margin:8px 0 12px;border-block:1px solid var(--rule);color:inherit}
-.workspaceProject span{color:var(--teal);flex:none;font-size:14px}
-.workspaceProject:is(:hover,:focus-visible){background:var(--wash);text-decoration:none}
 @media(max-width:590px){
  #workspaceSwitcher{flex-shrink:0}
  #workspaceSwitcher summary{font-size:14px;gap:7px}
- .workspaceProject{padding-inline:4px;flex-wrap:wrap;gap:8px}
 }

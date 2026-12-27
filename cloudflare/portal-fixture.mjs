@@ -68,7 +68,7 @@ export async function portalFixture({audience="guest",mail=true,shell}={}){
       const token=await new SignJWT({type:"app",sub:email===owner?"owner-id":"viewer-id",email,iss:issuer,aud:[aud]})
         .setIssuedAt().setExpirationTime("10m").setProtectedHeader({alg:"RS256",kid:"test"}).sign(privateKey);
       const headers={"Cf-Access-Jwt-Assertion":token,Origin:from,"Content-Type":"application/json"};
-      return mf.dispatchFetch(origin+path,{method:body?"POST":"GET",headers,body:JSON.stringify(body)});
+      return mf.dispatchFetch(origin+path,{method:body?"POST":"GET",headers,body:JSON.stringify(body),redirect:"manual"});
     }
     const read=async()=>await (await send(access)).json();
     const entry={action:"grantHuman",member:"Casey Taylor",role:"Producer",projectRevision:"v1",
