@@ -4,6 +4,7 @@ function mountProjectPicker(projects,links){
     if(plan.type==="role")chosenWeek="";
     section="gantt";
     render();
+    if(links?.portfolio==="/workspace/portfolio")setExpansion(false);
   }
   if(projects.length<2)return;
   const canLeave=()=>{

@@ -1,3 +1,5 @@
+import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
+import {unitAction,unitQueries} from "./workspace-units.mjs";
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
 import {memberships} from "./workspace-memberships.mjs";
 import {effectiveTabs,availableTabs,hasSchedule} from "./permissions.mjs";
@@ -63,21 +65,24 @@ async function create(env,actor,input){
 
 // The dashboard reads summaries, never the library, notes, email grants or invitation codes.
 // Original projects still open under their own Access audience and require the pilot owner.
-async function listPlans(env,actor,creator){
+async function listPlans(env,actor,creator,dashboard){
   const includeOriginals=creator&&env.CLIENT==="rudi";
   const ids=env.TASK_MANAGER==="1"&&creator;
   const directory=directoryOwner(env,actor);
+  const units=dashboard&&directory;
   const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
     CASE WHEN json_type(p.document,'$.tabs')='array' THEN
       (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
        FROM json_each(p.document,'$.tabs')) END AS layout,p.document->'$.capabilities' AS capabilities,
+    ${dashboard?dashboardColumns:""}
+    ${units?"u.unit_id AS unitId,u.revision AS assignment,":""}
     ${directory?"f.client_id AS clientId,f.revision AS filingRevision,":""}
     ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
     json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
     (SELECT json_group_array(json_patch(
       json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'),
-      json_object('teamGroup',t.value->>'$.teamGroup')))
+      json_object('teamGroup',t.value->>'$.teamGroup'${dashboard?",'supervisor',t.value->>'$.supervisor'":""})))
       FROM json_each(p.document,'$.team') t) AS team,
     (SELECT json_object('total',count(*),'done',count(*) FILTER(WHERE j.value->>'$.status'='Done'),
       'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j) AS progress,
@@ -85,6 +90,8 @@ async function listPlans(env,actor,creator){
       FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.status'!='Done'
       ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask
     FROM projects p JOIN members m ON m.project=p.slug
+    ${dashboard?"LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email":""}
+    ${units?"LEFT JOIN workspace_unit_plans u ON u.project=p.slug AND u.owner=m.email":""}
     ${directory?"LEFT JOIN workspace_client_plans f ON f.project=p.slug AND f.owner=m.email":""}
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     LEFT JOIN original_tab_layouts l ON l.project=p.slug
@@ -92,7 +99,9 @@ async function listPlans(env,actor,creator){
     WHERE p.active=1 AND m.email=? AND m.enabled=1 AND
       (p.client=? OR (?=1 AND p.client='rudi' AND m.role='owner'))
     ORDER BY p.edited_at DESC,p.slug`).bind(actor.email,client,Number(includeOriginals));
-  const [rows,groups]=directory?await env.DB.batch([query,clientsQuery(env.DB,actor)]):[await query.all()];
+  const [rows,groups,configuration,catalog]=directory?
+    await env.DB.batch([query,clientsQuery(env.DB,actor),...(units?unitQueries(env.DB,actor.email):[])]):[await query.all()];
+  const settings=configuration?.results[0];
   const plans=rows.results.flatMap(row=>{
     const original=row.client==="rudi";
     const valid=original?/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/:/^w-[a-f0-9]{64}$/;
@@ -108,9 +117,18 @@ async function listPlans(env,actor,creator){
       {total:0,done:0,blocked:0,nextTask:null};
     const filing=directory&&role==="owner"&&row.filingRevision?
       {clientId:row.clientId,filingRevision:row.filingRevision}:{};
-    return [{...identity,slug,name,role,type,finish,edited_at,original,team,...work,...filing}];
+    const summary=dashboard?overviewFields(row,team,tabs,hasSchedule(tabs)):{};
+    if(units&&role==="owner"&&settings?.enabled){
+      summary.unitId=row.unitId;
+      summary.assignment=row.assignment??0;
+    }
+    return [{...summary,...identity,slug,name,role,type,finish,edited_at,original,team,...work,...filing}];
   });
-  return groups?{plans,clients:groups.results}:{plans};
+  const result={plans};
+  if(groups)result.clients=groups.results;
+  if(dashboard)result.portfolio=directory&&plans.filter(p=>p.role==="owner").length>1;
+  if(units)result.units={enabled:!!settings?.enabled,version:settings?.version??null,items:settings?.enabled?catalog.results:[]};
+  return result;
 }
 
 export async function workspaceAction(env,actor,input){
@@ -124,9 +142,11 @@ export async function workspaceAction(env,actor,input){
         identity.clients=(await clientsQuery(env.DB,actor).all()).results;
       return result(200,identity);
     }
-    const [plans,spaces]=await Promise.all([listPlans(env,actor,creator),memberships(env,actor)]);
+    const [plans,spaces]=await Promise.all([listPlans(env,actor,creator,input.dashboard===true),memberships(env,actor)]);
     return result(200,{...identity,...plans,...(spaces.length?{workspaces:spaces}:{})});
   }
+  if(input?.action==="linkSelf"||input?.action==="unlinkSelf")return linkOwner(env,actor,input);
+  if(["configureUnits","createUnit","renameUnit","assignUnit"].includes(input?.action))return unitAction(env,actor,input);
   if(input?.action==="save"||input?.action==="clientProject")return create(env,actor,input);
   if(["createClient","renameClient","removeClient","filePlan"].includes(input?.action))return organize(env,actor,input);
   if(input?.action==="accept")return accept(env,actor,input.code);

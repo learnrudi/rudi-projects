@@ -388,7 +388,6 @@ function onlineFileURL(item){
 }
 function drawLibrary(root,top,lib=currentLibrary()){
   const writable=editing&&tabLevel("library")==="edit";
-  if(writable)libraryActions(top);
   const filters=add(root,"div","viewFilters libraryFilters");
   const search=add(filters,"input");
   search.type="search";
@@ -404,6 +403,8 @@ function drawLibrary(root,top,lib=currentLibrary()){
   if(types.includes(libraryState.type))kind.value=libraryState.type;
   const updateFilters=libraryFilterToggle(filters,folder,kind);
   librarySwitch(filters,display);
+  if(editing)libraryToolbar(top,filters,writable);
+  const expandedFolders=new Set();
   const list=add(root,"div","libraryList");
   let showCards;
   function display(){
@@ -420,12 +421,15 @@ function drawLibrary(root,top,lib=currentLibrary()){
     const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
       (!kind.value||kind.value===documentKind(doc))&&
       [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
-    if(matches.length){
+    const groups=editing?libraryGroups(list,lib,matches,expandedFolders,display):
+      matches.length?[{root:list,items:matches}]:[];
+    if(groups.length){
       if(libraryView==="grid"){
         showCards??=documentGrid(writable?lib:null);
-        list.append(showCards(matches));
-      }else if(!editing&&document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
-      else documentTable(list,matches,writable?lib:null);
+        showCards(groups);
+      }else if(editing)libraryRowGroups(groups,writable?lib:null);
+      else if(document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
+      else documentTable(list,matches,null);
     }
     if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }

@@ -1,5 +1,5 @@
 // Bundled with the private workspace page. Links always use the server's partition.
-const planKinds={project:"Projects",campaign:"Campaigns",role:"Roles"};
+const planKinds={project:"Projects",campaign:"Campaigns",role:"Operations"};
 const planHref=p=>p.original?"/projects/"+p.slug:destination(p.slug);
 const dayLabel=value=>value?new Date(value+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"Ongoing";
 const updatedLabel=value=>value?new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"—";
@@ -7,7 +7,7 @@ const countLabel=(count,label)=>count+" "+label+(count===1?"":"s");
 
 function newPlanLink(el,kind){
   const draftUrl=()=>PUBLIC_GALLERY+"/?draft="+crypto.randomUUID()+"&new="+kind;
-  const a=link(el,"New "+kind,draftUrl());
+  const a=link(el,"New "+(kind==="role"?"operation":kind),draftUrl());
   a.title="Start a browser draft and choose Save online to add it here";
   a.onclick=()=>{a.href=draftUrl()};
   return a;
@@ -27,11 +27,11 @@ function creationMenu(parent,kind){
   };
   menu.onfocusout=e=>{if(e.relatedTarget&&!menu.contains(e.relatedTarget))menu.open=false};
 }
-function planSummary(parent,plans,kind){
+function planSummary(parent,plans){
   const stats=node(parent,"div",undefined,"summaryLine");
   const sum=key=>plans.reduce((n,p)=>n+p[key],0);
   const done=sum("done"),total=sum("total"),blocked=sum("blocked");
-  if(!kind)node(stats,"span",countLabel(plans.length,"plan"));
+  node(stats,"span",countLabel(plans.length,"plan"));
   node(stats,"span",done+" of "+total+" tasks done");
   if(blocked)node(stats,"span",blocked+" blocked","blocked");
 }
@@ -48,80 +48,64 @@ function detail(parent,label,text,cls){
   node(cell,"span",text);
   return cell;
 }
-function planRow(list,p,kind){
-  const row=link(list,"",planHref(p),"planRow planGrid");
-  const title=node(row,"strong",p.name,"planName");
-  if(p.clientName)node(title,"span",p.clientName,"planClient");
-  const meta=node(row,"div",undefined,"planMeta");
-  if(!kind)detail(meta,"Type",p.type[0].toUpperCase()+p.type.slice(1));
-  detail(meta,"Access",labels[p.role]);
-  const progress=node(row,"div",undefined,"completion");
-  if(p.total){
-    const bar=node(progress,"progress");
-    bar.max=p.total;
-    bar.value=p.done;
-    bar.setAttribute("aria-label","Completed tasks");
-    node(progress,"span",p.done+" / "+p.total);
-  }else node(progress,"span","No tasks");
-  const dates=node(row,"div",undefined,"planDates");
-  detail(dates,"Finish",dayLabel(p.finish),"finish");
-  detail(dates,"Updated",updatedLabel(p.edited_at),"changed");
-  node(row,"span","→","arrow").setAttribute("aria-hidden","true");
-}
-function planList(parent,plans,kind,creator,top){
-  if(!plans.length){
-    const empty=node(parent,"section",undefined,"empty");
-    const label=kind?planKinds[kind].toLowerCase():"plans";
-    node(empty,"h2","No "+label+" yet");
-    node(empty,"p",creator?"Start a new "+(kind||"plan")+" and choose Save online, or import a .rudi.json file.":"Plans appear here after you accept a team invitation.");
-    link(empty,"Explore examples ↗",PUBLIC_GALLERY+"/");
-    return;
-  }
-  const tools=kind?top:node(parent,"div",undefined,"listTools");
-  if(!kind)node(tools,"h2","All plans");
-  const search=node(tools,"input",undefined,"planSearch");
-  search.type="search";
-  search.placeholder="Search";
-  search.setAttribute("aria-label","Search "+(kind?planKinds[kind].toLowerCase():"plans"));
-  const list=node(parent,"div",undefined,"planList");
-  const fields=listHead(list,"planGrid",["Name",...(kind?[]:["Type"]),"Access","Tasks done","Finish","Updated"]);
-  const rows=node(list,"div");
-  const status=node(list,"p");
-  status.setAttribute("role","status");
-  search.oninput=()=>{
-    rows.replaceChildren();
-    const query=search.value.toLowerCase().trim();
-    for(const p of plans)if(planLabel(p).toLowerCase().includes(query))planRow(rows,p,kind);
-    fields.hidden=!rows.childElementCount;
-    status.hidden=!!rows.childElementCount;
-    status.textContent=status.hidden?"":"No matches. Try a different name.";
-  };
-  search.oninput();
-}
-function upcoming(parent,plans){
-  const next=plans.filter(p=>p.nextTask).sort((a,b)=>a.nextTask.due.localeCompare(b.nextTask.due));
-  if(!next.length)return;
-  const today=new Date();
-  const day=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  const group=node(parent,"div",undefined,"nextTasks");
-  node(group,"h2","Next due by plan");
-  listHead(group,"dueGrid",["Task","Plan","Due"]);
-  for(const p of next){
-    const {name,due,id}=p.nextTask;
-    const row=link(group,"",planHref(p)+"#task-"+id,"dueRow dueGrid");
-    node(row,"strong",name);
-    detail(row,"Plan",planLabel(p),"duePlan");
-    const when=due===day?"Today":dayLabel(due);
-    node(row,"span",due<day?"Overdue · "+when:when,due<day?"overdue":"due");
-  }
+const openPlanHref=p=>planHref(p)+(p.scheduleTab?"#"+p.scheduleTab:"");
+function initiative(p){
+  const href=planHref(p);
+  const shared={href,initiative:p.name,slug:p.slug};
+  const members=p.team.map((m,index)=>({...m,...shared,index,planRevision:p.planRevision,
+    supervised:!!p.me&&m.supervisor===p.me}));
+  const tasks=p.tasks.map(t=>({...t,...shared}));
+  return {...p,members,tasks};
 }
 
-function teamDirectory(parent,plans){
-  const people=plans.flatMap(plan=>plan.team.map(({name,role,type,teamGroup})=>({
-    name,role,type,teamGroup,initiative:planLabel(plan),slug:plan.slug,href:planHref(plan)+"#team"
-  })));
-  teamTable(parent,people,{directory:true});
+function panelFor(title){
+  const dialog=node(document.body,"dialog",undefined,"workspacePanel");
+  dialog.setAttribute("aria-label",title);
+  const heading=node(dialog,"div",undefined,"blockTop");
+  node(heading,"h2",title);
+  button(heading,"Close",()=>dialog.close());
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+  return dialog;
 }
+function workList(title,list){
+  const dialog=panelFor(title);
+  for(const t of list)workLine(dialog,t,fmtDate(t.end),t.status==="Blocked"?"block":"clock");
+  if(!list.length)node(dialog,"p","No work to show.");
+}
+function initiativeList(items){
+  const dialog=panelFor("My initiatives");
+  for(const p of items)link(dialog,p.name,openPlanHref(p),"workLine");
+}
+function peopleList(items){
+  const dialog=panelFor("Agents I supervise");
+  if(!items.length)node(dialog,"p","No supervised agents.");
+  for(const m of items)link(dialog,m.name+" · "+m.initiative,profileHref(m),"workLine");
+}
+
+function teamDirectory(parent,plans,filter,value){
+  const people=plans.flatMap(p=>p.members);
+  if(filter==="type"&&["Human","Agent"].includes(value)&&!people.some(p=>p.type===value.toLowerCase())){
+    node(parent,"p","No "+value.toLowerCase()+" assignments.");
+    link(parent,"Show all team members","#team");
+    return;
+  }
+  teamTable(parent,people,{directory:true,profile(cell,person){
+    const a=link(cell,person.name,profileHref(person),"openPerson");
+    a.title="Open "+person.name+" in "+person.initiative;
+  }});
+  if(!["group","type"].includes(filter))return;
+  const pick=parent.querySelector('[aria-label="Filter by team '+filter+'"]');
+  if(!pick)return;
+  let target;
+  try{target=decodeURIComponent(value)}catch{return}
+  // The first option clears the filter. A later empty value selects members without a group.
+  const option=Array.from(pick.options).find(o=>o.index>0&&o.value===target);
+  if(!option)return;
+  pick.selectedIndex=option.index;
+  pick.dispatchEvent(new Event("change"));
+}
+
 function workspaceAccess(parent,plans,creator){
   node(parent,"p","Signed in through Cloudflare Access. Each plan has its own permissions.");
   node(parent,"h2","Plan access","groupTitle");
@@ -147,76 +131,95 @@ function workspaceAccess(parent,plans,creator){
 
 function dashboard(data){
   const {email,creator}=data;
-  let snapshot,plans,clients;
+  let snapshot,plans,clients,units,canCombine;
   function apply(current){
     snapshot=JSON.stringify(current);
     clients=current.clients;
-    const names=new Map(clients?.map(c=>[c.id,c.name]));
-    plans=current.plans.map(p=>({...p,clientName:names.get(p.clientId)}));
+    units=current.units;
+    canCombine=current.portfolio;
+    plans=current.plans.map(initiative);
   }
   apply(data);
   document.body.classList.add("dashboard");
-  const tabs={overview:"Overview",...(clients?{clients:"Clients"}:{}),projects:"Projects",campaigns:"Campaigns",roles:"Roles",team:"Team",settings:"Settings"};
+  const tabs={overview:"Overview",portfolio:"Portfolio",team:"Team",settings:"Settings"};
   const nav=document.createElement("nav");
   nav.setAttribute("aria-label","Workspace");
   root.before(nav);
   const entries=new Map();
-  for(const [key,title] of Object.entries(tabs)){
-    const a=link(nav,title,"#"+key);
-    const group=plans.filter(p=>planKinds[p.type]===title);
-    if(Object.values(planKinds).includes(title))node(a,"span",group.length).setAttribute("aria-hidden","true");
-    entries.set(key,a);
-    if(key==="overview"&&creator&&plans.filter(p=>p.role==="owner").length>1)
-      link(nav,"Portfolio","/workspace/portfolio").title="Open portfolio Gantt";
-  }
-  function revealTab(){
+  for(const [key,title] of Object.entries(tabs))entries.set(key,link(nav,title,"#"+key));
+  let typeNav;
+  function revealTab(nav){
     const current=nav.querySelector("[aria-current]");
+    if(!current)return;
     const {left,right}=current.getBoundingClientRect();
     const box=nav.getBoundingClientRect();
     if(left<box.left)nav.scrollLeft+=left-box.left;
     else if(right>box.right)nav.scrollLeft+=right-box.right;
   }
+  const tabSizes=new ResizeObserver(changes=>{
+    for(const {target} of changes)revealTab(target);
+  });
+  tabSizes.observe(nav);
   async function refresh(id,notice,highlight){
-    const latest=await request("list");
-    if(latest.email!==email||!latest.creator||!latest.clients||
-       JSON.stringify(latest.workspaces)!==JSON.stringify(data.workspaces))return location.reload();
+    const old=location.hash;
+    const latest=await request("list",{dashboard:true});
+    if(latest.email!==email||latest.creator!==creator||JSON.stringify(latest.workspaces)!==JSON.stringify(data.workspaces))
+      return location.reload();
     apply(latest);
-    const hash=clientHash(id);
-    if(location.hash!==hash)history.pushState(null,"",hash);
+    if(id!==undefined&&location.hash===old){
+      const hash=clientHash(id);
+      if(location.hash!==hash)history.pushState(null,"",hash);
+    }
     draw(highlight);
     message(notice);
   }
+  async function save(action,fields,notice){
+    await request(action,fields);
+    try{await refresh(undefined,notice)}
+    catch{location.reload()}
+  }
   function draw(highlight){
-    document.querySelector(".clientDialog[open]")?.close();
+    for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
     message("");
-    const [section,id]=location.hash.slice(1).split("/");
-    const tab=entries.has(section)?section:"overview";
-    const kind=Object.keys(planKinds).find(key=>planKinds[key]===tabs[tab]);
+    const [section,id,value]=location.hash.slice(1).split("/");
+    const page=section==="roles"?"operations":section;
+    const tab=Object.hasOwn(portfolioTabs,page)?"portfolio":page==="clients"&&clients?"settings":entries.has(page)?page:"overview";
     for(const entry of entries.values())entry.removeAttribute("aria-current");
     entries.get(tab).setAttribute("aria-current","page");
-    revealTab();
+    revealTab(nav);
+    const offset=typeNav?.scrollLeft??0;
+    if(typeNav)tabSizes.unobserve(typeNav);
+    typeNav=null;
     root.replaceChildren();
-    root.classList.toggle("category",!!kind);
-    document.title=tabs[tab]+" · RUDI Workforce";
-    if(tab==="clients")return showClients(plans,clients,id,refresh,highlight);
-    const top=node(root,"div",undefined,"pageHeading");
-    node(top,"h1",tabs[tab],"tabTitle");
-    if(tab==="team")return teamDirectory(root,plans);
-    if(tab==="settings")return workspaceAccess(root,plans,creator);
-    const selection=kind?plans.filter(p=>p.type===kind):plans;
-    if(selection.length)planSummary(top,selection,kind);
-    planList(root,selection,kind,creator,top);
-    if(creator)creationMenu(top,kind);
-    if(!kind)upcoming(root,plans);
+    const title=tab==="portfolio"&&page!=="portfolio"?portfolioTabs[page]:tabs[tab];
+    document.title=title+" · RUDI Workforce";
+    if(page==="clients"&&clients){
+      // Keep older filing links usable without treating labels as authenticated portals.
+      const names=new Map(clients.map(c=>[c.id,c.name]));
+      return showClients(plans.map(p=>({...p,clientName:names.get(p.clientId)})),clients,id,refresh,highlight);
+    }
+    node(root,"h1",title,"tabTitle");
+    if(tab==="team")return teamDirectory(root,plans,id,value);
+    if(tab==="settings"){
+      if(units)businessSettings(root,plans,units,save);
+      profileLinks(root,plans,creator,save);
+      if(clients)link(root,"Manage existing client labels","#clients","legacyFiling");
+      return workspaceAccess(root,plans,creator);
+    }
+    if(tab==="portfolio"){
+      typeNav=portfolio(plans,page,creator,units,canCombine,save);
+      typeNav.scrollLeft=offset;
+      tabSizes.observe(typeNav);
+      return;
+    }
+    overview(plans,page==="my-work",creator);
   }
   draw();
-  window.addEventListener("hashchange",()=>draw());
-  new ResizeObserver(revealTab).observe(nav);
-  // Recheck grants on return without disturbing a search when nothing changed.
+  window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0)});
   document.addEventListener("visibilitychange",async()=>{
     if(document.hidden)return;
     try{
-      const latest=await request("list");
+      const latest=await request("list",{dashboard:true});
       if(snapshot!==JSON.stringify(latest))location.reload();
     }catch{location.reload()}
   });

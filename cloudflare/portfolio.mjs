@@ -151,6 +151,7 @@ function portfolioProgress(){
 portfolioProgress();
 get("hint").textContent="Select a work item for details.";
 chooseMode(modes[0]);
+if(links?.portfolio==="/workspace/portfolio")setExpansion(false);
 const fitButton=document.querySelector(".fitTime");
 fitButton.textContent="Fit portfolio";
 fitButton.setAttribute("aria-label",fitButton.textContent);

@@ -58,8 +58,12 @@ def check_columns(pane, key, width):
                    ["Work item","Role","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
             aligned(".axis", ".job", [(".axislead span:first-child",".roleLabel"),(".axislead span:last-child",".assigneeLabel")])
     elif key == "library":
-        labels("thead th", ["Name","Type"] + ([] if phone else ["Section / folder","Link","Actions"]))
-        aligned("thead tr","tbody tr",[("th:nth-child(2)",".docType")])
+        if phone:
+            assert pane.locator(".libraryTable thead").first.evaluate("e=>getComputedStyle(e).clipPath!=='none'")
+        else:
+            labels(".libraryTable thead th", ["Document","Location",""])
+            aligned("thead tr","tbody tr",[("th:nth-child(2)",".libraryFiling")])
+        assert pane.locator("thead th[aria-label=Actions]").count()==1
     elif key == "custom-decisions":
         labels(".columnHead > span", ["Decision","Status","Notes"])
         aligned(".columnHead",".tabItem",[("span:first-child",".workLink"),("span:nth-child(2)",".decisionState"),("span:last-child",".noteToggle")])
@@ -136,17 +140,20 @@ def check_phone(page, url):
     find("#overviewTab").click()
     assert strip.evaluate("el=>el.scrollLeft<1")
     find("#libraryTab").click()
-    brief = find(".documentTable tbody tr").first
-    assert brief.locator(".docName").inner_text()=="Project brief"
-    assert brief.locator(".docTarget").is_hidden() and brief.bounding_box()["height"]<54
+    brief = find(".libraryTable tbody tr").first
+    assert brief.locator(".libraryTitle").inner_text()=="Project brief"
+    assert brief.locator(".libraryTitle").count()==1 and brief.bounding_box()["height"]<95
     brief.get_by_role("button", name="Preview Project brief").click()
     with page.expect_download() as download:
         page.locator(".previewDownload").click()
     page.locator(".previewClose").click()
     assert download.value.suggested_filename.endswith(".md")
-    brief.locator(".docOptions").click()
-    assert brief.locator(".filing select").is_visible() and brief.locator(".docActions").is_visible()
-    assert brief.locator(".filing .fieldLabel").inner_text() == "Section / folder"
+    brief.locator(".cardOptions").click()
+    assert brief.locator(".libraryMove select").is_visible()
+    assert brief.locator(".libraryMove").inner_text().startswith("Move to")
+    for label in ("Edit","Remove"):
+        assert brief.get_by_role("button",name=label,exact=True).is_visible()
+    page.keyboard.press("Escape")
     find("#teamTab").click()
     owner = find("#team .member").filter(has_text="Project owner").first
     assert owner.locator(".memberAccess").is_hidden()
@@ -261,12 +268,14 @@ try:
                     })"""),("Cells must fit within each row",width,key)
                 if key in ("library","deliverables","analytics") and width>=1024:
                     row = pane.locator("tbody tr").first.bounding_box()
-                    assert 39<=row["height"]<=45,(width,key,row)
+                    low,high=(44,64) if key=="library" else (39,45)
+                    assert low<=row["height"]<=high,(width,key,row)
             print("PASS column labels, alignment, controls and margins",width)
         for tab,label in (("team","Add human"),("team","Add agent"),("library","Upload file"),
-                          ("library","Link document"),("library","New folder"),("custom-decisions","Add item"),
+                          ("library","Add link"),("library","New folder"),("custom-decisions","Add item"),
                           ("deliverables","Add deliverable"),("overview","Edit brief"),("overview","Task Manager")):
             find("#"+tab+"Tab").click()
+            if tab=="library": find(".libraryAdd").click()
             page.get_by_role("button",name=label,exact=True).click()
             assert find("#panel").is_visible(),label
             page.keyboard.press("Escape")
@@ -284,7 +293,7 @@ try:
                 assert area.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),("touch",tab,width)
                 assert area.locator(".viewFilters :is(input,select):visible").evaluate_all(
                     "els=>els.every(e=>e.offsetHeight>=44)"), (tab,width,"filter height")
-                assert area.locator(".job .lead>*,.docTarget,.filingChoice,.memberHeading,.tabItem,td,th").evaluate_all(
+                assert area.locator(".job .lead>*,.libraryOpen,.libraryFiling,.memberHeading,.tabItem,td,th").evaluate_all(
                     "els=>els.every(e=>!e.clientWidth || e.scrollWidth<=e.clientWidth+2)"), (tab,width,"clipped column")
                 if tab=="overview":
                     area.locator(".progressToggle").tap()
@@ -295,7 +304,8 @@ try:
                     }"""),(width,"overview totals")
                     area.locator(".progressToggle").tap()
                 if tab=="library" and width>680:
-                    link=area.locator(".documentTable a").first
+                    if not area.locator(".libraryTable a").count(): area.locator(".folderToggle").first.tap()
+                    link=area.locator(".libraryTable a").first
                     assert link.evaluate("""a=>a.title===a.getAttribute('href') &&
                         a.innerText.includes(a.host) && a.scrollWidth<=a.clientWidth+1""")
                 for target in touch.locator(".viewActions:visible button,#workActions:visible button,header #accessSettings,#moreActions summary").all():

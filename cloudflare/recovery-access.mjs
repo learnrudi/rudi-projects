@@ -3,7 +3,8 @@
 import {createHash} from "node:crypto";
 
 const fixed=["project_tab_access","project_signin_links","original_tab_layouts","portfolio_sources",
-  "workspace_invites","workspace_memberships","workspace_clients","workspace_client_plans","library_delivery",
+  "workspace_invites","workspace_memberships","workspace_unit_settings","workspace_units","workspace_unit_plans",
+  "workspace_clients","workspace_client_plans","library_delivery",
   "viewer_access","portal_approvals","plan_ids","plan_sources","plan_github"];
 const history=["edits","workspace_activity","plan_activity","plan_sync"];
 const grants={

@@ -202,10 +202,10 @@ function documentForm(upload,item){
     reader.readAsDataURL(selected);
   };
 }
-function libraryActions(top){
-  viewAction(top,"New folder",createFolder,"folder","Folder");
-  viewAction(top,"Link document",()=>documentForm(false),"link","Link");
-  viewAction(top,"Upload file",()=>documentForm(true),"upload","Upload");
+function libraryActions(menu,filters){
+  viewAction(menu,"Upload file",()=>documentForm(true),"upload");
+  viewAction(menu,"Add link",()=>documentForm(false),"link");
+  viewAction(menu,"New folder",createFolder,"folder");
   if(onlinePlan&&document.body.dataset.fileLinks==="owner"&&typeof openFileLinks==="function")
-    viewAction(top,"Share files",openFileLinks,"share","Share");
+    viewAction(filters,"Share files",openFileLinks,"share","Share").classList.add("libraryShare");
 }

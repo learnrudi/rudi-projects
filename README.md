@@ -1,6 +1,6 @@
 # RUDI Workforce
 
-RUDI Workforce brings Projects, Campaigns and Roles together in one workspace. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
+RUDI Workforce brings Projects, Campaigns and Operations together in one workspace. Operations use the existing Role format in the editor, saved files and tools. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
 
@@ -20,9 +20,14 @@ The examples use fictional teams and illustrative dates and statuses. The Projec
 
 ### Open the RUDI workspace
 
-Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://rudi-projects.learnrudi.com/workspace). Overview lists your saved plans, progress and next tasks. When the workspace owner has two or more active plans, **Portfolio** opens a read-only timeline of their original and online plans. Each plan still opens in its own editor. Projects, Campaigns and Roles have separate searchable lists. Team shows the people and agents assigned to your plans. Settings shows your permissions and links to branding and invitations where available.
+Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://rudi-projects.learnrudi.com/workspace). The workspace has four tabs.
 
-**Switch organizations** from the Workforce menu at the top left. It lists organization names only. Selecting a name opens that organization’s private site in the same tab. After it verifies access, you’ll see its portfolio or its only project. Use Back to return to RUDI. Search, team assignments and portfolio totals stay within the current organization.
+- **Overview** opens on **Organization**. See work that needs attention, upcoming dates, active teams and each initiative’s last update. Team counts are assignments across initiatives. Operations include saved work across all weeks. Choose **My work** for your assignments, decisions and the agents you supervise. A task shared by two of your agents appears once.
+- **Portfolio** groups **All Initiatives**, **Projects**, **Campaigns** and **Operations**. Search by name or filter by business unit when enabled. Select an initiative to open its schedule where available. The owner can open **Portfolio Gantt** from **All Initiatives** with two or more eligible plans. Both timelines open collapsed. Use the arrows to expand the work.
+- **Team** lists visible human and agent profiles. Select a name to open the profile and its assignments in that initiative. If the team has changed, choose the person again from the current list.
+- **Settings** shows your access and profile links. Owners can link their sign-in to their human profile separately in each initiative. Linking affects **My work** and leaves permissions unchanged. The workspace owner can enable, create and rename business units. Assign or clear a unit directly in Portfolio. Switching units off preserves those choices.
+
+Choose **Clients** in the account menu at the top right or use the **Workforce** menu at the top left. The switcher lists only connected organizations. Selecting a name opens that organization’s private site in the same tab. After it verifies access, you’ll see its portfolio or its only project. Use Back to return to RUDI. Search, team assignments and portfolio totals stay within the current organization.
 
 Open the email menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
 
@@ -30,7 +35,7 @@ Open the email menu at the top right of the workspace to view **My profile**, op
 
 ### Organize work by client
 
-In the [workspace’s Clients tab](https://rudi-projects.learnrudi.com/workspace#clients), the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
+Under **Settings → [Manage existing client labels](https://rudi-projects.learnrudi.com/workspace#clients)**, the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
 
 Client labels group work that RUDI owns. To review initiatives owned by the client, enter that organization’s workspace. Client names are private to the workspace owner. They do not grant access. Each plan keeps its own URL, team, invitations, Library and file links when moved. Review existing permissions before reusing work for a different audience. [Client organization and dedicated portals](CLOUDFLARE.md#organize-work-by-client)
 
@@ -156,7 +161,7 @@ The [managed integration guide](MANAGED-TASKS.md) describes the local server ada
 
 ## Workspace branding and Library
 
-Use **Grid view** to browse thumbnails and filenames or **List view** to see details such as file type and folder. The editor starts in List view and the reviewed online portal starts in Grid view. Each remembers its layout separately in this browser when storage is available. On phones, use **Filters** beside search to show folder and type choices.
+Choose **List view** for document details or **Grid view** for cards and previews. In the initiative editor, folders start collapsed. Select a folder to show its files and links. Switching layouts keeps open folders expanded. Search and filters include items inside collapsed folders. Clearing them restores the folder view. The editor starts in List view and the reviewed online portal starts in Grid view. Each remembers its layout separately in this browser when storage is available. On phones, use **Filters** beside search to show folder and type choices.
 
 The grid loads visible PDFs, PNGs and JPEGs through the same access checks as the viewer. Your browser draws the first page or image without saving thumbnail files. External links show the provider and open only when selected.
 
@@ -172,7 +177,7 @@ Use **0.8.0 or later** on every writer and reopen older editors before saving br
 
 Open **More → Workspace settings**. Choose the name, header and accent colors. The editor picks a contrasting header text color. Upload a PNG, JPEG or WebP up to 4 MiB. The editor fits it into 480 × 180 pixels and stores a PNG up to 256 KiB. Remove the logo to display the name, or restore the original branding.
 
-Use **Library** to create folders, search, upload, move, rename, download or remove documents. File an item directly in the **Section / folder** column. Filter by location and type or search by name, filename or link. Renaming a section updates its documents. Set a custom document type when adding or editing an item to override the inferred type. Use this build for all editors of a plan with section filing or custom types. Older editors can discard those fields. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX. On the saved RUDI workspace copy, the owner can upload up to **50 MiB per file and 500 MiB per plan**. Files beyond the embedded allowance stream separately into private R2. Editable HTML and JSON exports retain authenticated links for those files. Download them individually before working offline. Other editors keep the embedded allowance of 1 MiB each and 2 MiB total per plan. Shared JSON saves are capped at 4,100,000 bytes. Treat downloads as untrusted. Keep private copies in the owning workspace.
+In **Library**, open **+ Add** to upload a file, add a link or create a folder. Use the three-dot menu on a document to edit its title, remove it or choose **Move to** to file it under a section or folder. Filter by location and type or search by name, filename or link. Renaming a section updates its documents. Set a custom document type when adding or editing an item to override the inferred type. Use this build for all editors of a plan with section filing or custom types. Older editors can discard those fields. Link larger files using an HTTPS URL. A link leaves access with the provider. Uploads support PDF, TXT, MD, CSV, PNG, JPEG, DOCX, XLSX and PPTX. On the saved RUDI workspace copy, the owner can upload up to **50 MiB per file and 500 MiB per plan**. Files beyond the embedded allowance stream separately into private R2. Editable HTML and JSON exports retain authenticated links for those files. Download them individually before working offline. Other editors keep the embedded allowance of 1 MiB each and 2 MiB total per plan. Shared JSON saves are capped at 4,100,000 bytes. Treat downloads as untrusted. Keep private copies in the owning workspace.
 
 The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
 

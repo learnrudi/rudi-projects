@@ -30,10 +30,30 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert find("#title").inner_text() == "Build RUDI Workforce"
     snap("project")
     find("#libraryTab").click()
-    rows = find(".documentTable tbody tr")
+    rows = find(".libraryTable tbody tr")
+    assert rows.count() == 2
+    assert find(".folderToggle").get_attribute("aria-expanded") == "false"
+    assert 44 <= rows.first.bounding_box()["height"] <= 64
+    find(".folderToggle").click()
     assert rows.count() == 19
-    assert 39 <= rows.first.bounding_box()["height"] <= 45
+    find(".folderToggle").click()
     snap("compact-library")
+    assert find(".libraryTask").count() == 2
+    find(".folderToggle").press("Enter")
+    page.get_by_role("button", name="Grid view").click()
+    assert find(".folderToggle").get_attribute("aria-expanded") == "true"
+    assert find(".libraryTitle").count() == 19
+    find(".folderToggle").click()
+    search = page.get_by_label("Search library")
+    search.fill("#14")
+    assert find(".libraryTitle").count() == 1
+    find(".libraryTask").click()
+    assert page.get_by_label("Work item name").input_value() == "Build the task details drawer"
+    page.keyboard.press("Escape")
+    find("#libraryTab").click()
+    search.clear()
+    page.get_by_role("button", name="List view").click()
+    assert find(".folderToggle").get_attribute("aria-expanded") == "false"
     location = page.get_by_label("Filter by folder or section")
     kind = page.get_by_label("Filter by document type")
     kind.select_option(label="Pull request")
@@ -44,7 +64,9 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert page.get_by_text("No matching documents.", exact=True).is_visible()
     page.goto(url + "?example=project#library")
     page.reload()
-    assert rows.count() == 19
+    assert rows.count() == 2
+    assert find(".folderToggle").get_attribute("aria-expanded") == "false"
+    page.get_by_label("Options for Task handoff example").click()
     page.get_by_label("File Task handoff example under").select_option(label="Check team permissions")
     find("#ganttTab").click()
     page.get_by_label("Rename section Check team permissions").click()
@@ -54,16 +76,17 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert find("#ganttTab").get_attribute("aria-pressed") == "true"
     find("#libraryTab").click()
     location.select_option(label="Verify permissions")
-    assert rows.locator("th").all_text_contents() == ["Task handoff example"]
+    assert rows.locator(".libraryTitle").all_text_contents() == ["Task handoff example"]
+    page.get_by_label("Options for Task handoff example").click()
     rows.get_by_role("button", name="Edit").click()
     page.get_by_label("Document type", exact=True).fill("Guide")
     find("#panel .saveEdit").click()
     kind.select_option(label="Guide")
     assert rows.count() == 1
     page.reload()
-    assert rows.first.locator("td").first.inner_text() == "TXT"
+    assert rows.first.locator(".libraryDetail").inner_text() == "TXT"
     kind.select_option(label="Guide")
-    assert rows.locator("th").all_text_contents() == ["Task handoff example"]
+    assert rows.locator(".libraryTitle").all_text_contents() == ["Task handoff example"]
     find("#ganttTab").click()
     assert find(".job:visible").count() == 9
     assert not find(".sourceCell:visible").count()

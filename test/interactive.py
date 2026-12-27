@@ -146,8 +146,8 @@ def check(page, pilot, roadmap):
     assert "Interview instructors" in first.inner_text()
     page.locator("#libraryTab").click()
     page.get_by_label("Filter by folder").select_option(label="Decisions")
-    assert page.locator(".documentTable tbody tr").count() == 1
-    assert page.locator(".documentTable a").get_attribute("rel") == "noopener noreferrer"
+    assert page.locator(".libraryTable tbody tr").count() == 1
+    assert page.locator(".libraryTable a").get_attribute("rel") == "noopener noreferrer"
     print("PASS per-tab edits, isolated preview, folders and links")
     page.locator("#deliverablesTab").click()
     page.get_by_role("button",name="Add deliverable").click()
@@ -276,14 +276,14 @@ def check(page, pilot, roadmap):
     page.locator("#libraryTab").click()
     page.get_by_role("button", name="Filters", exact=True).click()
     page.get_by_label("Filter by folder or section").select_option(label="Outreach")
-    assert page.locator(".documentTable tbody th").all_text_contents()==["Cohort brief"]
+    assert page.locator(".libraryTable tbody .libraryTitle").all_text_contents()==["Cohort brief"]
     page.get_by_role("button",name="Grid view").click()
-    assert page.locator(".documentGrid .cardTitle").all_text_contents()==["Cohort brief"]
+    assert page.locator(".documentGrid .libraryTitle").all_text_contents()==["Cohort brief"]
     page.get_by_role("button",name="List view").click()
     page.get_by_label("Filter by document type").select_option(label="Website")
     assert page.get_by_text("No matching documents.",exact=True).is_visible()
     page.get_by_label("Filter by folder or section").select_option(label="Decisions")
-    assert page.locator(".documentTable tbody th").all_text_contents()==["Accessibility guidelines"]
+    assert page.locator(".libraryTable tbody .libraryTitle").all_text_contents()==["Accessibility guidelines"]
     assert not errors, errors
     print("PASS quick filing, section rename, reload, folder and type filters")
 
@@ -400,9 +400,9 @@ try:
         assert "Brandon Z. Hoff" in demo.locator("#team").inner_text()
         demo.locator("#libraryTab").click()
         demo.get_by_label("Filter by document type").select_option(label="Pull request")
-        assert demo.locator(".documentTable tbody a").count()==17
+        assert demo.locator(".libraryTable tbody a").count()==17
         demo.get_by_label("Search library").fill("#17")
-        assert demo.locator(".documentTable tbody a").get_attribute("href").endswith("/pull/17")
+        assert demo.locator(".libraryTable tbody a").get_attribute("href").endswith("/pull/17")
         demo.locator("#ganttTab").click()
         demo.locator("#expandAll").click()
         assert demo.locator("#title").inner_text()=="Building RUDI Projects"

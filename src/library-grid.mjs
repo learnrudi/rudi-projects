@@ -89,7 +89,7 @@ function cardOptions(card,doc,file,lib,open,signal){
   if(lib){
     option("Edit",()=>documentForm(!doc.url,doc));
     option("Remove",()=>removeLibraryItem(lib,doc));
-    const select=add(menu,"select");
+    const select=add(add(menu,"label","libraryMove","Move to"),"select");
     select.setAttribute("aria-label","File "+doc.title+" under");
     filingOptions(select,lib,filingValue(doc));
     select.onchange=()=>refileDocument(lib,doc,select.value);
@@ -155,39 +155,46 @@ function fileKind(file){
 function documentGrid(lib){
   const cards=new Map();
   let visible;
-  const grid=document.createElement("ul");
-  grid.className="documentGrid";
-  grid.setAttribute("aria-label","Documents");
+  let grids=[];
   libraryWork=new AbortController();
   const {signal}=libraryWork;
   signal.addEventListener("abort",()=>{
     cards.clear();
-    grid.remove();
-    grid.replaceChildren();
+    for(const grid of grids)grid.remove();
+    grids=[];
   },{once:true});
   const watch=libraryThumbnails(signal);
   function cardFor(doc){
     if(cards.has(doc))return cards.get(doc);
     const file=libraryFile(doc);
     const kind=file?fileKind(file):doc.url?"Link":"File";
-    const card=add(grid,"li","documentCard");
+    const card=document.createElement("li");
+    card.className="documentCard";
     cards.set(doc,card);
     const open=()=>previewFile(visible,doc,cards);
     const target=fileTarget(card,"cardFace",doc,file,open);
     const line=add(target,"span","fileLine");
-    fileMark(line,kind);
-    add(line,"span","cardTitle",doc.title);
+    if(editing)libraryDocument(line,doc,file);
+    else{
+      fileMark(line,kind);
+      add(line,"span","cardTitle",doc.title);
+    }
     const thumb=add(target,"span","cardThumb");
     thumb.setAttribute("aria-hidden","true");
     const fallback=add(thumb,"span","cardFallback",file?kind:target.host||documentKind(doc));
     controlIcon(fallback,doc.url&&!file?"link":"sheet");
+    if(editing)libraryCard(card,target,thumb,doc,file);
     cardOptions(card,doc,file,lib,open,signal);
     if(file&&/\.(?:pdf|png|jpe?g)$/i.test(file.filename))watch(thumb,file);
     return card;
   }
-  return items=>{
-    visible=items;
-    grid.replaceChildren(...items.map(cardFor));
-    return grid;
+  return groups=>{
+    visible=groups.flatMap(group=>group.items);
+    grids=groups.map(({root,items})=>{
+      const grid=add(root,"ul","documentGrid");
+      grid.setAttribute("aria-label","Documents");
+      grid.append(...items.map(cardFor));
+      return grid;
+    });
   };
 }

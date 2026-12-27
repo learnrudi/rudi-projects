@@ -96,3 +96,29 @@ CREATE TABLE IF NOT EXISTS workspace_memberships (
   UNIQUE(issuer,email,host),
   UNIQUE(issuer,email,name COLLATE NOCASE)
 );
+
+-- Optional owner-managed business units. A cleared assignment keeps its concurrency guard.
+CREATE TABLE IF NOT EXISTS workspace_unit_settings (
+  owner TEXT PRIMARY KEY,
+  enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+  version TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS workspace_units (
+  id TEXT PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES workspace_unit_settings(owner),
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(owner,id),
+  UNIQUE(owner,name_key)
+);
+
+CREATE TABLE IF NOT EXISTS workspace_unit_plans (
+  owner TEXT NOT NULL,
+  project TEXT NOT NULL REFERENCES projects(slug),
+  unit_id TEXT,
+  revision INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY(owner,project),
+  FOREIGN KEY(owner,unit_id) REFERENCES workspace_units(owner,id)
+);

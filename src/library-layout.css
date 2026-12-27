@@ -1,0 +1,195 @@
+/* Share the surrounding initiative's page, ink, controls and paper. */
+@media screen {
+  #records:has(.libraryFilters) {padding-top:8px}
+  #records .libraryHeading {position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%)}
+  #records .libraryFilters {
+    display:flex;align-items:center;gap:12px;flex-wrap:nowrap;z-index:5;
+    margin:0 0 10px;padding:2px 0 4px;background:var(--page)
+  }
+  #records .libraryFilters input {
+    background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%2350575C' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.75'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E") no-repeat 3px center;
+    flex:1 1 150px;min-width:0;padding-left:27px
+  }
+  #records .libraryFilters select {width:auto;max-width:23%;flex:0 1 auto}
+  #records .librarySwitch {
+    color:var(--sub);gap:2px;padding:0;background:var(--wash);border-radius:7px;
+    box-shadow:inset 0 0 0 1px var(--line)
+  }
+  #records .librarySwitch button {
+    width:auto;min-width:max(36px,var(--control));height:var(--control);gap:6px;
+    padding:0 10px;border-radius:5px;margin:0;font-size:13px;font-weight:550
+  }
+  #records .librarySwitch button::before,#records .librarySwitch button::after {content:none}
+  #records .librarySwitch button[aria-pressed=true] {
+    color:var(--action);background:var(--paper);box-shadow:0 1px 3px #27220e22,inset 0 0 0 1px #196f6540
+  }
+  #records .librarySwitch button:hover {color:var(--action)}
+  #records .librarySwitch svg {width:16px;height:16px;stroke-width:2;stroke-linecap:round}
+  #records .libraryAdd {
+    display:inline-flex;justify-content:center;align-items:center;gap:4px;flex:none;
+    height:var(--control);padding-inline:12px;background:var(--action);color:var(--paper);
+    font-weight:550;font-size:13px;border-radius:var(--control-radius)
+  }
+  #records .libraryAdd:hover {background:color-mix(in srgb,var(--action),black 12%)}
+  #records .libraryMenu,#records .cardMenu {
+    position:fixed;inset:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);
+    box-shadow:0 6px 22px #332e211a;border-radius:9px;margin:0;padding:5px;
+    width:min(224px,94vw);max-height:80dvh;overflow:auto
+  }
+  #records .libraryMenu {width:min(180px,94vw)}
+  #records .libraryMenu .viewAction {width:100%;justify-content:start;padding:0 10px;gap:10px;color:var(--ink);font-weight:500}
+  #records .libraryMenu svg {color:var(--action)}
+  #records .libraryMenu .viewAction span {position:static;clip-path:none;width:auto;height:auto}
+  #records .libraryMove {display:block;border-top:1px solid var(--line);padding:8px 5px 4px;font:500 12px/1.35 "IBM Plex Sans",sans-serif;color:var(--sub)}
+  #records .libraryMove select {font-size:14px;color:var(--ink);text-overflow:ellipsis;padding-inline:6px}
+  #records .cardOptions {z-index:3;color:var(--sub);border-radius:6px;right:5px;top:7px}
+  #records .cardOptions:hover {color:var(--action);background:var(--active-wash)}
+  #records .cardOptions svg {width:17px;height:17px;transform:rotate(90deg);stroke-width:3.3}
+  #records :is(.libraryFilters,.libraryList) :is(button,a,select):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+  #records .libraryFilters .libraryAdd:focus-visible {outline-offset:2px}
+  #records .libraryShare {flex:none;min-width:var(--control)}
+  #records .libraryList {margin:0}
+  #records .libraryList>p {padding:32px 0;text-align:center;color:var(--sub);font-size:14px}
+}
+
+/* One document identity, location and task treatment in either layout. */
+#records :is(.libraryOpen,.fileLine) {
+  display:flex;align-items:center;gap:12px;min-width:0;color:var(--ink);text-decoration:none;
+  text-align:left;line-height:1.35;font-size:14px;font-weight:550;overflow-wrap:anywhere
+}
+#records .libraryOpen {width:100%;min-height:44px}
+#records :is(.libraryOpen,.cardFace):is(:hover,:focus-visible) .libraryTitle {color:var(--action);text-decoration:underline;text-underline-offset:3px}
+.librarySymbol {
+  width:32px;height:34px;flex:none;display:grid;place-items:center;
+  border-radius:6px;background:var(--active-wash);color:var(--action)
+}
+a .librarySymbol {color:#815b30;background:#f4ebdb}
+#records .librarySymbol svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.libraryDetail {display:block;margin-top:2px;font-size:12px;color:var(--sub);font-weight:400}
+.libraryPlace {display:block;color:var(--sub);font-size:13px;line-height:1.4;font-weight:400;overflow-wrap:anywhere}
+.libraryPlace .placeKind {display:block;color:var(--sub);font-size:12px}
+.libraryPlace .placeKind+span {color:var(--ink)}
+#records .libraryTasks .libraryTask {
+  display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:2px 0;color:var(--action);font-size:13px;line-height:1.4;
+  font-weight:500;text-align:left;min-height:25px;text-underline-offset:3px
+}
+#records .libraryTasks .libraryTask:hover {text-decoration:underline}
+#records .libraryTable {table-layout:fixed;width:100%;border-collapse:collapse;color:var(--ink);font-size:13px}
+.libraryTable :is(th,td) {padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.libraryTable thead th {background:var(--wash);color:var(--sub);font-size:12px;font-weight:550;padding-block:8px}
+.libraryTable thead th:first-child {width:39%}
+.libraryTable thead th:nth-child(2) {width:23%}
+.libraryTable thead th:first-child:nth-last-child(3) {width:auto}
+.libraryTable thead th:last-child {width:48px}
+.libraryTable tbody tr:is(:hover,:focus-within) {background:var(--paper)}
+.libraryTable .libraryOptions {padding:0}
+#records .libraryOptions .cardOptions {position:static;margin:auto}
+.libraryRelated:empty::after {content:"—";color:var(--sub)}
+#records .libraryList :is(button,a) {scroll-margin-top:62px}
+
+/* Cards keep the real thumbnail, filing location and task links together. */
+#records .documentGrid {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,238px),1fr));
+  gap:14px;align-items:stretch;padding-top:0
+}
+#records .documentGrid .documentCard {
+  --thumb-ratio:2.05;--thumb-radius:5px;
+  background:var(--paper);border:1px solid var(--line);border-radius:9px;
+  display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:0;min-width:0;container-type:normal
+}
+#records .documentGrid .documentCard:is(:hover,:focus-within) {border-color:color-mix(in srgb,var(--action) 45%,var(--line))}
+#records .documentGrid .documentCard .cardFace {
+  grid-row:1;container-type:inline-size;align-self:stretch;padding:12px 14px;gap:12px;background:transparent;
+  align-items:stretch;justify-content:flex-start;border-radius:8px
+}
+#records .documentGrid .fileLine {height:auto;min-height:38px;padding:0 26px 0 0;gap:8px}
+#records .documentGrid .librarySymbol {width:28px;height:31px}
+#records .documentCard .cardThumb {background:var(--wash);border-radius:5px;flex:none;margin-top:auto}
+#records .cardThumb[hidden] {display:none}
+.libraryExcerpt {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;
+  align-self:center;white-space:pre-line;overflow:hidden;overflow-wrap:anywhere;
+  font:400 12px/1.55 var(--mono);color:var(--sub);margin:10px 14px
+}
+.documentCard .cardFace:has(.cardThumb[hidden]) .libraryPlace {margin-top:auto}
+.documentCard .libraryPlace {text-align:left;font-size:12px}
+.documentCard .placeKind {display:inline}
+.documentCard .placeKind::after {content:" · "}
+.documentCard .libraryTasks {grid-row:2;margin-inline:14px;padding-block:7px;border-top:1px solid var(--line)}
+@media screen and (max-width:850px){
+  #records .libraryShare span, #records .librarySwitch button span {display:none}
+  #records .librarySwitch button {padding:0 7px}
+  #records .libraryFilters {gap:8px}
+  .libraryTable :is(th,td) {padding-inline:7px}
+  #records .libraryOpen {gap:9px}
+}
+@media screen and (max-width:680px){
+  #records:has(.libraryFilters) {padding-top:5px}
+  #records .libraryFilters {flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  #records .libraryFilters input {flex:1 1 0;width:0;padding-left:21px;background-position:left center}
+  #records .libraryFilters select {flex:1 1 40%;max-width:100%;width:0}
+  #records .libraryAdd {min-width:44px;padding-inline:9px}
+  #records .libraryFilterToggle {width:var(--control)}
+  #records .libraryFilters:has(.libraryShare) .libraryAdd {font-size:0;gap:0;padding:0}
+  #records .libraryFilters:has(.libraryShare) input {background:none;padding-left:2px}
+  #records .libraryTable thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #records .libraryTable,#records .libraryTable tbody {display:block}
+  #records .libraryTable tr {
+    display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;
+    padding:9px 0;border-bottom:1px solid var(--line)
+  }
+  #records .libraryTable :is(th,td) {padding:0;border:0}
+  #records .libraryTable .libraryFiling,#records .libraryTable .libraryRelated {grid-column:1/-1;padding-left:41px}
+  #records .libraryTable .libraryFiling {margin-top:1px}
+  #records .libraryTable .libraryPlace {font-size:12px}
+  #records .libraryTable .placeKind {display:inline}
+  #records .libraryTable .placeKind::after {content:" · "}
+  #records .libraryTable .libraryOptions {grid-column:2;grid-row:1}
+  #records .libraryRelated:empty {display:none}
+  #records .libraryTasks .libraryTask {min-height:36px}
+  #records .documentGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #records .documentGrid .documentCard {--thumb-ratio:1.65}
+  #records .documentGrid .documentCard .cardFace {padding:10px;gap:8px}
+  #records .documentGrid .fileLine {flex-direction:column;align-items:start;gap:6px;font-size:13px;padding:0}
+  #records .documentGrid .librarySymbol {width:28px;height:28px}
+  #records .documentGrid .libraryLabel {width:100%}
+  #records .libraryExcerpt {font-size:11px;margin:6px 8px;-webkit-line-clamp:3}
+  #records .documentGrid .cardOptions {top:1px;right:0}
+  #records .documentCard .libraryTasks {margin-inline:10px;padding-block:4px}
+  #records .documentCard .libraryTask {font-size:12px}
+}
+@media screen and (max-width:380px){
+  #records .libraryAdd {font-size:0;gap:0;padding:0}
+  #records .libraryFilters input {background:none;padding-left:2px}
+  #records .libraryFilters input:placeholder-shown::-webkit-search-cancel-button {display:none}
+}
+@media print {
+  .libraryOptions,.libraryMenu,.libraryHeading,.libraryTable thead th:last-child {display:none}
+  .libraryTable tr {break-inside:avoid}
+}
+
+/* Folders use the same disclosure in List and Grid. Sections stay with their documents. */
+#records .libraryFolder {margin-bottom:10px}
+#records .folderToggle {
+  display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;
+  text-align:left;color:var(--ink);background:var(--paper);font-size:14px;font-weight:550;
+  border:1px solid var(--line);border-radius:7px
+}
+#records .folderToggle:is(:hover,[aria-expanded=true]) {background:var(--active-wash)}
+.folderToggle .folderName {overflow-wrap:anywhere;min-width:0}
+.folderToggle .folderCount {margin-left:auto;flex:none;color:var(--sub);font-size:12px;font-weight:400}
+.folderToggle .folderBadge {display:grid;place-items:center;color:var(--action)}
+.folderToggle .folderBadge svg {width:19px;height:19px;stroke-width:1.6}
+.folderToggle .folderArrow {
+  width:7px;height:7px;flex:none;transform:rotate(-45deg);margin-right:3px;
+  border:solid var(--action);border-width:0 1.5px 1.5px 0
+}
+.folderToggle[aria-expanded=true] .folderArrow {transform:rotate(45deg) translateY(-2px)}
+.libraryFolder .folderItems {margin:9px 0 14px 15px;padding-left:12px;border-left:2px solid var(--line)}
+.folderItems .libraryPlace,#records .folderItems .libraryFiling,.folderItems .libraryTable thead th:nth-child(2) {display:none}
+.folderItems .libraryTable thead th:first-child:nth-last-child(4) {width:58%}
+.libraryFolder .folderItems p {padding:10px 0;color:var(--sub);font-size:13px}
+@media(max-width:680px){
+  #records .folderToggle {padding-inline:10px;gap:8px}
+  .libraryFolder .folderItems {margin-left:0;padding-left:0;border-left:none}
+}

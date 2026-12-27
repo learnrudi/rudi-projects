@@ -6,25 +6,33 @@ The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Cho
 
 The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical draft submissions within the same client selection find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
 
+### Workspace dashboard
+
+The dashboard requests `list` with `dashboard: true`. Other callers keep the previous response. The Worker checks active membership and allowed tabs before returning task or team details. My work uses a confirmed sign-in link for each initiative. The base owner can link or unlink their own human profile using a current initiative revision. The workspace rechecks access when opening an initiative.
+
+Apply the repeatable `cloudflare/workspace.sql` schema with the base release before activating the new dashboard. It adds `workspace_unit_settings`, `workspace_units` and `workspace_unit_plans`. Units start off. Enabling them in Settings seeds four editable names. Classifying an initiative leaves its document, owner, access and storage unchanged. A stale edit requires a refresh. The recovery checks include all three tables.
+
+Run `node --test cloudflare/checks/workspace-overview.mjs test/team.test.mjs` for access, profile links, unit conflicts and file compatibility. Run `python3 -B test/workspace_overview.py output/playwright/organization-core` for an isolated browser walkthrough with screenshots. The test uses a disposable Worker, synthetic identities and local storage.
+
 ### Organize work by client
 
-Open [Clients](https://rudi-projects.learnrudi.com/workspace#clients) as the designated RUDI workspace owner. Existing plans start under **Unassigned**. Create a client and choose **Add existing**, or choose **New project** for a fresh online project. You can also select a client during **Save online** or **Import plan**. Each direct creation starts a new project, even if another has the same name. Retrying a draft import with the same client selection preserves the first copy. Use **Move** to change placement on an existing copy. Search works across client and plan names.
+Open **Settings → [Manage existing client labels](https://rudi-projects.learnrudi.com/workspace#clients)** as the designated RUDI workspace owner. Existing plans start under **Unassigned**. Create a client and choose **Add existing**, or choose **New project** for a fresh online project. You can also select a client during **Save online** or **Import plan**. Each direct creation starts a new project, even if another has the same name. Retrying a draft import with the same client selection preserves the first copy. Use **Move** to change placement on an existing copy. Search works across client and plan names.
 
 Client names and placements are workspace metadata. Only the base owner sees them. Moving a plan retains its team, file links, permissions, URL and private R2 path. Review active links and sign-ins before a change of audience. An original pilot stays owner-only. No client-level sign-in or access inheritance is created. Removing an empty client keeps all plans and files intact.
 
-This is separate from launching a dedicated organization or a branded portal. Those deployments keep their own authorization and storage. A matching name does not import, connect or migrate a portal. New clients inside the dashboard need no Cloudflare setup.
+This is separate from launching a dedicated organization or a branded portal. Those deployments keep their own authorization and storage. A matching name does not import, connect or migrate a portal. Creating a filing label needs no Cloudflare setup.
 
 The base publication applies the repeatable workspace schema. It adds `workspace_clients` and `workspace_client_plans` to the current D1 database. It leaves `projects.client` reserved for deployment ownership. Plan creation and placement commit in one batch. Stale client edits and competing moves require a refresh. Check with `node --test cloudflare/checks/workspace-clients.mjs` and `python3 -B test/workspace_clients.py`.
 
 ### LearnRUDI portfolio
 
-The owner can choose **Portfolio** on the dashboard or in an editor. The workspace route at `/workspace/portfolio` checks the workspace sign-in and the designated owner, then selects active plans with an enabled owner membership from the original and online RUDI partitions. It includes only plan names, navigation paths, sections and schedule fields. Individual editors retain their own sign-in checks. Other organizations, guest links, restricted views, previews and downloaded copies receive no LearnRUDI picker data.
+The owner can choose **Portfolio → All Initiatives → Portfolio Gantt** when two or more eligible initiatives are available. The workspace route at `/workspace/portfolio` checks the workspace sign-in and the designated owner, then selects active plans with an enabled owner membership from the original and online RUDI partitions. It includes only plan names, navigation paths, sections and schedule fields. Individual editors retain their own sign-in checks. Other organizations, guest links, restricted views, previews and downloaded copies receive no LearnRUDI picker data.
 
 The public Pages route at `/portfolio` reads only the three examples and their browser-local drafts. It uses the same read-only Gantt, project menu and controls. The demo has no connection to the private portfolio.
 
 ### Switch workspaces
 
-The owner chooses an organization in the **Workforce** menu. The directory returns organization names and opaque membership IDs. The base site redirects the current tab to the portal’s `/projects/workspace/home`. It no longer hosts a portal preview or serves the old `workspace` API action. Client labels in RUDI only group RUDI-owned plans.
+The owner chooses an organization in **Account → Clients** or in the **Workforce** menu. The directory returns organization names and opaque membership IDs. The base site redirects the current tab to the portal’s `/projects/workspace/home`. It no longer hosts a portal preview or serves the old `workspace` API action. Client labels in RUDI only group RUDI-owned plans.
 
 The portal verifies the owner’s sign-in and enabled membership for the primary project. It opens Portfolio Gantt when the owner has several active projects and the primary editor when there is only one. Old project and portfolio bookmarks also hand off to that portal. Use Back to return. A denied handoff shows no initiative data and never falls back to RUDI plans.
 

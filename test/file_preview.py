@@ -119,7 +119,7 @@ def exercise(browser):
     page.reload()
     cards.wait_for()
     listing.click()
-    page.get_by_role("button", name="Notes.md", exact=True).click()
+    preview("Notes.md")
     assert dialog.locator("pre").text_content() == files["Notes.md"].decode()
     assert not dialog.locator("script").count()
     with ctx.expect_page() as popup:
