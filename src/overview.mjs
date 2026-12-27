@@ -99,11 +99,12 @@ function projectAttention(grid,work,outputs,schedule){
     return;
   }
   overviewList(block,items,3,(list,{label,name,owner,date,open})=>{
-    const row=button(list,"overviewRow",name+", "+label+", "+(owner||"Unassigned")+", "+shortDate(date),open);
+    const responsibility=owner||(editing?"Unassigned":"");
+    const row=button(list,"overviewRow",[name,label,responsibility,shortDate(date)].filter(Boolean).join(", "),open);
     const status=add(row,"span","overviewStatus",label);
     status.dataset.state=label;
     add(row,"span","overviewTask",name);
-    add(row,"span","overviewOwner",owner||"Unassigned");
+    add(row,"span","overviewOwner",responsibility);
     if(date)add(row,"time","",overviewDay(date)).dateTime=date;
     row.title=row.getAttribute("aria-label");
   });

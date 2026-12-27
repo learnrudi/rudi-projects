@@ -1031,6 +1031,12 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
 #chart .contextOnly .childCount {display:none}
 .lead .muted {color:var(--sub);opacity:.75}
 .roleLabel,.assigneeLabel {display:block;white-space:normal;overflow-wrap:anywhere}
+#chart.rolesOnly .axislead span+span {display:none}
+#chart.rolesOnly :is(.axislead,.job .lead) {grid-template-columns:minmax(0,1fr)}
+#chart.rolesOnly .job .roleLabel {max-width:100%}
+@media screen and (min-width:681px) {
+  #schedule #chart.rolesOnly {--people:clamp(116px,15vw,170px)}
+}
 .agentName::before {content:"◇";margin-right:4px;font-weight:650;color:var(--deep-teal)}
 @media screen and (min-width:681px) {
   #chart {--task-col:284px;--people:270px;--axis:var(--task-col) var(--people) minmax(0,1fr)}
@@ -1150,6 +1156,7 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
   #chart.listing .axisname {min-height:30px}
   #chart.listing .axis {display:block}
   .page:has(#details) #chart.listing .axis::after {display:flex;align-items:center;height:53px;content:"Role   ·   Assigned to   ·   Dates   ·   Status";font-size:12px;color:var(--sub);padding-left:12px;white-space:pre;border-top:1px solid var(--line)}
+  .page:has(#details) #chart.listing.rolesOnly .axis::after {content:"Role   ·   Dates   ·   Status"}
   .actions .exitPreview {font-size:11px}
 }
 
@@ -2360,7 +2367,7 @@ dialog.filePreview {
   overflow:hidden;background:#34383e;color:#f8f9fa;border-radius:12px;
   box-shadow:0 20px 90px #080a0c80;font-size:14px;
 }
-dialog.filePreview[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+dialog.filePreview[open] {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 dialog.filePreview.expanded {width:100vw;height:100dvh;border-radius:0}
 .filePreview::backdrop {background:#10141ada}
 dialog.filePreview [hidden] {display:none}
@@ -2520,7 +2527,7 @@ body:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff;--ink:#2
 .cardFallback,.cardThumb[role=status] {display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;color:#576276;font-size:13px;padding:8px}
 .cardFallback {margin:auto;min-width:0;flex-direction:column;overflow-wrap:anywhere}
 .documentGrid .cardFallback svg {width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linejoin:round}
-.cardTitle {overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;font-size:14px;font-weight:500}
+.cardTitle {overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;font-size:14px;font-weight:500}
 .fileLine {display:flex;align-items:center;width:100%;height:var(--title-height);gap:10px;padding:0 33px 0 7px}
 .kindMark {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:#3977d5;border-radius:3px;color:#fff;font:700 7.4px/1 system-ui;letter-spacing:-.2px;min-width:17px;height:17px}
 .kindMark[data-kind=PDF] {background:#f03e3b}
@@ -4710,6 +4717,8 @@ function drawLibrary(root,top,lib=currentLibrary()){
 
 // A matching child keeps a dimmed parent for context. Filtered folds are
 // independent so clearing a filter restores the user's original tree.
+// The reviewed viewer maps approved roles only. Editors and portfolio adapters keep their own assignments.
+const rolesOnly=typeof reviewedPlan==="function";
 const workFilters={};
 const filteredBranches=new Set();
 const filteredSections=new Set();
@@ -4727,6 +4736,8 @@ function taskFilters(tools){
     workFilters[key].setAttribute("aria-controls","rows");
     workFilters[key].onchange=()=>applyFilters(true);
   }
+  workFilters.Assignee.hidden=rolesOnly;
+  get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
     workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
     if(workFilters.dependency)workFilters.dependency.value="";
@@ -4809,7 +4820,7 @@ function populateFilters(){
   const people=distinct(tasks.flatMap(peopleFor));
   const unassigned=workFilters.Assignee.value===" ";
   options(workFilters.Assignee,"All assignees",people);
-  if(tasks.some(t=>!peopleFor(t).length)){
+  if(!rolesOnly&&tasks.some(t=>!peopleFor(t).length)){
     const empty=add(workFilters.Assignee,"option","","Unassigned");
     empty.value=" ";
     empty.selected=unassigned;
@@ -4924,14 +4935,16 @@ function updateRow(t) {
   lead.classList.toggle("muted",!role);
   lead.title=lead.textContent;
   if(editing)lead.setAttribute("aria-label","Role for "+t.name+" · "+lead.textContent);
-  if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+(t.assignee||"Unassigned"));
   if(editing)badge.setAttribute("aria-label","Status for "+t.name+" · "+t.status);
   flag.hidden=!issueLabel;
   flag.title=issueLabel;
-  owner.textContent=t.assignee||"Unassigned";
-  owner.classList.toggle("muted",!t.assignee);
-  owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
-  owner.title=owner.textContent;
+  if(owner){
+    owner.textContent=t.assignee||"Unassigned";
+    owner.classList.toggle("muted",!t.assignee);
+    owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
+    owner.title=owner.textContent;
+    if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+owner.textContent);
+  }
   parts.compactRange.textContent=cloudRange(t);
   from.textContent=shortDate(t.start);
   to.textContent=shortDate(t.end);
@@ -4939,7 +4952,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
   parts.describe();
   positionBar(parts,t);
 }
@@ -5048,7 +5061,7 @@ function renderTask(line,t) {
   }
   const responsibility=add(row,"span","lead");
   const lead=cell(responsibility,"roleLabel","lead",editing);
-  const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
+  const owner=rolesOnly?null:cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
   const mark=item=>add(lane,"i","mark "+item.kind+(singleDay(item)?" symbol":""));
@@ -9333,11 +9346,12 @@ function projectAttention(grid,work,outputs,schedule){
     return;
   }
   overviewList(block,items,3,(list,{label,name,owner,date,open})=>{
-    const row=button(list,"overviewRow",name+", "+label+", "+(owner||"Unassigned")+", "+shortDate(date),open);
+    const responsibility=owner||(editing?"Unassigned":"");
+    const row=button(list,"overviewRow",[name,label,responsibility,shortDate(date)].filter(Boolean).join(", "),open);
     const status=add(row,"span","overviewStatus",label);
     status.dataset.state=label;
     add(row,"span","overviewTask",name);
-    add(row,"span","overviewOwner",owner||"Unassigned");
+    add(row,"span","overviewOwner",responsibility);
     if(date)add(row,"time","",overviewDay(date)).dateTime=date;
     row.title=row.getAttribute("aria-label");
   });

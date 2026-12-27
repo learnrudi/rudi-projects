@@ -52,7 +52,7 @@ def exercise(browser):
       const owner=build({mode:"editor",snapshot:encodePlan(plan,"studio")});
       const reviewed={client:"Studio",title:"Project review",period:"Q1",updated:"2027-01-01",
         first:"2027-01-01",last:"2027-03-31",tabs:reviewTabs({}),groups:[],rows:[],meetings:[],objective:"",
-        workspace:{team:[],documents:[{title:"Guide",url:"https://studio.learnrudi.com/studio/library/guide.pdf"},
+        workspace:{team:[],documents:[{title:"Guide to accessible technology and classroom resources",url:"https://studio.learnrudi.com/studio/library/guide.pdf"},
           {title:"Provider",url:"https://example.org/other.pdf"}]}};
       process.stdout.write(JSON.stringify({owner,portal:page({reviewed,portal:true,hostedPDF:true})}));
     """], input=json.dumps({k: base64.b64encode(v).decode() for k, v in files.items()}).encode()))
@@ -225,10 +225,19 @@ def exercise(browser):
             assert kind.is_hidden()
         else:
             assert filters.is_hidden() and kind.is_visible()
-        preview("Guide")
+        preview("Guide to accessible technology and classroom resources")
         dialog.locator('.pdfPaper canvas[data-rendered]').first.wait_for()
         assert new_tab.get_attribute("href") == guide and new_tab.get_attribute("target") == "_blank"
         assert not dialog.locator("iframe").count()
+        # A long title must not make the implicit grid column wider than the phone.
+        assert dialog.evaluate("""d => {
+            const right = Math.min(innerWidth, d.getBoundingClientRect().right);
+            const elements = d.querySelectorAll('.previewBar, .pdfTools, .previewBar :is(button,a), .pdfTools button, .pdfPaper');
+            return d.scrollWidth <= d.clientWidth && [...elements].every(el => {
+                const box = el.getBoundingClientRect();
+                return box.left >= -1 && box.right <= right + 1;
+            });
+        }"""), width
         assert dialog.locator(".pdfTools").evaluate("el=>el.scrollWidth<=el.clientWidth")
         assert engines == [origin + "/portal"]
         assert dialog.locator(".pdfPaper").count() == 2
@@ -257,7 +266,7 @@ def exercise(browser):
         save("guide.pdf", pdf)
         close.click()
     assert len(requests) == 6
-    preview("Guide")
+    preview("Guide to accessible technology and classroom resources")
     dialog.locator('.pdfPaper canvas[data-rendered]').first.wait_for()
     status = 403
     download.click()
@@ -280,7 +289,7 @@ def exercise(browser):
     cards.locator(".cardThumb[role=status]").wait_for()
     print("PASS grid thumbnails, layout choices, mobile controls and denied thumbnail removal")
     for status in (403, 302):
-        preview("Guide")
+        preview("Guide to accessible technology and classroom resources")
         dialog.get_by_text("Unable to open", exact=False).wait_for()
         assert download.is_hidden() and new_tab.is_hidden() and not dialog.locator("iframe").count()
         close.click()

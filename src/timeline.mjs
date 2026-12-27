@@ -51,14 +51,16 @@ function updateRow(t) {
   lead.classList.toggle("muted",!role);
   lead.title=lead.textContent;
   if(editing)lead.setAttribute("aria-label","Role for "+t.name+" · "+lead.textContent);
-  if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+(t.assignee||"Unassigned"));
   if(editing)badge.setAttribute("aria-label","Status for "+t.name+" · "+t.status);
   flag.hidden=!issueLabel;
   flag.title=issueLabel;
-  owner.textContent=t.assignee||"Unassigned";
-  owner.classList.toggle("muted",!t.assignee);
-  owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
-  owner.title=owner.textContent;
+  if(owner){
+    owner.textContent=t.assignee||"Unassigned";
+    owner.classList.toggle("muted",!t.assignee);
+    owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
+    owner.title=owner.textContent;
+    if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+owner.textContent);
+  }
   parts.compactRange.textContent=cloudRange(t);
   from.textContent=shortDate(t.start);
   to.textContent=shortDate(t.end);
@@ -66,7 +68,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,t.assignee||"Unassigned",rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
   parts.describe();
   positionBar(parts,t);
 }
@@ -175,7 +177,7 @@ function renderTask(line,t) {
   }
   const responsibility=add(row,"span","lead");
   const lead=cell(responsibility,"roleLabel","lead",editing);
-  const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
+  const owner=rolesOnly?null:cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
   const mark=item=>add(lane,"i","mark "+item.kind+(singleDay(item)?" symbol":""));
