@@ -20,7 +20,8 @@ async function create(env,actor,input){
   if(filed&&!target||fresh&&!validId(input.requestId))return result(400,{reason:"clientInput"});
   let plan,slug,document,files;
   try{
-    plan=fresh?createPlan(input.name,input.month):validatePlan(input.plan);
+    // Compare the same normalized member fields returned by hydrate on first save and retry.
+    plan=validatePlan(fresh?createPlan(input.name,input.month):input.plan);
     // A retry of the same snapshot opens its existing plan without overwriting later edits.
     const scope=target?[input.clientId,fresh?input.requestId:"import"]:[];
     // Keep the pre-manager idempotency key for retried client requests.

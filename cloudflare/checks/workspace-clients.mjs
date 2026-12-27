@@ -26,9 +26,13 @@ test("owners can create same-named projects for distinct clients and retry witho
   const {add,post,list,project,db}=await setup(t);
   const a=await add("  North   Star  "),b=await add("Mesa");
   const first=project(a);
-  const {slug}=await (await post(first)).json();
+  const created=await post(first);
+  assert.equal(created.status,200);
+  const {slug}=await created.json();
   assert.match(slug,/^w-[a-f0-9]{64}$/);
-  assert.equal((await (await post(first)).json()).slug,slug);
+  const retried=await post(first);
+  assert.equal(retried.status,200);
+  assert.equal((await retried.json()).slug,slug);
   const second=await (await post({...first,...target(b)})).json();
   assert.notEqual(second.slug,slug);
   assert.notEqual((await (await post(project(a))).json()).slug,slug);
