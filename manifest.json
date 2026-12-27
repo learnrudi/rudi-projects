@@ -4,7 +4,7 @@
   "name": "RUDI Workforce",
   "version": "0.9.3",
   "runtime": "node",
-  "description": "Shared local project and campaign planning for people and AI agents.",
+  "description": "Manage RUDI Workforce projects, campaigns and operations with teams, tasks and progress reports.",
   "command": [
     "node",
     "scripts/projects.mjs",
@@ -36,8 +36,12 @@
     ]
   },
   "related": {
-    "operatorSkill": "skill:rudi-projects",
+    "operatorSkill": "skill:rudi-workforce",
     "skills": [
+      "skill:rudi-workforce",
+      "skill:rudi-initiatives",
+      "skill:rudi-initiative-manager",
+      "skill:rudi-task-manager",
       "skill:rudi-projects"
     ]
   }

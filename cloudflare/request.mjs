@@ -53,9 +53,10 @@ export function prepare(input,operator){
   if(client===pilot.client&&(owner!==operator||members.length!==1))
     throw Error("The RUDI pilot allows only the original signed-in owner.");
   const color=accent||"#116c62";
-  const plan=validatePlan({...createPlan(project,month),
+  const seed=createPlan(project,month,"project",label(input.ownerName,100));
+  const plan=validatePlan({...seed,
     ...(accent||logo||action==="portal"?{branding:{name,header:action==="portal"?input.header||color:color,foreground:"#ffffff",accent:color,logo}}:{}),
-    team:[{type:"human",name:label(input.ownerName,100),role:"Project lead",access:{role:"owner",tabs:{}}}]});
+    team:[{...seed.team[0],role:"Project lead",access:{role:"owner",tabs:{}}},seed.team[1]]});
   const request={target,action,plan,owner,members,clientName:name,url:"https://"+host+"/projects/"+slug};
   return action==="portal"?portalRequest(request,input.portal,operator):request;
 }

@@ -35,7 +35,27 @@ export function withCapabilities(plan,tools){
   }
   return validatePlan(next);
 }
-export function createPlan(name, month, type="project") {
+// Creation and validation must stay separate. Opening an existing plan never
+// adds an agent, chooses a human, or changes a stored assignment.
+export function createPlan(name,month,type="project",supervisor){
+  const plan=emptyPlan(name,month,type);
+  let owner="";
+  if(supervisor!==undefined){
+    owner=clean(supervisor,"human supervisor",100);
+    if(owner.includes(",")||owner.toLowerCase()==="initiative manager")
+      throw Error("Choose a distinct human supervisor.");
+    plan.team.push({type:"human",name:owner,role:"Accountable owner"});
+  }
+  plan.team.push({
+    type:"agent",name:"Initiative Manager",supervisor:owner,
+    role:owner?"Initiative Manager · Adaptive team review":"Initiative Manager · Setup required",
+    skills:"rudi-initiative-manager",connectors:"",
+    context:"Reconcile the team with verified work on this initiative. Reuse matching expertise and distinguish recurring from occasional needs. Contributors can combine roles.",
+    permissions:"A profile grants no access, execution or approval. Confirm supervision, scope and an authorized host before review. No automatic assignments."
+  });
+  return plan;
+}
+function emptyPlan(name,month,type="project"){
   if(!planTypes.includes(type)) throw Error("Unknown plan type.");
   bounds({month});
   return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[],tabs:defaultTabs(type)})};
@@ -299,7 +319,7 @@ function accessProfile(input){
   return {role,tabs:Object.fromEntries(entries)};
 }
 export function validatePlan(plan,listed=listedFiles) {
-  const result = createPlan(plan.name,plan.month,plan.type);
+  const result = emptyPlan(plan.name,plan.month,plan.type);
   if(plan.domain!==undefined){
     const domain=clean(plan.domain,"domain",80,false);
     if(domain)result.domain=domain;
@@ -462,6 +482,22 @@ export function putMember(plan,member,previous=""){
   const rename=name=>previous&&name===previous?member.name.trim():name;
   const team=plan.team.map(m=>m.name===previous?member:{...m,supervisor:rename(m.supervisor)});
   if(!previous)team.push(member);
+  // Only a confirmed owner can fill the untouched setup profile. Do not
+  // guess from member order or change an existing supervisor.
+  const owners=team.filter(m=>m.type==="human"&&m.access?.role==="owner");
+  if(owners.length===1&&member===owners[0]){
+    const pending=team.find(m=>m.type==="agent"&&m.name==="Initiative Manager"&&
+      m.role==="Initiative Manager · Setup required"&&m.skills==="rudi-initiative-manager"&&!m.supervisor);
+    if(pending){
+      pending.supervisor=member.name.trim();
+      pending.role="Initiative Manager · Adaptive team review";
+    }
+  }
+  const manager=team.find(m=>m.type==="agent"&&m.name==="Initiative Manager"&&m.skills==="rudi-initiative-manager");
+  if(manager===member&&["Initiative Manager · Setup required","Initiative Manager · Adaptive team review"].includes(member.role)){
+    team[team.indexOf(member)]={...member,role:member.supervisor?
+      "Initiative Manager · Adaptive team review":"Initiative Manager · Setup required"};
+  }
   const tasks=previous?plan.tasks.map(t=>({...t,assignee:t.assignee.split(",").map(x=>rename(x.trim())).join(", ")})):plan.tasks;
   const next={...plan,team,tasks};
   for(const key of ["prospects","deliverables"]){

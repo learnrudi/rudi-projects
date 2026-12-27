@@ -37,7 +37,7 @@ export const tools=[
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
   tool("report","RUDI Task Manager. Check recorded project, campaign or role progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.",{id:str}),
-  tool("create","Create a named plan. Use a lowercase slug ID and YYYY-MM start month with optional YYYY-MM-DD endDate. Roles use strategy for the job description and continue indefinitely.",{id:str,type:{type:"string",enum:planTypes},...brief},["id","type","name","month"]),
+  tool("create","Create a plan with one Initiative Manager. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Roles continue indefinitely.",{id:str,type:{type:"string",enum:planTypes},supervisor:str,...brief},["id","type","name","month"]),
   tool("brief","Update the brief, domain, enabled tools or dates using a current revision.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},

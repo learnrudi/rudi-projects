@@ -421,7 +421,7 @@ function openWorkspace(directory,locations,selected,pilot){
       let plan,before;
       if(action==="create"||action==="initialize"){
         if(lstatSync(file,{throwIfNoEntry:false}))throw Error("Plan already exists.");
-        plan=action==="initialize"?validatePlan(args.plan):apply("brief",createPlan(args.name,args.month,args.type),args);
+        plan=action==="initialize"?validatePlan(args.plan):apply("brief",createPlan(args.name,args.month,args.type,args.supervisor),args);
       }else{
         const current=read(id);
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");

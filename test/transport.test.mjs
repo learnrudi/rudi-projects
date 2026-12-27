@@ -19,7 +19,9 @@ test("CLI and MCP see the same workspace",t=>{
  for(const action of ["link","prospects","prospect","sequences","sequence","pipeline","move","analytics","deliverables","deliverable"])
    assert.ok(replies[1].result.tools.some(t=>t.name==="projects_"+action),action);
  assert.equal(replies[2].result.isError,undefined);
- assert.equal(execute("read",'{"id":"test"}')[0].plan.team[0].name,"Ari");
+ const {team}=execute("read",'{"id":"test"}')[0].plan;
+ assert.deepEqual(team.map(m=>m.name),["Initiative Manager","Ari"]);
+ assert.equal(team[0].supervisor,"");
 });
 test("MCP lists and updates one registered plan without exposing another directory",t=>{
   const home=mkdtempSync(join(tmpdir(),"rudi-mcp-home-"));

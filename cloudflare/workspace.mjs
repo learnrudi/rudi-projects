@@ -23,7 +23,9 @@ async function create(env,actor,input){
     plan=fresh?createPlan(input.name,input.month):validatePlan(input.plan);
     // A retry of the same snapshot opens its existing plan without overwriting later edits.
     const scope=target?[input.clientId,fresh?input.requestId:"import"]:[];
-    const digest=await checksum(encoder.encode(JSON.stringify([actor.email,plan,...scope])));
+    // Keep the pre-manager idempotency key for retried client requests.
+    const identity=fresh?{...plan,team:[]}:plan;
+    const digest=await checksum(encoder.encode(JSON.stringify([actor.email,identity,...scope])));
     slug="w-"+digest;
     ({document,files}=await decompose(plan,slug,plan.type));
   }catch{return fresh?result(400,{reason:"clientInput"}):result(422)}

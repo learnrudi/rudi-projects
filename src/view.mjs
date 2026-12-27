@@ -1,4 +1,4 @@
-plan=createPlan("Untitled project",todayISO.slice(0,7));
+plan=emptyPlan("Untitled project",todayISO.slice(0,7));
 // Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
 const template=document.documentElement.cloneNode(true);
 // Only the standalone starter contains a gallery. A saved copy carries one plan.
