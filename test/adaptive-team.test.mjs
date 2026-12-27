@@ -4,12 +4,13 @@ import {createPlan,validatePlan,putMember,encodePlan,decodePlan} from "../src/pl
 
 const manager=plan=>plan.team.filter(m=>m.skills==="rudi-initiative-manager");
 const reopen=plan=>decodePlan(encodePlan(plan,"sample")).plan;
-for(const type of ["project","campaign","role"]){
+for(const [type,title] of [["project","Project Manager"],["campaign","Campaign Manager"],["role","Operations Manager"]]){
   test(type+" defaults to one inactive manager without mutating legacy reads",()=>{
     const fresh=createPlan("Sample","2027-01",type);
     const [m]=manager(fresh);
     assert.equal(fresh.team.length,1);
-    assert.match(m.role,/Setup required/);
+    assert.equal(m.name,title);
+    assert.equal(m.role,title+" · Setup required");
     assert.equal(m.supervisor,"");
     assert.equal(m.connectors,"");
     assert.equal(m.access,undefined);
@@ -33,9 +34,23 @@ for(const type of ["project","campaign","role"]){
     const first=createPlan("A","2027-01",type,"Sam");
     const second=createPlan("B","2027-01",type,"Alex");
     assert.equal(manager(first)[0].supervisor,"Sam");
+    assert.equal(manager(first)[0].name,title);
+    assert.equal(manager(first)[0].role,title+" · Adaptive team review");
+    assert.throws(()=>createPlan("A","2027-01",type,title.toLowerCase()));
     assert.ok(first.team.every(m=>m.access===undefined));
     assert.equal(manager(reopen(second))[0].supervisor,"Alex");
     assert.throws(()=>createPlan("A","2027-01",type,"Initiative Manager"));
     assert.throws(()=>createPlan("A","2027-01",type," "));
   });
 }
+
+test("existing generic managers keep their names through setup, custom titles stay untouched",()=>{
+  const plan=createPlan("Legacy","2027-01","campaign");
+  const generic={...plan.team[0],name:"Initiative Manager",role:"Initiative Manager · Setup required"};
+  const owner={type:"human",name:"Sam",access:{role:"owner",tabs:{}}};
+  const saved=reopen({...plan,team:[generic]});
+  assert.deepEqual(manager(putMember(saved,owner)),[{...generic,supervisor:"Sam",role:"Initiative Manager · Adaptive team review"}]);
+  const custom={...generic,name:"Lead",role:"Campaign lead"};
+  assert.deepEqual(manager(putMember({...plan,team:[custom]},owner)),[custom]);
+  assert.deepEqual(manager(putMember({...plan,team:[generic,custom]},owner)),[generic,custom]);
+});

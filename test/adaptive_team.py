@@ -19,7 +19,8 @@ def check(browser, kind, width):
     title.fill("Sample "+kind)
     find("#panel .saveEdit").click()
     find("#teamTab").click()
-    manager = find("#team .member").filter(has_text="Initiative Manager")
+    expected = {"Project": "Project Manager", "Campaign": "Campaign Manager", "Role": "Operations Manager"}[kind]
+    manager = find("#team .member").filter(has_text=expected)
     expect(manager).to_have_count(1)
     expect(manager).to_contain_text("Setup required")
     page.get_by_role("button", name="Add human", exact=True).first.click()

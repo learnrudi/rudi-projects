@@ -6441,20 +6441,30 @@ export function withCapabilities(plan,tools){
   }
   return validatePlan(next);
 }
+const managerTitles={project:"Project Manager",campaign:"Campaign Manager",role:"Operations Manager"};
+const legacyTitle="Initiative Manager";
+function managerRole(title,supervisor){
+  return title+" · "+(supervisor?"Adaptive team review":"Setup required");
+}
+function defaultManager(member,type){
+  return member.type==="agent" && member.skills==="rudi-initiative-manager" &&
+    (member.name===managerTitles[type] || member.name===legacyTitle) &&
+    [managerRole(member.name,true),managerRole(member.name,false)].includes(member.role);
+}
 // Creation and validation must stay separate. Opening an existing plan never
 // adds an agent, chooses a human, or changes a stored assignment.
 export function createPlan(name,month,type="project",supervisor){
-  const plan=emptyPlan(name,month,type);
+  const plan=emptyPlan(name,month,type),title=managerTitles[type];
   let owner="";
   if(supervisor!==undefined){
     owner=clean(supervisor,"human supervisor",100);
-    if(owner.includes(",")||owner.toLowerCase()==="initiative manager")
+    if(owner.includes(",")||[legacyTitle,title].some(t=>t.toLowerCase()===owner.toLowerCase()))
       throw Error("Choose a distinct human supervisor.");
     plan.team.push({type:"human",name:owner,role:"Accountable owner"});
   }
   plan.team.push({
-    type:"agent",name:"Initiative Manager",supervisor:owner,
-    role:owner?"Initiative Manager · Adaptive team review":"Initiative Manager · Setup required",
+    type:"agent",name:title,supervisor:owner,
+    role:managerRole(title,owner),
     skills:"rudi-initiative-manager",connectors:"",
     context:"Reconcile the team with verified work on this initiative. Reuse matching expertise and distinguish recurring from occasional needs. Contributors can combine roles.",
     permissions:"A profile grants no access, execution or approval. Confirm supervision, scope and an authorized host before review. No automatic assignments."
@@ -6892,17 +6902,16 @@ export function putMember(plan,member,previous=""){
   // guess from member order or change an existing supervisor.
   const owners=team.filter(m=>m.type==="human"&&m.access?.role==="owner");
   if(owners.length===1&&member===owners[0]){
-    const pending=team.find(m=>m.type==="agent"&&m.name==="Initiative Manager"&&
-      m.role==="Initiative Manager · Setup required"&&m.skills==="rudi-initiative-manager"&&!m.supervisor);
-    if(pending){
+    const managers=team.filter(m=>m.type==="agent"&&m.skills==="rudi-initiative-manager");
+    const [pending]=managers;
+    if(managers.length===1 && defaultManager(pending,plan.type) && !pending.supervisor &&
+        pending.role===managerRole(pending.name,false)){
       pending.supervisor=member.name.trim();
-      pending.role="Initiative Manager · Adaptive team review";
+      pending.role=managerRole(pending.name,true);
     }
   }
-  const manager=team.find(m=>m.type==="agent"&&m.name==="Initiative Manager"&&m.skills==="rudi-initiative-manager");
-  if(manager===member&&["Initiative Manager · Setup required","Initiative Manager · Adaptive team review"].includes(member.role)){
-    team[team.indexOf(member)]={...member,role:member.supervisor?
-      "Initiative Manager · Adaptive team review":"Initiative Manager · Setup required"};
+  if(defaultManager(member,plan.type)){
+    team[team.indexOf(member)]={...member,role:managerRole(member.name,member.supervisor)};
   }
   const tasks=previous?plan.tasks.map(t=>({...t,assignee:t.assignee.split(",").map(x=>rename(x.trim())).join(", ")})):plan.tasks;
   const next={...plan,team,tasks};
