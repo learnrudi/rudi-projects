@@ -20,7 +20,7 @@ test("CLI and MCP see the same workspace",t=>{
    assert.ok(replies[1].result.tools.some(t=>t.name==="projects_"+action),action);
  assert.equal(replies[2].result.isError,undefined);
  const {team}=execute("read",'{"id":"test"}')[0].plan;
- assert.deepEqual(team.map(m=>m.name),["Initiative Manager","Ari"]);
+ assert.deepEqual(team.map(m=>m.name),["Campaign Manager","Ari"]);
  assert.equal(team[0].supervisor,"");
 });
 test("MCP lists and updates one registered plan without exposing another directory",t=>{
