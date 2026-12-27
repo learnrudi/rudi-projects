@@ -35,7 +35,17 @@ function previewType(filename,bytes){
   if(["docx","xlsx","pptx"].includes(suffix))return suffix;
 }
 
-function previewFile(items,selected){
+async function downloadLibraryFile(file,signal){
+  const bytes=await previewBytes(file,signal);
+  if(signal.aborted)return;
+  const link=document.createElement("a");
+  link.download=file.filename;
+  link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+
+function previewFile(items,selected,cards){
   const shown=items.filter(item=>libraryFile(item));
   const files=shown.map(libraryFile);
   let index=shown.indexOf(selected),current;
@@ -49,7 +59,7 @@ function previewFile(items,selected){
     current=new AbortController();
     index+=step;
     header.reset(index);
-    showLibraryFile(files[index],body,header,current.signal);
+    showLibraryFile(files[index],body,header,current.signal,cards?.get(shown[index]));
   }
   dialog.onclose=()=>{
     current?.abort();
@@ -72,7 +82,7 @@ function previewFile(items,selected){
   move(0);
 }
 
-function showLibraryFile(file,body,{details,open,download},signal){
+function showLibraryFile(file,body,{details,open,download},signal,card){
   function message(text){
     body.replaceChildren();
     add(body,"p","previewMessage",text).setAttribute("role","status");
@@ -80,6 +90,7 @@ function showLibraryFile(file,body,{details,open,download},signal){
   const stop=new AbortController();
   const previewSignal=AbortSignal.any([stop.signal,signal]);
   function unavailable(){
+    cardUnavailable(card);
     stop.abort();
     open.hidden=download.hidden=true;
     open.removeAttribute("href");
@@ -91,13 +102,7 @@ function showLibraryFile(file,body,{details,open,download},signal){
     download.disabled=true;
     try{
       // Recheck permissions even when the document is already on screen.
-      const bytes=await previewBytes(file,signal);
-      if(signal.aborted)return;
-      const link=document.createElement("a");
-      link.download=file.filename;
-      link.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      await downloadLibraryFile(file,signal);
     }catch{
       if(!signal.aborted)unavailable();
     }finally{

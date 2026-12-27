@@ -91,7 +91,9 @@ def exercise(browser, pipe):
     page.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
     page.reload()
     click(page, "Library")
+    click(page, "Filters")
     page.get_by_label("Filter by folder or section").select_option("f:Demo materials")
+    click(page, "Filters, 1 active")
     click(page, "Preview Overview.pdf")
     page.locator(".previewPDF").wait_for()
     with page.expect_download() as private:

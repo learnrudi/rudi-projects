@@ -81,22 +81,28 @@ dialog.filePreview a.pdfLink:hover {background:#4485ee25;outline:1px solid #4485
 @media(max-width:760px) {
   dialog.filePreview {width:100vw;height:100dvh;border-radius:0}
   .filePreview :is(button,a):not(.pdfThumbnail) {width:40px;height:42px;min-width:0}
-  .previewBar {padding:4px 6px;gap:4px;flex-wrap:wrap}
-  .previewInfo h2 {font-size:14px}
+  .previewBar {padding:2px 4px;gap:2px}
+  dialog.filePreview .previewBar :is(button,a) {width:44px;height:44px}
+  .previewBar .previewNav {gap:0}
+  .previewBar .previewNav span {display:none}
+  .previewInfo {padding-inline:3px}
+  .previewInfo h2 {max-width:100%;font-size:14px}
   .previewMeta {font-size:11px}
-  .previewNav {order:2;margin-inline:auto}
-  .previewBar:has(.previewNav:not([hidden]))::after {content:"";order:1;flex-basis:100%;border-bottom:1px solid var(--edge)}
   .previewControls {padding-left:2px;gap:0}
   dialog.filePreview .previewControls button.previewExpand {display:none}
   .fileBadge {display:none}
-  .pdfTools {padding:3px 1px;gap:0;justify-content:space-evenly;font-size:12px}
+  .pdfTools {position:absolute;inset:0 0 auto;z-index:3;padding:1px;gap:0;justify-content:space-evenly;font-size:12px}
+  .previewPDF.reading .pdfTools:not(:focus-within) {transform:translateY(-105%)}
+  .previewPDF {overflow:hidden}
+  .pdfStage .pdfStack {padding-top:55px}
+  .pdfStage .pdfRail {padding-top:60px}
   .pdfTools :is(.pdfZoom,.pdfPager) {padding-left:1px;gap:0}
   .pdfZoom span {min-width:34px}
   .pdfPager input {width:32px;font-size:16px;padding-inline:1px;margin-right:4px}
   dialog.filePreview .pdfTools .pdfPager button {display:none}
   .pdfRail {position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 14px #0003}
   .pdfScroll {scrollbar-gutter:auto}
-  .pdfFind {right:0;top:49px;gap:1px}
+  .pdfFind {right:0;top:46px;gap:1px}
   .pdfFind input {font-size:16px}
   .officePage,.previewText {width:96%;margin:10px auto}
 }

@@ -181,6 +181,7 @@ function selectSection(name,rendering=false){
     tab.setAttribute("aria-pressed",String(key===name));
   }
   const records=get("records");
+  stopLibrary();
   records.hidden=start||["overview","team","gantt","list"].includes(name);
   if(!records.hidden){
     records.setAttribute("aria-label",get(name+"Tab").textContent);
@@ -470,8 +471,16 @@ function drawLibrary(root,top,lib=currentLibrary()){
   const types=[...new Set(lib.items.map(documentKind))].sort();
   const kind=timeSelect(filters,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
   if(types.includes(libraryState.type))kind.value=libraryState.type;
+  const updateFilters=libraryFilterToggle(filters,folder,kind);
+  librarySwitch(filters,display);
   const list=add(root,"div","libraryList");
+  let showCards;
   function display(){
+    if(libraryView==="list"||!showCards){
+      stopLibrary();
+      showCards=undefined;
+    }
+    updateFilters();
     libraryState.folder=folder.value;
     libraryState.type=kind.value;
     libraryState.query=search.value;
@@ -480,7 +489,13 @@ function drawLibrary(root,top,lib=currentLibrary()){
     const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
       (!kind.value||kind.value===documentKind(doc))&&
       [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
-    if(matches.length)documentTable(list,matches,writable?lib:null);
+    if(matches.length){
+      if(libraryView==="grid"){
+        showCards??=documentGrid(writable?lib:null);
+        list.append(showCards(matches));
+      }else if(!editing&&document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
+      else documentTable(list,matches,writable?lib:null);
+    }
     if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }
   search.oninput=folder.onchange=kind.onchange=display;

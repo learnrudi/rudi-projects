@@ -274,8 +274,12 @@ def check(page, pilot, roadmap):
     panel.locator(".saveEdit").click()
     page.reload()
     page.locator("#libraryTab").click()
+    page.get_by_role("button", name="Filters", exact=True).click()
     page.get_by_label("Filter by folder or section").select_option(label="Outreach")
     assert page.locator(".documentTable tbody th").all_text_contents()==["Cohort brief"]
+    page.get_by_role("button",name="Grid view").click()
+    assert page.locator(".documentGrid .cardTitle").all_text_contents()==["Cohort brief"]
+    page.get_by_role("button",name="List view").click()
     page.get_by_label("Filter by document type").select_option(label="Website")
     assert page.get_by_text("No matching documents.",exact=True).is_visible()
     page.get_by_label("Filter by folder or section").select_option(label="Decisions")

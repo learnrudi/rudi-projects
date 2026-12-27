@@ -1,0 +1,133 @@
+/* File browsing shares the same search, filters and preview actions in both layouts. */
+body:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff;--ink:#20252a;--sub:#444b51;--line:#d8dde2}
+#records .librarySwitch {
+  display:flex;flex:none;position:relative;align-self:center;color:#24272a;
+  --segment:54px;--track:32px;--edge:#767b7e;--tint:#c2e7ff;--selected:#004a77
+}
+.librarySwitch button {
+  display:flex;align-items:center;justify-content:center;gap:5px;position:relative;
+  width:var(--segment);height:var(--control);color:inherit;isolation:isolate;-webkit-tap-highlight-color:transparent;border-radius:var(--shape)
+}
+.librarySwitch button:first-child {--shape:100px 0 0 100px}
+.librarySwitch button:last-child {--shape:0 100px 100px 0;margin-left:-1px}
+.librarySwitch button::before {
+  content:"";position:absolute;inset:calc((100% - var(--track))/2) 0;z-index:-1;
+  border:1px solid var(--edge);border-radius:var(--shape);background:white
+}
+.librarySwitch button:hover::before {background:#f0f4f8}
+.librarySwitch button[aria-pressed=true] {color:var(--selected)}
+.librarySwitch button[aria-pressed=true]::before {background:var(--tint)}
+.librarySwitch button[aria-pressed=true]::after {
+  content:"";order:-1;width:10px;height:5px;transform:translateY(-1.5px) rotate(-45deg);
+  background:transparent;border-radius:0;border-left:2px solid currentColor;border-bottom:2px solid currentColor
+}
+.libraryFilters .librarySwitch button:focus-visible {outline:0;z-index:1}
+.librarySwitch button:focus-visible::before {outline:2px solid #00639a;outline-offset:2px}
+.librarySwitch svg {width:19px;height:19px;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:butt}
+.librarySwitch button[data-view=grid] svg {width:18px;height:18px}
+.libraryFilters .libraryFilterToggle {display:none}
+.libraryFilterToggle {position:relative;place-items:center;width:var(--control-primary);min-height:var(--control);color:var(--sub)}
+.libraryFilterToggle svg {width:20px;height:20px;stroke-width:1.7}
+.libraryFilterToggle:is([aria-expanded=true],:hover) {color:var(--action)}
+.libraryFilters button:focus-visible,.documentGrid :is(button,a,select):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+
+.documentGrid {
+  display:grid;align-items:start;margin:0;padding:2px 0 18px;list-style:none;
+  gap:18px 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr))}
+.documentCard {
+  position:relative;min-width:0;scroll-margin-top:62px;container-type:inline-size;
+  --title-height:52px;--tile:#f0f4f9;--thumb-ratio:1.45}
+.documentCard .cardFace {
+  display:flex;flex-direction:column;width:100%;text-align:left;text-decoration:none;color:var(--ink);
+  padding:0 8px 8px;background:var(--tile);border-radius:13px;--thumb-radius:7px}
+#records .documentCard:is(:hover,:focus-within) .cardFace {background:#e6edf6}
+.cardThumb {
+  display:flex;align-items:flex-start;justify-content:center;overflow:hidden;width:100%;
+  aspect-ratio:var(--thumb-ratio);background:white;border-radius:var(--thumb-radius)
+}
+.cardThumb canvas {display:block;width:100%;height:auto}
+/* Keep thin printed edge rules out of PDF previews without moving the page contents. */
+.cardThumb canvas:not(.cardImage) {clip-path:inset(calc(1cqw + 1px) 0 0)}
+.cardThumb .cardImage {height:100%;object-fit:cover}
+.cardFallback,.cardThumb[role=status] {display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;color:#576276;font-size:13px;padding:8px}
+.cardFallback {margin:auto;min-width:0;flex-direction:column;overflow-wrap:anywhere}
+.documentGrid .cardFallback svg {width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linejoin:round}
+.cardTitle {overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;font-size:14px;font-weight:500}
+.fileLine {display:flex;align-items:center;width:100%;height:var(--title-height);gap:10px;padding:0 33px 0 7px}
+.kindMark {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:#3977d5;border-radius:3px;color:#fff;font:700 7.4px/1 system-ui;letter-spacing:-.2px;min-width:17px;height:17px}
+.kindMark[data-kind=PDF] {background:#f03e3b}
+.kindMark:is([data-kind=CSV],[data-kind=XLS],[data-kind=XLSX]) {background:#087d55}
+.kindMark:is([data-kind=PPT],[data-kind=PPTX]) {background:#c16626}
+.kindMark:is([data-kind=JPG],[data-kind=PNG],[data-kind=JPEG]) {background:#8055a5}
+.cardOptions {
+  position:absolute;display:grid;place-items:center;width:36px;height:40px;border-radius:50%;
+  top:calc((var(--title-height) - 40px)/2);right:4px;color:#282f37}
+.cardOptions svg {width:19px;height:19px;stroke-width:3.1}
+#records .cardOptions:hover {background:#15283e0d}
+.cardMenu {
+  position:fixed;inset:auto;margin:0;width:min(224px,95vw);padding:5px;max-height:80dvh;
+  color:var(--ink);background:var(--paper);border-radius:11px;
+  box-shadow:0 2px 14px #16243826;font-size:14px
+}
+.cardMenu button,.cardMenu select {font:inherit;color:inherit;display:block;width:100%;text-align:left;padding:7px 12px;min-height:var(--control);border-radius:6px}
+.cardMenu button:hover {background:var(--active-wash);color:var(--action)}
+.cardMenu select {border:1px solid var(--line);background:var(--paper);margin-top:4px}
+
+.fileRows {width:100%;border-collapse:collapse;table-layout:fixed;font:14px/1.4 system-ui;color:var(--sub)}
+.fileRows :is(td,th) {text-align:left;padding:0 12px;border-bottom:1px solid #d9dce1;height:50px;font-weight:400}
+.fileRows thead th {height:42px;font-size:13px;font-weight:500}
+.fileRows thead th:first-child {width:48%}
+.fileRows thead th:nth-child(2){width:16%}
+.fileRows thead th:last-child {width:48px;padding:0}
+.fileRows tbody tr:is(:hover,:focus-within){background:#f5f8fb}
+.fileRows .fileOpen,.fileRows .fileLocation {text-decoration:none;display:flex;align-items:center;gap:13px;width:100%;text-align:left;min-height:44px;font-weight:500;color:var(--ink)}
+.fileRows .fileLocation {gap:7px;font-weight:400;color:#454b50}
+.fileRows .fileLocation svg {width:18px;height:18px;fill:currentColor;flex:none}
+.fileRows .rowName {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fileRows tbody td:last-child {padding:0;text-align:center}
+.fileRows .cardOptions {position:static;margin:auto}
+#records .fileRows button:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+.fileRows .fileOpen:hover {color:var(--action)}
+@media (max-width:680px),(any-pointer:coarse){
+  #records .librarySwitch {--segment:49px;--track:34px}
+  .fileLine {padding-right:36px}
+  .cardOptions {width:44px;height:44px;top:calc((var(--title-height) - 44px)/2);right:0}
+}
+@media(max-width:680px){
+  #records .documentGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #records .documentCard {--title-height:60px;--thumb-ratio:1.08}
+  #records .documentCard .cardFace {padding:0 6px 6px}
+  #records .fileLine {padding:0 38px 0 3px;gap:6px}
+  .cardTitle {font-size:13px;-webkit-line-clamp:3}
+  .kindMark {min-width:15px;height:15px;font-size:7px}
+  .fileRows tr>:nth-child(2),.fileRows tr>:nth-child(3){display:none}
+  .fileRows thead th:first-child {width:auto}
+  .fileRows :is(td,th) {padding-inline:5px;height:49px}
+  .fileRows .fileOpen {font-size:13px;gap:9px;padding:4px 0}
+  .fileRows .rowName {white-space:normal;overflow-wrap:anywhere}
+  #records:has(.libraryFilters) .viewHeading:has(.viewActions:empty) {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;overflow:hidden;margin:0
+  }
+  #records:has(.libraryFilters) .viewHeading {margin-bottom:0}
+  #records .libraryFilters {
+    display:grid;grid-template-columns:minmax(0,1fr) 44px auto;gap:5px;
+    padding-block:0;margin:0 0 10px;position:static
+  }
+  #records .libraryFilters input {grid-column:auto;min-width:0;width:100%;font-size:16px}
+  .libraryFilters .libraryFilterToggle {display:grid}
+  .libraryFilterToggle.isFiltered::after {content:"";position:absolute;top:8px;right:7px;background:var(--action);width:7px;height:7px;border-radius:50%}
+  #records .libraryFilters select {order:1;max-width:100%;width:100%}
+  #records .libraryFilters select:last-of-type {grid-column:2/-1}
+  #records .libraryFilters select:first-of-type[hidden]+select {grid-column:1/-1}
+  #records .libraryFilters:not(.showFilters) select {display:none}
+  #records .libraryList {margin-top:0}
+}
+@media(max-width:355px){
+  #records .fileLine {gap:4px}
+  .cardTitle {font-size:12px}
+}
+@media print {
+  .documentGrid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .documentCard {break-inside:avoid}
+  .cardOptions,.cardMenu,.librarySwitch {display:none}
+}

@@ -99,6 +99,26 @@ def exercise(browser):
 
     page.goto(origin + "/owner")
     page.locator("#libraryTab").click()
+    grid = page.get_by_role("button", name="Grid view", exact=True)
+    listing = page.get_by_role("button", name="List view", exact=True)
+    cards = page.locator(".documentGrid")
+    assert listing.get_attribute("aria-pressed") == "true"
+    grid.click()
+    cards.locator(".cardImage").wait_for()
+    cards.get_by_label("Preview Invalid.pdf").scroll_into_view_if_needed()
+    cards.locator(".cardThumb[role=status]").wait_for()
+    pdf_thumb = cards.get_by_label("Preview Studio.pdf").locator("canvas")
+    pdf_thumb.wait_for()
+    assert pdf_thumb.evaluate("el=>getComputedStyle(el).clipPath!=='none'")
+    assert cards.locator(".cardImage").evaluate("el=>getComputedStyle(el).clipPath==='none'")
+    more = page.get_by_role("button", name="Options for Studio.pdf")
+    more.click()
+    assert cards.get_by_role("button", name="Edit", exact=True).is_visible()
+    more.click()
+    cards.locator(".cardMenu:popover-open").wait_for(state="hidden")
+    page.reload()
+    cards.wait_for()
+    listing.click()
     page.get_by_role("button", name="Notes.md", exact=True).click()
     assert dialog.locator("pre").text_content() == files["Notes.md"].decode()
     assert not dialog.locator("script").count()
@@ -128,6 +148,7 @@ def exercise(browser):
     preview("Studio.pdf")
     dialog.locator('.pdfPaper canvas[data-rendered]').first.wait_for()
     assert not engines
+    assert dialog.locator(".pdfPaper canvas").first.evaluate("el=>getComputedStyle(el).clipPath==='none'")
     link=dialog.locator(".pdfLink").first
     assert link.get_attribute("href") == "https://example.org/guide"
     assert link.get_attribute("rel") == "noopener noreferrer"
@@ -158,8 +179,52 @@ def exercise(browser):
     page.goto(origin + "/portal")
     page.locator("#libraryTab").click()
     assert page.locator('#records a').get_attribute("href") == "https://example.org/other.pdf"
+    assert page.locator(".librarySwitch button").evaluate_all("els=>els.map(b=>b.dataset.view)") == ["list", "grid"]
+    assert grid.get_attribute("aria-pressed") == "true"
+    cards.locator("canvas").wait_for()
+    search = page.get_by_label("Search library")
+    search.fill("Provider")
+    assert not cards.locator("canvas").count()
+    search.fill("guide.pdf")
+    assert cards.locator("canvas").is_visible() and not cards.locator("a").count()
+    search.clear()
+    assert requests == [guide]
+    page.get_by_role("button", name="Options for Guide").click()
+    menu = cards.locator(".cardMenu:popover-open")
+    assert menu.locator("button").all_text_contents() == ["Open preview", "Download"]
+    assert not menu.locator("select").count()
+    page.keyboard.press("Escape")
     for width in (1120, 320):
         page.set_viewport_size({"width": width, "height": 740})
+        assert cards.evaluate("""grid => [...grid.children].every(item => {
+            const thumb = item.querySelector('.cardThumb').getBoundingClientRect();
+            const title = item.querySelector('.cardTitle').getBoundingClientRect();
+            const menu = item.querySelector('.cardOptions')?.getBoundingClientRect();
+            const header = item.querySelector('.fileLine').getBoundingClientRect();
+            return title.bottom <= thumb.top + 1 && (!menu || (menu.bottom <= thumb.top + 1 &&
+                title.right <= menu.left + 1 && Math.abs(menu.top+menu.height/2-header.top-header.height/2)<1));
+        })""")
+        assert page.locator(".libraryFilters").evaluate("""bar => {
+            const search = bar.querySelector("input").getBoundingClientRect();
+            const controls = bar.querySelectorAll(".librarySwitch button");
+            return bar.scrollWidth <= bar.clientWidth && [...controls].every(button => {
+                const box = button.getBoundingClientRect();
+                return Math.abs(search.bottom - box.bottom) < 1 &&
+                    Math.abs(search.top - box.top) < 1 &&
+                    (innerWidth > 680 || (box.width >= 44 && box.height >= 44));
+            });
+        }""")
+        filters = page.get_by_role("button", name="Filters", exact=True)
+        kind = page.get_by_label("Filter by document type")
+        if width == 320:
+            assert cards.evaluate("el=>el.scrollWidth<=el.clientWidth && el.children[0].offsetTop===el.children[1].offsetTop")
+            assert filters.is_visible() and kind.is_hidden()
+            filters.click()
+            assert kind.is_visible()
+            page.keyboard.press("Escape")
+            assert kind.is_hidden()
+        else:
+            assert filters.is_hidden() and kind.is_visible()
         preview("Guide")
         dialog.locator('.pdfPaper canvas[data-rendered]').first.wait_for()
         assert new_tab.get_attribute("href") == guide and new_tab.get_attribute("target") == "_blank"
@@ -168,6 +233,12 @@ def exercise(browser):
         assert engines == [origin + "/portal"]
         assert dialog.locator(".pdfPaper").count() == 2
         if width == 320:
+            assert dialog.locator(".previewBar").bounding_box()["height"] < 60
+            assert dialog.locator(".pdfPaper").first.bounding_box()["y"] < 115
+            dialog.locator(".pdfScroll").evaluate("el=>el.scrollTop=110")
+            dialog.locator(".previewPDF.reading").wait_for()
+            dialog.locator(".pdfScroll").evaluate("el=>el.scrollTop=0")
+            dialog.locator(".previewPDF.reading").wait_for(state="hidden")
             dialog.get_by_label("Page thumbnails").click()
             dialog.get_by_label("Go to page 2").click()
             assert dialog.locator(".pdfRail").is_hidden()
@@ -185,7 +256,7 @@ def exercise(browser):
             tab.value.close()
         save("guide.pdf", pdf)
         close.click()
-    assert len(requests) == 5
+    assert len(requests) == 6
     preview("Guide")
     dialog.locator('.pdfPaper canvas[data-rendered]').first.wait_for()
     status = 403
@@ -193,6 +264,21 @@ def exercise(browser):
     dialog.get_by_text("Unable to open", exact=False).wait_for()
     assert new_tab.is_hidden() and download.is_hidden() and len(downloads) == 6
     close.click()
+    cards.locator(".cardThumb[role=status]").wait_for()
+    assert not cards.locator("canvas").count()
+    listing.click()
+    page.reload()
+    rows = page.locator(".fileRows")
+    rows.wait_for()
+    assert rows.locator("tbody tr").count() == 2
+    assert rows.locator("a").get_attribute("rel") == "noopener noreferrer"
+    rows.get_by_label("Options for Guide").click()
+    assert rows.locator(".cardMenu:popover-open button").all_text_contents() == ["Open preview", "Download"]
+    page.keyboard.press("Escape")
+    assert listing.get_attribute("aria-pressed") == "true"
+    grid.click()
+    cards.locator(".cardThumb[role=status]").wait_for()
+    print("PASS grid thumbnails, layout choices, mobile controls and denied thumbnail removal")
     for status in (403, 302):
         preview("Guide")
         dialog.get_by_text("Unable to open", exact=False).wait_for()
