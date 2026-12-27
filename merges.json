@@ -459,6 +459,12 @@
       "title": "Add a thumbnail grid, list switch and compact phone controls to the Library",
       "merged_at": "2026-12-27T00:29:33Z",
       "merge_commit_sha": "9ab8e9782eef83d59aa30d7106c0ad9077d20337"
+    },
+    {
+      "number": 77,
+      "title": "Fit mobile PDF previews and remove empty assignments from reviewed schedules",
+      "merged_at": "2026-12-27T01:11:20Z",
+      "merge_commit_sha": "da54ff77530e4d400c445e0f497aa6a65f106943"
     }
   ]
 }
