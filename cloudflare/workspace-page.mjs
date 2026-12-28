@@ -2,41 +2,7 @@
 const guestPortal=location.pathname.startsWith("/shared/");
 const home=guestPortal?"/shared":"/workspace";
 const path=location.pathname.slice(home.length).split("/").filter(Boolean);
-const account=document.querySelector("#account");
-const root=document.querySelector("main");
-const statusBox=document.querySelector("#message");
-const labels={owner:"Owner",viewer:"View only",contributor:"Contributor"};
 const destination=slug=>home+"/plans/"+slug;
-function node(parent,tag,text,cls){
-  const el=document.createElement(tag);
-  if(text!==undefined)el.textContent=text;
-  if(cls)el.className=cls;
-  parent.append(el);
-  return el;
-}
-function link(parent,text,href,cls){
-  const a=node(parent,"a",text,cls);
-  a.href=href;
-  return a;
-}
-function button(parent,text,run,cls){
-  const b=node(parent,"button",text,cls);
-  b.type="button";
-  b.onclick=async()=>{
-    b.disabled=true;
-    try{await run()}catch(error){message(error.message,true)}finally{b.disabled=false}
-  };
-  return b;
-}
-function message(text,warning=false){
-  statusBox.textContent=text;
-  statusBox.className=warning?"warning":"";
-}
-function heading(title,subtitle){
-  root.replaceChildren();
-  node(root,"h1",title);
-  if(subtitle)node(root,"p",subtitle);
-}
 async function request(action,fields={}){
   const res=await fetch(home+"/api",{...sameOriginPost,credentials:"same-origin",
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
@@ -114,37 +80,6 @@ function saveScreen(clients){
     }catch{message("Choose a valid .rudi.json export under 4.1 MB.",true)}
   };
   details.open=path[0]==="import";
-}
-
-function accountMenu(email,creator){
-  const menu=document.querySelector("#accountMenu");
-  const toggle=menu.querySelector("summary");
-  const dialog=document.querySelector("#profileDialog");
-  account.textContent=email;
-  toggle.setAttribute("aria-label","Account menu for "+email);
-  toggle.title=email;
-  menu.hidden=false;
-  document.querySelector("#profileEmail").textContent=email;
-  document.querySelector("#profileRole").textContent=creator?"RUDI workspace owner":guestPortal?"Project guest":"RUDI workspace guest";
-  function closeMenu(){
-    menu.open=false;
-    toggle.focus({preventScroll:true});
-  }
-  document.querySelector("#openProfile").onclick=()=>{
-    closeMenu();
-    dialog.showModal();
-  };
-  dialog.querySelector("button").onclick=()=>dialog.close();
-  menu.querySelector("a")?.addEventListener("click",closeMenu);
-  document.querySelector("#signOut").onclick=()=>{
-    closeMenu();
-    if(confirm("Sign out of all apps on RUDI’s Cloudflare Access account? Save your work in other tabs first.")){
-      location.replace("/cdn-cgi/access/logout");
-    }
-  };
-  menu.onkeydown=e=>{if(e.key==="Escape"&&menu.open)closeMenu()};
-  menu.onfocusout=e=>{if(e.relatedTarget&&!menu.contains(e.relatedTarget))menu.open=false};
-  document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.open=false});
 }
 
 function signInTip(){

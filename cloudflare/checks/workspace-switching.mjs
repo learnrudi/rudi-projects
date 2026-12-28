@@ -138,15 +138,15 @@ test("switching preserves the portal's independent audience, membership checks a
   assert.equal((await portal.send(dest.pathname,owner,undefined,"online")).status,401);
   assert.equal((await portal.send(dest.pathname,colleague)).status,403);
   const active=await portal.send(dest.pathname,owner);
-  assert.equal(active.status,302);
-  assert.equal(active.headers.get("location"),portal.editor);
+  assert.equal(active.status,200);
+  assert.match(await active.text(),/id="workspaceData"/);
   assert.match(active.headers.get("cache-control"),/no-store/);
   assert.equal((await portal.send(portal.editor,owner)).status,200);
   await portal.db.prepare(`INSERT INTO projects(slug,client,revision,document,active)
     SELECT 'training',client,'v2',json_set(document,'$.name','Private training'),1 FROM projects WHERE slug=?`)
     .bind(portal.slug).run();
   await portal.db.prepare("INSERT INTO members VALUES('training',?,'owner',1)").bind(owner).run();
-  assert.equal((await portal.send(dest.pathname)).headers.get("location"),"/projects/portfolio/gantt");
+  assert.match(await (await portal.send(dest.pathname)).text(),/Private training/);
   assert.equal((await portal.send("/projects/workspace/project")).headers.get("location"),portal.editor);
   assert.doesNotMatch(JSON.stringify(await list()),/Private training|Launch|studio-launch/);
   await portal.db.prepare("UPDATE members SET enabled=0 WHERE email=? AND project=?").bind(owner,portal.slug).run();

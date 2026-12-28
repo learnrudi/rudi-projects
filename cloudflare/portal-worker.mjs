@@ -5,7 +5,8 @@ import {recordSave,history} from "./activity.mjs";
 import {encodePlan} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
-import {ownerProjects,portfolioPage} from "./portal-schedules.mjs";
+import {ownerDashboard,viewerDashboard} from "./portal-workspace.mjs";
+import {ownerProjects,portfolioPage,workspaceLinks} from "./portal-schedules.mjs";
 import {route,renderView} from "./portal-view.mjs";
 import {portalSharing} from "./portal-approvals.mjs";
 import {permissions,viewerTabs} from "./portal-permissions.mjs";
@@ -87,7 +88,7 @@ async function ownerPage(request,env,actor,record,path,config){
   }
   const plan=await hydrate(env.FILES,slug,record.document);
   const choices=await ownerProjects(env.DB,actor.email,client);
-  const options=JSON.stringify(choices).replaceAll("<","\\u003c");
+  const options=JSON.stringify({projects:choices,links:workspaceLinks}).replaceAll("<","\\u003c");
   const html=config.editor.replace("~PORTAL_MODE~",config.privatePlan?"owner-only":"enabled")
     .replace("~PLAN_NUMBER~",String(record.planId))
     .replace("<!-- PORTAL PROJECTS -->",()=>'<script type="application/json" id="portalProjects">'+options+'</script>')
@@ -114,11 +115,18 @@ async function serve(request,env){
   const actor=await authenticate(request,env,dest).catch(()=>null);
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
+  function workspace(data){
+    if(!data)return reply(403);
+    if(request.headers.get("Accept")==="application/json")return json(data);
+    const snapshot=JSON.stringify(data).replaceAll("<","\\u003c");
+    const html=templates.workspace.html.replace("~WORKSPACE_DATA~",()=>snapshot);
+    return reply(200,html,"text/html; charset=utf-8",{"content-security-policy":templates.workspace.csp});
+  }
   if(dest.page==="workspace"){
+    if(!dest.primary)return workspace(await ownerDashboard(env.DB,actor.email,config));
     const projects=await ownerProjects(env.DB,actor.email,client);
     if(!projects.some(project=>project.slug===slug))return reply(403);
-    const path=!dest.primary&&projects.length>1?"/projects/portfolio/gantt":config.editorPath;
-    return reply(302,null,undefined,{Location:path});
+    return reply(302,null,undefined,{Location:config.editorPath});
   }
   if(dest.page==="portfolio"){
     const snapshot=request.headers.get("Accept")==="application/json";
@@ -148,6 +156,7 @@ async function serve(request,env){
     if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan or any files.");
     if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the project owner.");
   }
+  if(dest.page==="dashboard")return workspace(await viewerDashboard(env.DB,actor.email,config,record,tabs,dest.guest));
   if(dest.page==="pdf"){
     const object=await env.FILES.get("projects/"+slug+"/files/"+dest.digest);
     if(!object||object.size>1048576)return reply(503);

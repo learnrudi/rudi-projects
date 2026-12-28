@@ -1,6 +1,6 @@
 // Bundled with the private workspace page. Links always use the server's partition.
 const planKinds={project:"Projects",campaign:"Campaigns",role:"Operations"};
-const planHref=p=>p.original?"/projects/"+p.slug:destination(p.slug);
+const planHref=p=>p.path??(p.original?"/projects/"+p.slug:destination(p.slug));
 const dayLabel=value=>value?new Date(value+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"Ongoing";
 const updatedLabel=value=>value?new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"—";
 const countLabel=(count,label)=>count+" "+label+(count===1?"":"s");
@@ -106,7 +106,7 @@ function teamDirectory(parent,plans,filter,value){
   pick.dispatchEvent(new Event("change"));
 }
 
-function workspaceAccess(parent,plans,creator){
+function workspaceAccess(parent,plans,creator,examples){
   node(parent,"p","Signed in through Cloudflare Access. Each plan has its own permissions.");
   node(parent,"h2","Plan access","groupTitle");
   if(!plans.length)node(parent,"p","No active memberships.");
@@ -124,12 +124,13 @@ function workspaceAccess(parent,plans,creator){
       else node(controls,"span","Owner only");
     }
   }
+  if(!examples)return;
   const footer=node(parent,"section",undefined,"actions");
   link(footer,"Explore examples",PUBLIC_GALLERY+"/");
   if(creator)link(footer,"Import plan",home+"/import");
 }
 
-function dashboard(data){
+function dashboard(data,{examples=true}={}){
   const {email,creator}=data;
   let snapshot,plans,clients,units,canCombine;
   function apply(current){
@@ -204,7 +205,7 @@ function dashboard(data){
       if(units)businessSettings(root,plans,units,save);
       profileLinks(root,plans,creator,save);
       if(clients)link(root,"Manage existing client labels","#clients","legacyFiling");
-      return workspaceAccess(root,plans,creator);
+      return workspaceAccess(root,plans,creator,examples);
     }
     if(tab==="portfolio"){
       typeNav=portfolio(plans,page,creator,units,canCombine,save);

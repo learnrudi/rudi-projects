@@ -93,7 +93,8 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
 
 async function challenges({target,receipt,pdf,request,defaults}){
   const view="/"+target.slug+"/",editor="/projects/"+target.slug;
-  const paths=["/",view,view+"index.html",view.slice(0,-1),editor,editor+"/permissions",editor+"/activity",
+  const paths=["/",view,view+"index.html",view+"workspace",view.slice(0,-1),
+    "/projects/workspace/home","/projects/workspace/project",editor,editor+"/permissions",editor+"/activity",
     editor+"/preview",editor+"/preview/1",editor+"/preview/1/draft/"+"0".repeat(defaults.length),
     ...(receipt.privateProjects?.length?["/projects/portfolio/gantt"]:[]),
     ...(receipt.privateProjects??[]).flatMap(slug=>["/projects/"+slug,"/projects/"+slug+"/activity"]),

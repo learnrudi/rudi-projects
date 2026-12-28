@@ -34,7 +34,7 @@ The public Pages route at `/portfolio` reads only the three examples and their b
 
 The owner chooses an organization in **Account → Clients** or in the **Workforce** menu. The directory returns organization names and opaque membership IDs. The base site redirects the current tab to the portal’s `/projects/workspace/home`. It no longer hosts a portal preview or serves the old `workspace` API action. Client labels in RUDI only group RUDI-owned plans.
 
-The portal verifies the owner’s sign-in and enabled membership for the primary project. It opens Portfolio Gantt when the owner has several active projects and the primary editor when there is only one. Old project and portfolio bookmarks also hand off to that portal. Use Back to return. A denied handoff shows no initiative data and never falls back to RUDI plans.
+The portal verifies the owner’s sign-in and enabled membership for the primary project. It opens the shared Workforce dashboard with Overview, Portfolio, Team and Settings. The direct project handoff still opens the primary editor. Old project and portfolio bookmarks also hand off to that portal. Use Back to return. A denied handoff shows no initiative data and never falls back to RUDI plans.
 
 A [Cloudflare Access session](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/) can sign the same person into both sites. Each application still needs its own Access token and verifies its own permissions. A session expiry or policy can require sign-in again. The base Worker sends no identity, credentials or project contents in the redirect.
 
@@ -207,7 +207,9 @@ The launch record stores the profile digest. The Worker reads only that version 
 
 ### View multiple projects on a single Gantt
 
-When the portal owner has at least two active projects, choose **Portfolio** in either editor to see the combined timeline. Use the arrow beside **Portfolio** or the title in the header to switch projects. The menu includes search for eight or more projects. The title menu marks the current view and includes **Edit project brief and dates** in the editor. The private page at `/projects/portfolio/gantt` loads the latest saved schedules for this portal on each visit. The page never writes to a plan. Viewers, guests and client previews receive no portfolio access.
+Choose **Portfolio** in a project to open the shared workspace. The owner uses `/projects/workspace/home`. A reviewed viewer uses `/<slug>/workspace` and an invited guest uses `/shared/<slug>/workspace`. These pages share the same dashboard, with the organization’s logo and accent. Each request checks its own audience and permissions. Viewer and guest summaries use only approved fields from their project and visible tabs.
+
+Owners with at least two active projects can open **Portfolio Gantt** from All Initiatives or the project menu. Use the arrow beside **Portfolio** or the title in the header to switch projects. The menu includes search for eight or more projects. The title menu marks the current view and includes **Edit project brief and dates** in the editor. The private page at `/projects/portfolio/gantt` loads the latest saved schedules for this portal on each visit. The page never writes to a plan. The combined Gantt remains owner-only. Client previews stay inside the reviewed project.
 
 The portfolio uses the same Gantt component and calendar controls as a project. **Workstreams** groups activities by project and section. Expand a row to see its tasks, or select the name for details. **All tasks** lists every activity by project. **Milestones** shows only decisions. Each project heading counts completed activities once, including collapsed items. Choose **Open Gantt** to edit the project, and finish saving before switching projects.
 

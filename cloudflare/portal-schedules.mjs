@@ -10,6 +10,8 @@ function schedules(records){
     tasks:JSON.parse(record.tasks),sections:JSON.parse(record.sections??"null")})));
 }
 
+export const workspaceLinks={home:"/projects/workspace/home",label:"Workspace",portfolio:"/projects/portfolio/gantt"};
+
 export async function ownerProjects(db,email,client,schedule=false){
   const {results}=await db.prepare(`SELECT p.slug,json_extract(p.document,'$.name') AS name${schedule?columns:""}
     FROM projects p JOIN members m ON m.project=p.slug JOIN plan_ids i ON i.project=p.slug
@@ -23,7 +25,7 @@ export async function portfolioPage(db,email,config,template){
   const records=await ownerProjects(db,email,config.client,true);
   if(records.length<2||!records.some(record=>record.slug===config.slug))return;
   const {branding}=config.review.workspace;
-  const data=JSON.stringify({branding,projects:schedules(records)}).replaceAll("<","\\u003c");
+  const data=JSON.stringify({branding,projects:schedules(records),links:workspaceLinks}).replaceAll("<","\\u003c");
   return template?template.replace("~PORTFOLIO_DATA~",()=>data):data;
 }
 
