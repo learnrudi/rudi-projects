@@ -1,6 +1,6 @@
 import test from "node:test";
 import {deepStrictEqual,equal} from "node:assert";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {once} from "node:events";
 import {chmodSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -27,6 +27,27 @@ test("a finished browser closes while Chrome's updater is still running",{timeou
   const [updater,...args]=sent.trim().split("\n");
   deepStrictEqual(args,["--one","two words"]);
   equal(process.kill(Number(updater),0),true);
+});
+
+test("Mac checks leave Google Chrome alone when Playwright's Chromium is installed",()=>{
+  const script=`
+import json, sys
+from pathlib import Path
+from types import SimpleNamespace
+sys.path.insert(0, "test")
+import browser
+installed = Path("test/browser.py").resolve()
+def channel(platform, chromium):
+    sys.platform = platform
+    browser.mac_chrome = installed
+    launch = lambda **options: [options["channel"], "executable_path" in options]
+    return browser.launch_chrome(SimpleNamespace(chromium=SimpleNamespace(executable_path=str(chromium), launch=launch)))
+missing = installed.with_name("missing-browser")
+print(json.dumps([channel("darwin", installed), channel("darwin", missing), channel("linux", installed)]))
+`;
+  const result=spawnSync("python3",["-B","-c",script],{encoding:"utf8"});
+  equal(result.status,0,result.stderr);
+  deepStrictEqual(JSON.parse(result.stdout),[["chromium",false],["chrome",true],["chrome",false]]);
 });
 
 test("every browser check opens Chrome through the shared helper",()=>{

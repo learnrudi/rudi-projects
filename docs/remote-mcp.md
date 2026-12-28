@@ -10,7 +10,8 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.30 owner Worker defines eighteen reads and seven RUDI writes. Check the connected version before use. First call
+The 0.9.30 owner Worker defines eighteen reads and seven RUDI writes.
+An explicitly enabled portal also supports `documents_save`. Check the connected version before use. First call
 `workspace_organizations`, then `workspace_switch` with the exact requested
 `organization` ID. A directory listing does not prove access. Require
 `synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
@@ -22,7 +23,8 @@ identities separate. Host workspace boundaries still apply.
 A selection belongs to this conversation. The server saves no account-wide
 default. With multiple organizations configured, a missing selector returns
 no initiative data. Workflow tools always require the explicit RUDI selector. Existing tools retain the single-organization default. Registered
-portals allow only owner reads. The server checks the active RUDI directory
+portals start with owner reads. A separate writer release can enable
+the five owner actions below for the exact enrolled organization. The server checks the active RUDI directory
 entry, pinned portal profile, recovery markers and both the primary and
 selected owner grants. There is no client editing or fallback to RUDI.
 
@@ -70,7 +72,7 @@ No guest, portal or report-only session can access the workflow tools.
 ### Portfolio and lifecycle
 
 These status options apply to the RUDI organization. For a separately
-enrolled read-only portal, omit the status filter.
+enrolled portal, omit the status filter.
 
 Use `initiatives_list` with `status` set to `Active`, `Completed`, `Paused`,
 `Archived`, `Current` (default, excludes archived records) or `All`. Follow
@@ -181,11 +183,11 @@ result with a new read. Never repeat a create with a different key to recover
 from a timeout.
 
 The owner endpoint checks its own Access audience, issuer and owner identity.
-RUDI reads follow enabled membership and tab grants, including owner-only originals and RUDI plans under client labels. Writes and replays require owner membership on an unfiled online initiative.
-Portal operations use the separately enrolled read path. It uses D1 primary reads and guarded updates, appends an
+RUDI reads follow enabled membership and tab grants, including owner-only originals and RUDI plans under client labels. RUDI writes and replays require owner membership on an unfiled online initiative.
+The owner service uses D1 primary reads and guarded updates, appends an
 activity receipt in the write batch, and checks recovery markers in R2.
-There are no file transfers, invitations, access changes, deletes, external
-communications or agent execution tools. The dedicated browser Access grant
+Tool calls cannot invite people, change permissions, delete files or plans,
+send messages or execute agents. The dedicated browser Access grant
 is separate from the three-tool desktop review.
 
 ### Directory and business units
@@ -295,6 +297,54 @@ the pinned identity-only Worker before rolling back identity support.
 These modes do not deploy the portal. Recheck with both clients and stop
 on any mismatched identity, missing directory entry, unexpected writable
 scope or denied read. Never try another organization.
+
+### Enable owner edits for an enrolled portal
+
+Keep the client view read-only. The dedicated owner Worker reuses the same
+sign-ins and storage bindings. An extra binding pins the route, identity
+generation and audience. A missing pin leaves a reader. A mismatch denies
+the portal. The viewer Worker, profiles, reviewed PDFs and grants stay in place.
+
+1. In the authorized workspace run `node cloudflare/keychain.mjs --plan-writer-owner`
+   with private JSON on stdin containing `organization` set to the exact UUID.
+   Review the retained version, candidate digest, linked identity, active
+   grants, viewer checks, storage, audit schema and returned proof.
+2. With approval, send the same object plus that `proof` to
+   `--update-writer-owner`. Run `--verify-writer-owner` with the organization.
+   Stop if a check changes. For an approved rollback, plan again and send
+   the fresh proof and organization to `--rollback-writer-owner`. This restores
+   the retained reader version and leaves saved records intact.
+3. In each host check `workspace_organizations`, `workspace_switch` and
+   `workspace_context`. Require the exact ID, real linked owner, `readOnly: false`
+   and the five tools below. Confirm the host exposes them. Never probe
+   production by creating a sample record.
+
+Use `initiatives_create` for a new private Project. It starts with only the
+existing owner. It has no viewer registration. Subsequent portal releases
+still require an exact reviewed inventory. Reconcile any new private slug
+and its creation receipt with the launch journal under separate review
+before a later release. Never ignore an unexpected row.
+
+Use `initiatives_update` for brief or lifecycle changes, `tasks_save` for
+work, status and notes, and `teams_member_save` for local profiles. Use
+exact Team names and omit directory IDs. Dates, dependencies and status
+on previously approved rows follow the saved schedule. New work, personal
+notes and private files stay out of the reviewed projection.
+
+For `documents_save` supply the portal UUID as `organization`, initiative UUID
+as `id`, current `revision`, unique `requestId` and a `filename`. Use `text`
+for TXT, Markdown or CSV, or standard `base64` for a file accepted by the
+editor. Optionally supply `sha256` in lowercase hex. Use `documentId` to
+replace an existing file, or `taskId` to attach it. To link an existing file
+without uploading, supply both IDs and omit file fields. Check `preview: true`
+first. The limits are 1 MiB per file and 2 MiB per Library. Hosts can impose
+smaller request limits. Only file calls with declared size can exceed 32 KiB.
+
+R2 stores content by digest. The Worker verifies the bytes before D1 saves
+the reference and receipt. Older bytes remain private. A concurrent change
+or failed D1 batch can leave unreferenced bytes. Retry the identical request
+after an uncertain response and check `documents_list` for the link. The
+tool never updates reviewed downloads or publishes new ones.
 
 ## Synthetic browser pilot
 

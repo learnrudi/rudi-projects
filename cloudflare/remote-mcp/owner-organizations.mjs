@@ -1,6 +1,9 @@
+import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
 import {workflowTool} from "../../src/workflow-tools.mjs";
 import {operationRequest} from "../operation-store.mjs";
-import {whileAvailable} from "../recovery-gate.mjs";
+import {writerPin,portalWrites,writePortal,root} from "./portal-writer.mjs";
+import {initiativeStatus,lifecycleColumn} from "../initiative-status.mjs";
+import {servingEpoch,whileAvailable} from "../recovery-gate.mjs";
 import {validWorkspace} from "../workspace-memberships.mjs";
 import {decodeProfile,profileKey} from "../portal-profile.mjs";
 import {ownerStore,projectResult} from "./owner-store.mjs";
@@ -9,7 +12,6 @@ import {identityStatus,principal} from "./owner-identity.mjs";
 const base={id:"rudi",name:"RUDI",readOnly:false};
 const denied={error:"Organization or initiative unavailable. Check workspace_organizations and select again."};
 const required={error:"Pass the exact organization ID from workspace_organizations on every call."};
-const root="SELECT 1 FROM projects a JOIN members g ON g.project=a.slug WHERE a.slug=? AND a.client=? AND a.active=1 AND g.email=? AND g.enabled=1 AND g.role='owner'";
 
 // This directory is for navigation only. The deployment pins one separately
 // reviewed destination. Never turn an argument or a directory URL into a binding.
@@ -22,10 +24,15 @@ async function registered(env,email){
     "SELECT id,name,host,slug,portfolio FROM workspace_memberships WHERE id=? AND issuer=? AND email=? AND enabled=1 AND role='owner'")
     .bind(p.id,p.issuer,email).first();
   if(!row||!validWorkspace(row)||row.host!==p.host||row.slug!==p.slug||row.name!==p.name)return;
+  p.writer=false;
+  if(env.MCP_PORTAL_WRITER){
+    if(!env.MCP_GENERATION||!env.MCP_AUD||env.MCP_PORTAL_WRITER!==await writerPin(env))return;
+    p.writer=true;
+  }
   return p;
 }
 
-async function readPortal(env,p,key,args){
+async function portalRequest(env,p,key,args,actor,authorize){
   const object=await env.PORTAL_FILES.get(profileKey(p.digest));
   if(!object||object.size>1800000)return denied;
   const profile=await decodeProfile(await object.arrayBuffer(),p.digest);
@@ -33,7 +40,10 @@ async function readPortal(env,p,key,args){
   const db=env.PORTAL_DB.withSession("first-primary");
   const anchor=[p.slug,p.client,p.owner];
   if(!await db.prepare(root).bind(...anchor).first())return denied;
-  const context={organization:p.id,workspace:p.name,synthetic:false,scope:"Active owner initiatives",readOnly:true,writes:[]};
+  if(authorize)return writePortal({db,p,profile,files:env.PORTAL_FILES,subject:actor.sub,authorize},key,args);
+  const context={organization:p.id,workspace:p.name,synthetic:false,scope:"Active owner initiatives",
+    readOnly:!p.writer,writes:p.writer?portalWrites:[],
+    ...(p.writer?{creation:"Private projects only",library:{maxFileBytes:libraryFileLimit,maxTotalBytes:libraryLimit}}:{})};
   if(key==="workspace_context")return context;
   const scope=` FROM projects p JOIN plan_ids i ON i.project=p.slug
     JOIN members m ON m.project=p.slug AND m.email=? AND m.enabled=1 AND m.role='owner'
@@ -49,17 +59,39 @@ async function readPortal(env,p,key,args){
     const items=results.slice(0,limit).map(row=>({...row,type:row.type==="role"?"operation":row.type??"project"}));
     return {items,nextOffset:results.length>limit?offset+limit:null};
   }
-  const row=await db.prepare("SELECT i.plan_uuid AS id,p.revision,m.role,s.member AS linkedMember,p.document"+
+  const lifecycle=p.writer&&key==="projects_read"?","+lifecycleColumn:"";
+  const row=await db.prepare("SELECT i.plan_uuid AS id,p.revision,m.role,s.member AS linkedMember,p.document"+lifecycle+
     scope+" AND i.plan_uuid=?").bind(...values,args.id).first();
-  return row?projectResult(row,key,args):denied;
+  if(!row)return denied;
+  const result=projectResult(row,key,args);
+  if(p.writer&&key==="projects_read"&&!result.error){
+    const plan=JSON.parse(row.document),tasks=plan.tasks;
+    result.status=initiativeStatus({total:tasks.length,done:tasks.filter(t=>t.status==="Done").length},row.lifecycle,plan.type);
+    result.writable=true;
+  }
+  return result;
+}
+
+// Directory and alternate proof live outside the portal database. Recheck
+// both and the recovery epochs immediately before each storage operation.
+async function portalGuard(env,p,user,actor){
+  const original=await servingEpoch(env.FILES);
+  const portal=await servingEpoch(env.PORTAL_FILES);
+  return async()=>{
+    if(await servingEpoch(env.FILES)!==original||await servingEpoch(env.PORTAL_FILES)!==portal)return false;
+    const current=await registered(env,actor.email);
+    if(!current?.writer||current.id!==p.id)return false;
+    const active=await principal(env,user);
+    return active?.email===actor.email&&active.proof?.attempt===actor.proof?.attempt;
+  };
 }
 
 export function organizationRouter(env,user,actor){
   const store=ownerStore(env,actor);
-  const multiple=Boolean(env.MCP_PORTAL||env.PORTAL_DB||env.PORTAL_FILES);
+  const multiple=Boolean(env.MCP_PORTAL_WRITER||env.MCP_PORTAL||env.PORTAL_DB||env.PORTAL_FILES);
   const directory=async()=>{
     const p=await registered(env,actor.email);
-    return {organizations:p?[base,{id:p.id,name:p.name,readOnly:true}]:[base],explicitSelection:multiple};
+    return {organizations:p?[base,{id:p.id,name:p.name,readOnly:!p.writer}]:[base],explicitSelection:multiple};
   };
   async function route(key,{organization,...args},write=false){
     if(key==="workspace_organizations")return directory();
@@ -72,13 +104,15 @@ export function organizationRouter(env,user,actor){
       return {...await operationRequest(env,actor,key,args),organization:base.id};
     }
     if(!organization||organization===base.id){
+      if(key==="documents_save")return denied;
       const result=await (write?store.write:store.read)(key,args);
       return {...result,organization:base.id};
     }
-    if(write)return {error:"Only RUDI allows owner MCP changes. No save was attempted."};
     const p=await registered(env,actor.email);
     if(!p||p.id!==organization)return denied;
-    const result=await whileAvailable({FILES:env.PORTAL_FILES},()=>readPortal(env,p,key,args));
+    if(write&&(!p.writer||!portalWrites.includes(key)))return denied;
+    const authorize=write?await portalGuard(env,p,user,actor):undefined;
+    const result=await whileAvailable({FILES:env.PORTAL_FILES},()=>portalRequest(env,p,key,args,actor,authorize));
     if(!await registered(env,actor.email))return denied;
     return {...result,organization};
   }

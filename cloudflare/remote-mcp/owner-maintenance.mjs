@@ -9,8 +9,8 @@ import {baseStorage} from "./owner-deploy.mjs";
 import {identityBindings,identitySchema,checkPair,checkDedicated} from "./identity-policy.mjs";
 import {releaseOwner} from "./owner-release.mjs";
 
-const baseline={id:"1c28390b-285f-4b71-b8b9-b9cfb805635d",
-  digest:"d12eac994c48c6b147baf749c9a4b7b1afe463dc56ef348647aaff46f71ac1d2"};
+const baseline={id:"46b9a4ed-511b-424d-b7ba-13e2c6ae5b27",
+  digest:"f8dfbef249945e0eedaae01c7e025dd6b87b71d78bc2d3409317d27cd6e2b6a6"};
 
 const target={host:"workspace-mcp.learnrudi.com",worker:"rudi-workspace-mcp-owner"};
 const label="RUDI Workspace MCP owner";
@@ -35,13 +35,13 @@ export async function maintain(operator,policy,mode){
     const base=await baseStorage(operator,state.issuer,receipt);
     if(base.audiences.includes(state.app.aud)||!await identitySchema(api,receipt.db))
       throw Error("Verify dedicated owner and identity migration.");
-    return base.storage;
+    return base;
   };
-  const bindings=[...await storage(),...await identityBindings(state.app,pair)];
+  const bindings=[...(await storage()).storage,...await identityBindings(state.app,pair)];
   for(const name of ["MCP_OWNER","MCP_AUD","ACCESS_ISSUER","MCP_SCOPE"])
     bindings.push({name,type:"plain_text",text:field(name)});
-  // Pin the complete opaque portal binding tuple. This update never opens
-  // portal data or changes the existing reader route.
+  // Pin the complete opaque portal binding tuple. The scoped writer rechecks
+  // the portal separately and preserves the route and both storage bindings.
   const keep=live.bindings.filter(b=>["PORTAL_DB","PORTAL_FILES","MCP_PORTAL"].includes(b.name))
     .sort((a,b)=>a.name.localeCompare(b.name));
   const tuple=keep.map(t=>[t.name,t.type,t.text??t.id??t.bucket_name]);
@@ -55,6 +55,17 @@ export async function maintain(operator,policy,mode){
        end.zone!==state.zone||!end.worker)throw Error("Owner configuration changed.");
     await storage();
   };
+  if(mode.endsWith("-writer-owner")){
+    const {configureWriter}=await import("./writer-deploy.mjs");
+    return configureWriter({operator,target,bindings,keep,mode,receipt,storage,recheck,field});
+  }
+  if(field("MCP_PORTAL_WRITER")){
+    const {writerPin}=await import("./portal-writer.mjs");
+    const text=await writerPin(Object.fromEntries(bindings.map(b=>[b.name,b.text])));
+    if(text!==field("MCP_PORTAL_WRITER"))throw Error("Unexpected portal writer binding.");
+    bindings.push({type:"plain_text",name:"MCP_PORTAL_WRITER",text});
+    if(mode==="--rollback-maintenance-owner")throw Error("Use the scoped writer rollback.");
+  }
   const release=mode=>releaseOwner({operator,target,bindings,mode,recheck,baseline});
   if(mode.endsWith("-directory-owner")){
     await release("--plan-mcp-owner");
