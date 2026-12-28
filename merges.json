@@ -693,6 +693,12 @@
       "title": "Review and create a workforce through Owner MCP in Workspace 0.9.31",
       "merged_at": "2026-12-28T23:23:48Z",
       "merge_commit_sha": "41d3ba3f664bceb2f48dd3bd16ac7bc537421f23"
+    },
+    {
+      "number": 116,
+      "title": "Use a primary company sign-in and fallback for Workspace staging",
+      "merged_at": "2026-12-28T23:36:59Z",
+      "merge_commit_sha": "e23c95ccc67bfeddebd292f7914f67b5847e2ea8"
     }
   ]
 }
