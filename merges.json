@@ -515,6 +515,12 @@
       "merge_commit_sha": "a03d21cf1a73bddc7e5d8492791887ebaccbbea2"
     },
     {
+      "number": 86,
+      "title": "Link Library documents to tasks and simplify mobile schedules in Workforce 0.9.16",
+      "merged_at": "2026-12-28T00:31:55Z",
+      "merge_commit_sha": "ecca1e46da970b41821aa24945046429575320f1"
+    },
+    {
       "number": 87,
       "title": "Use the shared Workforce dashboard on reviewed portals",
       "merged_at": "2026-12-28T00:27:51Z",
