@@ -6,6 +6,10 @@ RUDI Workspace brings Projects, Campaigns and Operations together in one workspa
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
 
+## Workspace 0.9.18
+
+[Open RUDI Workspace](https://workspace.learnrudi.com/) for the private dashboard. The sign-in screen identifies RUDI Workspace, the owner editor or shared guest access. Existing bookmarks still use their original sign-in rules. New internal invitations use the workspace hostname. Guest invitations retain their separate protected address. Demo edits stay in the original browser until you choose **Save online** and confirm the copy.
+
 ## Workspace 0.9.17
 
 The release settings live in `scripts/product-brand.json`. To propose a different product label, tagline or main subdomain, edit a copy of the JSON and run `node scripts/configure-brand.mjs path/to/copy.json`. The name follows the RUDI wordmark. Run `node scripts/configure-brand.mjs --check`, rebuild with `node scripts/package.mjs`, inspect the changes and run the tests. The command edits local source only. DNS, Access, registry distribution and organization domains require separate checks.

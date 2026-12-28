@@ -10,9 +10,9 @@ const files=[
   "manifest.json","README.md","SKILL.md","CLOUDFLARE.md","SHARING.md",
   ...["examples.mjs","launch-preview.html","package-demo.mjs"].map(s=>"scripts/"+s),
   ...["examples.html","surface.mjs","task-interface.mjs","view.mjs","online.mjs","template.html"].map(s=>"src/"+s),
-  ...["dashboard.mjs","dashboard-clients.mjs","file-page.html","invitations.mjs","panel.html","share-panel.mjs",
+  ...["access-names.mjs","dashboard.mjs","dashboard-clients.mjs","file-page.html","invitations.mjs","panel.html","share-panel.mjs",
     "workspace-memberships.mjs","workspace-page.html","workspace-page.mjs","workspace-switcher.mjs","workspace-signin.html",
-    "request.mjs","worker.mjs","workspace-domain.mjs","checks/workspace-profile.mjs"].map(s=>"cloudflare/"+s),
+    "request.mjs","worker.mjs","workspace-domain.mjs","checks/workspace-profile.mjs","checks/grant-human.mjs"].map(s=>"cloudflare/"+s),
   ...["online_workspace.py","page.test.mjs","examples.py","public_demo.py"].map(s=>"test/"+s)
 ];
 

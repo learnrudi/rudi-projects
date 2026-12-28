@@ -1,3 +1,4 @@
+import {workspaceBranding} from "./workspace-branding.mjs";
 import {workspaceDomain} from "./workspace-domain-setup.mjs";
 import {inventory} from "./access-inventory.mjs";
 import {registerWorkspace} from "./workspace-registration.mjs";
@@ -19,6 +20,8 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
+  else if(["--plan-workspace-branding","--apply-workspace-branding"].includes(mode))
+    await workspaceBranding(connect(),mode==="--apply-workspace-branding");
   else if(mode==="--access-inventory")await inventory(connect());
   else if(mode==="--setup-guest-access")await setupGuests(connect());
   else if(mode==="--setup-portal-guests")await setupPortalGuests(connect(),JSON.parse(readFileSync(0,"utf8")));

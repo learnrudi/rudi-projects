@@ -1,9 +1,9 @@
 import {pilot} from "./account.mjs";
 
-const policyName="RUDI Projects pilot owner";
+import {ownerLabel as policyName,knownOwnerPolicy} from "./access-names.mjs";
 export function verifyPolicy(policy,email){
   const rules=policy?.include;
-  if(policy?.name!==policyName||policy.decision!=="allow"||rules?.length!==1||
+  if(!knownOwnerPolicy(policy?.name)||policy.decision!=="allow"||rules?.length!==1||
      rules[0]?.email?.email?.toLowerCase()!==email||Object.keys(rules[0]).length!==1||
      policy.exclude?.length||policy.require?.length)
     throw Error("Access policy must allow only the signed-in RUDI owner");
@@ -12,7 +12,7 @@ export function verifyPolicy(policy,email){
 export async function setupAccess({api,email},{state,save}){
   if(!state.policy){
     const policies=await api("/access/policies?per_page=100");
-    if(policies.some(p=>p.name===policyName))throw Error("Access policy name already in use");
+    if(policies.some(p=>knownOwnerPolicy(p.name)))throw Error("Access policy name already in use");
     const created=await api("/access/policies",{method:"POST",body:{
       name:policyName,decision:"allow",include:[{email:{email}}],exclude:[],require:[]
     }});
@@ -22,7 +22,7 @@ export async function setupAccess({api,email},{state,save}){
   verifyPolicy(await api("/access/policies/"+state.policy),email);
   if(!state.app){
     const created=await api("/access/apps",{method:"POST",body:{
-      name:"RUDI Projects pilot",type:"self_hosted",domain:pilot.host,
+      name:policyName,type:"self_hosted",domain:pilot.host,
       app_launcher_visible:false,session_duration:"8h",policies:[{id:state.policy,precedence:1}]
     }});
     if(!created.id)throw Error("Access application creation unconfirmed");

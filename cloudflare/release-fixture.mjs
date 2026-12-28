@@ -3,6 +3,7 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {pilot} from "./account.mjs";
 import {clientTarget} from "./request.mjs";
+import {inviteBindings,inviteFrom} from "./invite-sender.mjs";
 import {metadata} from "./deploy.mjs";
 import {signature} from "./client-access.mjs";
 import {rollout} from "./publish.mjs";
@@ -53,7 +54,7 @@ function deployment(t,target){
   return {target,db,data,store,config,app,policy,access,version:"before",staged:0};
 }
 
-export function fleet(t,{guests=false}={}){
+export function fleet(t,{guests=false,legacyMail=false}={}){
   const clients=[pilot,clientTarget("one","sample"),clientTarget("two","sample")].map(target=>deployment(t,target));
   const [base,one,two]=clients;
   const lookup=id=>clients.find(c=>c.target.client===id);
@@ -65,6 +66,11 @@ export function fleet(t,{guests=false}={}){
     policies:[{id:"guest"}],allowed_idps:["otp"]};
   const guestRule={id:"guest",decision:"allow",include:[{login_method:{id:"otp"}}]};
   if(guests)base.data.sharedAccess={app:"guest",policy:"guest",audience:"shared"};
+  if(legacyMail){
+    Object.assign(base.data.resources,{inviteFrom,sharedApp:"guest"});
+    base.config.bindings.splice(-2,0,{type:"plain_text",name:"SHARED_AUD",text:"shared"});
+    base.config.bindings.push(...inviteBindings());
+  }
   const sender={enabled:true,name:"notify.learnrudi.com",id:"sender"};
   const dns={status:"ready",errors:[]};
   const writes=[];

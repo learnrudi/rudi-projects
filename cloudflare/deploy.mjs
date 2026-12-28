@@ -1,4 +1,4 @@
-import {inviteBindings,inviteFrom} from "./invite-sender.mjs";
+import {inviteBindings,registeredSender} from "./invite-sender.mjs";
 import {operatorRequest} from "./operator-request.mjs";
 import {pilot} from "./account.mjs";
 import {workerBundle} from "./bundle.mjs";
@@ -20,7 +20,7 @@ export function metadata(db,access,target,workspace){
     const {WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN}=workspace;
     Object.assign(vars,{WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN});
     if(workspace.TASK_MANAGER==="1")vars.TASK_MANAGER="1";
-    if(workspace.INVITE_FROM!==undefined&&(!workspace.SHARED_AUD||workspace.INVITE_FROM!==inviteFrom))
+    if(workspace.INVITE_FROM!==undefined&&(!workspace.SHARED_AUD||!registeredSender(workspace.INVITE_FROM)))
       throw Error("Unexpected workspace invitation sender");
     if(workspace.SHARED_AUD){
       if(target.client!==pilot.client||[access?.audience,WORKSPACE_AUD].includes(workspace.SHARED_AUD))
@@ -35,7 +35,7 @@ export function metadata(db,access,target,workspace){
     bindings:[
       {type:"d1",name:"DB",id:db},{type:"r2_bucket",name:"FILES",bucket_name:target.bucket},
       ...Object.entries(vars).map(([name,text])=>({name,type:"plain_text",text})),
-      ...(workspace?.INVITE_FROM?inviteBindings():[])
+      ...(workspace?.INVITE_FROM?inviteBindings(workspace.INVITE_FROM):[])
     ]
   };
 }

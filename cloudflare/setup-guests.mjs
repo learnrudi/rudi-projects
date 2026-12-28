@@ -1,4 +1,5 @@
 import {isDeepStrictEqual as same} from "node:util";
+import {guestLabel,knownGuest} from "./access-names.mjs";
 import {pilot} from "./account.mjs";
 import {guestAccess,verifyGuestRule} from "./guest-access.mjs";
 import {exclusive,journal} from "./journal.mjs";
@@ -9,7 +10,8 @@ import {workspaceAccess} from "./workspace-deploy.mjs";
 // Keep creation separate from release. Never adopt another application's
 // policy, edit account login methods or authorize users in the workspace.
 export async function registerGuests(api,store,issuer,existingAudiences,request=fetch,portal){
-  const name=portal?"RUDI Projects guests · "+portal.target.host:"RUDI Projects shared guests";
+  const name=portal?guestLabel+" · "+portal.target.host:guestLabel;
+  const matches=value=>portal?[name,"RUDI Projects guests · "+portal.target.host].includes(value):knownGuest(value);
   const domain=(portal?.target.host??pilot.host)+"/shared";
   const data=store.read();
   const save=patch=>{
@@ -22,10 +24,10 @@ export async function registerGuests(api,store,issuer,existingAudiences,request=
     if(providers.length!==1||!providers[0].id)throw Error("Expected one existing email PIN provider");
     const {id}=providers[0];
     const apps=await api("/access/apps?per_page=100");
-    if(apps.some(app=>app.domain===domain||app.name===name))throw Error("Guest Access application already exists");
+    if(apps.some(app=>app.domain===domain||matches(app.name)))throw Error("Guest Access application already exists");
     if(!data.guestSetupPolicy){
       const policies=await api("/access/policies?per_page=100");
-      if(policies.some(rule=>rule.name===name))throw Error("Guest Access policy already exists");
+      if(policies.some(rule=>matches(rule.name)))throw Error("Guest Access policy already exists");
       const created=await api("/access/policies",{method:"POST",body:{
         name,decision:"allow",include:[{login_method:{id}}],require:[],exclude:[]
       }});
@@ -36,7 +38,7 @@ export async function registerGuests(api,store,issuer,existingAudiences,request=
     if(!/^[a-z0-9-]{1,128}$/i.test(policy))throw Error("Invalid guest policy receipt");
     const rule=await api("/access/policies/"+policy);
     verifyGuestRule(rule,policy,id);
-    if(rule.name!==name||apps.some(app=>app.policies?.some(p=>(p.id??p)===policy)))
+    if(!matches(rule.name)||apps.some(app=>app.policies?.some(p=>(p.id??p)===policy)))
       throw Error("Unexpected guest policy attachment");
     const app=await api("/access/apps",{method:"POST",body:{
       type:"self_hosted",name,domain,app_launcher_visible:false,session_duration:"8h",

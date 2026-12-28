@@ -10635,7 +10635,7 @@ function onlineControls(start){
   const label=home?accountLabel:owner?(plan.type==="project"?"Share project":"Invite team"):saved?"Open online":"Save online";
   control.textContent=label;
   control.hidden=!!previewSession&&!previewSession.hosted;
-  control.title=publicStarter&&!home&&!saved?"RUDI pilot · Sign in to save a private copy":label;
+  control.title=publicStarter&&!home&&!saved?"RUDI Workspace · Sign in to save a private copy":label;
   control.setAttribute("aria-label",label);
   control.run=home?myPlans:owner?inviteTeam:saved?()=>window.open(onlineCopy.url,"_blank","noopener"):beginTransfer;
 }

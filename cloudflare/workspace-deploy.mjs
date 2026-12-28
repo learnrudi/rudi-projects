@@ -9,7 +9,7 @@ import {livePilotVersion,checkWorker,updatePilotEditor,release} from "./deploy.m
 import {inspect,query,ensureStorage,initialize} from "./provision.mjs";
 import {verifyPilot} from "./verify.mjs";
 
-const name="RUDI Projects online workspace";
+import {workspaceLabel as name,knownWorkspace} from "./access-names.mjs";
 const domain=pilot.host+"/workspace";
 
 export async function workspaceAccess({api,email},{state,save},write){
@@ -18,13 +18,13 @@ export async function workspaceAccess({api,email},{state,save},write){
   if(!state.workspacePolicy){
     if(!write)throw Error("Missing workspace policy");
     const policies=await api("/access/policies?per_page=100");
-    if(policies.some(item=>item.name===name))throw Error("Workspace policy already exists");
+    if(policies.some(item=>knownWorkspace(item.name)))throw Error("Workspace policy already exists");
     const created=await api("/access/policies",{method:"POST",body:{name,decision:"allow",include,require:[],exclude:[]}});
     if(!created.id)throw Error("Workspace policy not confirmed");
     save({workspacePolicy:created.id});
   }
   const policy=await api("/access/policies/"+state.workspacePolicy);
-  if(policy.name!==name||policy.decision!=="allow"||!same(policy.include,include)||policy.require?.length||policy.exclude?.length)
+  if(!knownWorkspace(policy.name)||policy.decision!=="allow"||!same(policy.include,include)||policy.require?.length||policy.exclude?.length)
     throw Error("Unexpected workspace policy");
   if(!state.workspaceApp){
     if(!write)throw Error("Missing workspace application");
@@ -34,7 +34,7 @@ export async function workspaceAccess({api,email},{state,save},write){
     save({workspaceApp:app.id});
   }
   const app=await api("/access/apps/"+state.workspaceApp);
-  if(!app.aud||app.name!==name||app.domain!==domain||app.type!=="self_hosted"||app.app_launcher_visible!==false||
+  if(!app.aud||!knownWorkspace(app.name)||app.domain!==domain||app.type!=="self_hosted"||app.app_launcher_visible!==false||
     app.policies?.length!==1||app.policies[0].id!==state.workspacePolicy||app.session_duration!=="8h")
     throw Error("Unexpected workspace application");
   return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone,...(hasWorkspaceHost(app)?{workspaceHost:true}:{})};
