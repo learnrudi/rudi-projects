@@ -122,7 +122,7 @@ def exercise(browser, pipe):
     loc(".planName").first.click()
     expect(loc("button.fold[aria-expanded=true]")).to_have_count(0)
     loc("button.fold").first.click()
-    expect(loc("#chart button.name").first).to_be_visible()
+    expect(loc("#chart button.taskTitle").first).to_be_visible()
     page.go_back()
     expect(search).to_have_value("RUDI")
     expect(loc(".planName")).to_have_count(1)

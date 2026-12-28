@@ -128,11 +128,9 @@ plan in its place.
 
 ### File version
 
-A plan with these links uses a version 3 file envelope, with or without a
-chosen finish date. Plans without them keep version 1 or 2 and save exactly as
-before. Removing the last link returns the plan to its earlier version.
+Cross-project prerequisites require format 3 unless the plan also links Library items to tasks, which requires format 4.
 
-**Every release before this one refuses a version 3 file and leaves it
+**Every catalog release before 0.9.5 refuses a version 3 file and leaves it
 unchanged.** This includes earlier builds labeled 0.9.3. Update every editor,
 CLI, MCP installation and hosted workspace that shares a plan before linking
 it. An installation supports these links if `node scripts/projects.mjs --help`
@@ -182,8 +180,7 @@ computer does, until an operator checks and clears it.
 
 ## Plans with a chosen finish
 
-A plan with a saved `endDate` uses a version 2 file envelope. Plans on the
-default three months keep version 1 and open everywhere. Releases without
+Without cross-project prerequisites or task documents, a saved `endDate` uses format 2 and the default three months use format 1. Releases without
 version 2 support refuse the file and leave it unchanged. Before this change,
 an older writer could open a long plan and save it without its finish date.
 
@@ -313,6 +310,12 @@ workspace after verifying every entry in its location index. An explicit
 `--registered` to follow mappings. Keep both files out of source control.
 After changing profiles, restart the affected MCP worker. Check the returned
 plan ID and revision against a direct read before editing.
+
+## Task documents in 0.9.16
+
+Use the paperclip in Tasks or Gantt to attach, preview or unlink a Library item. You can also choose **Assign to tasks** in the Library. Unlinking keeps the file and any other links. Filter either view by attachment status. On a phone, open **View options** to show detailed task rows.
+
+Update every editor, CLI and hosted workspace before linking documents. Reopen older tabs after saving your work. Plans with task links use format 4. Earlier writers refuse those files. After the last link is removed, the file uses format 3 for cross-project prerequisites, 2 for a chosen finish, or 1 otherwise.
 
 ## Workspace branding and Library
 

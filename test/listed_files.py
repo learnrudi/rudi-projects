@@ -85,7 +85,9 @@ def exercise(browser, pipe):
     contents = {"Brief": b"Harbor brief", "Notes": b"Harbor notes", "Map": b"Harbor map"}
     items = [dict(id=name.lower(), title=name, folder="", filename=name.lower() + ".txt", data=b64(raw))
              for name, raw in contents.items()]
-    plan = dict(name="Harbor", month="2027-01", type="project", tasks=[], team=[], deliverables=[], objective="",
+    task = dict(id="draft", name="Prepare the report", kind="work", group="Reporting", status="Planned", needs=[],
+                start="2027-01-02", end="2027-01-05", notes="", lead="", assignee="")
+    plan = dict(name="Harbor", month="2027-01", type="project", tasks=[task], team=[], deliverables=[], objective="",
                 strategy="", target="", library=dict(folders=[], items=items))
     created = send(dict(path="/workspace/api", email=owner, origin=host, body=dict(action="save", plan=plan)))
     path = "/workspace/plans/" + json.loads(created["body"])["slug"]
@@ -174,14 +176,142 @@ def exercise(browser, pipe):
     assert kept["Three.txt"]["storedBytes"] == len(big)
     print("PASS uploads count the listed files, so the third large one is stored on its own")
 
-    guest, _ = session("viewer@example.org")
+    # The task drawer stages the document and uploads it only after a valid task save.
+    page.goto(host + path + "#task-draft")
+    page.reload()
+    click(page, "Add documents")
+    picker = page.locator(".taskDocumentPicker[open]")
+    picker.get_by_role("checkbox", name="Map").check()
+    picker.locator(".saveEdit").click()
+    click(page, "Add documents")
+    picker.get_by_text("Upload file", exact=True).click()
+    before = state["seen"].count(("POST", path + "/uploads"))
+    picker.get_by_label("Choose file").set_input_files(
+        dict(name="task-attachment.txt", mimeType="text/plain", buffer=b"x" * 1050000))
+    picker.locator(".saveEdit").click()
+    assert state["seen"].count(("POST", path + "/uploads")) == before
+    state["blocked"] = True
+    page.locator("#panel .saveEdit").click()
+    page.locator("#panel .editInfo.warning").wait_for()
+    state["blocked"] = False
+    page.locator("#panel .saveEdit").click()
+    page.locator("#panel").wait_for(state="hidden")
+    saved(page)
+    page.reload()
+    attachments = baseline(page)["library"]
+    assert attachments["items"][-1]["storedBytes"] == 1050000
+    assert attachments["taskLinks"] == [dict(taskId="draft", documentId=doc)
+                                        for doc in ["map", attachments["items"][-1]["id"]]]
+    assert preview(page, "Map") == "Harbor map"
+    page.keyboard.press("Escape")
+    print("PASS a hosted task save stores links and retries a failed large upload")
+
+    click(page, "Library")
+    click(page, "Options for Notes")
+    click(page, "Assign to tasks")
+    picker.get_by_role("checkbox", name="Prepare the report").check()
+    picker.locator(".saveEdit").click()
+    saved(page)
+    page.reload()
+    linked = baseline(page)["library"]
+    assert linked["items"] == attachments["items"]
+    assert linked["taskLinks"] == attachments["taskLinks"] + [dict(taskId="draft", documentId="notes")]
+    page.get_by_label("Search library", exact=True).fill("Notes")
+    page.locator(".libraryTask").click()
+    assert preview(page, "Notes") == "Harbor notes"
+    page.keyboard.press("Escape")
+    print("PASS assigning a listed document preserves existing links and file contents after reload")
+
+    # Quick attachment shares the private file uploader without saving the task form.
+    click(page, "Gantt")
+    tasks_before = baseline(page)["tasks"]
+    clip = page.locator('[data-task="draft"] .taskDocCount')
+    clip.click()
+    click(page, "Add documents")
+    picker.get_by_text("Upload file", exact=True).click()
+    picker.get_by_label("Choose file").set_input_files(
+        dict(name="paperclip.txt", mimeType="text/plain", buffer=b"p" * 1050001))
+    state["blocked"] = True
+    picker.locator(".saveEdit").click()
+    picker.locator(".editInfo.warning").wait_for()
+    assert clip.inner_text() == "3" and not page.locator("#panel").is_visible()
+    state["blocked"] = False
+    picker.locator(".saveEdit").click()
+    picker.wait_for(state="hidden")
+    saved(page)
+    assert clip.inner_text() == "4" and not page.locator("#panel").is_visible()
+    page.reload()
+    after = baseline(page)
+    assert after["tasks"] == tasks_before
+    item = after["library"]["items"][-1]
+    assert item["storedBytes"] == 1050001 and item["filename"] == "paperclip.txt"
+    assert after["library"]["taskLinks"] == linked["taskLinks"] + [dict(taskId="draft", documentId=item["id"])]
+    click(page, "Tasks")
+    clip.click()
+    assert preview(page, "paperclip.txt").startswith("pppp")
+    page.keyboard.press("Escape")
+    print("PASS a failed paperclip upload retries without a second link or task changes")
+
+    clip.click()
+    click(page, "Unlink paperclip.txt")
+    saved(page)
+    assert clip.inner_text() == "3" and not page.locator("#panel").is_visible()
+    page.reload()
+    unlinked = baseline(page)
+    assert unlinked["tasks"] == tasks_before
+    assert unlinked["library"]["items"] == after["library"]["items"]
+    assert unlinked["library"]["taskLinks"] == linked["taskLinks"]
+    click(page, "Library")
+    assert preview(page, "paperclip.txt").startswith("pppp")
+    print("PASS unlink keeps the hosted file and all unrelated task links after reload")
+
+    guest, guest_state = session("viewer@example.org")
     click(page, "Team")
     invite = send(dict(path="/workspace/api", email=owner, origin=host,
                        body=dict(action="invite", slug=path.split("/")[-1], email="viewer@example.org", role="viewer")))
     code = json.loads(invite["body"])["code"]
     send(dict(path="/workspace/api", email="viewer@example.org", origin=host, body=dict(action="accept", code=code)))
     guest.goto(host + path)
+    click(guest, "Tasks")
+    clip = guest.locator('[data-task="draft"] .taskDocCount')
+    assert clip.inner_text() == "3"
+    documents = guest.get_by_label("Filter by documents", exact=True)
+    documents.select_option(label="No documents")
+    assert clip.is_hidden()
+    documents.select_option(label="Has documents")
+    assert clip.is_visible()
+    clip.click()
+    quick = guest.locator(".linkedDocuments[open]")
+    assert quick.locator(".taskDocRow").count() == 3
+    assert not guest.locator("#panel").is_visible()
+    assert not quick.locator(".taskDocAdd,.taskDocRemove").count()
+    assert not [p for _, p in guest_state["seen"] if "/files" in p]
+    guest_state["blocked"] = True
+    click(guest, "Preview Map")
+    guest.locator(".previewMessage").filter(has_text="Unable to open").wait_for()
+    assert guest.locator(".previewDownload").is_hidden()
+    guest.keyboard.press("Escape")
+    guest_state["blocked"] = False
+    assert preview(guest, "Map") == "Harbor map"
+    assert quick.is_visible() and not guest.locator("#panel").is_visible()
+    guest.keyboard.press("Escape")
+    assert clip.evaluate("el=>el===document.activeElement")
     click(guest, "Library")
+    task_links = guest.get_by_label("Filter by task links", exact=True)
+    reads = [p for _, p in guest_state["seen"] if "/files" in p]
+    task_links.select_option(label="Not linked to tasks")
+    assert guest.get_by_role("button", name="Preview paperclip.txt").is_visible()
+    assert not guest.locator(".libraryTask").count()
+    task_links.select_option(label="Linked to tasks")
+    assert guest.locator(".libraryTask").count() == 3
+    assert [p for _, p in guest_state["seen"] if "/files" in p] == reads
+    assert preview(guest, "Map") == "Harbor map"
+    click(guest, "Options for Notes")
+    assert not guest.get_by_role("button", name="Assign to tasks").count()
+    guest.keyboard.press("Escape")
+    guest.locator(".libraryTask").first.click()
+    guest.locator("#panel .taskDocuments").wait_for()
+    assert guest.locator(".taskDocAdd,.taskDocRemove").count() == 0
     assert preview(guest, "Map") == "Harbor map"
     people = json.loads(send(dict(path=path + "/permissions", email=owner))["body"])["viewers"]
     page.goto(host + path + "/preview/" + str(people[0]["id"]))

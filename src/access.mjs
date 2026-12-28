@@ -110,6 +110,7 @@ function previewTask(t){
   add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
   if(onHold(t))add(content,"p","","Requirement in another project · Unavailable");
   if(t.notes)add(content,"p","reviewText",t.notes);
+  taskDocuments(content,t,false);
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());
     add(content,"p","reviewText",entry.text);

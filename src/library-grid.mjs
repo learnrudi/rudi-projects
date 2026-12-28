@@ -32,7 +32,7 @@ function librarySwitch(filters,display){
   update();
 }
 
-function libraryFilterToggle(filters,folder,kind){
+function libraryFilterToggle(filters,...menus){
   const control=button(filters,"libraryFilterToggle","Filters",()=>{
     const expanded=filters.classList.toggle("showFilters");
     control.setAttribute("aria-expanded",String(expanded));
@@ -48,7 +48,7 @@ function libraryFilterToggle(filters,folder,kind){
     }
   };
   return ()=>{
-    const count=Number(!!folder.value)+Number(!!kind.value);
+    const count=menus.filter(menu=>menu?.value).length;
     control.classList.toggle("isFiltered",!!count);
     control.setAttribute("aria-label",count?"Filters, "+count+" active":"Filters");
   };
@@ -87,6 +87,10 @@ function cardOptions(card,doc,file,lib,open,signal){
     });
   }
   if(lib){
+    if(editableScheduleTab()){
+      toggle.dataset.libraryItem=doc.id;
+      option("Assign to tasks",()=>assignDocument(lib,doc)).setAttribute("aria-haspopup","dialog");
+    }
     option("Edit",()=>documentForm(!doc.url,doc));
     option("Remove",()=>removeLibraryItem(lib,doc));
     const select=add(add(menu,"label","libraryMove","Move to"),"select");
@@ -152,7 +156,7 @@ function fileKind(file){
 }
 
 // Reuse cards during search so typing does not download the same file on every key.
-function documentGrid(lib){
+function documentGrid(lib,sources){
   const cards=new Map();
   let visible;
   let grids=[];
@@ -183,7 +187,7 @@ function documentGrid(lib){
     thumb.setAttribute("aria-hidden","true");
     const fallback=add(thumb,"span","cardFallback",file?kind:target.host||documentKind(doc));
     controlIcon(fallback,doc.url&&!file?"link":"sheet");
-    if(editing)libraryCard(card,target,thumb,doc,file);
+    if(editing)libraryCard(card,target,thumb,doc,file,sources);
     cardOptions(card,doc,file,lib,open,signal);
     if(file&&/\.(?:pdf|png|jpe?g)$/i.test(file.filename))watch(thumb,file);
     return card;

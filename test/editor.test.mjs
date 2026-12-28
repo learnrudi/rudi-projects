@@ -21,6 +21,7 @@ test("the public project snapshot separates merged work, supervised agents and t
     const url="https://github.com/learnrudi/rudi-projects/pull/"+number;
     assert.equal(task.status,"Done");
     assert.ok(task.notes.includes(url)&&docs.some(doc=>doc.url===url));
+    assert.ok(plan.library.taskLinks.some(link=>link.taskId===task.id&&link.documentId===docs.find(doc=>doc.url===url).id));
   }
   assert.equal(plan.library.items.filter(item=>item.type==="Guide").length,4);
   assert.ok(plan.tasks.filter(t=>t.group==="Cloudflare pilot").every(t=>t.status!=="Done"));

@@ -58,6 +58,10 @@
 }
 @media print{.weekPicker{display:none}}
 
+@media screen and (max-width:680px) {
+  #chart.compactRows .job .repeatHint,
+  #chart.compactRows.listing.rolePlan .job .sourceCell {display:none}
+}
 .listing .listOnly.sourceCell {display:none}
 #schedule:has(.rolePlan) :is(.timeOptions,.timeCustom,.periodNav) {display:none}
 #chart.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}

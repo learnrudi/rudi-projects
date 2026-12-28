@@ -2,7 +2,7 @@
   "id": "stack:rudi-projects",
   "kind": "stack",
   "name": "RUDI Workforce",
-  "version": "0.9.3",
+  "version": "0.9.16",
   "runtime": "node",
   "description": "Manage RUDI Workforce projects, campaigns and operations with teams, tasks and progress reports.",
   "command": [

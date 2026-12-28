@@ -284,12 +284,12 @@ function refreshLinked([from,to]){
     if(names===(parts.linked?.title??""))continue;
     parts.linked?.remove();
     delete parts.linked;
-    name.removeAttribute("aria-description");
+    parts.opener.removeAttribute("aria-description");
     if(!names)continue;
     const count=earlier.length+later.length;
     parts.linked=add(name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
     parts.linked.title=names;
-    name.setAttribute("aria-description",names);
+    parts.opener.setAttribute("aria-description",names);
   }
 }
 function placeSchedule(parts,t){

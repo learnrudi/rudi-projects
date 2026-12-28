@@ -118,6 +118,14 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
         assert find("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth"), width
         if width <= 390:
             row = find(".job").first
+            assert row.locator(".sourceCell").is_hidden()
+            assert row.locator(".compactRange").is_visible()
+            snap("tasks"+str(width))
+            find("#viewOptions").click()
+            details = page.get_by_label("Show detailed rows")
+            assert not details.is_checked()
+            details.check()
+            find(".sheetTitle button").click()
             sources = row.locator(".sourceCell").bounding_box()
             dates = row.locator(".compactRange").bounding_box()
             assert dates["y"] + dates["height"] <= sources["y"] + 1
@@ -127,8 +135,9 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
             find("#viewOptions").click()
             assert find(".sheetTimeline").is_hidden()
             assert find(".taskFilters").is_visible()
+            details.uncheck()
             find(".sheetTitle button").click()
-            snap("tasks"+str(width))
+            assert row.locator(".sourceCell").is_hidden()
     page.set_viewport_size({"width": 1320, "height": 816})
     find('[data-task="refund"] .name').click()
     assert page.get_by_label("Data sources", exact=True).input_value() == "T-43, order 1843"

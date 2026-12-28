@@ -56,28 +56,38 @@ function libraryLocation(parent,doc){
   }else place.textContent=wholePlanLabel();
 }
 
-// Only use explicit IDs from the active example. Never derive assignments from names or sections.
-const exampleOutputs=new Map(JSON.parse(get("exampleOutputs")?.textContent||"[]"));
-function libraryRelatedTask(doc){
-  if(!gallery||shared||!document.querySelector(".resetExample")||plan.type!=="project")return;
-  const taskId=exampleOutputs.get(doc.id);
-  if(!taskId)return;
-  const tab=viewKeys().find(key=>key==="gantt"||key==="list");
-  const task=plan.tasks.find(t=>t.id===taskId);
-  if(task&&tab)return {task,tab};
+function editableScheduleTab(){
+  return ["list","gantt"].find(key=>tabLevel(key)==="edit");
 }
-function libraryTasks(parent,doc){
-  const entry=libraryRelatedTask(doc);
-  if(!entry)return;
+function librarySources(){
+  const sources=new Map();
+  const allowed=viewKeys();
+  const tab=editableScheduleTab()||["list","gantt"].find(key=>allowed.includes(key));
+  if(!tab||!plan.library?.taskLinks)return sources;
+  const tasks=new Map(plan.tasks.map(t=>[t.id,t]));
+  for(const {taskId,documentId} of plan.library.taskLinks){
+    const task=tasks.get(taskId);
+    if(!task)continue;
+    if(!sources.has(documentId))sources.set(documentId,[]);
+    sources.get(documentId).push({task,tab});
+  }
+  return sources;
+}
+function libraryTasks(parent,doc,sources){
+  const entries=sources.get(doc.id);
+  if(!entries)return;
   const links=add(parent,"div","libraryTasks");
-  const {task,tab}=entry;
-  action(links,"↳ "+task.name,()=>{
-    selectSection(tab);
-    showTask(task);
-  },"libraryTask");
+  for(const {task,tab} of entries){
+    const name=plan.type==="role"?task.name+" · "+task.start:task.name;
+    action(links,"↳ "+name,()=>{
+      if(plan.type==="role"){chosenWeek=monday(task.start);render()}
+      selectSection(tab);
+      showTask(task);
+    },"libraryTask").title=task.group+" · "+rangeLabel(task);
+  }
 }
 
-function libraryCard(card,target,thumb,doc,file){
+function libraryCard(card,target,thumb,doc,file,sources){
   if(file?.data&&fileKind(file)==="TXT"){
     // Display only text already embedded in the file. Never fetch a link.
     const bytes=Uint8Array.from(atob(file.data.slice(0,512)),c=>c.charCodeAt(0));
@@ -85,7 +95,7 @@ function libraryCard(card,target,thumb,doc,file){
     add(thumb,"span","libraryExcerpt",new TextDecoder().decode(bytes));
   }else if(!file||!/\.(pdf|png|jpe?g)$/i.test(file.filename))thumb.hidden=true;
   libraryLocation(target,doc);
-  libraryTasks(card,doc);
+  libraryTasks(card,doc,sources);
 }
 
 // Expansion belongs to the current Library visit. Search and filters always reveal their matches.
@@ -97,7 +107,7 @@ function libraryFolderCount(items){
 }
 
 function libraryGroups(list,lib,matches,expanded,display){
-  if(libraryState.query.trim()||libraryState.folder||libraryState.type){
+  if(libraryState.query.trim()||libraryState.folder||libraryState.type||libraryState.linkStatus){
     return matches.length?[{root:list,items:matches}]:[];
   }
   const folders=new Map(lib.folders.map(name=>[name,[]]));
@@ -138,17 +148,17 @@ function libraryGroups(list,lib,matches,expanded,display){
   return groups;
 }
 
-function libraryRowGroups(groups,lib){
+function libraryRowGroups(groups,lib,sources){
   libraryWork=new AbortController();
   const visible=groups.flatMap(group=>group.items);
-  for(const {root,items} of groups)libraryTable(root,items,lib,visible);
+  for(const {root,items} of groups)libraryTable(root,items,lib,visible,sources);
 }
 
-function libraryTable(root,items,lib,visible){
+function libraryTable(root,items,lib,visible,sources){
   const table=add(root,"table","libraryTable");
   table.setAttribute("aria-label","Documents");
   const head=add(add(table,"thead"),"tr");
-  const related=items.some(libraryRelatedTask);
+  const related=items.some(doc=>sources.has(doc.id));
   for(const label of ["Document","Location",...(related?["Related tasks"]:[]),""]){
     const cell=add(head,"th","",label);
     cell.scope="col";
@@ -164,7 +174,7 @@ function libraryTable(root,items,lib,visible){
     const target=fileTarget(name,"libraryOpen",doc,file,open);
     libraryDocument(target,doc,file);
     libraryLocation(add(row,"td","libraryFiling"),doc);
-    if(related)libraryTasks(add(row,"td","libraryRelated"),doc);
+    if(related)libraryTasks(add(row,"td","libraryRelated"),doc,sources);
     const options=add(row,"td","libraryOptions");
     cardOptions(options,doc,file,lib,open,libraryWork.signal);
   }

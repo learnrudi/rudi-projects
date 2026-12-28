@@ -88,6 +88,8 @@ function documentTable(root,items,lib){
   }
 }
 function removeLibraryItem(lib,doc){
-  if(confirm("Remove “"+doc.title+"” from this workspace?"))
-    saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
+  const kept=(lib.taskLinks??[]).filter(link=>link.documentId!==doc.id);
+  const warning=kept.length!==(lib.taskLinks?.length??0)?" This also removes its task links.":"";
+  if(confirm("Remove “"+doc.title+"” from this workspace?"+warning))
+    saveLibrary(withTaskLinks({...lib,items:lib.items.filter(i=>i!==doc)},kept));
 }

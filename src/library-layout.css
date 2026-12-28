@@ -10,7 +10,9 @@
     background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%2350575C' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.75'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E") no-repeat 3px center;
     flex:1 1 150px;min-width:0;padding-left:27px
   }
+  .libraryChoices {display:contents}
   #records .libraryFilters select {width:auto;max-width:23%;flex:0 1 auto}
+  #records .libraryFilters .taskDocumentFilter select {width:100%;max-width:none;padding-inline-start:22px}
   #records .librarySwitch {
     color:var(--sub);gap:2px;padding:0;background:var(--wash);border-radius:7px;
     box-shadow:inset 0 0 0 1px var(--line)
@@ -116,6 +118,12 @@ a .librarySymbol {color:#815b30;background:#f4ebdb}
 .documentCard .placeKind {display:inline}
 .documentCard .placeKind::after {content:" · "}
 .documentCard .libraryTasks {grid-row:2;margin-inline:14px;padding-block:7px;border-top:1px solid var(--line)}
+/* Keep search and Library actions together above the filters on narrow screens. */
+@media screen and (max-width:1050px){
+  #records .libraryFilters {flex-wrap:wrap;row-gap:4px}
+  .libraryChoices {display:flex;align-items:center;order:1;flex:1 1 100%;gap:inherit}
+  #records .libraryChoices>select {flex:1;max-width:none}
+}
 @media screen and (max-width:850px){
   #records .libraryShare span, #records .librarySwitch button span {display:none}
   #records .librarySwitch button {padding:0 7px}
@@ -125,11 +133,14 @@ a .librarySymbol {color:#815b30;background:#f4ebdb}
 }
 @media screen and (max-width:680px){
   #records:has(.libraryFilters) {padding-top:5px}
-  #records .libraryFilters {flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  #records .libraryFilters {gap:4px;margin-bottom:6px}
+  .libraryChoices {flex-wrap:wrap}
+  #records .libraryFilters:not(.showFilters) .libraryChoices {display:none}
   #records .libraryFilters input {flex:1 1 0;width:0;padding-left:21px;background-position:left center}
   #records .libraryFilters select {flex:1 1 40%;max-width:100%;width:0}
   #records .libraryAdd {min-width:44px;padding-inline:9px}
   #records .libraryFilterToggle {width:var(--control)}
+  #records .libraryFilters .taskDocumentFilter {order:1;flex-basis:100%}
   #records .libraryFilters:has(.libraryShare) .libraryAdd {font-size:0;gap:0;padding:0}
   #records .libraryFilters:has(.libraryShare) input {background:none;padding-left:2px}
   #records .libraryTable thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}

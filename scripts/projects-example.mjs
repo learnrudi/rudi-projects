@@ -87,7 +87,8 @@ function library(plan,decisions){
     ["access","Access policies","cloudflare-one/access-controls/policies/"],
     ["bindings","Worker bindings","workers/runtime-apis/bindings/"]
   ];
-  return {folders:["Decisions","Guides","GitHub"],items:[
+  const taskLinks=merged.map(([number])=>({taskId:"pr-"+number,documentId:"merge-"+number}));
+  return {folders:["Decisions","Guides","GitHub"],taskLinks,items:[
     file("brief","Project brief",["# "+plan.name,plan.objective,plan.strategy,plan.target].join("\n\n")),
     file("choices","Design decisions",decisions.map(d=>"- ["+(d.done?"x":" ")+"] "+d.name+". "+d.notes).join("\n"),{folder:"Decisions"}),
     file("launch","Cloudflare activation plan",guide,{section:"Cloudflare pilot",type:"Proposal"}),

@@ -46,10 +46,20 @@ def check_columns(pane, key, width):
         assert pane.locator(".member .memberLoad").filter(has_text="1 blocked").count()>=1
     elif key in ("gantt", "list"):
         if phone:
+            row = pane.locator(".job:visible").first
+            assert row.locator(".roleLabel").is_hidden()
+            person = row.locator(".assigneeLabel")
+            assert person.is_visible()
+            assert "Assigned to" not in person.evaluate("e=>getComputedStyle(e,'::before').content")
             if key == "list":
-                labels(".axis #workLabel,.axis .statusHeading", ["Work item", "Status"])
-            for field, label in [(".roleLabel","Role"),(".assigneeLabel","Assigned to")]:
-                assert label in pane.locator(".job "+field).first.evaluate("e=>getComputedStyle(e,'::before').content")
+                assert pane.locator(".axis").is_hidden()
+                dates = row.locator(".compactRange")
+                assert dates.is_visible() and row.locator(".badge").is_visible()
+                who, when = person.bounding_box(), dates.bounding_box()
+                title, status = row.locator(".name").bounding_box(), row.locator(".badge").bounding_box()
+                assert who["x"]+who["width"] <= when["x"]
+                assert when["x"]+when["width"] <= status["x"]
+                assert title["y"]+title["height"] <= min(who["y"],status["y"])+1
         else:
             assert pane.locator(".taskFilters #filter").is_visible()
             widths = pane.locator(".taskFilters select").evaluate_all("items=>items.map(el=>el.clientWidth)")
