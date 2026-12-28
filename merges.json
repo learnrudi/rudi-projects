@@ -681,6 +681,12 @@
       "title": "Route Operations intake and show each request’s tasks and results in Workspace",
       "merged_at": "2026-12-28T23:06:15Z",
       "merge_commit_sha": "8653fbd8eb47a54d347f520810db213453ebba33"
+    },
+    {
+      "number": 114,
+      "title": "Open the appropriate portal workspace from one shared address",
+      "merged_at": "2026-12-28T23:09:27Z",
+      "merge_commit_sha": "562a042f12a53d76397c08b92525a4ee57123105"
     }
   ]
 }
