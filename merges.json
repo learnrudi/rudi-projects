@@ -545,6 +545,12 @@
       "merge_commit_sha": "55279678021ae50b5ba33a41a2946e4e5b34b219"
     },
     {
+      "number": 91,
+      "title": "Keep tablet Gantt controls on three 44px rows",
+      "merged_at": "2026-12-28T02:34:57Z",
+      "merge_commit_sha": "e77e6cde74719a1e214cf3b5c137b342fba50904"
+    },
+    {
       "number": 92,
       "title": "Prevent Cloudflare analytics injection on the branded Workspace demo",
       "merged_at": "2026-12-28T02:31:16Z",
