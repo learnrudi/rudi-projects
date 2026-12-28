@@ -1894,6 +1894,34 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #empty #startRole {margin:12px 0 0}
 }
 
+
+.requestWork {min-width:0;margin:0 0 24px;overflow-wrap:anywhere}
+#chart .requestWork {padding:8px 0 0}
+.requestWork h3,.requestWork h4 {margin:0;color:var(--ink)}
+.requestWork h3 {font-size:18px}
+.requestWork h4 {font-size:15px;flex:1 1 220px}
+.requestWork input {margin-left:auto;min-width:0;max-width:100%;box-sizing:border-box;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;border:1px solid var(--line);border-radius:var(--control-radius);padding:6px 10px;min-height:var(--control)}
+.requestWork small,.requestRow time {color:var(--sub);font-size:13px}
+.requestWork .overviewLink {white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:var(--control);height:auto}
+.requestWork .flowBar {gap:8px 16px;margin:8px 0}
+.requestWork .helper:empty,.requestWork .flowBar:empty {display:none}
+.requestGroup {border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.requestRow {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:center;border-top:1px solid var(--line);font-size:14px;padding:5px 0}
+.requestRow time,.requestLabels span:last-child {text-align:right}
+.requestLabels {color:var(--sub);font-size:13px;font-weight:550;border-top:none}
+.requestWork .requestRow .overviewLink {color:var(--action);font-size:14px}
+#records:has(.hasRequests):has(.recordList .requestPlaceholder) .viewFilters {display:none}
+.requestRow .overviewLink {justify-self:start;padding-left:0}
+#chart:has(.hasRequests) #empty,#records:has(.hasRequests) .requestPlaceholder {display:none}
+.page:has(.hasRequests):has(#empty:not([hidden])) #progress {display:none}
+@media(max-width:760px),(any-pointer:coarse){
+  .requestWork .overviewLink {min-height:44px}
+  .requestWork input {margin:0;flex:1 1 140px;min-height:44px}
+  .requestRow {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);padding-bottom:10px}
+  .requestRow.requestLabels {display:none}
+  .requestRow span:first-of-type,.requestRow time {text-align:right;font-size:13px}
+}
+
 .flowBand,.flowBar {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .flowBand {border-bottom:1px solid var(--line);padding:0 0 16px;margin:0 0 var(--section-gap)}
 .flowBand div {flex:1 1 220px}
@@ -5106,12 +5134,14 @@ function selectSection(name,rendering=false){
   }
   if(!start&&["list","gantt"].includes(name)){
     setView(name==="list");
+    if(editing)scheduleRunWork(chart,name==="list");
     if(switching){
       chart.scrollTop=anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
       if(name==="gantt")chart.scrollLeft=ganttScroll;
     }
     refreshViewport();
   }
+  if(editing&&switching&&name==="overview")refreshRunWork();
   if(editing)editorControls(start);
   get("period").hidden=start;
   if(!start)revealSelectedTab();
@@ -5278,6 +5308,7 @@ function recordView(key){
   root.replaceChildren();
   const top=viewHeading(root,get(key+"Tab").textContent);
   if(!editing&&typeof managedRecords==="function")return managedRecords(root,key);
+  if(editing&&["library","deliverables"].includes(key))mountRunWork(root,key==="library"?"documents":key);
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
@@ -5344,7 +5375,7 @@ function drawLibrary(root,top,lib=currentLibrary()){
       else if(document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
       else documentTable(list,matches,null);
     }
-    if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
+    if(!list.children.length)add(list,"p",lib.items.length?"":"requestPlaceholder",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }
   search.oninput=folder.onchange=kind.onchange=display;
   display();
@@ -7344,10 +7375,53 @@ export function validFlowData(type,data){
   return structuredClone(data);
 }
 
+
+// A step is the durable task. Derive the private views from the same record so
+// retries, pauses and past runs never produce extra tasks or stale copies.
+function workState(step,run){
+  if(step.state==="Done"||step.state==="Declined")return step.state;
+  if(run.rejected)return "Cancelled";
+  if(run.paused)return "Paused";
+  if(step.gap||step.state==="Blocked")return "Blocked";
+  if(step.state==="Claimed")return "In progress";
+  if(!step.ready)return "Waiting";
+  return step.human?"Needs review":"Ready";
+}
+
+export function operationWork(plan,record){
+  const run=flowReport(plan,record);
+  const tasks=[],deliverables=[],documents=[];
+  for(const step of run.steps){
+    const id=run.id+":"+step.key;
+    const status=workState(step,run);
+    const needs=step.needs.map(key=>run.id+":"+key);
+    const last=run.history.findLast(event=>event.stepKey===step.key);
+    const updatedAt=last?.at??run.history[0].at;
+    const source={stepKey:step.key,assignee:step.assignee,updatedAt};
+    tasks.push({...source,id,name:step.name,needs,status,reason:step.reason||step.gap||""});
+    const saved=!!(step.result||step.digest)&&["Done","Declined"].includes(step.state);
+    const deliverable={...source,id:id+":output",taskId:id,name:step.name,expected:step.output,
+      status:saved?"Submitted":status,available:saved};
+    deliverables.push(deliverable);
+    if(saved)documents.push({...source,id:id+":document",deliverableId:deliverable.id,taskId:id,
+      title:step.name,format:"text/plain",filename:step.key+".txt"});
+  }
+  return {...flowSummary(plan,record),workflowVersion:run.workflowVersion,
+    startedAt:run.history[0].at,tasks,deliverables,documents};
+}
+
+// Routing discloses only the minimum catalog metadata needed to select an
+// Operation. Inputs, results, team instructions and prior runs stay private.
+export function operationRoute(id,name,workflow){
+  const {id:workflowId,version,trigger,inputLabel}=workflow;
+  return {id,name,workflowId,version,workflow:workflow.name,trigger,inputLabel};
+}
+
 export function flowPage(plan,name,items){
   if(name==="workflows_list"){
     return items.map(w=>({...w,gaps:flowReadiness(plan,w)}));
   }
+  if(name==="operations_work")return items.map(r=>operationWork(plan,r));
   return items.map(r=>flowSummary(plan,r));
 }
 export function flowResult(plan,name,record){
@@ -7368,11 +7442,11 @@ export function localFlows(plan,name,args,humanAction=false){
   const {workflows=[],runs=[]}=plan.automation??{};
   const list=name.startsWith("workflows_")?workflows:runs;
   if(name==="operations_context")return operationContext(plan);
-  if(name==="workflows_list"||name==="runs_list"){
+  if(name==="workflows_list"||name==="runs_list"||name==="operations_work"){
     const query=args.query?.toLowerCase(),offset=args.offset??0;
-    const items=list.filter(row=>(!args.workflowId||(row.workflowId??row.id)===args.workflowId)&&
+    const items=list.filter(row=>(!args.runId||row.id===args.runId)&&(!args.workflowId||(row.workflowId??row.id)===args.workflowId)&&
       (!query||row.input.toLowerCase().includes(query)));
-    return {total:items.length,offset,items:flowPage(plan,name,items.slice(offset,offset+20))};
+    return {total:items.length,offset,items:flowPage(plan,name,items.slice(offset,offset+(name==="operations_work"?5:20)))};
   }
   const old=args.runId?runs.find(r=>r.id===args.runId):workflows.find(w=>w.id===args.workflowId);
   if(name==="runs_read"){
@@ -9229,13 +9303,14 @@ function completionFields(field,t,status){
 
 // Workflow runs span weeks. The owner reads them on demand, outside the schedule.
 function workflowOverview(page){
-  if(previewSession||permissionPreview||cloudflareProject&&(!onlinePlan||document.body.dataset.projectRole!=="owner"))return;
+  if(!canSeeRunWork())return;
   const band=add(page,"section","flowBand");
   const caption=add(band,"div");
   add(caption,"h3","","Workflows");
   add(caption,"span","","Reuse a process for each new request.");
   action(band,"View runs",()=>flowIndex(true),"secondary");
   action(band,"Manage workflows",()=>flowIndex(false),"primary");
+  mountRunWork(page,"overview");
 }
 
 function flowWindow(title,sub){
@@ -9260,6 +9335,7 @@ async function flowCall(name,args={},write=false){
   const data=await res.json().catch(()=>null);
   if(!res.ok||!data)throw Error(data?.error||"Workflows unavailable. Check access and reload.");
   if(data.revision!==revision)throw Error("This Operation changed. Reload before continuing.");
+  if(write)refreshRunWork();
   return data;
 }
 
@@ -9470,6 +9546,137 @@ function flowStepCard(root,step,run,update){
     }
   }
 }
+
+// Private work rows share identity and state with the run. Never attach them
+// to the editable plan or to an export, preview or guest schedule.
+function canSeeRunWork(){
+  return plan.type==="role"&&!previewSession&&!permissionPreview&&
+    (!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
+}
+
+function workDetail(item,row){
+  const root=flowWindow(row.name??row.title,item.input);
+  flowWait(root,async()=>{
+    const {run}=await flowCall("runs_read",{runId:item.id});
+    if(!root.isConnected||!canSeeRunWork())return;
+    const step=run.steps.find(s=>s.key===row.stepKey);
+    if(!step)throw Error("Step unavailable. Refresh this request.");
+    const bar=add(root,"div","flowBar");
+    add(bar,"strong","",step.assignee);
+    flowNav(bar,"View run",()=>flowDetail(item.id));
+    add(root,"p","",step.instruction);
+    if(step.needs.length){
+      const deps=run.steps.filter(s=>step.needs.includes(s.key)).map(s=>s.name);
+      add(root,"p","","Requires "+deps.join(" · "));
+    }
+    if(!step.result){
+      add(root,"p","flowInput",step.reason||step.gap||"Expected · "+step.output);
+      return;
+    }
+    add(root,"h3","","Saved result");
+    add(root,"p","flowInput",step.result);
+    flowNav(root,"Download text",()=>{
+      const link=document.createElement("a");
+      link.download=run.id+"-"+step.key+".txt";
+      link.href=URL.createObjectURL(new Blob([item.input,"\n",step.name," · ",step.assignee,"\n\n",step.result],{type:"text/plain;charset=utf-8"}));
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    });
+  });
+}
+
+function workGroup(root,item,view){
+  const group=add(root,"section","requestGroup");
+  const heading=add(group,"div","flowBar");
+  const title=add(heading,"h4","",item.input);
+  title.title=item.input;
+  add(heading,"small","",item.name+" · v"+item.workflowVersion+" · "+new Date(item.startedAt).toLocaleString());
+  const status=item.done+" of "+item.total+" done · "+item.status;
+  flowNav(heading,status,()=>flowDetail(item.id));
+  if(view==="overview")return;
+  const rows=item[view];
+  if(!rows.length)add(group,"p","helper","Submitted results will appear here.");
+  if(rows.length){
+    const labels=add(group,"div","requestRow requestLabels");
+    for(const name of [view==="tasks"?"Task":view==="documents"?"Document":"Deliverable","Assigned to",view==="documents"?"Format":"Status","Updated"])
+      add(labels,"span","",name);
+  }
+  for(const row of rows){
+    const line=add(group,"div","requestRow");
+    const label=flowNav(line,row.title??row.name,()=>workDetail(item,row));
+    label.title=row.expected??row.reason??row.filename??"";
+    if(row.available||row.filename)label.setAttribute("aria-description","Open saved result");
+    add(line,"span","",row.assignee);
+    const state=add(line,"span","",row.status??"Text document");
+    if(row.reason)state.title=row.reason;
+    const updated=add(line,"time","",new Date(row.updatedAt).toLocaleDateString());
+    updated.dateTime=row.updatedAt;
+  }
+}
+
+function mountRunWork(parent,view){
+  if(!canSeeRunWork())return;
+  const root=add(parent,"section","requestWork");
+  if(view==="tasks")parent.prepend(root);
+  const top=add(root,"div","flowBar");
+  const title={tasks:"Request tasks",documents:"Request documents",deliverables:"Request deliverables",overview:"Recent requests"};
+  add(top,"h3","",title[view]);
+  add(top,"small","","Private · All weeks");
+  const search=add(top,"input");
+  search.type="search";
+  search.placeholder="Find a request";
+  search.setAttribute("aria-label","Find a request");
+  const message=add(root,"p","helper");
+  message.setAttribute("role","status");
+  const body=add(root,"div"),pager=add(root,"div","flowBar");
+  let sequence=0,timer;
+  async function show(offset=0){
+    const ticket=++sequence;
+    const query=search.value.trim();
+    message.textContent="Checking requests…";
+    try{
+      const data=await flowCall("operations_work",{offset,...(query?{query}:{})});
+      if(!root.isConnected||!canSeeRunWork()||ticket!==sequence)return;
+      root.hidden=!query&&!offset&&!data.total;
+      root.classList.toggle("hasRequests",!!data.total||!!query||!!offset);
+      message.textContent=data.items.length?"":"No matching requests.";
+      body.replaceChildren();
+      pager.replaceChildren();
+      for(const item of data.items)workGroup(body,item,view);
+      const next=offset+data.items.length;
+      if(offset)flowNav(pager,"Previous requests",()=>show(Math.max(0,offset-5)));
+      if(next<data.total)flowNav(pager,"More requests",()=>show(next));
+    }catch(error){
+      if(ticket!==sequence)return;
+      body.replaceChildren();
+      pager.replaceChildren();
+      message.textContent=error.message;
+    }
+  }
+  flowNav(top,"Refresh requests",()=>show());
+  search.oninput=()=>{
+    sequence++;
+    clearTimeout(timer);
+    timer=setTimeout(()=>{if(root.isConnected)show()},200);
+  };
+  if(cloudflareProject)root.refreshRequests=()=>show();
+  show();
+}
+
+function scheduleRunWork(chart,isList){
+  chart.querySelector(".requestWork")?.remove();
+  if(isList)mountRunWork(chart,"tasks");
+}
+
+// Refresh after actions in the run drawer and when returning from a host.
+function refreshRunWork(){
+  if(document.hidden||!canSeeRunWork())return;
+  for(const node of document.querySelectorAll(".requestWork")){
+    if(!node.parentElement.closest("[hidden]"))node.refreshRequests?.();
+  }
+}
+window.addEventListener("focus",refreshRunWork);
+document.addEventListener("visibilitychange",refreshRunWork);
 
 plan=emptyPlan("Untitled project",todayISO.slice(0,7));
 // Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
@@ -10536,7 +10743,7 @@ function editRecords(root,top,key){
     const offset=state.page*size;
     count.textContent=matches.length?(offset+1)+"–"+Math.min(offset+size,matches.length)+" of "+matches.length:"0 results";
     list.replaceChildren();
-    if(!matches.length)add(list,"p","helper",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
+    if(!matches.length)add(list,"p",items.length?"helper":"helper requestPlaceholder",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
     const page=matches.slice(offset,offset+size);
     if(type==="deliverable"&&page.length)deliveryTable(list,page,writable);
     else if(page.length)campaignTable(list,page,key,people,writable);

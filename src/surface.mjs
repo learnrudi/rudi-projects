@@ -196,12 +196,14 @@ function selectSection(name,rendering=false){
   }
   if(!start&&["list","gantt"].includes(name)){
     setView(name==="list");
+    if(editing)scheduleRunWork(chart,name==="list");
     if(switching){
       chart.scrollTop=anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
       if(name==="gantt")chart.scrollLeft=ganttScroll;
     }
     refreshViewport();
   }
+  if(editing&&switching&&name==="overview")refreshRunWork();
   if(editing)editorControls(start);
   get("period").hidden=start;
   if(!start)revealSelectedTab();
@@ -368,6 +370,7 @@ function recordView(key){
   root.replaceChildren();
   const top=viewHeading(root,get(key+"Tab").textContent);
   if(!editing&&typeof managedRecords==="function")return managedRecords(root,key);
+  if(editing&&["library","deliverables"].includes(key))mountRunWork(root,key==="library"?"documents":key);
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
@@ -434,7 +437,7 @@ function drawLibrary(root,top,lib=currentLibrary()){
       else if(document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
       else documentTable(list,matches,null);
     }
-    if(!list.children.length)add(list,"p","",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
+    if(!list.children.length)add(list,"p",lib.items.length?"":"requestPlaceholder",lib.items.length?"No matching documents.":editing?"Upload a file or link a document to get started.":"No shared documents.");
   }
   search.oninput=folder.onchange=kind.onchange=display;
   display();

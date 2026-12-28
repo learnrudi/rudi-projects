@@ -1,12 +1,13 @@
 // Workflow runs span weeks. The owner reads them on demand, outside the schedule.
 function workflowOverview(page){
-  if(previewSession||permissionPreview||cloudflareProject&&(!onlinePlan||document.body.dataset.projectRole!=="owner"))return;
+  if(!canSeeRunWork())return;
   const band=add(page,"section","flowBand");
   const caption=add(band,"div");
   add(caption,"h3","","Workflows");
   add(caption,"span","","Reuse a process for each new request.");
   action(band,"View runs",()=>flowIndex(true),"secondary");
   action(band,"Manage workflows",()=>flowIndex(false),"primary");
+  mountRunWork(page,"overview");
 }
 
 function flowWindow(title,sub){
@@ -31,6 +32,7 @@ async function flowCall(name,args={},write=false){
   const data=await res.json().catch(()=>null);
   if(!res.ok||!data)throw Error(data?.error||"Workflows unavailable. Check access and reload.");
   if(data.revision!==revision)throw Error("This Operation changed. Reload before continuing.");
+  if(write)refreshRunWork();
   return data;
 }
 

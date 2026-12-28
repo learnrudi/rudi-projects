@@ -8,6 +8,44 @@ from playwright.sync_api import sync_playwright, expect
 from browser import launch_chrome
 
 
+def verify_work(page, text, expected, steps, width):
+    panel = page.locator("#panel")
+    page.keyboard.press("Escape")
+    for tab, host in (("list", "#chart"), ("deliverables", "#records"), ("library", "#records")):
+        page.locator("#"+tab+"Tab").click()
+        work = page.locator(host+" .requestWork")
+        expect(work).to_be_visible()
+        expect(work).to_contain_text(text)
+        rows = work.locator(".requestRow:not(.requestLabels)")
+        expect(rows).to_have_count(steps)
+        expect(rows.first).to_contain_text("Operations Manager")
+        if tab=="list":
+            expect(rows.first).to_contain_text("Done")
+            expect(page.locator("#empty")).not_to_be_visible()
+        elif tab=="deliverables":
+            expect(rows.first).to_contain_text("Submitted")
+        else:
+            expect(rows.first).to_contain_text("Text document")
+        assert work.evaluate("e=>e.scrollWidth<=e.clientWidth+1"),tab
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        if os.getenv("WORKFLOW_SCREEN_DIR"):
+            page.screenshot(path=os.path.join(os.environ["WORKFLOW_SCREEN_DIR"],str(width)+tab+".png"))
+        rows.first.get_by_role("button").click()
+        expect(panel).to_contain_text(expected)
+        if tab=="library":
+            with page.expect_download() as capture:
+                panel.get_by_role("button",name="Download text").click()
+            assert expected in capture.value.path().read_text()
+        page.keyboard.press("Escape")
+        search = work.get_by_role("searchbox")
+        search.fill("missing ref")
+        expect(work).to_contain_text("No matching requests.")
+        search.fill(text)
+        expect(rows).to_have_count(steps)
+    page.locator("#overviewTab").click()
+    expect(page.locator("#overview .requestWork")).to_contain_text(text)
+
+
 def run(browser, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, has_touch=width<1200, reduced_motion="reduce")
     errors = []
@@ -82,6 +120,7 @@ def run(browser, width, height):
     screen("queue")
     click("View run")
     expect(panel).to_contain_text("Proceed")
+    verify_work(page,"Example request 41","Source verified",2,width)
     assert not errors, errors
     page.close()
     print("PASS Operations", width)
@@ -144,6 +183,7 @@ def hosted(browser):
         expect(panel).to_contain_text("Sample input 73")
         click("View run")
         expect(panel).to_contain_text("Source verified on the host")
+        verify_work(page,"Sample input 73","Source verified on the host",1,"live")
         assert not errors, errors
         print("PASS hosted Operation via isolated Worker, D1 and R2")
     finally:

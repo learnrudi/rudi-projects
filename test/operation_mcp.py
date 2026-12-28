@@ -49,7 +49,8 @@ def exercise(folder):
         # This synthetic host is given one input. It must rediscover the persisted setup.
         records = {f"{n} Example Street": f"Example parcel {n}" for n in range(1, 6)}
         def screen(address):
-            [op] = [row for row in call("initiatives_list") if row["type"] == "role"]
+            [route] = call("operations_discover")["items"]
+            [op] = [row for row in call("initiatives_list") if row["type"] == "role" and row["id"] == route["id"]]
             context = call("operations_context", id=op["id"])
             assert context["manager"] == "Operations Manager"
             [flow] = call("workflows_list", id=op["id"])["items"]
@@ -76,6 +77,10 @@ def exercise(folder):
             done = read()["run"]
             assert done["status"] == "Completed"
             assert done["steps"][-1]["result"] == address+" / "+records[address]
+            [group] = call("operations_work", id=op["id"], runId=run_id)["items"]
+            assert group["input"] == address and len(group["documents"]) == 2
+            assert all(t["status"] == "Done" for t in group["tasks"])
+            assert all(d["available"] for d in group["deliverables"])
             return done["id"]
         assert len({screen(address) for address in records}) == 5
         # Fresh CLI process reads the exact same five runs from disk.

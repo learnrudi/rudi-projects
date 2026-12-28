@@ -6,7 +6,7 @@ import {pdfAsset,pdfDigest,pdfPolicy} from "./pdf-assets.mjs";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
 const common=["display.mjs","visibility.mjs","document-table.mjs","library-grid.mjs","library-thumbnails.mjs","file-preview.mjs","preview-controls.mjs","pdf-engine.mjs","pdf-reader.mjs","pdf-search.mjs","office-preview.mjs","view-controls.mjs","team-table.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
-const editor=["task-documents.mjs","library-layout.mjs","weekly.mjs","prerequisites.mjs","workflows.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","member-badges.mjs","role.mjs","workflow-panel.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
+const editor=["task-documents.mjs","library-layout.mjs","weekly.mjs","prerequisites.mjs","workflows.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","member-badges.mjs","role.mjs","workflow-panel.mjs","operation-work.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
   "task-manager.mjs","prerequisite-picker.mjs","prerequisite-marks.mjs","manager-panel.mjs","overview-editor.mjs","overview.mjs","online.mjs","session.mjs"];
 
 const shared=["weekly.mjs","prerequisites.mjs","plan.mjs","task-manager.mjs"];

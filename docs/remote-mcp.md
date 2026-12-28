@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.29 owner Worker defines sixteen reads and seven RUDI writes. Check the connected version before use. First call
+The 0.9.30 owner Worker defines eighteen reads and seven RUDI writes. Check the connected version before use. First call
 `workspace_organizations`, then `workspace_switch` with the exact requested
 `organization` ID. A directory listing does not prove access. Require
 `synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
@@ -45,6 +45,8 @@ organization. A local folder switch is separate from remote MCP selection.
 | `workspace_my_work` | Direct or supervised tasks for a linked profile |
 | `initiatives_report` | Counts by saved status |
 | `documents_list` | Library metadata and permitted task links |
+| `operations_discover` | Active owner workflow triggers and input labels, 20 per page, no prior inputs |
+| `operations_work` | Request groups with linked private tasks, deliverables and text documents, five runs per page |
 | `operations_context` | Operation purpose, manager, Team responsibilities, skills and connection labels |
 | `workflows_list` | Definitions, record versions and missing staffing |
 | `runs_list` | Per-request status, progress and eligible steps |
@@ -53,8 +55,9 @@ organization. A local folder switch is separate from remote MCP selection.
 ### Workflows in Claude or Codex
 
 For [setup and execution](../SHARING.md#run-a-workflow-in-an-operation), include
-`organization: "rudi"` and a writable, unfiled online Operation UUID on all
-seven workflow tools. The owner can use `workflows_save`, `runs_start` and
+`organization: "rudi"` on every call. Use `operations_discover` before choosing a
+workflow. All eight other workflow tools require the selected writable,
+unfiled online Operation UUID. The owner can use `workflows_save`, `runs_start` and
 `runs_update` with preview and retry protection. Supply the fresh initiative
 revision on each write. A workflow edit and a start need the current workflow
 version. A step update needs the run version. A successful write returns

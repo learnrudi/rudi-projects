@@ -7,6 +7,7 @@ import {guardGroupedSave,workspaceTree} from "./workspace-tree.mjs";
 import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
 import {documents,editDocument,setTaskDocument,documentReceipt} from "./workspace-documents.mjs";
 import {taskReport} from "./task-manager.mjs";
+import {operationRoute} from "./workflows.mjs";
 import {workflowTool} from "./workflow-tools.mjs";
 import {editBrief,newPlan,saveTask,localFlows} from "./initiative-actions.mjs";
 import {validatePlan,dropsSavedFields,enabled,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
@@ -330,6 +331,16 @@ function openWorkspace(directory,locations,selected,layout){
   };
   function run(action,args){
     if(action==="confirm-folder")return confirmIdentity(root,args.as);
+    if(action==="operations_discover"){
+      const items=[];
+      for(const row of run("list",{})){
+        if(row.type!=="role")continue;
+        const {plan}=run("read",{id:row.id});
+        for(const flow of plan.automation?.workflows??[])items.push(operationRoute(row.id,plan.name,flow));
+      }
+      const offset=args.offset??0;
+      return {offset,total:items.length,items:items.slice(offset,offset+20)};
+    }
     if(action==="list"){
       const direct=grouped?[]:readdirSync(root).filter(f=>f.endsWith(suffix))
         .map(f=>f.slice(0,-suffix.length)).filter(valid);

@@ -16,6 +16,9 @@ const tool=(name,description,properties={},required=[],write=false)=>({
   annotations:{readOnlyHint:!write,destructiveHint:false,openWorldHint:false}
 });
 export const workflowTools=[
+  {...tool("operations_discover","First step for a new request, even a bare input. List authorized active Operation triggers before choosing a specialist. Match by meaning, ask if ambiguous, then verify operations_context and workflows_list. No execution."),
+    inputSchema:object({offset})},
+  tool("operations_work","List private request groups with stable task IDs, dependencies, assignees, deliverables and Library documents. Five runs per page. Read a result with runs_read using the run id and stepKey.",{runId:string,query:string,offset}),
   tool("operations_context","Read the Operation, supervised manager, team instructions, capability requirements and host guidance. Verify actual access separately."),
   tool("workflows_list","List reusable Operation workflows and staffing gaps. Supply workflowId for one versioned definition including steps. Page by offset.",{workflowId:string,offset}),
   tool("workflows_save","Create a workflow or edit by workflowId and version. Steps have unique keys. needs references earlier keys. Decisions require a human. Never launches agents.",

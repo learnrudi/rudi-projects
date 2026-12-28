@@ -155,7 +155,8 @@ export async function stdio(run,reportId){
     if(msg.jsonrpc!=="2.0")reply.error={code:-32600,message:"Invalid request"};
     else if(method==="initialize")reply.result={
       protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
-      capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version}};
+      capabilities:{tools:{}},serverInfo:{name:"rudi-projects",version},
+      ...limited?{}:{instructions:"For incoming work in this verified local workspace, use operations_discover before choosing a specialist. Verify an unambiguous match, run eligible authorized steps, and check operations_work. Never substitute local storage for a hosted request."}};
     else if(method==="ping")reply.result={};
     else if(method==="tools/list")reply.result={tools:exposed};
     else if(method==="tools/call"&&exposed.some(t=>t.name===params?.name)){

@@ -8,6 +8,42 @@ import {execute} from "../src/mcp.mjs";
 import {flowUpdate,flowReport,localFlows} from "../src/workflows.mjs";
 import {encodePlan,decodePlan,createPlan} from "../src/plan.mjs";
 
+
+test("Operation routing scopes catalog and tasks to each request across different teams",t=>{
+  const dir=mkdtempSync(join(tmpdir(),"routing-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const call=(name,args={})=>execute(workspace(dir,{}),name,args);
+  for(const [id,type] of [["inbox","operation"],["marketing","operation"],["launch","campaign"],["build","project"]]){
+    const op=call("create",{id,type,name:id,month:"2027-01",supervisor:"Sam"});
+    if(type!=="operation")continue;
+    const member=call("member",{id,revision:op.revision,member:{name:"Finance",type:"agent",supervisor:"Sam"}});
+    const request={id,revision:member.revision,requestId:crypto.randomUUID()};
+    const setup=call("workflows_save",{...request,workflow:{name:"Process",inputLabel:"Reference",
+      trigger:id==="inbox"?"Triage incoming email":"Review a marketing brief",
+      steps:[{...lookup,assignee:"Operations Manager"},{...lookup,key:"finance",name:"Validate budget",
+      assignee:"Finance",needs:["intake"]},{...review,needs:["finance"]}]}});
+    let revision=setup.revision;
+    for(let n=0;n<6;n++){
+      const result=call("runs_start",{id,revision,requestId:crypto.randomUUID(),input:"Request "+n,workflowId:setup.workflow.id,version:1});
+      revision=result.revision;
+    }
+    const first=call("operations_work",{id});
+    assert.equal(first.total,6);
+    assert.equal(first.items.length,5);
+    assert.equal(call("projects_operations_work",{id,offset:5}).items.length,1);
+    assert.deepEqual(first.items[0].tasks.map(t=>t.status),["Ready","Waiting","Waiting"]);
+    assert.equal(first.items[0].tasks[1].assignee,"Finance");
+    assert.equal(first.items[0].documents.length,0);
+    assert.equal(new Set(first.items.flatMap(group=>group.tasks.map(t=>t.id))).size,15);
+  }
+  const routes=call("operations_discover");
+  assert.deepEqual(routes.items.map(i=>i.id),["inbox","marketing"]);
+  assert.equal(call("projects_operations_discover",{offset:1}).items.length,1);
+  assert.doesNotMatch(JSON.stringify(routes),/Request 0|Finance|Sam/);
+  assert.throws(()=>call("operations_work",{id:"launch"}),/Operation/);
+  assert.throws(()=>call("operations_discover",{offset:-1}),/bounds/);
+});
+
 const lookup={key:"intake",name:"Verify reference",instruction:"Find the original record.",output:"Record reference",assignee:"Research",skill:"lookup",connector:"Records"};
 const review={key:"check",kind:"decision",name:"Review",instruction:"Choose whether to continue.",output:"Decision",assignee:"Sam",needs:["intake"]};
 const workflow={name:"Check request",trigger:"New request",inputLabel:"Reference",steps:[lookup,review]};

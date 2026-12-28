@@ -127,7 +127,7 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await send(await token(owner,{aud:["web"]}))).status,401);
   assert.equal((await send(await token(),{Origin:"https://untrusted.example"})).status,403);
   const {tools}=await sdk.listTools();
-  assert.equal(tools.length,23);
+  assert.equal(tools.length,25);
   const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","workflows_save","runs_start","runs_update"];
   assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),writes);
   assert.deepEqual((await read("workspace_context")).writes,writes);
@@ -510,6 +510,10 @@ test("Operation owner MCP isolates five runs, protects decisions and writes priv
   assert.equal((await read("workflows_list",base)).total,0);
   const workflowId=(await read("workflows_save",save)).workflow.id;
   assert.equal((await read("workflows_save",save)).duplicate,true);
+  const routes=()=>read("operations_discover",{organization:"rudi"});
+  assert.deepEqual((await routes()).items,[{id,name:firstPlan.name,workflowId,version:1,workflow:"Assess",trigger:"Request",inputLabel:"Reference"}]);
+  assert.ok((await call("operations_discover",{})).isError);
+  assert.ok((await call("operations_discover",{organization:crypto.randomUUID()})).isError);
   const inputs=Array.from({length:5},(_,i)=>({...edit,workflowId,input:"Sample "+i,version:1,requestId:requestId()}));
   const runs=await Promise.all(inputs.map(args=>read("runs_start",args)));
   const runId=runs[0].run.id;
@@ -524,6 +528,14 @@ test("Operation owner MCP isolates five runs, protects decisions and writes priv
   const token=(await current()).run.steps[0].claim;
   const submit={...claim,action:"submit",claim:token,version:2,result:"Private result",requestId:requestId()};
   await read("runs_update",submit);
+  const group=(await read("operations_work",{...base,runId})).items[0];
+  assert.equal(group.id,runId);
+  assert.deepEqual(group.tasks.map(row=>row.status),["Done","Needs review"]);
+  assert.equal(group.documents[0].taskId,group.tasks[0].id);
+  assert.equal(group.deliverables[0].available,true);
+  assert.equal(group.deliverables[1].available,false);
+  assert.equal(group.tasks[1].needs[0],group.tasks[0].id);
+  assert.doesNotMatch(JSON.stringify(group),/Private result|Sample 1|claim/);
   const found=(await current()).run;
   assert.equal(found.status,"Needs review");
   assert.equal(found.steps[0].result,submit.result);
@@ -532,6 +544,7 @@ test("Operation owner MCP isolates five runs, protects decisions and writes priv
   assert.equal((await read("runs_read",{...base,runId:runs[1].run.id})).run.status,"Ready");
   const paused=await read("initiatives_update",{...edit,status:"Paused",requestId:requestId()});
   assert.equal((await current()).operationStatus,"Paused");
+  assert.equal((await routes()).total,0);
   assert.ok((await call("runs_start",{...inputs[0],revision:paused.revision,requestId:requestId()})).isError);
   const resumed=await read("initiatives_update",{...base,status:"Automatic",revision:paused.revision,requestId:requestId()});
   assert.equal((await current()).operationStatus,"Active");
@@ -541,6 +554,8 @@ test("Operation owner MCP isolates five runs, protects decisions and writes priv
   assert.ok((await call("runs_list",{id})).isError);
   assert.ok((await call("runs_list",{id,organization:crypto.randomUUID()})).isError);
   await db.prepare("UPDATE members SET enabled=0").run();
+  assert.equal((await routes()).total,0);
+  assert.ok((await call("operations_work",{...base,runId})).isError);
   assert.ok((await call("runs_read",{...base,runId})).isError);
   assert.ok((await call("runs_update",submit)).isError);
 });
