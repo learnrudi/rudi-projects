@@ -657,6 +657,12 @@
       "title": "Support two verified web sign-ins for a single workspace owner",
       "merged_at": "2026-12-28T22:22:43Z",
       "merge_commit_sha": "d535c2658565b2c46ae06e9c7b2b351564d9a5da"
+    },
+    {
+      "number": 111,
+      "title": "Enable explicitly reviewed portal writes on the Owner MCP",
+      "merged_at": "2026-12-28T22:54:48Z",
+      "merge_commit_sha": "ca7413fa6d8f34ee32ec29ea9e6d08bc6157946e"
     }
   ]
 }
