@@ -95,9 +95,9 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
     configured:viewers.filter(v=>v.tabs!==null).length};
 }
 
-async function challenges({target,receipt,pdf,request,defaults}){
+async function challenges({target,receipt,pdf,request,defaults,registration}){
   const view="/"+target.slug+"/",editor="/projects/"+target.slug;
-  const paths=["/","/workspace","/workspace/","/projects/workspace/profile",view,view+"index.html",view+"workspace",view.slice(0,-1),
+  const paths=["/","/projects/","/workspace","/workspace/","/workspace/home","/projects/workspace/profile",view,view+"index.html",view+"workspace",view.slice(0,-1),
     "/projects/workspace/home","/projects/workspace/project",editor,editor+"/permissions",editor+"/activity",
     editor+"/preview",editor+"/preview/1",editor+"/preview/1/draft/"+"0".repeat(defaults.length),
     ...(receipt.privateProjects?.length?["/projects/portfolio/gantt"]:[]),
@@ -106,6 +106,10 @@ async function challenges({target,receipt,pdf,request,defaults}){
   await Promise.all(paths.map(async path=>{
     const res=await request("https://"+target.host+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});
     const url=new URL(res.headers.get("location"));
+    // A short home redirect may only lead to this portal's separately
+    // verified email sign-in. All other protected paths keep their audience.
+    if(["/","/workspace","/workspace/"].includes(path)&&registration&&res.status===302&&
+       url.href==="https://"+target.host+"/shared/")return;
     if(res.status!==302||url.origin!==receipt.issuer||
        url.searchParams.get("kid")!==(path.startsWith("/projects/")?receipt.editorAud:receipt.viewerAud))
       throw Error("Incorrect sign-in challenge on reviewed route");

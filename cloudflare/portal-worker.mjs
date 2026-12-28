@@ -139,6 +139,18 @@ async function serve(request,env){
   const actor=identity&&dest.private?webPrincipal(env,identity,env.ACCESS_AUD):identity;
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
+  // A verified address can select a destination, never a stronger session.
+  // The destination verifies its own Access audience and current membership.
+  if(dest.entry){
+    if(actor.email===env.WORKSPACE_OWNER||actor.email===env.WEB_OWNER_ALTERNATE)
+      return reply(302,null,undefined,{Location:"/projects/"});
+    if(dest.guest){
+      const reviewed=await viewerTabs(env.DB,config.review,slug,actor.email,undefined,undefined,false);
+      if(reviewed.length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
+    }
+    // Otherwise the ordinary dashboard checks below enforce the grant, active
+    // project and tab selection for this audience, including on every refresh.
+  }
   function workspace(data){
     if(!data)return reply(403);
     if(request.headers.get("Accept")==="application/json")return json(data);

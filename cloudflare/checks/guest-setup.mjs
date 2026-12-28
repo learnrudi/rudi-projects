@@ -89,6 +89,7 @@ test("the portal guest application uses its own hostname, project and reviewed f
   const ctx=scenario(portal);
   await ctx.run();
   assert.equal(ctx.apps.at(-1).domain,"studio.learnrudi.com/shared");
+  assert(ctx.probes.includes("https://studio.learnrudi.com/shared/"));
   assert(ctx.probes.includes("https://studio.learnrudi.com/shared/launch/guide.pdf"));
   assert(ctx.probes.includes("https://studio.learnrudi.com/shared/launch/"));
   const other=scenario(portal);

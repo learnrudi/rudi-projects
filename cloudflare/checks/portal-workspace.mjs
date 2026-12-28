@@ -13,6 +13,56 @@ async function page(response){
   return JSON.parse(html.split('id="workspaceData">')[1].split("</script>")[0]);
 }
 
+test("the short entry routes by verified address without exchanging audience or expanding access",async t=>{
+  const alternate="viewer2@example.org";
+  const f=await portalFixture({alternate});
+  t.after(f.dispose);
+  const {db,slug,viewers,send,grant,origin,shared}=f;
+  const entry=(email,aud="guest")=>send("/shared/",email,undefined,aud);
+  const dashboard=async (path,email,aud)=>page(await send(path,email,undefined,aud));
+  const route=async (email,next)=>{
+    const response=await entry(email);
+    assert.equal(response.status,302);
+    assert.equal(response.headers.get("location"),next);
+    assert.match(response.headers.get("cache-control"),/no-store/);
+    assert.equal(await response.text(),"");
+    assert.equal((await send(next,email,undefined,"guest")).status,401);
+  };
+  for(const email of [owner,alternate]){
+    await route(email,"/projects/");
+    assert.deepEqual(await dashboard("/projects/",email,"owner"),await dashboard(home,owner,"owner"));
+    assert.equal((await entry(email,"owner")).status,401);
+    assert.equal((await entry(email,"view")).status,401);
+  }
+  const reader=viewers[0];
+  await route(reader,"/workspace/home");
+  const review=await dashboard("/workspace/home",reader,"view");
+  assert.deepEqual(review,await dashboard("/",reader,"view"));
+  assert.deepEqual(review,await dashboard("/workspace/",reader,"view"));
+  assert.equal((await dashboard("/workspace/home",alternate,"view")).plans[0].role,"viewer");
+  assert.equal((await send("/projects/",reader,undefined,"owner")).status,403);
+  assert.equal((await entry(guest)).status,403);
+  assert.equal((await grant({tabs:portalTabs,sendInvite:false})).status,200);
+  assert.deepEqual(await page(await entry(guest)),await dashboard(shared+"workspace",guest,"guest"));
+  assert.equal((await send("/workspace/home",guest,undefined,"view")).status,403);
+  assert.equal((await send("/projects/",guest,undefined,"owner")).status,403);
+  for(const path of ["/","/shared/","/projects/","/workspace/home"]){
+    assert.equal((await send(path,guest,{action:"save"},"guest")).status,405);
+    assert.equal((await send(path+"?next=/projects/",guest,undefined,"guest")).status,404);
+  }
+  const refresh=()=>send("/shared/",guest,undefined,"guest",origin,"application/json");
+  await db.prepare("UPDATE viewer_access SET tabs=? WHERE email=?").bind('["team"]',guest).run();
+  const filtered=await (await refresh()).json();
+  assert.equal(filtered.plans[0].scheduleVisible,false);
+  assert.equal(filtered.plans[0].teamVisible,true);
+  assert.equal(filtered.portfolio,false);
+  await db.prepare("UPDATE viewer_access SET tabs='[]' WHERE email IN (?,?)").bind(guest,reader).run();
+  for(const user of [guest,reader,"unknown@example.org"])assert.equal((await entry(user)).status,403);
+  assert.equal((await refresh()).status,403);
+  await db.prepare("UPDATE members SET enabled=0 WHERE project=?").bind(slug).run();
+  assert.equal((await send("/projects/",alternate)).status,403);
+});
+
 test("workspace home and updates enforce tenant, owner, membership and audience",async t=>{
   const f=await portalFixture();
   t.after(f.dispose);
@@ -25,6 +75,7 @@ test("workspace home and updates enforce tenant, owner, membership and audience"
   }
   const dashboard=await page(await send(home));
   assert.deepEqual(dashboard.plans.map(p=>p.slug).sort(),["allowed",slug].sort());
+  assert.deepEqual(await page(await send("/projects/")),dashboard);
   assert.equal(dashboard.portfolio,"/projects/portfolio/gantt");
   assert.equal(dashboard.creator,false);
   assert.ok(dashboard.plans.every(p=>p.path==="/projects/"+p.slug&&p.role==="owner"));
