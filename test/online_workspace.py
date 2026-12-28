@@ -213,16 +213,32 @@ def exercise(browser,pipe,folder):
             field=row.locator(selector).first
             assert abs(title.bounding_box()["x"]-field.bounding_box()["x"])<1,(layout,selector)
     def plan_columns(page, width, category=False):
-        if width<=800:
-            columns(page,"planGrid",["Initiative","Tasks done"],[".planName",".completion"])
-            assert page.locator(".planRow").first.locator(".phoneLabel").evaluate_all(
-                "items=>items.every(e=>e.offsetWidth>1 && e.getBoundingClientRect().right<=innerWidth)")
+        first=page.locator(".planRow").first
+        more=first.locator(".planInfo")
+        if width<=930:
+            assert not page.locator(".planGrid.listLabels").is_visible()
+            assert more.is_visible() and more.bounding_box()["width"]>=44
+            assert first.locator(".planDetails").is_hidden()
+            assert first.locator(".completion").is_visible()
+            assert first.locator(".planType").count()==int(not category)
+            title=first.locator(".planName").bounding_box()
+            progress=first.locator(".completion").bounding_box()
+            if width<=649:
+                assert progress["y"]>=title["y"]+title["height"] and progress["width"]>=title["width"]
+            else:
+                assert progress["x"]>=title["x"]+title["width"]
+            more.press("Enter")
+            expect(more).to_have_attribute("aria-expanded","true")
+            assert first.locator(".changed").is_visible() and first.locator(".planAccess").is_visible()
+            more.press("Escape")
+            expect(more).to_be_focused()
+            assert first.locator(".planDetails").is_hidden()
         else:
             meta=["My access"] if category else ["Type","My access"]
-            fields=[".planMeta>span:last-child"] if category else [".planMeta>span:first-child",".planMeta>span:last-child"]
+            fields=[".planAccess"] if category else [".planType",".planAccess"]
             columns(page,"planGrid",["Initiative"]+meta+["Tasks done","Finish","Updated"],
                     [".planName"]+fields+[".completion",".finish",".changed"])
-        assert page.locator(".planRow .changed").first.is_visible()
+            assert first.locator(".changed").is_visible() and more.is_hidden()
     workspace=host+"/workspace"
     restricted=workspace+"?__cf_access_message=membership_restricted"
     guest=session("")
@@ -295,8 +311,12 @@ def exercise(browser,pipe,folder):
             trigger.press("Enter")
             menu=home.locator(".createMenu>div")
             option_heights=menu.locator("a:visible").evaluate_all("els=>els.map(e=>e.offsetHeight)")
-            assert option_heights==[44 if touch else 32]*3,(width,option_heights)
-            assert menu.locator("a:visible").all_text_contents()==["New project","New campaign","New operation"]
+            choices=["New project","New campaign","New operation"]
+            if width<=649:
+                choices.append("Import plan")
+                expect(menu.locator(".menuImport")).to_have_attribute("href","/workspace/import")
+            assert option_heights==[44 if touch else 32]*len(choices),(width,option_heights)
+            assert menu.locator("a:visible").all_text_contents()==choices
             assert menu.evaluate("""e=>{
                 const r=e.getBoundingClientRect()
                 return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight
@@ -325,7 +345,7 @@ def exercise(browser,pipe,folder):
                     [...document.querySelectorAll("main, .pageHeading, .planGrid, .directoryTable, .accessGrid, .dueGrid")]
                       .every(e=>e.scrollWidth<=e.clientWidth+1)"""), (title,width)
                 assert page.locator(".planSearch,.createActions>a,.createActions summary,.accessLinks a").evaluate_all(
-                    "els=>els.every(e=>e.offsetHeight>=44)"),(title,width,page.evaluate("""() => ({
+                    "els=>els.every(e=>!e.getClientRects().length || e.offsetHeight>=44)"),(title,width,page.evaluate("""() => ({
                         coarse:matchMedia('(any-pointer:coarse)').matches, touch:navigator.maxTouchPoints,
                         heights:[...document.querySelectorAll('.planSearch,.createActions>a,.createActions summary,.accessLinks a')]
                           .map(el=>[el.className,el.offsetHeight])})"""))
@@ -335,19 +355,13 @@ def exercise(browser,pipe,folder):
                     assert strip.evaluate("""nav=>{
                         const tabs=[...nav.children];
                         return tabs.length===4 && tabs.every(a=>a.offsetTop===tabs[0].offsetTop)
-                          && (innerWidth>390 || nav.scrollWidth>nav.clientWidth);
+                          && nav.scrollWidth<=nav.clientWidth+1;
                     }"""),(title,width)
                 if title in ("Team","Settings"):
                     continue
                 assert bool(page.locator(".createActions").count())==can_create
                 if page.locator(".planRow").count():
                     plan_columns(page,width,category=title!="Portfolio")
-                    if 650<=width<=800:
-                        assert page.locator(".planRow").first.evaluate("""row=>{
-                            const fields=row.querySelectorAll('.planMeta>span,.planDates>span')
-                            const starts=Array.from(fields,e=>e.getBoundingClientRect().top)
-                            return Math.max(...starts)-Math.min(...starts)<2
-                        }"""),(title,width)
                     if not can_create and title!="Overview":
                         assert page.locator(".planSearch").evaluate(
                             "e=>e.getBoundingClientRect().bottom<=document.querySelector('.planList').getBoundingClientRect().top")
@@ -380,6 +394,9 @@ def exercise(browser,pipe,folder):
         switch(page,"Projects")
         page.set_viewport_size({"width":320,"height":800})
         toggle.click()
+        expect(page.locator("#account")).to_be_hidden()
+        expect(page.locator("#accountMenu .menuIdentity")).to_have_text("owner@example.org")
+        expect(page.locator("#accountMenu .menuIdentity")).to_be_visible()
         screenshot(page,"mobile-account-menu")
         prompts=[]
         def cancel(d):
@@ -401,7 +418,7 @@ def exercise(browser,pipe,folder):
     switch(home,"Campaigns")
     home.get_by_text("No campaigns yet").wait_for()
     screenshot(home,"no-campaigns")
-    home.get_by_text("New campaign",exact=True).click()
+    home.get_by_role("link",name="New campaign",exact=True).click()
     home.get_by_label("Campaign name",exact=True).fill("My new draft")
     assert home.get_by_role("combobox",name="Plan tools",exact=True).input_value()=="deliverables"
     home.get_by_label("Domain",exact=True).fill("Social marketing")
@@ -549,7 +566,7 @@ def exercise(browser,pipe,folder):
         q.get_by_role("heading",name="Saved online").wait_for()
         p.get_by_role("button",name="Open online").wait_for()
         screenshot(q,kind+"-saved")
-        q.get_by_text("Open "+kind,exact=True).click()
+        q.get_by_text("Open "+label.lower(),exact=True).click()
         q.get_by_role("button",name="Share project" if kind=="project" else "Invite team",exact=True).first.wait_for()
         assert q.locator("#title").inner_text()==name
         screenshot(q,kind+"-online")
@@ -568,7 +585,7 @@ def exercise(browser,pipe,folder):
         q.keyboard.press("Escape")
         q.locator("#projectSettings").click()
         q.locator("button.editBrief").click()
-        q.get_by_label(kind.capitalize()+" name",exact=True).fill(name+" updated")
+        q.get_by_label(label+" name",exact=True).fill(name+" updated")
         q.locator("#panel .saveEdit").click()
         q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
         q.reload()

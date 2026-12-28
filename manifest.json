@@ -2,7 +2,7 @@
   "id": "stack:rudi-projects",
   "kind": "stack",
   "name": "RUDI Workspace",
-  "version": "0.9.19",
+  "version": "0.9.20",
   "runtime": "node",
   "description": "Where people and AI teammates get work done. Manage projects, campaigns and operations with RUDI Workspace.",
   "command": [
@@ -32,7 +32,11 @@
       "projects_move",
       "projects_analytics",
       "projects_deliverables",
-      "projects_deliverable"
+      "projects_deliverable",
+      "projects_connections",
+      "projects_documents",
+      "projects_document",
+      "projects_task_document"
     ]
   },
   "related": {

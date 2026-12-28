@@ -1,0 +1,31 @@
+// Compare checked-in application sources with a separately reviewed local registry.
+// Never load code from the supplied directory or access plan records.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const root=fileURLToPath(new URL("../",import.meta.url));
+const compiled=process.argv[3]==="--compiled";
+if(process.argv.length!==(compiled?4:3))throw Error("Supply <registry-checkout> [--compiled].");
+const registry=process.argv[2];
+const stack=join(registry,"catalog/stacks/rudi-projects");
+const read=(dir,file)=>readFileSync(join(dir,file),"utf8");
+const app=JSON.parse(read(root,"manifest.json"));
+const pack=JSON.parse(read(stack,"manifest.json"));
+for(const key of ["name","version","id","provides","related"])assert.deepEqual(app[key],pack[key],key);
+assert.equal(pack.version,JSON.parse(read(stack,"package.json")).version);
+const index=JSON.parse(read(registry,compiled?"dist/index.json":"index.json")).packages[app.id];
+assert.equal(index.version,app.version);
+assert.deepEqual(index.provides,app.provides);
+for(const name of ["src/tool-reference.mjs","src/workspace-documents.mjs","src/cli-mcp.md","src/select.css","src/workspace-tree.mjs"]){
+  assert.ok(index.inventory.files.some(f=>f.path===name),"Missing from the catalog inventory: "+name);
+}
+for(const name of ["mcp","workspace","workspace-documents","tool-reference","task-manager","plan","workspace-tree"]){
+  const file="src/"+name+".mjs";
+  assert.ok(read(root,file)===read(stack,file),"Different implementations in "+file);
+}
+assert.equal(read(root,"src/select.css"),read(stack,"src/select.css"));
+assert.ok(read(root,"scripts/projects.mjs").replaceAll('"../src/','"./')===read(stack,"src/projects.mjs"),"Different CLI entry points");
+assert.ok(read(root,"docs/cli-mcp.md")===read(stack,"src/cli-mcp.md"),"Different command references");
+console.log(app.name,app.version,app.provides.tools.length,"tools match the registry package and index.");

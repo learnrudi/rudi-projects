@@ -1,4 +1,4 @@
-const overviewType=()=>plan.type==="role"?"Operation":plan.type==="campaign"?"Campaign":"Project";
+const overviewType=()=>initiativeTitle(plan.type??"project");
 
 // Both adapters supply only the tasks and actions available in their own view.
 function drawProjectOverview(root){

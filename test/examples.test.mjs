@@ -65,7 +65,7 @@ test("a role round trips through the local operator with guarded sources and mul
   assert.throws(()=>call("brief",{revision:saved.revision,strategy:"a".repeat(5001)}),/job description/);
   assert.throws(()=>call("task",{revision:saved.revision,task:{id:plan.tasks[0].id,sources:"a".repeat(601)}}),/data sources/);
   assert.equal(call("read").revision,saved.revision);
-  assert.throws(()=>validatePlan({...plan,type:"project",strategy:""}),/sources require a role/);
+  assert.throws(()=>validatePlan({...plan,type:"project",strategy:""}),/sources require an operation/);
   assert.throws(()=>validatePlan({...plan,prospects:[]}),/Wrong plan type/);
   assert.throws(()=>createPlan("Unknown","2027-01","team"),/Unknown plan type/);
 });

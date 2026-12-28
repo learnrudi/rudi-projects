@@ -42,10 +42,10 @@ test("last weekday, weekend, year boundary and missing dates",()=>{
   const bad=role();
   bad.deliverables[0].due="";
   assert.throws(()=>scheduleSeries(bad,"deliverables","report","weekly"),/date within/);
-  assert.throws(()=>scheduleSeries(bad,"tasks","daily","sometimes"),/valid role schedule/);
+  assert.throws(()=>scheduleSeries(bad,"tasks","daily","sometimes"),/valid operation schedule/);
   bad.tasks[0].end="2027-02-02";
   assert.throws(()=>scheduleSeries(bad,"tasks","daily","weekly"),/one-day/);
-  assert.throws(()=>validatePlan({...role(),type:"project",tasks:[],deliverables:last.deliverables}),/role schedule/);
+  assert.throws(()=>validatePlan({...role(),type:"project",tasks:[],deliverables:last.deliverables}),/operation schedule/);
 });
 
 test("a carried task keeps its ID, belongs to one completion week and leaves the next queue",()=>{

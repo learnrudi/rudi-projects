@@ -1,0 +1,87 @@
+/* The same links and unit picker serve the table and compact list. */
+.portfolioHeading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}
+.portfolioHeading nav{min-width:0;white-space:nowrap;overscroll-behavior-x:contain}
+.portfolioHeading .createActions{grid-area:1/2}
+.portfolioHeading .shortType,.unitFilter svg,.activeUnit,.planPercent,.planInfo{display:none}
+.portfolioTools{display:flex;align-items:center;gap:16px;grid-column:1/-1;min-width:0}
+.portfolioTools :is(input,select){font-size:14px;background:transparent}
+.portfolioTools input{flex:0 1 220px}
+.unitFilter{min-width:0;max-width:34%}
+.ganttLink{margin-left:auto;font-size:14px;white-space:nowrap;line-height:var(--control-primary)}
+.planRow{position:relative}
+.planName{color:var(--ink);min-width:0}
+.planName::after{content:"";position:absolute;inset:0}
+.planRow:has(.planName:hover){background:#196f650a}
+.planName:hover{color:var(--teal)}
+.arrow{color:var(--teal);font-size:18px;text-align:right}
+.planRow .unitPick{position:relative;width:100%}
+@media(width>930px){
+ .planGrid{grid-template-columns:minmax(0,1fr) 80px 92px minmax(140px,17%) 100px 100px 18px}
+ .typed .planGrid{grid-template-columns:minmax(0,1fr) 92px minmax(140px,17%) 100px 100px 18px}
+ .hasUnits .planGrid{grid-template-columns:minmax(0,1fr) 76px 80px minmax(122px,16%) minmax(114px,14%) 92px 92px 18px;gap:9px}
+ .hasUnits.typed .planGrid{grid-template-columns:minmax(0,1fr) 80px minmax(122px,16%) minmax(114px,14%) 92px 92px 18px}
+ .planMeta,.planDetails{display:contents}
+ .dashboard .planDetails .accessLinks,.planUnit span{display:none}
+ .planUnit{min-width:0}
+ .planMeta .finish{grid-area:1/-4}
+ .planDetails .changed{grid-area:1/-3}
+}
+@media(max-width:930px){
+ .portfolioHeading{gap:12px}
+ .portfolioHeading nav{grid-column:1/-1;justify-content:space-between;gap:10px}
+ .portfolioTools{grid-column:1;gap:10px}
+ .portfolioTools:last-child{grid-column:1/-1}
+ .portfolioTools input{flex:1 1 120px}
+ .portfolioTools input{height:44px;font-size:16px}
+ .portfolioHeading .createActions{grid-area:2/2}
+ .planList .listLabels,.planRow .arrow,.planMeta .unavailable{display:none}
+ .planRow{grid-template-columns:minmax(0,1fr) 33% 44px;gap:2px 14px;padding:12px 0}
+ .planName{grid-area:1/1;font-size:15px;line-height:1.35}
+ .planMeta{grid-area:2/1;display:flex;align-items:center;flex-wrap:wrap}
+ .planType+.finish:not(.unavailable)::before{content:"·";margin-inline:6px}
+ .finish.dated>span:last-child::before{content:"Due "}
+ .planInfo{grid-area:1/3/3;position:relative;display:block;min-height:44px;min-width:44px;border-radius:8px;font-size:21px;line-height:1;color:var(--muted)}
+ .planInfo:hover,.planInfo[aria-expanded=true]{background:var(--soft);color:var(--teal);text-decoration:none}
+ .completion{grid-area:1/2/3;min-width:0}
+ .completion progress{flex:1}
+ .completion progress+span{min-width:8ch;text-align:right}
+ .planPercent{display:block;color:var(--ink);font-weight:600;min-width:3.4em;text-align:right}
+ .planDetails{display:grid;grid-column:1/-1;grid-template-columns:1fr 1fr minmax(0,1.4fr);align-items:center;gap:8px;position:relative;background:var(--wash);padding:10px 12px;border-radius:8px;margin-top:8px}
+ .planDetails .changed{grid-area:1/2}
+ .planUnit{min-width:0;display:flex;align-items:center;gap:8px}
+ .planUnit span{flex:none}
+ .dashboard .planDetails .accessLinks{grid-column:1/-1;gap:0 18px;flex-wrap:wrap}
+ .planDetails .accessLinks a{min-height:44px}
+ .planDetails:not(:has(.planUnit)){grid-template-columns:1fr 1.35fr}
+ .planDetails .phoneLabel{position:static;width:auto;height:auto;clip-path:none}
+ .planInfo[aria-expanded=false]+.planDetails,.planDetails .unitLabel{display:none}
+}
+@media(max-width:649px){
+ .portfolioHeading{gap:10px}
+ .portfolioHeading .longType,.ganttLink span{display:none}
+ .portfolioHeading .shortType{display:inline}
+ .dashboard .portfolioHeading nav a{min-height:44px;min-width:44px;gap:4px}
+ .dashboard .portfolioHeading nav a:last-child{justify-content:flex-end}
+ .portfolioTools{gap:8px}
+ /* Only the icon is drawn. Contain WebKit's intrinsic option width inside the touch target. */
+ .unitFilter{position:relative;overflow:clip;flex:none;display:grid;place-items:center;width:44px;height:44px;box-shadow:inset 0 0 0 1px #cdcbc4;border-radius:6px;color:var(--teal)}
+ .unitFilter:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+ .unitFilter svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+ .unitFilter select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+ .activeUnit{display:block;max-width:100%;min-height:44px;overflow-wrap:anywhere;padding:4px 12px;margin-top:8px;background:var(--soft);border-radius:8px;font-size:13px}
+ .ganttLink{min-width:44px;text-align:center;font-size:13px}
+ .planList{margin-top:8px}
+ .planRow{grid-template-columns:minmax(0,1fr) 44px;column-gap:8px;padding:13px 0}
+ .planInfo{grid-area:1/2/3}
+ .completion{grid-area:3/1/auto/-1;margin-top:5px;font-size:12px}
+ .planRow .planDetails{grid-template-columns:1fr 1.35fr;font-size:12px}
+ .planDetails .planUnit{grid-column:1/-1}
+}
+@media(max-width:359px){
+ .dashboard nav a:not([aria-current]) .typeCount{display:none}
+ .dashboard .portfolioHeading nav{gap:4px}
+ .portfolioHeading,.portfolioTools{column-gap:6px}
+}
+@media(any-pointer:coarse){
+ .dashboard .planSearch{min-height:44px}
+}

@@ -101,7 +101,7 @@
   #chart .axisname:has(#filter:not([hidden])) {padding-inline:8px}
   #chart .axisname #foldActions button {padding-inline:4px}
   .taskFilters #filter {flex:0 1 auto;min-width:80px;max-width:140px;border-bottom:1px solid var(--line);min-height:var(--control);padding:4px 2px}
-  .taskFilters #filter:has(option:checked[value="all"]) {background:transparent;color:var(--ink);font-weight:400}
+  .taskFilters #filter:has(option:checked[value="all"]) {background-color:transparent;color:var(--ink);font-weight:400}
   .taskFilters #filter:has(option:checked:not([value="all"])) {color:var(--action)}
   .taskFilters #filter:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
   .screen :is(.documentTable,.deliveryTable,.campaignTable,.contributions :where(table)) tbody tr {height:var(--row)}

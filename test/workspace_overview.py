@@ -49,6 +49,19 @@ def exercise(browser, pipe):
     page.goto(HOME)
     expect(loc(".metric strong")).to_have_text(["2", "4", "4", "10"])
     shot("organization")
+    for width in (320, 360, 390, 430, 649, 650, 768, 834, 1180, 1280):
+        page.set_viewport_size(dict(width=width,height=840))
+        assert loc(".overviewTop").evaluate("""top=>{
+            const toggle=top.querySelector('.switchView').getBoundingClientRect()
+            const actions=top.querySelector('.createActions').getBoundingClientRect()
+            return Math.abs(toggle.top+toggle.height/2-actions.top-actions.height/2)<1 &&
+                toggle.right<actions.left && top.scrollWidth<=top.clientWidth+1
+        }"""), width
+        if width<=649:
+            assert loc(".switchView a").evaluate_all("all=>all.every(a=>a.offsetHeight>=44 && a.scrollWidth<=a.clientWidth+1)")
+            assert loc(".createActions>a").is_hidden()
+        shot("overview-"+str(width))
+    page.set_viewport_size(dict(width=1280,height=870))
     loc(".metric").filter(has_text="AI teammates").click()
     expect(loc(".directoryTable tbody tr:visible")).to_have_count(4)
     expect(page.get_by_label("Filter by team type")).to_have_value("Agent")
@@ -115,6 +128,55 @@ def exercise(browser, pipe):
     page.reload()
     expect(assignment.locator("option:checked")).to_have_text("Field work")
     shot("portfolio")
+    more = page.get_by_role("button", name="Details for "+first)
+    for width in (320, 360, 390, 430, 649, 650, 744, 768, 834, 930, 931, 1024, 1180):
+        page.set_viewport_size(dict(width=width,height=820))
+        assert loc(".portfolioHeading, .portfolioHeading nav, .portfolioTools, .planRow").evaluate_all(
+            "all=>all.every(e=>e.scrollWidth<=e.clientWidth+1)"),width
+        if width<=649:
+            assert loc(".unitFilter select").bounding_box()["width"]>=44
+            assert loc(".unitFilter select,.ganttLink,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
+                const box=el.getBoundingClientRect()
+                const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)
+                return el.contains(hit)
+            })"""),width
+        if width<=930:
+            expect(assignment).to_be_hidden()
+            field, action = [loc(q).bounding_box() for q in (".planSearch",".createMenu summary")]
+            assert abs(field["y"]+field["height"]/2-action["y"]-action["height"]/2)<1
+            more.click()
+            expect(assignment).to_be_visible()
+            expect(loc(".planDetails:visible a")).to_have_text(["Branding"])
+            assert loc(".planDetails:visible").evaluate("el=>el.scrollWidth<=el.clientWidth+1"),width
+            assert assignment.evaluate("""(el,visible)=>{
+                const r=el.getBoundingClientRect(),css=getComputedStyle(el)
+                return r.height===44 && r.height-parseFloat(css.borderTopWidth)-parseFloat(css.borderBottomWidth)===visible &&
+                    [r.top+1,r.bottom-1].every(y=>document.elementFromPoint(r.left+r.width/2,y)===el)
+            }""",34 if width<=680 else 36), width
+            shot("expanded-"+str(width))
+            more.click()
+        else:
+            expect(assignment).to_be_visible()
+            expect(loc(".planInfo").first).to_be_hidden()
+    page.set_viewport_size(dict(width=390,height=820))
+    choice=page.get_by_label("Filter by business unit")
+    choice.select_option(label="Field work")
+    expect(loc(".planName")).to_have_count(1)
+    page.get_by_role("button",name="Clear business unit filter: Field work").click()
+    expect(loc(".planName")).to_have_count(2)
+    more.click()
+    assignment.select_option(label="No business unit")
+    # The trigger can still have focus while the previous picker is saving.
+    expect(loc("#message")).to_have_text(first+" · No business unit")
+    expect(assignment).to_be_hidden()
+    expect(more).to_be_focused()
+    more.click()
+    expect(assignment.locator("option:checked")).to_have_text("No business unit")
+    assignment.select_option(label="Field work")
+    expect(loc("#message")).to_have_text(first+" · Field work")
+    expect(assignment).to_be_hidden()
+    expect(more).to_be_focused()
+    page.set_viewport_size(dict(width=1280,height=870))
     click("Projects")
     expect(loc(".ganttLink")).to_have_count(0)
     for width in (320, 390, 768, 801, 930, 1280):

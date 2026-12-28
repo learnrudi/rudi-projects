@@ -82,6 +82,11 @@ def exercise(browser, pipe):
         page.wait_for_url(origin + "/workspace/#portfolio")
         expect(page.locator(".planRow")).to_have_count(1)
         expect(page.locator(".planRow")).to_contain_text("View only")
+        if width<=930:
+            page.locator(".planInfo").click()
+            expect(page.locator(".planDetails")).to_be_visible()
+            expect(page.locator(".planDetails select,.planDetails a")).to_have_count(0)
+            page.locator(".planInfo").click()
         expect(page.locator(".ganttLink,.createActions,.projectPicker")).to_have_count(0)
         expect(page.locator("#brandName")).to_have_text("Example Studio")
         navigate(page, "Overview")
@@ -98,7 +103,7 @@ def exercise(browser, pipe):
         expect(page.locator(".accessLinks,main button,.peopleSelect,.personalCard")).to_have_count(0)
         navigate(page, "Portfolio")
         for kind in ("Projects", "Campaigns", "Operations", "All Initiatives"):
-            page.get_by_role("navigation", name="Initiative type").get_by_text(kind).first.click()
+            page.get_by_role("navigation", name="Initiative type").get_by_role("link", name=kind, exact=True).click()
             expect(page.locator(".planRow")).to_have_count(int(kind in ("Projects", "All Initiatives")))
         page.reload()
         page.locator(".planName").click()

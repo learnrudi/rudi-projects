@@ -12,6 +12,7 @@ const assigneeText=t=>t.assignee===undefined?"":(" · "+(t.assignee||"Unassigned
 const profileHref=m=>m.href+(m.planRevision?"#team/"+m.index+"/"+encodeURIComponent(m.planRevision):"#team");
 
 const marks={
+  filter:"M3 8h4 M11 8h10 M3 16h10 M17 16h4 M7 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M13 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
   plans:"M3 6h7l2 2h9v12H3z M3 6V4h7l2 2h7v2",
   people:"M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4a3.5 3.5 0 0 1 0 7 M17 14q5 1 5 6",
   agent:"M4 7h16v13H4z M12 7V3 M10 3h4 M8.5 12v2 M15.5 12v2 M1.5 12v3 M22.5 12v3",

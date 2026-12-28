@@ -3,7 +3,9 @@ import {isDeepStrictEqual} from "node:util";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
+import {guardGroupedSave,workspaceTree} from "./workspace-tree.mjs";
 import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
+import {documents,editDocument,setTaskDocument,documentReceipt} from "./workspace-documents.mjs";
 import {taskReport} from "./task-manager.mjs";
 import {createPlan,validatePlan,dropsSavedFields,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
@@ -29,12 +31,18 @@ function apply(action,plan,args){
     return editRecord(plan,"prospect",update);
   }
   if(action==="brief"){
-    if(plan.type==="role"&&args.endDate!==undefined)throw Error("Roles continue without a finish date.");
+    if(plan.type==="role"&&args.endDate!==undefined)throw Error("Operations continue without a finish date.");
     const patch={};
     for(const k of ["name","objective","strategy","target","month","endDate","domain"])if(k in args)patch[k]=args[k];
+    if(args.connections!==undefined){
+      if(!Object.keys(args.connections).length)throw Error("Specify connectors or sources.");
+      patch.connections={...plan.connections,...args.connections};
+    }
     const source=args.capabilities===undefined?plan:withCapabilities(plan,args.capabilities);
     return validatePlan({...source,...patch});
   }
+  if(action==="document")return editDocument(plan,args.document);
+  if(action==="task_document")return setTaskDocument(plan,args);
   if(action==="link")return editLink(plan,args.link,args.operation,args.position);
   if(action==="section")return editSection(plan,args.name,args.previous);
   if(action==="member"){
@@ -54,6 +62,10 @@ function apply(action,plan,args){
   if(input.assignee&&input.assignee.split(",").some(n=>!plan.team.some(m=>m.name===n.trim())))
     throw Error("Add the team member before assigning work.");
   return updateTask(plan,task);
+}
+function newPlan(args){
+  const type=args.type==="operation"?"role":args.type;
+  return apply("brief",createPlan(args.name,args.month,type,args.supervisor),args);
 }
 function collection(plan,action,args){
   const key=action==="pipeline"?"prospects":action;
@@ -161,19 +173,25 @@ export function workspace(directory,locations,selected){
   return openWorkspace(directory,locations,selected,false);
 }
 
-// Local pilot only. Never consult registrations or a host profile.
+// Single-level compatibility mode. Never consult registrations or a host profile.
 export function initiativeWorkspace(directory){
   return openWorkspace(directory,{},undefined,true);
 }
 
-function openWorkspace(directory,locations,selected,pilot){
+// The selected root owns folder identity and cross-category dependencies.
+export function groupedWorkspace(directory){
+  return openWorkspace(directory,{},undefined,"workspace");
+}
+
+function openWorkspace(directory,locations,selected,layout){
   const root=checkedDirectory(directory);
   const opened=lstatSync(root,{bigint:true});
   if(!opened.isDirectory())throw Error("Expected a project directory.");
   const routes=locations===undefined?registeredLocations(resolve(directory)):parseLocations(locations);
   // Keep the selected directory identity for the lifetime of the editor/MCP session.
   const targets=new Map();
-  const tree=pilot?initiativeTree(root):null;
+  const grouped=layout==="workspace";
+  const tree=grouped?workspaceTree(root):layout?initiativeTree(root):null;
   const planFile=id=>{
     const flat=join(root,id+suffix);
     return tree?tree.file(id,flat):flat;
@@ -191,6 +209,7 @@ function openWorkspace(directory,locations,selected,pilot){
     if(!stat.isFile()||stat.size>4000000)throw Error("Invalid plan file.");
     const raw=readFileSync(file,"utf8");
     const {plan}=decodePlan(raw,id);
+    if(grouped)tree.verify(id,plan.type);
     if(tree)checkRoundTrip(raw,encodePlan(plan,id));
     return {id,revision:hash(raw),plan};
   }
@@ -334,7 +353,7 @@ function openWorkspace(directory,locations,selected,pilot){
   function run(action,args){
     if(action==="confirm-folder")return confirmIdentity(root,args.as);
     if(action==="list"){
-      const direct=readdirSync(root).filter(f=>f.endsWith(suffix))
+      const direct=grouped?[]:readdirSync(root).filter(f=>f.endsWith(suffix))
         .map(f=>f.slice(0,-suffix.length)).filter(valid);
       if(tree)direct.push(...tree.ids(valid));
       return [...new Set([...direct,...routes.keys()])].sort().map(id=>{
@@ -409,23 +428,38 @@ function openWorkspace(directory,locations,selected,pilot){
       const {plan,revision}=read(id);
       return {id,revision,...(action==="analytics"?analytics(plan):collection(plan,action,args))};
     }
+    if(action==="documents"||action==="connections"){
+      const {plan,revision}=read(id);
+      return action==="documents"?{id,revision,...documents(plan,args)}:
+        {id,revision,connections:plan.connections??{connectors:"",sources:""}};
+    }
     if(action==="inbox"){
       const {plan,revision}=read(id);
       const member=plan.team.find(m=>m.name===args.name);
       if(!member)throw Error("Unknown member.");
       return {id,revision,member,objective:plan.objective,tasks:assigned(plan,member.name),owned:["deliverables","prospects"].flatMap(k=>enabled(plan,k)?plan[k]:[]).filter(r=>r.owner===member.name).map(r=>({id:r.id,name:r.name}))};
     }
-    if(tree&&(action==="create"||action==="initialize"))throw Error("The tree pilot only edits existing plans.");
+    if(grouped&&action==="create"){
+      const plan=newPlan(args);
+      const raw=encodePlan(plan,id);
+      if(Buffer.byteLength(raw)>4000000)throw Error("Plan exceeds 4 MB.");
+      tree.create(id,plan.type,raw);
+      return load(id);
+    }
+    if(tree&&(action==="create"||action==="initialize"))throw Error("This mode only edits existing plans. Use create with --workspace-tree for new initiatives.");
     // Guarded trees reserve the legacy lock. All supported writers use lockFile.
     const base=join(root,id+suffix),lock=lockFile(id),tmp=base+"."+randomUUID();
     writeFileSync(lock,"saving",{flag:"wx",mode:0o600});
     try{
-      if(!tree)guardFlatSave(root,id);
+      if(!tree){
+        guardFlatSave(root,id);
+        guardGroupedSave(root,id);
+      }
       const file=planFile(id);
       let plan,before;
       if(action==="create"||action==="initialize"){
         if(lstatSync(file,{throwIfNoEntry:false}))throw Error("Plan already exists.");
-        plan=action==="initialize"?validatePlan(args.plan):apply("brief",createPlan(args.name,args.month,args.type,args.supervisor),args);
+        plan=action==="initialize"?validatePlan(args.plan):newPlan(args);
       }else{
         const current=read(id);
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");
@@ -434,6 +468,8 @@ function openWorkspace(directory,locations,selected,pilot){
           throw Error("This plan has linked documents or initiative connections. Reopen it with an updated editor.");
         plan=action==="prerequisite"?changePrerequisite(id,before,args):apply(action,before,args);
         if(tree&&action==="replace")checkRoundTrip(JSON.stringify(args.plan),JSON.stringify(plan));
+        if(plan===before&&action==="task_document")
+          return {id,revision:current.revision,changed:false,document:documentReceipt(plan,args)};
         if(plan===before)return {id,revision:current.revision,changed:false,plan};
       }
       checkDependencies(id,before,plan,()=>writeFileSync(lock,dependencyLock()));
@@ -444,6 +480,8 @@ function openWorkspace(directory,locations,selected,pilot){
       renameSync(tmp,file);
       remember(id,plan);
       const revision=hash(raw);
+      if(action==="document"||action==="task_document")
+        return {id,revision,changed:revision!==args.revision,document:documentReceipt(plan,args)};
       if(action==="move"||Object.hasOwn(recordFields,action)){
         const list=plan[action==="move"?"prospects":action+"s"];
         const key=action==="move"?args.prospectId:args[action].id;

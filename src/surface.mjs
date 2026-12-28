@@ -89,7 +89,7 @@ function renderSchedule() {
   grid=cloudGrid();
   const pristine=pristinePlan();
   get("title").textContent=pristine?"Workspace":plan.name;
-  get("projectSettings").title=editing&&!previewSession?plan.name+" · Edit "+plan.type+" brief and dates":plan.name;
+  get("projectSettings").title=editing&&!previewSession?plan.name+" · Edit "+initiativeName(plan.type)+" brief and dates":plan.name;
   document.title=pristine?"RUDI Workspace":plan.name+" · RUDI Workspace";
   const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
@@ -262,7 +262,7 @@ function drawOverview(){
   const root=get("overview");
   if((editing||plan.type==="project")&&typeof drawProjectOverview==="function")return drawProjectOverview(root);
   root.replaceChildren();
-  const controls=viewHeading(root,plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
+  const controls=viewHeading(root,initiativeTitle(plan.type??"project")+" brief");
   const hero=add(root,"div","hero");
   const intro=add(hero,"div");
   if(!hosted&&plan.type!=="role"){

@@ -90,7 +90,7 @@ function makeWeekPicker(){
   const group=add(get("workspaceTabs").parentElement,"div","weekPicker");
   group.id="weekPicker";
   group.setAttribute("role","group");
-  group.setAttribute("aria-label","Role schedule");
+  group.setAttribute("aria-label","Operation schedule");
   const step=n=>selectWeek(addDays(chosenWeek||monday(localDay()),7*n));
   button(group,"weekStep","Previous week",()=>step(-1)).textContent="‹";
   const select=add(group,"select");
@@ -106,7 +106,7 @@ function makeWeekPicker(){
   next.id="nextWeek";
   next.textContent="›";
   const jump=button(group,"weekStep","Go to date",()=>{
-    showPanel(plan.name,"Go to week","Choose any date from the start of the role.",palette[0][0]);
+    showPanel(plan.name,"Go to week","Choose any date from the start of the operation.",palette[0][0]);
     const {field,finish}=editor();
     const minimum=bounds(plan)[0];
     const date=field("Date","date",chosenWeek||localDay(),{wide:true,required:true});

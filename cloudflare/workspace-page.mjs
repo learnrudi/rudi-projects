@@ -40,7 +40,8 @@ function saveScreen(clients){
   const stage=node(root,"section");
   function review(plan){
     stage.replaceChildren();
-    node(stage,"small",plan.type);
+    const label=plan.type==="role"?"operation":plan.type;
+    node(stage,"small",label);
     node(stage,"h2",plan.name);
     node(stage,"p",plan.tasks.length+" tasks · "+plan.team.length+" team members · "+(plan.library?.items?.length||0)+" documents");
     node(stage,"p","This includes all tabs and files. Nobody else gets access until you invite them. Changes to the two copies stay separate.");
@@ -54,7 +55,7 @@ function saveScreen(clients){
         "A previous save of this draft has newer online edits. Both versions have been kept.":
         "Your private copy is ready. Continue there to share updates with your team.");
       const row=node(root,"div",undefined,"actions");
-      link(row,"Open "+plan.type,dest,"primary");
+      link(row,"Open "+label,dest,"primary");
       link(row,plan.type==="project"?"Share project":"Invite team",home+"/members/"+result.slug);
       if(!result.changed)window.opener?.postMessage({kind:"rudi.saved",slug:result.slug},PUBLIC_GALLERY);
     },"primary");

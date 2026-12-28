@@ -1,0 +1,44 @@
+# Workspace change and release checks
+
+The app owns the portable model, editor and CLI/MCP contract. The
+[registry package](https://github.com/learnrudi/registry/tree/main/catalog/stacks/rudi-projects)
+distributes the local stack. Keep schema changes and package updates in the
+same release review. The application and catalog have independent Git histories.
+
+## Before integration
+
+1. Check the app and registry worktrees for concurrent changes. Update the
+   contract, both manifests, package version and affected skills. Match each
+   CLI verb to its `projects_*` tool, including error behavior and read-only hints.
+2. Run `node src/tool-reference.mjs --write` in the app and in the registry’s
+   `catalog/stacks/rudi-projects` folder. Review the rendered change. The
+   command without flags checks the existing reference.
+3. In the app with Node 24, run `node --test`, `node scripts/configure-brand.mjs --check`
+   and `node scripts/package.mjs`. Review any generated HTML differences.
+   Run `npm test --prefix cloudflare` and `npm run build --prefix cloudflare`
+   with the locked dependencies. Run the relevant browser checks from the
+   [development guide](../README.md#development) for affected journeys.
+4. In the registry, run `npm test --prefix catalog/stacks/rudi-projects`
+   and `python3 -B tests/test_initiative_manager.py`. Follow the registry
+   AGENTS.md gates, including index generation and consistency checks.
+   From the app run `node scripts/check-workspace-stack.mjs <registry-checkout>`
+   after index generation. This compares code, tool metadata, docs and versions.
+   For a draft before index sync, run the check with `--compiled` after
+   `npm run build` in the registry. Make sure new catalog files are visible to
+   `git ls-files` before compiling. Repeat without the flag for release.
+5. Check fresh and stale writes, report-only isolation, saved file versions,
+   unknown IDs, duplicate links, owner scope and preservation of unrelated fields.
+   Use disposable examples. Run the engineering debt scan on every changed JS file.
+
+## Delivery evidence
+
+Record the accepted commit for each repository and the exact installed versions
+on each authorized machine separately. Check `rudi-projects --help documents`
+and the host’s MCP tool list after installation. Confirm the current plan finder
+recognizes formats 1 through 5 and that it rejects unknown formats. Confirm the
+four operator skills and any host-specific wrappers separately. Keep the
+original-workspace check, legacy aliases and private routing rules intact.
+
+For an authorized hosted release follow [Cloudflare deployment and recovery](../CLOUDFLARE.md).
+Verify the approved environments, account roles and protected routes independently.
+A merged PR, an installed CLI and a verified hosted release are distinct facts.

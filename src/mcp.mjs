@@ -6,11 +6,11 @@ import {planHasPrerequisites} from "./prerequisites.mjs";
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
-const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,skills:str,context:str,
+const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,teamGroup:str,skills:str,context:str,
   permissions:str,supervisor:str,connectors:str},["name"]);
 const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,sources:str,review:{type:"string",enum:["","correct","error"]},completedOn:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
-const brief={name:str,month:str,endDate:str,objective:str,strategy:str,target:str,domain:str,
+const brief={connections:object({connectors:str,sources:str}),name:str,month:str,endDate:str,objective:str,strategy:str,target:str,domain:str,
   capabilities:{type:"array",items:{type:"string",enum:["deliverables","outreach"]}}};
 const page={id:str,query:str,recordId:str,offset:{type:"integer",minimum:0},limit:{type:"integer",minimum:1,maximum:50}};
 function schemaFor(type){
@@ -22,7 +22,7 @@ function schemaFor(type){
 const change={id:str,revision:str};
 function tool(action,description,fields,required=["id"]){
   return {name:"projects_"+action,description,inputSchema:object(fields,required),
-    annotations:{readOnlyHint:["list","read","report","inbox","prerequisites","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
+    annotations:{readOnlyHint:["connections","documents","list","read","report","inbox","prerequisites","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
 }
 export const tools=[
   tool("prospects","List contacts. Filter by query, wave, stage or recordId. Pages default to 10 records.",{...page,wave:str,stage:str}),
@@ -34,17 +34,23 @@ export const tools=[
   tool("analytics","Get current counts from enabled outreach stages, deliverables and tasks.",{id:str}),
   tool("deliverables","List outputs by query, status or recordId.",{...page,status:str}),
   tool("deliverable","Create an enabled deliverable or patch by deliverable.id. Optional owner, due (YYYY-MM-DD), criteria, link, status, notes.",{...change,deliverable:schemaFor("deliverable")},["id","revision","deliverable"]),
+  tool("connections","Read local initiative connector and data source labels. These do not establish provider access.",{id:str}),
+  tool("documents","Page through local Library titles, types, placement and linked task IDs. Filter by taskId, recordId or query. No URLs or file contents.",{...page,taskId:str}),
+  tool("document","Add an HTTPS Library link with title and url, or patch metadata by document.id. Use an existing folder or section. No provider calls or file uploads.",
+    {...change,document:object({id:str,title:str,url:str,type:str,folder:str,section:str})},["id","revision","document"]),
+  tool("task_document","Link or unlink an existing task and document in this initiative. Repeating the same operation is safe. Unlinking keeps the document.",
+    {...change,taskId:str,documentId:str,operation:{type:"string",enum:["link","unlink"]}},["id","revision","taskId","documentId","operation"]),
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
-  tool("read","Read brief, team, tasks and revision. Use paginated tools for records.",{id:str}),
-  tool("report","RUDI Task Manager. Check recorded project, campaign or role progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.",{id:str}),
-  tool("create","Create a plan with one Project Manager, Campaign Manager or Operations Manager according to type. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Roles continue indefinitely.",{id:str,type:{type:"string",enum:planTypes},supervisor:str,...brief},["id","type","name","month"]),
-  tool("brief","Update the brief, domain, enabled tools or dates using a current revision.",{...change,...brief},["id","revision"]),
+  tool("read","Read the local brief, connection labels, team, tasks and revision. Use paginated tools for records.",{id:str}),
+  tool("report","RUDI Task Manager. Check recorded project, campaign or operation progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.",{id:str}),
+  tool("create","Create a plan with one Project Manager, Campaign Manager or Operations Manager according to type. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Operations (stored as role) continue indefinitely. Optional connections are labels only.",{id:str,type:{type:"string",enum:[...planTypes,"operation"]},supervisor:str,...brief},["id","type","name","month"]),
+  tool("brief","Update the brief, dates, tools or connections with a current revision. Patch connectors or sources as labels. An empty string clears that field. No credentials.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
       position:{type:"integer",minimum:0}},["id","revision","link"]),
-  tool("member","Add a human or agent. Specify previous name to edit or rename. Supervisor must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
+  tool("member","Add a human or AI teammate with optional teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
-  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For roles, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
+  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
   tool("prerequisite","Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.",
     {...change,taskId:str,prerequisite:object({project:str,task:str}),operation:{type:"string",enum:["add","remove","remove-unavailable"]}},["id","revision","taskId"]),
   tool("prerequisites","Read what tasks wait for in other projects: status, owner, due date, source revision, read time and state (Complete, Waiting, Blocked, Overdue or Unavailable). Unavailable means it could not be verified, so the task stays on hold. Also lists tasks in readable projects that depend on this one. Optional taskId.",{id:str,taskId:str}),

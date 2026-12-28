@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {encodePlan} from "../src/plan.mjs";
 import {build} from "./package.mjs";
 import {execFile} from "node:child_process";
-import {hostWorkspace,initiativeWorkspace,workspace} from "../src/workspace.mjs";
+import {groupedWorkspace,hostWorkspace,initiativeWorkspace,workspace} from "../src/workspace.mjs";
 import {stdio,execute,tools} from "../src/mcp.mjs";
 import {serve} from "../src/serve.mjs";
 import {monitor} from "./monitor.mjs";
@@ -19,12 +19,13 @@ function flag(name){
   return true;
 }
 const direct=flag("--direct"),registered=flag("--registered");
-const tree=flag("--initiative-tree");
+const tree=flag("--initiative-tree"),grouped=flag("--workspace-tree");
 const [command,input]=args;
 function option(flag){return args.includes(flag)?args[args.indexOf(flag)+1]:undefined;}
 try{
-  if(tree&&(!direct||registered||pos<0||!directory))
-    throw Error("The initiative tree pilot requires --direct --dir <owner folder>.");
+  if(tree&&grouped)throw Error("Choose one workspace layout.");
+  if((tree||grouped)&&(!direct||registered||pos<0||!directory))
+    throw Error("A tree layout requires --direct --dir <owner folder>.");
   const polling=args.includes("--every")||args.includes("--checks");
   if(polling&&command!=="report")throw Error("Polling is only available for report.");
   const project=option("--report-only");
@@ -33,25 +34,31 @@ try{
       !direct||registered||!project||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(project))){
     throw Error("Use mcp --report-only <id> --direct --dir <plan folder>.");
   }
-  if(!command||command==="--help"){
+  if(command==="--help"&&input){
+    const tool=tools.find(t=>t.name===input||t.name==="projects_"+input);
+    if(!tool)throw Error("Unknown tool. Use --help to list commands.");
+    console.log(JSON.stringify(tool,null,2));
+  }else if(!command||command==="--help"){
     console.log("rudi-projects <command> [JSON or stdin] --dir <plan folder>\n"+
       "rudi-projects serve <id> --dir <plan folder>\nrudi-projects mcp --dir <plan folder>\n"+
       "rudi-projects portfolio <id> <id> [...] --dir <plan folder>\n"+
       "--direct: Use only the selected --dir (default).\n"+
-      "--initiative-tree: Pilot existing <id>/initiative.rudi.json and flat plans with --direct --dir.\n"+
+      "--workspace-tree: Create and open projects/, campaigns/ and operations/ with --direct --dir <workspace root>.\n"+
+      "--initiative-tree: Open existing <id>/initiative.rudi.json and flat plans with --direct --dir.\n"+
       "--registered: Include approved plan registrations for this workspace.\n"+
       "report: Check once or use --every <minutes> --checks <count> in the foreground.\n"+
       "mcp --report-only <id> --direct --dir <plan folder>: Offer a single read-only project tool.\n"+
       "export: Write an approved viewer to a new HTML file using id, profile and output.\n"+
       "confirm-folder: State whether a copied, restored or remounted plan folder is the original or a copy, as {\"as\":\"original\"} or {\"as\":\"copy\"}.\n"+
-      tools.map(t=>t.name+": "+t.description).join("\n"));
+      "rudi-projects --help <command> prints the shared JSON schema without opening a plan.\n"+
+      tools.map(t=>t.name.slice(9)+" ("+t.name+"): "+t.description).join("\n"));
   }else if(command==="mcp"&&!directory&&pos<0&&!direct&&!registered){
     await stdio(hostWorkspace());
   }else{
     if(!directory)throw Error("Select a plan folder using --dir or RUDI_PROJECTS_DIR.");
     if(direct&&pos<0)throw Error("--direct requires an explicit --dir.");
     if(direct&&registered)throw Error("Choose either --direct or --registered.");
-    const run=tree?initiativeWorkspace(directory):workspace(directory,registered?undefined:{});
+    const run=grouped?groupedWorkspace(directory):tree?initiativeWorkspace(directory):workspace(directory,registered?undefined:{});
     if(command==="mcp")await stdio(run,limited?project:undefined);
     else if(command==="portfolio"){
       const {localPortfolio}=await import("./portfolio.mjs");

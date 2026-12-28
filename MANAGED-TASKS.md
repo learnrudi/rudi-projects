@@ -1,4 +1,9 @@
-# Connected task editor
+# Historical integration · Connected task editor
+
+This guide preserves the earlier RUDI Cloud integration and its isolated tests.
+Current RUDI Workspace hosting uses [Cloudflare](CLOUDFLARE.md). The steps
+below are for maintaining that earlier adapter only. They are outside the
+Workspace installation, local CLI and MCP setup, and Cloudflare release path.
 
 This integration mounts the original Projects editor on Cloud's authenticated task services. It requires a Cloud build that includes the project authorization contract and collaboration writer. The standalone HTML and reviewed viewer have no managed session or access to this route.
 

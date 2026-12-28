@@ -15,7 +15,7 @@ function openExample(){
   nav.hidden=false;
   // Only the gallery has a reset command. Reuse the store's stale-tab guard.
   const reset=action(get("moreActions").querySelector(".commands"),"Reset this example",()=>{
-    if(!confirm("Restore the original "+type+" example? This replaces your edits to this example in this browser."))return;
+    if(!confirm("Restore the original "+initiativeName(type)+" example? This replaces your edits to this example in this browser."))return;
     if(storeForPage&&!storeForPage.save(validatePlan(sample))){
       storageMessage("Could not reset. Save a copy and reload before trying again.",true);
       return;
@@ -249,7 +249,7 @@ function briefDates(form,month,end,automatic){
 }
 function showProject(type=plan.type) {
   const creating=pristinePlan();
-  const label=type[0].toUpperCase()+type.slice(1);
+  const label=initiativeTitle(type);
   showPanel("RUDI Workspace",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
   const {form,field,finish}=editor();
   form.classList.add("briefEditor");
@@ -267,7 +267,7 @@ function showProject(type=plan.type) {
   const target=paragraph("Success measure",plan.target);
   // Project briefs store each paragraph as a single text field.
   const text=input=>input.value.replace(/[\r\n\t]+/g," ");
-  finish(creating?"Create "+type:"Save brief",()=>{
+  finish(creating?"Create "+initiativeName(type):"Save brief",()=>{
     if(title.value.trim()==="Untitled project")throw Error("Choose another name.");
     if(creating)section="overview";
     const source=creating?createPlan(title.value,month.value,type):plan;

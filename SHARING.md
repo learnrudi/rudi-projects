@@ -1,21 +1,92 @@
-## Projects, campaigns and agent tools
+# RUDI Workspace local plans and tools
 
-Choose **New project**, **New campaign** or **New role** on the start screen. Overview tracks the brief, next available task and progress. In Team, add a human first, then add an agent with a supervisor. Expand any member and choose Add task. Profile fields are instructions for a host, not credentials or access grants. The host decides what to run. This application never invokes a model or sends outreach.
+## Library and connection tools
 
-### Role plans
+Use an authorized local plan with the 0.9.20 tools. Confirm the organization,
+folder and initiative before editing. The CLI and MCP server use the same
+JSON inputs. Run `rudi-projects --help task_document` for a schema without
+opening a folder. Replace the example IDs and each revision with the latest
+returned values. On conflict reread, check what changed and reconcile.
 
-Use this checkout’s local CLI or MCP with `type: "role"`. The brief’s `strategy` field stores the job description, up to 5,000 characters with line breaks. Task `group` names the responsibility, `lead` describes the role, `assignee` names the person or agent, and optional `sources` describes the inputs in up to 600 characters. Use references only. Roles support the same deliverable and analytics operations as projects.
+| CLI | MCP | Result |
+| --- | --- | --- |
+| `connections` | `projects_connections` | Read the initiative’s connector and source labels |
+| `create`, `brief` | `projects_create`, `projects_brief` | Set or patch the owner’s labels |
+| `member` | `projects_member` | Patch a teammate by previous name, including `teamGroup`, skills and context |
+| `documents` | `projects_documents` | Search Library metadata or filter by `taskId` or `recordId` |
+| `document` | `projects_document` | Create an HTTPS reference or edit metadata by ID |
+| `task_document` | `projects_task_document` | Link or unlink one document and one task |
 
-Roles keep their original start month. Recurring tasks and deliverables continue beyond the initial timeline. The current week is available to local workspace reads. The editor can open any week back to the role’s starting month. Week navigation alone never writes to the workspace. When you save edits, dated records take precedence over generated occurrences.
+For example, read the labels, change only the data sources, save a reference
+and link it to a task. Use `read` to verify the task ID. Use the document ID
+in the save receipt. The examples assume a verified flat folder in `$plans`.
 
-Use a role-aware editor and tools to open these files. Earlier builds reject the new plan type. The gallery belongs to the standalone starter. The local shared editor can create and edit role plans independently. Reviewed schedule exports remain project-only.
+```sh
+rudi-projects connections '{"id":"example"}' --direct --dir "$plans"
+rudi-projects brief '{"id":"example","revision":"<latest>","connections":{"sources":"Orders · Inbox"}}' --direct --dir "$plans"
+rudi-projects read '{"id":"example"}' --direct --dir "$plans"
+rudi-projects document '{"id":"example","revision":"<latest>","document":{"title":"Review guide","url":"https://example.org/guide"}}' --direct --dir "$plans"
+rudi-projects task_document '{"id":"example","revision":"<latest>","taskId":"<task>","documentId":"<document>","operation":"link"}' --direct --dir "$plans"
+rudi-projects documents '{"id":"example","taskId":"<task>"}' --direct --dir "$plans"
+```
+
+For a categorized workspace include `--workspace-tree` on every call. For the single-level layout use `--initiative-tree`.
+Repeated `link` or `unlink` with the current revision returns `changed: false`
+when the relationship already matches. Unlinking keeps other links and the
+Library item. A document edit without an ID creates a new reference. If its
+save result is uncertain, list the items before trying again.
+
+Use `query` to match title, type, section or folder. Pages default to ten.
+The tools omit URLs, filenames and file contents from document results.
+Use the editor to inspect a destination, upload, download or delete a file.
+Adding a reference never fetches the URL. Only save approved, non-secret links.
+
+In `connections`, patch `connectors` or `sources` as strings of up to 600
+characters each. Omitted fields stay unchanged. An empty string clears one
+field. Use a spaced middle dot between labels. The owner’s initiative settings
+are separate from the teammate’s `context`, visible to Team readers.
+Keep legacy `member.connectors` as notes. Preserve the exact
+`rudi-initiative-manager` badge when extending skills. A team group is a
+display label within the initiative. No profile or label grants access.
+
+### File compatibility
+
+The highest applicable format wins. Readers and writers, including plan
+finders, must support that format. Preserve the edition and current revision.
+
+| Format | Trigger |
+| --- | --- |
+| 5 | Initiative connection labels, even with task links |
+| 4 | Task document links without initiative connection labels |
+| 3 | Cross-project prerequisites without either feature above |
+| 2 | Explicit finish date without any feature above |
+| 1 | Base plan |
+
+Clearing the last label or unlinking the last document selects the next
+applicable format on save. An older tool may reject a newer format. Upgrade
+that tool before editing. Never strip fields to make a file open.
+
+## Projects, Campaigns and Operations
+
+Choose **New project**, **New campaign** or **New operation** on the start screen. Overview tracks the brief, next available task and progress. In Team, add a human first, then add an agent with a supervisor. Expand any member and choose Add task. Profile fields are instructions for a host, not credentials or access grants. The host decides what to run. This application never invokes a model or sends outreach.
+
+### Selecting a file layout
+
+See the [workspace file tree](docs/workspace-tree.md) for the category folders, example commands, saved types and compatibility rules. The flat and registered examples below describe existing workspaces. Use `--workspace-tree --direct --dir <root>` for every categorized call, including `mcp`. Only an explicit create builds an initiative folder.
+
+### Operations
+
+Use this checkout’s local CLI or MCP with `type: "operation"` for creation. Existing callers can use `"role"`, which remains the saved type. The brief’s `strategy` field stores the job description, up to 5,000 characters with line breaks. Task `group` names the responsibility, `lead` describes the role, `assignee` names the person or agent, and optional `sources` describes the inputs in up to 600 characters. Use references only. Operations support the same deliverable and analytics operations as projects.
+
+Operations keep their original start month. Recurring tasks and deliverables continue beyond the initial timeline. The current week is available to local workspace reads. The editor can open any week back to the operation’s starting month. Week navigation alone never writes to the workspace. When you save edits, dated records take precedence over generated occurrences.
+
+Use a compatible editor and tools to open these files. Earlier builds reject the new plan type. The gallery belongs to the standalone starter. The local shared editor can create and edit operations independently. Reviewed schedule exports remain project-only.
 
 ### Sections and subtasks
 
 Use RUDI Workspace (formerly RUDI Projects) 0.6.0 or later for every writer before using hierarchy.
 Reopen existing editors. Older writers can discard empty sections and parent links.
-Existing plans keep their phase names and order. The editor still uses the
-version 1 file envelope with optional `sections` and `task.parentId` fields.
+Existing plans keep their phase names and order. The base format supports optional `sections` and `task.parentId` fields.
 
 Use `projects_section` (CLI `section`) with `id`, current `revision` and
 `name` to add a section. Supply `previous` to rename a section and all
@@ -37,7 +108,7 @@ permissions remain with the connected host.
 
 Update every editor and plan writer to 0.7.0 or later before adding links.
 Close and reopen old editors. Earlier versions can discard links on save.
-The version 1 plan stores optional ordered `links` on projects and campaigns.
+The plan stores optional ordered `links` on projects and campaigns.
 Read the current plan and revision with `projects_read` (CLI `read`).
 Use `projects_link` (CLI `link`) with `id`, the latest `revision` and a `link` object.
 
@@ -77,8 +148,8 @@ node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
   unreadable plan. Undo follows the same rules. If it is refused, the editor
   gives the reason and keeps the saved plan. Deleting work asks first when Undo
   couldn't bring it back.
-- A repeating role task can't have prerequisites, because each week is a new
-  task. To wait for a role's work, choose a task that is saved. This week's
+- A repeating operation task can't have prerequisites, because each week is a new
+  task. To wait for an operation’s work, choose a task that is saved. This week's
   repeat counts once someone edits it.
 
 ### Read the state
@@ -128,7 +199,7 @@ plan in its place.
 
 ### File version
 
-Cross-project prerequisites require format 3 unless the plan also links Library items to tasks, which requires format 4.
+Cross-project prerequisites require at least format 3. Task links raise this to 4 and connection labels to 5.
 
 **Every catalog release before 0.9.5 refuses a version 3 file and leaves it
 unchanged.** This includes earlier builds labeled 0.9.3. Update every editor,
@@ -180,14 +251,14 @@ computer does, until an operator checks and clears it.
 
 ## Plans with a chosen finish
 
-Without cross-project prerequisites or task documents, a saved `endDate` uses format 2 and the default three months use format 1. Releases without
+Without initiative connections, cross-project prerequisites or task documents, a saved `endDate` uses format 2 and the default three months use format 1. Releases without
 version 2 support refuse the file and leave it unchanged. Before this change,
 an older writer could open a long plan and save it without its finish date.
 
 Update every editor, CLI, MCP installation and hosted workspace that shares a
 plan before saving a finish date with this release. An installation that was
 missed reports an unrecognized or unreadable plan until it is updated. Existing
-version 1 files with a finish date still open, and move to version 2 on their
+version 1 files with a finish date still open, and move to at least version 2 on their
 next save.
 
 ## Plan tabs
@@ -210,7 +281,7 @@ Reviewed schedule exports exclude custom list data.
 
 On macOS, open **Shared Projects.command** beside the starter. Use a unique lowercase ID such as hiring-pilot. A new ID opens a blank plan. Reusing an ID opens that saved plan. Close the terminal with Control-C after saving. The editor binds to loopback only. Keep the URL private. Reload after CLI or agent changes. If a revision conflict occurs, save a copy before refreshing and reapply the intended edits.
 
-Choose the intended private plan folder with RUDI_PROJECTS_DIR or the --dir option. On macOS the launcher can prompt for a folder. For an MCP host without command-line settings use the private profile described below. Keep separate folders for unrelated clients. Each plan is an ID.rudi.json file. The editor never imports other files automatically.
+Choose the intended private plan folder with RUDI_PROJECTS_DIR or the --dir option. On macOS the launcher can prompt for a folder. For an MCP host without command-line settings use the private profile described below. Keep separate folders for unrelated clients. In flat mode each plan is an `<id>.rudi.json` file. The editor never imports other files automatically.
 
 ### CLI
 
@@ -315,7 +386,7 @@ plan ID and revision against a direct read before editing.
 
 Use the paperclip in Tasks or Gantt to attach, preview or unlink a Library item. You can also choose **Assign to tasks** in the Library. Unlinking keeps the file and any other links. Filter either view by attachment status. On a phone, open **View options** to show detailed task rows.
 
-Update every editor, CLI and hosted workspace before linking documents. Reopen older tabs after saving your work. Plans with task links use format 4. Earlier writers refuse those files. After the last link is removed, the file uses format 3 for cross-project prerequisites, 2 for a chosen finish, or 1 otherwise.
+Update every editor, CLI and hosted workspace before linking documents. Reopen older tabs after saving your work. Task links use format 4 unless initiative connection labels require format 5. Removing the last link preserves format 5 while labels remain. Otherwise prerequisites, a chosen finish or the base plan determine the format.
 
 ## Workspace branding and Library
 
@@ -327,7 +398,7 @@ Use **Library** to create folders, search, upload, move, rename, download or rem
 
 The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
 
-## Shared interface in Projects 0.9.0
+## Shared editor controls
 
 Editor and reviewed exports use the same template, CSS, tabs, Overview, Team, schedule and Library components. Editors include the local forms, storage and save logic. A reviewed export receives only the approved projection and has no writer. Regenerate older HTML files to adopt the shared layout.
 

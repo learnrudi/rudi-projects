@@ -2,9 +2,26 @@
 
 **Where people and AI teammates get work done.** RUDI stands for Responsible Use of Digital Intelligence.
 
-RUDI Workspace brings Projects, Campaigns and Operations together in one workspace. Operations use the existing Role format in the editor, saved files and tools. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
+RUDI Workspace brings Projects, Campaigns and Operations together in one workspace. Operations retain the saved type `role` for compatibility. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
 
-Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
+[Open the private workspace](https://workspace.learnrudi.com/) · [Try the public demo](https://demo.workspace.learnrudi.com/) · [Read the architecture and capability guide](docs/architecture.md)
+
+The hosted application runs on Cloudflare. For an offline plan, open `index.html` directly in a modern browser. This standalone editor needs no account or server. A hosted copy and a local draft have separate histories.
+
+## Workspace 0.9.20 tools
+
+Use the [CLI and MCP reference](docs/cli-mcp.md) for the shared local commands. Read initiative labels, edit a connector or source description, group teammates, search the Library and link existing documents to tasks. The [worked example](SHARING.md#library-and-connection-tools) shows how to verify each edit. Use `rudi-projects --help <command>` to inspect the exact input schema without opening a plan.
+
+| Guide | Use it for |
+| --- | --- |
+| [Local plans and sharing](SHARING.md) | Local folders, CLI and MCP configuration, revisions and file compatibility |
+| [Cloudflare](CLOUDFLARE.md) | Sign-in, permissions, hosted records, deployment and recovery |
+| [Release checks](docs/release-checks.md) | App and registry consistency, tests and adoption |
+| [Contributor instructions](AGENTS.md) | Shared development rules for Codex and Claude Code |
+
+## Local workspace folders
+
+Use the [workspace file tree](docs/workspace-tree.md) to create, list and edit Projects, Campaigns and Operations in one private folder. Each initiative has one `initiative.rudi.json`, a README and folders for documents, research, deliverables and activity. Use `--workspace-tree --direct --dir <root>` for this layout. Existing plans keep their original paths. Browser drafts and online saves stay separate.
 
 ## Workspace 0.9.19
 
@@ -40,7 +57,7 @@ The agent host runs these skills within the user's existing permissions.
 ## Adaptive teams in RUDI Workspace
 
 Workspace organizes initiatives by type. Projects and Campaigns cover targeted work.
-Operations use the ongoing Role format (`role` in stored plans and tools). For each authorized creation or implementation change,
+Operations keep `role` as their saved type for compatibility. For each authorized creation or implementation change,
 use the **RUDI Initiative Manager** skill (`rudi-initiative-manager`) with
 the selected initiative. Check the existing Team on startup, on material
 changes and before finishing. Reuse one verified supervisor and manager.
@@ -60,17 +77,17 @@ only during authorized work. A profile grants no access or execution.
 
 ## Explore the examples
 
-[Try the public demo](https://rudi-projects-demo.pages.dev/) without signing in, or open the standalone `index.html`. Select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
+[Try the public demo](https://demo.workspace.learnrudi.com/) without signing in, or open the standalone `index.html`. Select a card under **Explore examples**. If the browser restored an existing plan, choose **More → New or explore examples**. The bar at the top of each example switches between three editable plans.
 
 | Plan | What to try |
 | --- | --- |
 | **Project** · Build RUDI Workspace | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
 | **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Operations example. |
-| **Operation** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
+| **Operation** · Inbox Coordinator | Select **Triage Agent** to see its skills, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 
-[Open the public Portfolio Gantt](https://rudi-projects-demo.pages.dev/portfolio) to compare all three sample schedules, including edits saved in this browser. Select a workstream to see progress, dates and its work items in the sidebar. Choose a work item for its details or **Back to workstream** to return. Try **All tasks** or **Milestones**, then choose **Open Gantt** to edit one plan. Use the title or the arrow beside **Portfolio** to change plans. The menu also includes **Edit project brief and dates**. On phones, open **View options** for filters and scale.
+[Open the public Portfolio Gantt](https://demo.workspace.learnrudi.com/portfolio) to compare all three sample schedules, including edits saved in this browser. Select a workstream to see progress, dates and its work items in the sidebar. Choose a work item for its details or **Back to workstream** to return. Try **All tasks** or **Milestones**, then choose **Open Gantt** to edit one plan. Use the title or the arrow beside **Portfolio** to change plans. The menu also includes **Edit project brief and dates**. On phones, open **View options** for filters and scale.
 
-The public demo uses **Projects**, **Campaigns** and **Operations**. The standalone editor and existing inbox links keep the original `role` identifier. Use the shortcuts below each example to open a specific view, or select a task under **Needs attention** to see its details. The sample managers have named supervisors. The signed-in workspace is separate.
+The public demo uses **Projects**, **Campaigns** and **Operations**. The standalone editor uses the same names. Existing inbox links keep the original `role` identifier. Use the shortcuts below each example to open a specific view, or select a task under **Needs attention** to see its details. The sample managers have named supervisors. The signed-in workspace is separate.
 
 The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. Edits stay in this browser, separately for each example. Choose **More → Reset this example** to restore the original sample. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
 
@@ -83,21 +100,23 @@ Choose **Sign in** in the demo header, or **More → Sign in** while working on 
 - **Team** lists People and AI teammates. Select a person with several assignments to choose an initiative. If the team has changed, choose the person again from the current list.
 - **Settings** shows your access and profile links. Choose **People & permissions** to review access and use the available invitation controls for an initiative. Owners can link their sign-in to their own team profile separately in each initiative. Linking affects **My work** and leaves permissions unchanged. The workspace owner can enable, create and rename business units. Assign or clear a unit directly in Portfolio. Switching units off preserves those choices.
 
+On phones, **+ New** also contains **Import plan**. The menu at the top right holds your account details. On compact Portfolio rows, select **⋯** for access, last update and available business unit controls. Use the filters button beside Search to choose a unit. Wider screens show details in the table.
+
 Choose **Clients** in the account menu at the top right or use the **Workspace** menu at the top left. The switcher lists only connected organizations. Selecting a name opens that organization’s private site in the same tab. After it verifies access, you’ll see its portfolio or its only project. Use Back to return to RUDI. Search, team assignments and portfolio totals stay within the current organization.
 
-Open the email menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Use **My profile** to save a private display name, job title and photo. Your sign-in and team roles stay separate. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
+Open the account menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Use **My profile** to save a private display name, job title and photo. Your sign-in and team roles stay separate. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
 
 **New** starts a separate browser draft. Choose **Save online** to review and add it to the workspace. Signing in alone leaves drafts and examples in the browser.
 
 ### Organize work by client
 
-Under **Settings → [Manage existing client labels](https://workspace.learnrudi.com/#clients)**, the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
+Under **Settings → [Manage existing client labels](https://workspace.learnrudi.com/#clients)**, the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or operation. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
 
 Client labels group work that RUDI owns. To review initiatives owned by the client, enter that organization’s workspace. Client names are private to the workspace owner. They do not grant access. Each plan keeps its own URL, team, invitations, Library and file links when moved. Review existing permissions before reusing work for a different audience. [Client organization and dedicated portals](CLOUDFLARE.md#organize-work-by-client)
 
 ### Save a browser draft online
 
-In the [public demo](https://rudi-projects-demo.pages.dev/), create a plan or open an example without signing in. **Save online** opens a private sign-in tab. The RUDI pilot owner can review the plan and choose **Save private copy**. Open the online version for shared edits. The original draft stays in its browser and does not receive online updates. Closing the sign-in tab leaves the draft intact.
+In the [public demo](https://demo.workspace.learnrudi.com/), create a plan or open an example without signing in. **Save online** opens a private sign-in tab. The RUDI pilot owner can review the plan and choose **Save private copy**. Open the online version for shared edits. The original draft stays in its browser and does not receive online updates. Closing the sign-in tab leaves the draft intact.
 
 To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://workspace.learnrudi.com/). On a saved online project with guest access, **Team → Add person** lets the owner add someone and grant access in one step. To require acceptance first, use **Share project → Create link** and send that link yourself. Guests verify their own email without a client organization. See [Share a project by email](CLOUDFLARE.md#share-a-project-by-email) for roles, revocation and setup.
 
@@ -105,7 +124,7 @@ On hosted plans, new tabs are private to owners until someone shares them in **T
 
 ### Plan recurring work
 
-Choose **New role** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the role began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the role.
+Choose **New operation** to plan ongoing work. Enter the job description, add a section for each responsibility, then assign work and name the data sources on each task. The week selector follows local Mondays. Use the arrows to move forward or back and the calendar button to jump to any date since the operation began. Selecting a past week keeps it open until you move on. Reopening the editor returns to the current week. **All weeks** summarizes saved records. Dated custom items follow the selected week. Team, responsibility names and Library stay with the operation.
 
 Use **Repeat** on a standalone one-day task or dated deliverable for weekdays, weekly work or the last weekday of each month. Each occurrence is independently editable. Repeats have no quarterly end date. Opening a week reads the saved schedule and fills in any missing occurrences without duplicating edits. New copies keep assignments and sources or acceptance criteria. Notes, links, review results and approvals start empty. Existing one-off work and started exceptions carry forward until resolved. Untouched planned repeats stay in their scheduled weeks. Use **More → Save copy** for a portable backup of local work.
 
@@ -113,7 +132,7 @@ Use **Repeat** on a standalone one-day task or dated deliverable for weekdays, w
 
 ## Try the editor
 
-Run `node scripts/demo.mjs` and open the printed root address (`/`) for the complete Project, Campaign and Role gallery. Open `/projects` for **Building RUDI Projects**. This editable snapshot tracks [merged pull requests](https://github.com/learnrudi/rudi-projects/pulls?q=is%3Apr+is%3Amerged) #1–17 by their Eastern US merge dates. Filter Library by **Pull request** for the evidence. Brandon Z. Hoff is the sole human lead. Agent profiles illustrate responsibility for each area. They do not establish commit authorship or grant access. Branch checks, proposed review dates and pilot work are tracked separately. This example stays offline. All saved RUDI workspace plans have a private [activity log](CLOUDFLARE.md#activity-log-and-github-sync) under **More**. Project owners can also [connect a public GitHub repository](CLOUDFLARE.md#connect-a-project) for automatic merge updates.
+Run `node scripts/demo.mjs` and open the printed root address (`/`) for the complete Project, Campaign and Operation gallery. Open `/projects` for **Building RUDI Projects**. This editable snapshot tracks [merged pull requests](https://github.com/learnrudi/rudi-projects/pulls?q=is%3Apr+is%3Amerged) #1–17 by their Eastern US merge dates. Filter Library by **Pull request** for the evidence. Brandon Z. Hoff is the sole human lead. Agent profiles illustrate responsibility for each area. They do not establish commit authorship or grant access. Branch checks, proposed review dates and pilot work are tracked separately. This example stays offline. All saved RUDI workspace plans have a private [activity log](CLOUDFLARE.md#activity-log-and-github-sync) under **More**. Project owners can also [connect a public GitHub repository](CLOUDFLARE.md#connect-a-project) for automatic merge updates.
 
 Choose **Preview Cloudflare setup** under Project links or open the printed `/launch` address to compare new and existing clients, preview branding and access, and download a planning summary. This local preview makes no Cloudflare requests. To create a branded client page with a separate owner editor, choose [New branded client portal](CLOUDFLARE.md#branded-client-portals) in the live launcher. For an authorized live launch on the configured RUDI Mac, open **Launch Project.command** and follow the [Cloudflare operator guide](CLOUDFLARE.md). Its link expires when the demo stops. The other examples show a fellowship and an eight-year roadmap. Browser edits stay on that origin. Use **More → Save copy** to keep an editable file.
 
@@ -121,7 +140,7 @@ The sliders open project settings. The **⋯** menu opens More, including **Save
 
 New projects start with the light RUDI header and the same navigation as Building RUDI Projects. Library, Decisions, Deliverables and Analytics follow the schedule. Change the logo and colors under Branding. Older saved layouts and campaign tabs keep their existing order.
 
-In the brief, **Domain** describes the work and **Plan tools** controls the available views. A new campaign in the editor starts with Deliverables. Choose **Outreach** to use Prospects, Sequences and Pipeline, or combine both sets of tools. Roles keep Deliverables for recurring work. Turning tools off retains their records in the editable file. Anyone with that file can still read them.
+In the brief, **Domain** describes the work and **Plan tools** controls the available views. A new campaign in the editor starts with Deliverables. Choose **Outreach** to use Prospects, Sequences and Pipeline, or combine both sets of tools. Operations keep Deliverables for recurring work. Turning tools off retains their records in the editable file. Anyone with that file can still read them.
 
 For a social campaign created through the CLI or MCP, pass `"type":"campaign","domain":"Marketing","capabilities":["deliverables"]`. The `create` and `brief` commands accept `deliverables`, `outreach` or both in the array. For compatibility, older campaign files and programmatic creation without explicit capabilities keep outreach. Open files that use these new fields in the updated editor.
 
@@ -133,9 +152,9 @@ Open **Project brief** for the objective, exact dates, scope and success measure
 
 Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent shows **In progress** when some subtasks are done and **Done** when all are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
 
-On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. On phones, select **Show detailed rows** there to see roles, repeat schedules and sources. In narrower views, the Gantt range and scale controls also move into this panel. In a role’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
+On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. On phones, select **Show detailed rows** there to see roles, repeat schedules and sources. In narrower views, the Gantt range and scale controls also move into this panel. In an operation’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
 
-Each section in Gantt and Tasks shows how many tasks are done, even when collapsed. The count includes subtasks, follows the selected week in a role and stays the same when you filter rows. A check appears when every task in a nonempty section is done.
+Each section in Gantt and Tasks shows how many tasks are done, even when collapsed. The count includes subtasks, follows the selected week in an operation and stays the same when you filter rows. A check appears when every task in a nonempty section is done.
 
 The filter bar only changes the rows in view. **All statuses** removes the status filter. Rows marked **Parent** show where a matching subtask belongs. The role filter uses the work item's role and excludes account permissions.
 
@@ -143,7 +162,7 @@ In **Team**, open a person and choose **Permissions**. Use **Hide all** and sele
 
 In **Team**, open a member and choose **Edit profile**. Use **Team group** to enter a section name or pick an existing one. Sections follow the first appearance of each group in the roster. Members without a group appear under **Ungrouped**. Clear all groups to return to a single list. Team groups do not grant access or assign work. In a reviewed export, include an approved `teamGroup` alongside the matching `name` and `role` in `workspace.team` to show that label.
 
-In **Team**, switch between **All**, **People** and **AI teammates**. Select a member from Team or Overview to open their profile over the right side of the page. The roster stays in place, so you can select another member from the visible rows. On phones the profile fills the screen. Use the arrows to move through the filtered roster. Open a task and use **Back to member** to return, or choose **View assigned work** to filter the schedule. A role shows work for the selected week or **All weeks**.
+In **Team**, switch between **All**, **People** and **AI teammates**. Select a member from Team or Overview to open their profile over the right side of the page. The roster stays in place, so you can select another member from the visible rows. On phones the profile fills the screen. Use the arrows to move through the filtered roster. Open a task and use **Back to member** to return, or choose **View assigned work** to filter the schedule. An operation shows work for the selected week or **All weeks**.
 
 In Tasks and Gantt, use **Find work** to search visible section and task names. Combine search with the available assignee, status and document filters. On phones, open **View options**.
 
@@ -165,7 +184,7 @@ In a standalone file, **Project settings** stores an access profile per human. C
 
 ## RUDI Task Manager
 
-Open **Overview → Task Manager** or **Project settings → Task Manager** in a project, campaign or role.
+Open **Overview → Task Manager** or **Project settings → Task Manager** in a project, campaign or operation.
 The panel reads the browser copy, a saved loopback plan or the saved owner report when [Task Manager](CLOUDFLARE.md#task-manager) is enabled. It reports
 recorded progress, dependencies, decisions, deliverables and supervision.
 It never updates the editor, saves reports or contacts an agent. A completed
@@ -177,7 +196,7 @@ starts only on selection. It stops on close, loss of access or a change of
 plan identity, name or owner. Sleeping devices and background tabs can delay checks.
 The report stays separate from unsaved edits. Refresh the editor after
 preserving drafts to see other workers' changes. Reviewed exports, permission
-previews and the connected Cloud editor do not expose the manager.
+previews and the legacy managed editor do not expose the manager.
 
 Try the [built-in skill](.agents/skills/rudi-task-manager/SKILL.md) from this
 checkout with Node 24. The pilot reads the bundled **Building RUDI Projects**
@@ -211,11 +230,9 @@ two browser tabs, mobile layouts, read-only polling and disconnects.
 
 See [Shared editing](SHARING.md) for private workspace selection, scoped CLI commands, registered project folders and MCP configuration.
 
-## Connected task editor for Projects 1.0
+## Historical integration
 
-In a Cloud host, open a task or subtask from **Tasks** or **Gantt**. The right sidebar shows the fields you can read. Save task changes separately from posting an internal comment. Use **Reassign**, choose the replacement and confirm the handoff before saving. The project owner can inspect access and open a read-only preview from **Team**. On a host with Team permissions enabled, choose **Permissions** next to a member to set tab visibility, editing, internal comments or a temporary reassignment grant. Save the changes or confirm a revocation. Restoring access requires a fresh selection of tabs. If access or the saved version changes, reload and check the latest state before trying again.
-
-The [managed integration guide](MANAGED-TASKS.md) describes the local server adapter and the isolated browser and database tests. The standalone editor, local file server and reviewed exports remain separate.
+The [managed editor guide](MANAGED-TASKS.md) documents an earlier RUDI Cloud adapter. The current hosted product uses [Cloudflare Workers, Access, D1 and R2](CLOUDFLARE.md). Local CLI and MCP commands work on the configured plan folder.
 
 ## Workspace branding and Library
 
@@ -235,7 +252,7 @@ In **Library**, open a file or link’s three-dot menu and choose **Assign to ta
 
 Open linked files in the task drawer. In Library List or Grid view, choose a related task to open it. Both tabs must be visible to see the relationship and both must be editable to change it. A document can belong to several tasks. Unlinking or deleting a task keeps the document in the Library. Removing the document clears all its task links. New GitHub merge imports link each pull request to its corresponding task.
 
-Plans with task links use file format 4. Update all editors, hosted workspaces and CLI installations to 0.9.16 or later before linking documents. Existing files have no inferred links. Plans without links keep their existing format.
+Task links require format 4, or format 5 when initiative connection labels are present. Update all editors, hosted workspaces and CLI installations to 0.9.16 or later before linking documents. Existing files have no inferred links. Connection labels require 0.9.19 or later even after the last document is unlinked.
 
 Choose **List view** for document details or **Grid view** for cards and previews. In the initiative editor, folders start collapsed. Select a folder to show its files and links. Switching layouts keeps open folders expanded. Search and filters include items inside collapsed folders. Clearing them restores the folder view. The editor starts in List view and the reviewed online portal starts in Grid view. Each remembers its layout separately in this browser when storage is available. On phones, use **Filters** beside search to show folder, type and task link choices.
 
@@ -257,7 +274,7 @@ In **Library**, open **+ Add** to upload a file, add a link or create a folder. 
 
 The default viewer excludes these fields. For a reviewed workspace, add a `workspace` object to the private export profile. An empty object opens Overview with the reviewed schedule, lead teams and downloadable brief and activity list. Set `branding` to `true` only to approve the current identity, or supply a reviewed object with `name`, `header`, `foreground`, `accent` and an optional PNG data URL in `logo`. Supply `team` as a list of approved human `name` and `role` pairs. A mismatch stops the export. Supply `documents` as a list of approved `title` and HTTPS `url` pairs. No uploaded file is included. Review the entire HTML before sharing. A viewer file carries no authentication of its own.
 
-## Shared interface in Projects 0.9.0
+## Shared editor controls
 
 The editor and reviewed workspaces share the project Overview layout. Reviewers can filter approved work by status, open read-only task details, browse workstreams and key dates, and expand the brief. Scheduled reviews stay visible on Overview. Team shortcuts and the document link follow the viewer’s tab permissions. Private assignments, notes, comments, unapproved tasks and editor actions stay out of the reviewed data. Regenerate older HTML files to adopt the layout.
 
@@ -343,7 +360,7 @@ Private editable copies include links. Reviewed schedule exports omit them. Upda
 
 ## Customize a plan
 
-Choose **More → Customize tabs**. Campaigns and roles also offer **Customize tabs** on Overview.
+Choose **More → Customize tabs**. Campaigns and operations also offer **Customize tabs** on Overview.
 Overview, Team, Gantt and Tasks stay in place. Check the other views you
 want, use the arrows to order them, then choose **Save tabs**. If you
 hide the active tab the editor returns to Overview. Show it again to
@@ -413,16 +430,16 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/plan.mjs` handles dates, task validation, dependencies, snapshots and browser storage.
 - `src/shell.mjs` packages the common UI from `src/surface.mjs` and `src/timeline.mjs`. The shared display helpers live in `src/display.mjs`.
 - `src/view.mjs`, `src/records.mjs`, `src/settings.mjs` and `src/session.mjs` supply editor operations. `src/viewer.js` adapts the reviewed data for the same interface.
-- `src/view-controls.mjs` provides shared headings, actions and the task status chart. `src/design-system.css` defines spacing, type, table rows and touch targets for the editor, reviewed pages and connected Cloud package.
+- `src/view-controls.mjs` provides shared headings, actions and the task status chart. `src/design-system.css` defines spacing, type, table rows and touch targets for the editor, reviewed pages and the legacy managed package.
 - `src/links.mjs` renders private project links and their local icons.
 - `src/prerequisites.mjs` checks saved prerequisites in other projects and calculates their state for every report, inbox and page. `src/prerequisite-checks.mjs` refuses cycles, `src/folder-identity.mjs` gives a plan folder its ID, `src/prerequisite-picker.mjs` adds the choices to the task form and `src/prerequisite-marks.mjs` shows the state on Gantt and Tasks rows.
 - `src/tabs.mjs` manages optional views, ordering and custom lists.
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
-Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, role navigation, mobile task list, local saves and copy isolation in Chrome.
+Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, operation navigation, mobile task list, local saves and copy isolation in Chrome.
 
-Run `python3 -B test/multi_year.py` for schedules from three months to eight years: finish changes, refused dates, links outside the visible dates, reviewed exports and the portfolio. Run `python3 -B test/prerequisites.py` for prerequisites in other projects: row signs, opening the source, choosing, searching, removing, refused loops, unreadable projects, hosted pages, keyboard use and phone width. Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, role weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
+Run `python3 -B test/multi_year.py` for schedules from three months to eight years: finish changes, refused dates, links outside the visible dates, reviewed exports and the portfolio. Run `python3 -B test/prerequisites.py` for prerequisites in other projects: row signs, opening the source, choosing, searching, removing, refused loops, unreadable projects, hosted pages, keyboard use and phone width. Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/select_controls.py` for compact native dropdowns and their touch targets across phone, tablet and desktop sizes. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, operation weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 
 For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a fresh output path. The folder contains only the example gallery, sample portfolio, response headers and a 404 page. Keep private exports, access settings and launch files out of this folder. Run `python3 -B test/public_demo.py` to exercise the packaged gallery locally or append `https://rudi-projects-demo.pages.dev` to test the published version in fresh browser sessions.
 

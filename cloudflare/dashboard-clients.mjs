@@ -1,7 +1,7 @@
 // Bundled only into the workspace. The server omits client data for other accounts.
 const clientHash=id=>"#clients"+(id?"/"+id:"");
 const clientRef=group=>group?{clientId:group.id,clientRevision:group.revision}:{};
-const filingLabel=p=>p.name+" · "+p.type+(p.planId?" #"+p.planId:"")+(p.original?" · Private pilot":"");
+const filingLabel=p=>p.name+" · "+(p.type==="role"?"operation":p.type)+(p.planId?" #"+p.planId:"")+(p.original?" · Private pilot":"");
 const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"});
 
 function clientPicker(parent,clients,selected=""){
@@ -179,7 +179,7 @@ function clientWork(top,group,plans,clients,unassigned,refresh,highlight){
       const row=node(list,"div",undefined,"clientEntry clientWork"+(p.slug===highlight?" justFiled":""));
       const open=link(row,"",planHref(p));
       node(open,"strong",p.name);
-      const status=[p.type[0].toUpperCase()+p.type.slice(1)+(p.planId?" #"+p.planId:""),p.total?p.done+" / "+p.total+" tasks done":"No tasks",
+      const status=[(p.type==="role"?"Operation":p.type[0].toUpperCase()+p.type.slice(1))+(p.planId?" #"+p.planId:""),p.total?p.done+" / "+p.total+" tasks done":"No tasks",
         "Updated "+updatedLabel(p.edited_at)];
       node(open,"div",status.join(" · "),"clientSub");
       const actions=node(row,"div",undefined,"clientActions");

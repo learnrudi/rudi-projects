@@ -331,7 +331,7 @@ try:
         print("PASS touch controls, task creation dialog and More menu")
         touch.set_viewport_size({"width":320,"height":720})
         touch.goto(gallery)
-        for kind, tab in (("project","library"),("campaign","pipeline"),("role","list")):
+        for kind, tab in (("project","library"),("campaign","pipeline"),("operation","list")):
             touch.get_by_role("link",name="Open "+kind+" example").tap()
             touch.locator("#"+tab+"Tab").tap()
             assert touch.locator("#exampleNav [aria-current=page]").inner_text()==kind.title()
@@ -340,7 +340,8 @@ try:
             assert touch.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if os.getenv("PROJECTS_SHOTS"):
                 touch.screenshot(path=str(Path(os.environ["PROJECTS_SHOTS"])/(kind+"-demo.png")))
-            if kind=="role":
+            if kind=="operation":
+                assert "example=role" in touch.url
                 for width in (507,681,701,744,834,1024,1194):
                     touch.set_viewport_size({"width":width,"height":950})
                     touch.locator(".timeTools #weekStart").wait_for()
@@ -349,7 +350,7 @@ try:
                         "els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)"),width
             touch.locator("#backToExamples").tap()
             touch.locator(".exampleGrid").wait_for(state="visible")
-        print("PASS loopback demo gallery and phone navigation across Project, Campaign and Role")
+        print("PASS loopback demo gallery and phone navigation across Project, Campaign and Operation")
         assert not errors,errors
         browser.close()
 finally:

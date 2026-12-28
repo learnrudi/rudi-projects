@@ -8,7 +8,7 @@ import {verifyPilot} from "./verify.mjs";
 const read=(path,format="utf8")=>readFileSync(new URL(path,import.meta.url),format);
 function panel(){
   const css=read("../scripts/launch-preview.html").split("<style>")[1].split("</style>")[0];
-  return read("panel.html").replace("__STYLE__",()=>css)
+  return read("panel.html").replace("__STYLE__",()=>css+"\n"+read("../src/select.css"))
     .replace("__WORDMARK__",()=>read("../assets/rudi-wordmark.svg","base64"));
 }
 const limit=5_000_000;
