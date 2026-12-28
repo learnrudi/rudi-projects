@@ -5,6 +5,7 @@ from subprocess import Popen, PIPE
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from browser import launch_chrome
+from tablet_header import check_tablet_header
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIDGE = """
@@ -42,8 +43,9 @@ def exercise(browser, pipe):
         print(json.dumps(msg), file=pipe.stdin, flush=True)
         return json.loads(pipe.stdout.readline())
 
-    def visit(role, path, width):
-        page = browser.new_page(viewport={"width": width, "height": 840}, service_workers="block")
+    def visit(role, path, width, touch=False):
+        page = browser.new_page(viewport={"width": width, "height": 840}, service_workers="block",
+                                has_touch=touch, is_mobile=touch)
         page.set_default_timeout(5000)
         page.on("pageerror", lambda e: errors.append(str(e)))
 
@@ -68,6 +70,11 @@ def exercise(browser, pipe):
         expect(tab).to_have_attribute("aria-current", "page")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errors, errors
+
+    for role, path in (("owner", site["editor"]), ("view", site["view"])):
+        page = visit(role, path, 820, touch=True)
+        check_tablet_header(page, editor=role == "owner")
+        page.close()
 
     for width in (1280, 768, 390, 320):
         page = visit("view", site["view"], width)

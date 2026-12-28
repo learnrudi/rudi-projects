@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from tablet_header import check_tablet_header
 
 root=Path(__file__).resolve().parents[1]
 demo="https://rudi-projects-demo.pages.dev"
@@ -350,6 +351,9 @@ def exercise(browser,pipe,folder):
                     if not can_create and title!="Overview":
                         assert page.locator(".planSearch").evaluate(
                             "e=>e.getBoundingClientRect().bottom<=document.querySelector('.planList').getBoundingClientRect().top")
+        if can_create:
+            page.goto(host+"/projects/building-rudi-projects#gantt")
+            check_tablet_header(page, editor=True)
         tablet.close()
         print("PASS touch workspace for", "owner" if can_create else "viewer")
 

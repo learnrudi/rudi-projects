@@ -37,8 +37,11 @@ def check_layout(page, kind):
     tools = find("#schedule .timeTools")
     for width, height in sizes:
         page.set_viewport_size({"width": width, "height": height})
-        # Let matchMedia and the virtualized date axis settle after rotation.
-        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+        # Wait for the chart ResizeObserver as well as the browser viewport on rotation.
+        page.wait_for_function("""width => {
+            const chart = document.querySelector("#chart")
+            return innerWidth === width && chart.style.getPropertyValue("--chart-width") === chart.clientWidth + "px"
+        }""", arg=width)
         check_counts(page)
         assert tools.evaluate("""e=>{
             const box=e.getBoundingClientRect()
@@ -48,6 +51,11 @@ def check_layout(page, kind):
                 return r.height>=44 && r.width>=44 && r.left>=box.left-1 && r.right<=box.right+1
             })
         }"""), (kind, width, "toolbar")
+        if width > 680:
+            assert find("#period").is_hidden(), (kind, width, "duplicate date")
+            assert find("header .identity").evaluate("""el =>
+                el.getBoundingClientRect().bottom <= document.querySelector("#workspaceTabs").getBoundingClientRect().top
+            """), (kind, width, "title overlaps tabs")
         assert find("#chart").evaluate("""chart=>{
             const scale=chart.querySelector("#scale").getBoundingClientRect()
             const lane=chart.querySelector(".job .track").getBoundingClientRect()
@@ -129,6 +137,40 @@ def narrow_week(page):
     print("PASS compact week picker, calendar jump and tab return")
 
 
+def custom_tablet_range(page):
+    page.set_viewport_size({"width": 768, "height": 1024})
+    page.goto(starter + "?example=project")
+    page.locator("#ganttTab").tap()
+    page.get_by_label("Timeline range", exact=True).select_option("custom")
+    sheet = page.locator(".scheduleSheet")
+    sheet.wait_for()
+    start = sheet.get_by_label("Range start")
+    finish = sheet.get_by_label("Range finish")
+    start.fill("2027-01-03")
+    finish.fill("2027-01-01")
+    sheet.get_by_role("button", name="Apply range").tap()
+    assert not finish.evaluate("field => field.validity.valid")
+    finish.fill("2027-02-28")
+    sheet.get_by_role("button", name="Apply range").tap()
+    sheet.locator(".sheetTitle button").tap()
+    for width, height in [(768, 1024), (1024, 768), (507, 1024), (768, 1024)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+        assert page.locator("#chart").get_attribute("data-range-start") == "2027-01-03"
+        assert page.locator("#chart").get_attribute("data-range-end") == "2027-02-28"
+        assert page.locator(".timeTools").evaluate("el=>el.offsetHeight<=54 && el.scrollWidth<=el.clientWidth+1")
+        assert page.locator("#scheduleProgress").count() == 1
+        assert page.locator(".timeTools>#scheduleProgress").is_visible() == (width > 680)
+        page.locator("#viewOptions").tap()
+        assert start.is_visible() and finish.is_visible()
+        sheet.locator(".sheetTitle button").tap()
+    page.locator("#listTab").tap()
+    assert not page.locator("#scheduleProgress").is_visible()
+    page.locator("#ganttTab").tap()
+    assert page.locator(".timeTools>#scheduleProgress").is_visible()
+    print("PASS custom dates, validation and progress across tablet rotation and split view")
+
+
 def wider_text(page):
     """Fallback fonts and other systems draw wider labels. The tablet toolbar stays on one line."""
     page.goto(starter + "?example=project")
@@ -161,6 +203,7 @@ with sync_playwright() as pw:
     check_layout(page, "campaign")
     check_layout(page, "role")
     narrow_week(page)
+    custom_tablet_range(page)
     wider_text(page)
     assert not errors, errors
     browser.close()
