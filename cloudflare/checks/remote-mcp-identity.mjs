@@ -125,6 +125,10 @@ test("concurrent clients switch independently even with identical UUIDs and no a
     assert.doesNotMatch(JSON.stringify(data),/do-not-return/);
     assert.equal(data.organization,organization);
   }
+  const portalTask=(await a.read("tasks_list",{organization,id})).items[0];
+  const exact=await a.read("tasks_list",{organization,id,taskId:portalTask.id});
+  assert.equal(exact.items.length,1);
+  assert.ok(!("notes" in exact.items[0])&&!("comments" in exact.items[0]));
   assert.ok((await b.read("teams_inbox",{organization,id,name:"Sam"})).total);
   assert.ok((await b.call("initiatives_create",{...create,organization})).isError);
   assert.ok((await b.call("tasks_save",{organization,id,revision:"rev",requestId:"block-portal",

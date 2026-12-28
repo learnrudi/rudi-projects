@@ -1,5 +1,6 @@
 import {z} from "zod";
 import {newPlan,editBrief,saveTask} from "../../src/initiative-actions.mjs";
+import {withEvidence} from "./owner-tasks.mjs";
 import {taskReport} from "../../src/task-manager.mjs";
 import {unmetPrerequisites} from "../../src/prerequisites.mjs";
 import {memberFields,patchMember,checkAssignment} from "./owner-team.mjs";
@@ -15,7 +16,8 @@ const update={...request,id:z.uuid(),revision:z.string().min(1).max(100)};
 const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:name.optional(),
   start:z.iso.date().optional(),end:z.iso.date().optional(),group:name.optional(),
   assignee:z.string().max(120).optional().describe("Replace all assignees with exact comma-separated Team names. Empty string clears. Omit to preserve."),
-  status:z.enum(["Planned","In progress","Blocked","Done"]).optional(),notes:z.string().max(2000).optional()});
+  status:z.enum(["Planned","In progress","Blocked","Done"]).optional(),notes:z.string().max(2000).optional(),
+  appendNote:z.string().trim().min(1).max(600).optional().describe("Append evidence on an existing work task. Omit notes. Overflow becomes a comment.")});
 
 export const mutations=[
   ["initiatives_create","Create one private initiative with a manager profile. Outreach is optional and off by default. No invitations or agent execution.",
@@ -56,6 +58,7 @@ function patchTask(plan,input){
     if(!current)throw Error("Missing task.");
     if(previous.id!==taskId&&previous.status===current.status&&previous.group===current.group)return previous;
     const result={...previous};
+    if(taskId===previous.id&&input.comments)result.comments=input.comments;
     for(const key of ["name","start","end","assignee","notes","group","status"]){
       if((taskId===previous.id&&key in input)||key==="group"||key==="status")result[key]=current[key];
     }
@@ -92,7 +95,7 @@ export function prepareChange(name,row,args){
     if(name==="initiatives_create")return {document:JSON.stringify(newPlan(args))};
     const plan=JSON.parse(row.document);
     if(name==="teams_member_save")return patchMember(plan,args);
-    if(name==="tasks_save")return patchTask(plan,args.task);
+    if(name==="tasks_save")return patchTask(plan,withEvidence(plan,args.task));
     if(name==="initiatives_update"&&args.status){
       if(Object.keys(args).some(k=>Object.hasOwn(brief,k)))return {error:"Change status separately from brief fields."};
       return {document:row.document,lifecycle:args.status};

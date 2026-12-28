@@ -22,12 +22,17 @@ Use the installed RUDI router's projects_list for its configured scope. Default 
 
 Use projects_prospects, projects_sequences, projects_pipeline or projects_deliverables for paged reads and projects_analytics for counts. Use projects_prospect, projects_sequence, projects_move and projects_deliverable for revision-checked changes. Link drafts by prospectId. Never infer that an outreach step happened from draft text. Respect Do not contact. See `src/SHARING.md` in the installed stack for examples.
 
-For a separately configured 0.9.24 remote owner MCP, use
+For a separately configured 0.9.25 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
 Never substitute another organization on failure. The local CLI and stdio
 server keep their original folder boundaries and do not provide these tools.
+
+For writable RUDI initiatives, page through `tasks_list` to check dependencies.
+Pass the exact `taskId` for notes and comment history. For approved work use
+`tasks_save` with the latest revision and `task.appendNote` to preserve prior
+evidence. Read back the saved item. Browser refresh is optional for review.
 
 The hosted **RUDI Workspace Owner** connector lists the signed-in RUDI portfolio.
 Use `initiatives_list` with `status` set to `Current` (default, excludes archived),
@@ -36,9 +41,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-## Local tool contract in 0.9.24
+## Local tool contract in 0.9.25
 
-The 0.9.24 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.25 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
