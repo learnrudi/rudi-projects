@@ -615,6 +615,12 @@
       "title": "Workspace 0.9.25 scoped owner task details and evidence updates for MCP",
       "merged_at": "2026-12-28T15:59:19Z",
       "merge_commit_sha": "52e1adacd1b1aadd86aea775e168e164cfaa3154"
+    },
+    {
+      "number": 103,
+      "title": "Simplify Portfolio controls and consolidate mobile filters",
+      "merged_at": "2026-12-28T17:02:41Z",
+      "merge_commit_sha": "b2a4a557519d91954a44482d7d5412ea67065448"
     }
   ]
 }
