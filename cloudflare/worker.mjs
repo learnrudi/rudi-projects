@@ -2,6 +2,7 @@ import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {availableTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
 import {managePlan} from "./manager.mjs";
+import {codexProgress} from "./codex-progress.mjs";
 import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
@@ -209,6 +210,17 @@ async function serve(request,env){
     const html=PORTFOLIO_HTML.replace("~PORTFOLIO_DATA~",()=>safeData(data));
     return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8",
       "Content-Security-Policy":PORTFOLIO_CSP}});
+  }
+  if(url.pathname==="/workspace/codex-progress"&&env.TASK_MANAGER==="1"&&baseWorkspace(env)){
+    if(!portfolioOwner)return reply(403);
+    let input;
+    if(request.method==="POST"){
+      if(Number(request.headers.get("content-length"))>2048)return reply(413);
+      try{input=await changeBody(request)}catch{return reply(400)}
+      if(!input)return reply(400);
+    }
+    const result=await codexProgress({...env,CLIENT:"rudi-online"},actor,input);
+    return reply(result.status,JSON.stringify(result.data),"application/json");
   }
   if((online||guest)&&(match||manager))env={...env,CLIENT:"rudi-online",PROJECT_ROLES:"v1",
     directAccess:online&&sharingEnabled(env)&&actor.email===env.WORKSPACE_OWNER};

@@ -41,6 +41,8 @@ The release settings live in `scripts/product-brand.json`. To propose a differen
 
 ## Agent skills
 
+For an enrolled working directory, the [Codex connection](tools/codex-progress/README.md) links authorized work to a Project, Campaign or Operation. With an approved web pairing, follow **Overview → Organization → Codex activity** for recent updates and linked tasks. The owner feed refreshes every ten seconds while visible. A tool activity update records a past observation. Manager verification and separate permission are required to mirror a task status.
+
 | Example in Codex | What the agent does |
 | --- | --- |
 | `$rudi-workforce` | Lists initiatives in the active organization and routes follow-up requests. |
