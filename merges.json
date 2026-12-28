@@ -585,6 +585,12 @@
       "title": "Release Workspace 0.9.21 with remote MCP and owner progress reporting",
       "merged_at": "2026-12-28T04:24:38Z",
       "merge_commit_sha": "28330fccb89891d7a304059868dc78cd14fd32f8"
+    },
+    {
+      "number": 98,
+      "title": "Wait for the signed-in dashboard in the Workspace 0.9.21 progress relay",
+      "merged_at": "2026-12-28T04:45:50Z",
+      "merge_commit_sha": "0373e279d3780df1b4be8dff3c46177b5da87ae5"
     }
   ]
 }
