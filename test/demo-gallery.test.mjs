@@ -48,6 +48,9 @@ test("the four-file demo has current sign-in links, isolated drafts and matching
 test("the branded static build isolates its save handoff and contains the same public samples",()=>{
   const branded=demoFiles({branded:true});
   const page=branded["index.html"];
+  assert.match(branded._headers,/Cache-Control: public, no-cache, no-transform\n/);
+  assert.match(files._headers,/Cache-Control: no-cache\n/);
+  assert(branded._headers.includes("connect-src 'none'"));
   assert.deepEqual(Object.keys(branded),Object.keys(files));
   assert.equal(branded["portfolio.html"],portfolio);
   assert.equal(branded["404.html"],files["404.html"]);
