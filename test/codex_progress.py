@@ -43,7 +43,9 @@ def exercise(chrome, worker):
     page = context.new_page()
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(8000)
-    offline = False
+    offline = True
+    polls = []
+    page.clock.set_fixed_time("2027-01-13T12:00:00")
 
     def dispatch(path, body=None):
         info = dict(path=path, email="owner@example.org", origin=HOST)
@@ -56,8 +58,10 @@ def exercise(chrome, worker):
         req = route.request
         url = urlsplit(req.url)
         assert url.scheme+"://"+url.netloc == HOST and not url.query
-        if offline and url.path.endswith("/codex-progress"):
-            return route.abort()
+        if url.path.endswith("/codex-progress"):
+            polls.append(offline)
+            if offline:
+                return route.abort()
         route.fulfill(**dispatch(url.path, req.post_data_json if req.method == "POST" else None))
 
     def api(path, data=None):
@@ -88,44 +92,50 @@ def exercise(chrome, worker):
     page.route("**/*", handle)
     plans = [p for p in api("api", {"action":"list"})["plans"] if not p["original"]]
     assert len(plans) == 3
-    page.goto(HOST+"/workspace")
-    feed = page.locator(".codexFeed")
-    expect(feed).to_be_hidden()
-    count = int(page.locator(".metric strong").last.inner_text())
+    with page.expect_event("requestfailed", predicate=lambda req: req.url.endswith("/codex-progress")):
+        page.goto(HOST+"/workspace")
+
+    def no_activity():
+        expect(page.locator(".codexFeed")).to_have_count(0)
+        for term in ("Codex activity", "Checking the work", "Manager verified", "Updates unavailable"):
+            expect(page.locator("main")).not_to_contain_text(term)
+
+    count = page.locator(".metric strong").last
+    before = int(count.inner_text())
+    no_activity()
+    page.locator(".metric").last.click()
+    dialog = page.get_by_role("dialog", name="Open tasks")
+    expect(dialog).to_be_visible()
     for plan in plans:
         capture(plan)
-    expect(feed.locator(".workLine")).to_have_count(3, timeout=20000)
-    expect(page.locator(".metric strong").last).to_have_text(str(count-1), timeout=15000)
-    for status in ("Done","Blocked","In progress"):
-        expect(feed.get_by_text(status, exact=True)).to_have_count(1)
-    for plan in plans:
-        expect(feed).to_contain_text(plan["name"])
+    events = api("codex-progress")["events"]
+    assert len(events) == 9 and {e["status"] for e in events if "status" in e} == {"Done","Blocked","In progress"}
+    # The failed poll retries. A received update may not dismiss an open dialog.
+    with page.expect_response("**/workspace/codex-progress", timeout=16000):
+        offline = False
+    expect(dialog).to_be_visible()
+    expect(count).to_have_text(str(before))
+    page.keyboard.press("Escape")
+    expect(count).to_have_text(str(before-1), timeout=16000)
+    assert polls[:2] == [True, False]
+    no_activity()
     for width in (1280, 768, 390, 320):
         page.set_viewport_size(dict(width=width,height=850))
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         expect(page.get_by_role("banner")).to_have_count(1)
-        assert feed.evaluate("element=>element.scrollWidth<=element.clientWidth")
         if len(sys.argv)>1:
             page.screenshot(path=str(Path(sys.argv[1])/("progress-"+str(width)+".png")),
                             full_page=width < 1280, animations="disabled")
-    feed.get_by_role("button").click()
-    dialog = page.get_by_role("dialog")
-    expect(dialog.locator(".workLine")).to_have_count(9)
-    for plan in plans:
-        expect(dialog).to_contain_text(plan["name"])
-    page.keyboard.press("Escape")
     page.get_by_role("link", name="My work", exact=True).click()
-    expect(feed).to_have_count(0)
-    offline = True
+    expect(page.locator(".overviewLayout")).to_have_count(0)
+    no_activity()
     page.get_by_role("link", name="Organization", exact=True).click()
-    expect(feed).to_contain_text("Updates unavailable")
-    expect(feed.locator(".workLine")).to_have_count(0)
-    offline = False
-    expect(feed.locator(".workLine")).to_have_count(3, timeout=16000)
-    feed.locator(".workLine").first.click()
-    expect(page.get_by_role("dialog")).to_be_visible()
+    blocked = page.locator(".workLine").filter(has_text="Review Robin’s invitation")
+    expect(blocked.locator(".state")).to_have_text("Blocked")
+    blocked.click()
+    expect(page.locator("#panel .taskEditor")).to_be_visible()
     assert not errors, errors
-    print("PASS progress adapter → Worker → automatic refresh, all types, counts, history, phone, recovery and task link")
+    print("PASS private checkpoints, silent status refresh, retry, dialog safety, phone layout and task link")
     context.close()
 
 

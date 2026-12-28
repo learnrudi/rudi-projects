@@ -57,6 +57,10 @@ On a phone, check **+ New â†’ Import plan**, the account menu and **Portfolio â†
 
 Apply the repeatable `cloudflare/workspace.sql` schema with the base release before activating the new dashboard. It adds `workspace_unit_settings`, `workspace_units` and `workspace_unit_plans`. Units start off. Enabling them in Settings seeds four editable names. Classifying an initiative leaves its document, owner, access and storage unchanged. A stale edit requires a refresh. The recovery checks include all three tables.
 
+In 0.9.28 the base app also creates `workspace_team_titles` and `workspace_team_choices`. Both are owner-scoped and included in the recovery inventory. The title follows a directory profile. The menu stores reusable role and group names. Roles, groups, responsibilities and supervision stay on each initiative. Only the owner of an eligible, unfiled online initiative can change these assignments through the directory. The dashboard uses the current revision and request ID for edits and Undo. Neither a label nor a directory profile changes sign-in links, membership or permissions.
+
+Exercise these flows with `python3 -B test/workspace_directory.py` and `python3 -B test/workspace_dashboard.py` on sample plans. Confirm that a failed save keeps the user's input and that a stale revision leaves the latest assignment intact.
+
 Run `node --test cloudflare/checks/workspace-overview.mjs test/team.test.mjs` for access, profile links, unit conflicts and file compatibility. Run `python3 -B test/workspace_overview.py output/playwright/organization-core` for an isolated browser walkthrough with screenshots. The test uses a disposable Worker, synthetic identities and local storage.
 
 ### Organize work by client

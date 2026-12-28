@@ -122,3 +122,21 @@ CREATE TABLE IF NOT EXISTS workspace_unit_plans (
   PRIMARY KEY(owner,project),
   FOREIGN KEY(owner,unit_id) REFERENCES workspace_units(owner,id)
 );
+
+-- Directory labels belong to the owner, not to an Access identity or a grant.
+-- The directory may be enrolled later, so validate live membership on each write.
+CREATE TABLE IF NOT EXISTS workspace_team_titles (
+  owner TEXT NOT NULL,
+  profile_id TEXT NOT NULL,
+  title TEXT NOT NULL CHECK(length(title)<=60),
+  revision INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY(owner,profile_id)
+);
+
+CREATE TABLE IF NOT EXISTS workspace_team_choices (
+  owner TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('role','group')),
+  name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 60),
+  name_key TEXT NOT NULL,
+  PRIMARY KEY(owner,kind,name_key)
+);

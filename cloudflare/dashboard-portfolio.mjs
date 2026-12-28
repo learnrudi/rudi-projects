@@ -245,7 +245,7 @@ function compactPortfolio(top,search,open){
   };
 }
 
-function portfolio(plans,page,creator,units,canCombine,save,selected,redraw){
+function portfolio(plans,page,creator,units,canCombine,save,selected,redraw,linkedUnit){
   const kind=Object.keys(planKinds).find(key=>planKinds[key]===portfolioTabs[page]);
   const top=node(root,"div",undefined,"portfolioHeading");
   const types=node(top,"nav");
@@ -268,7 +268,8 @@ function portfolio(plans,page,creator,units,canCombine,save,selected,redraw){
   search.placeholder="Search";
   search.setAttribute("aria-label",kind?"Search "+planKinds[kind].toLowerCase():"Search initiatives");
   search.value=state.query||"";
-  const filter=enabled?portfolioFilter(tools,units,state.unit):null;
+  const initialUnit=linkedUnit==="none"||units?.items.some(item=>item.id===linkedUnit)?linkedUnit:state.unit;
+  const filter=enabled?portfolioFilter(tools,units,initialUnit):null;
   const lifecycle=statusFilter(tools,plans,state.status??selected);
   if(!kind&&canCombine){
     const gantt=link(tools,"",canCombine===true?home+"/portfolio":canCombine,"ganttLink");

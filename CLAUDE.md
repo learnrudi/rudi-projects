@@ -1,6 +1,7 @@
 # RUDI Workspace
 
 @AGENTS.md
+@docs/design-system.md
 
 Use the [shared development instructions](AGENTS.md) for the product contract,
 portable tools, synthetic checks and release boundaries. Claude Code can use

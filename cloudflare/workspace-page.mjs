@@ -13,6 +13,8 @@ async function request(action,fields={}){
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);
+  if(body?.reason==="duplicateChoice")throw Error("That name is already available. Reload Settings for the latest list.");
+  if(body?.reason==="invalidChoice")throw Error("Enter a short name, up to 60 characters.");
   if(body?.reason==="directoryChanged")throw Error("Check the role and supervisor. Reload Team if the initiative or profile changed.");
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
   if(body?.reason==="statusChanged")throw Error("This initiative changed. Reload and check its status before trying again.");

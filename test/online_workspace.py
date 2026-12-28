@@ -333,9 +333,10 @@ def exercise(browser,pipe,folder):
             choose_type(tab,name)
         else:
             tab.locator("body > nav").get_by_role("link",name=name,exact=True).click()
-        heading=tab.get_by_role("heading",name=name,exact=True)
+        heading=tab.get_by_role("heading",level=1,name=name,exact=True)
         heading.wait_for()
-        expect(heading).to_have_css("height","1px")
+        expect(heading).to_be_visible()
+        assert heading.bounding_box()["height"]==1,(name,heading.get_attribute("class"),heading.bounding_box())
     def check_tablet(email, can_create):
         tablet=session(email,touch=True)
         page=tablet.new_page()
@@ -813,18 +814,20 @@ def exercise(browser,pipe,folder):
         print("PASS",name,"desktop list starts at",round(top),"px")
     switch(home,"Team")
     assert home.locator(".profile").count()>0
-    team=home.get_by_role("table",name="Team assignments")
-    assert team.locator("th").all_text_contents()==["Name","Type","Role","Group","Initiative","Supervisor"]
-    team.get_by_role("button",name="Initiative",exact=True).click()
-    assert team.locator("th.personPlan").get_attribute("aria-sort")=="ascending"
-    home.get_by_label("Filter by team initiative").select_option(index=1)
-    assert len(set(team.locator("tr:visible .personPlan a").all_text_contents()))==1
+    team=home.locator(".teamRoster")
+    expect(team.locator("th button")).to_have_text(["Name","Type","Role","Group","Initiative","Supervisor"])
+    home.get_by_role("button",name="Sort by initiative",exact=True).click()
+    expect(team.locator("th[aria-sort]")).to_have_attribute("aria-sort","ascending")
+    initiative=home.get_by_label("Filter by team initiative")
+    initiative.select_option(value=initiative.locator("optgroup[label='Initiatives'] option").first.get_attribute("value"))
+    expect(team.locator("tr.profile").first).to_be_visible()
+    assert not team.locator(".teamCount, .personPlan").count()
     home.get_by_label("Search team").fill("missing member")
-    assert team.is_hidden()
+    expect(home.get_by_text("No matching team members.")).to_be_visible()
     home.get_by_role("button",name="Clear filters").click()
-    assert team.is_visible()
     screenshot(home,"workspace-team")
-    home.locator(".profile a").first.click()
+    team.locator("button.teamName").first.click()
+    home.get_by_role("link",name="Open profile",exact=True).click()
     expect(home.locator("#panel .memberProfile")).to_be_visible()
     home.locator('#teamTab[aria-pressed=true]').wait_for()
     home.goto(host+"/workspace#settings")
@@ -841,10 +844,8 @@ def exercise(browser,pipe,folder):
         switch(home,title)
         if title=="Team":
             home.get_by_label("Sort team by").select_option("role-desc")
-            assert home.locator(".profile .memberType").first.evaluate(
-                "e=>e.clientWidth>=48 && e.offsetHeight<32"), "Member type needs a full line"
-            assert home.locator(".profile .memberRole").first.is_visible()
-            assert home.locator(".profile .personPlan a").first.is_visible()
+            expect(home.locator(".teamAssignment .personName").first).to_be_visible()
+            expect(home.locator(".teamAssignment .memberGroup").first).to_be_visible()
         if title=="Settings":
             columns(home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
         screenshot(home,"mobile-"+title.lower())

@@ -5,6 +5,9 @@ Keep the public name **RUDI Workspace**. Retain `rudi-projects` for the CLI
 and stack slug, `initiatives_*` for initiative actions, `projects_*` for compatibility, `rudi-workforce` for the primary skill
 and `role` for stored Operations. Use `scripts/product-brand.json` for brand settings.
 
+- For UI changes, previews and reviews, read the [design guidelines](docs/design-system.md)
+  first. Reuse the existing controls, tables and responsive layouts. Explain
+  where an existing pattern falls short before adding a new one.
 - Change shared initiative edits in `src/initiative-actions.mjs`, local storage in `src/workspace.mjs` and the tool schemas in
   `src/mcp.mjs`. Keep CLI and MCP validation, revision checks and local folder
   boundaries identical. Keep report-only sessions limited to their bound report.

@@ -1,0 +1,44 @@
+/* Use the existing Overview section titles, business unit rows and native controls. */
+.workspaceSettings :is(.workBlock,.settingsArea,.accountAccess){margin:24px 0 0;max-width:none}
+.workspaceSettings>.workBlock:first-child,.workspaceSettings>.settingsArea:first-child{margin-top:0}
+.workspaceSettings .blockTop,.workspaceSettings .settingsArea .pageHeading{min-height:44px;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+.workspaceSettings .blockTop{flex-wrap:wrap}
+.workspaceSettings :is(.blockTop,.settingsArea,.accountAccess) h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.workspaceSettings .accountAccess h2.groupTitle{margin:24px 0 12px}
+.workspaceSettings .accountAccess>p{font-size:14px;margin:12px 0}
+.workspaceSettings .settingsArea .pageHeading p{margin:3px 0 0}
+.workspaceSettings :is(.unitLine,.labelChoices>summary){display:flex;align-items:center;gap:12px;min-height:48px;padding:2px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.workspaceSettings :is(.unitLine,.labelChoices>summary)>strong{font-weight:550;overflow-wrap:anywhere;flex:1;min-width:0;color:var(--ink)}
+.workspaceSettings :is(.unitLine,.labelChoices>summary)>span{font-size:13px;color:var(--muted)}
+.workspaceSettings :is(.blockTop a,.unitLine a,.unitLine button,.choiceForm button,.otherChoices summary,.ownLinks summary){
+  display:inline-flex;align-items:center;min-height:var(--control);font-size:var(--control-label)}
+.workspaceSettings .unitLine a{font-size:14px;line-height:1.4}
+.workspaceSettings .unitLine strong+a{flex:none;color:var(--teal);font-size:var(--control-label)}
+.workspaceSettings :is(.labelChoices,.ownLinks,.otherChoices){margin:0;border:0;padding:0}
+.workspaceSettings .labelChoices>summary{margin:0;list-style:none}
+.workspaceSettings .labelChoices>summary::-webkit-details-marker{display:none}
+.workspaceSettings .labelChoices>summary .manageLabels{color:var(--teal);font-weight:550}
+.manageLabels::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 10px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.labelChoices[open] .manageLabels::after{transform:rotate(225deg);margin-bottom:0}
+.workspaceSettings .labelChoices>:not(summary){margin-left:16px}
+.workspaceSettings .choiceForm{display:flex;gap:10px;flex-wrap:nowrap;margin:10px 0}
+.choiceForm button{flex:none;color:var(--teal)}
+.choiceForm input{width:0;flex:1;max-width:340px;font-size:14px}
+.workspaceSettings :is(.labelChoices,.ownLinks) p{margin-block:10px;font-size:14px}
+.workspaceSettings .choiceError{color:#8b3821;font-size:14px}
+.workspaceSettings .ownLinks>summary{margin:0;min-height:44px;display:list-item;align-content:center;font-size:14px}
+.workspaceSettings .unitTarget{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}
+.workspaceSettings .unitToggle{margin:0}
+@media(max-width:680px){
+  .workspaceSettings :is(.workBlock,.settingsArea,.accountAccess){margin-top:18px}
+  .workspaceSettings :is(.labelChoices,.ownLinks) .unitLine{gap:8px;flex-wrap:wrap}
+  .workspaceSettings .labelChoices>:not(summary){margin-left:8px}
+  .workspaceSettings .unitLine small{white-space:normal;max-width:45%}
+  .workspaceSettings .ownLinks .unitLine a{flex:1 1 40%;min-width:0}
+  .workspaceSettings .unitLine:has(a) span{max-width:36%;overflow-wrap:anywhere}
+}
+@media(any-pointer:coarse),(max-width:680px){
+  .workspaceSettings .choiceForm input{font-size:16px}
+  .workspaceSettings :is(button,a){min-width:44px}
+  .workspaceSettings :is(.accessRow a,.legacyFiling,.newUnit){display:inline-flex;align-items:center;min-height:44px}
+}

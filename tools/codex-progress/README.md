@@ -1,6 +1,6 @@
 # Follow Codex progress in RUDI Workspace
 
-Open **Overview → Organization → Codex activity** in the protected owner dashboard. The latest checkpoint for each of up to three tasks appears after the first delivery. Open **Show recent activity** for up to 30 entries or choose a row to open the task. An unmatched local task links to the initiative activity log. The dashboard checks every ten seconds while visible. A failed check clears the rows and shows a retry message.
+The protected owner dashboard checks for task status changes in the background while **Overview → Organization** is visible. Overview shows work, teams, milestones and portfolio information. The activity stream remains separate from this display. Verify delivery through the receipt and confirm the resulting task state on the bound initiative.
 
 An update describes an observed request, progress, review, scope change, blocker, result, tool activity or verified local save. A tool returning does not imply completion. Local work can continue when delivery is offline. Only an accepted receipt proves the owner feed received the event. Plan totals change only after a separately permitted edit.
 

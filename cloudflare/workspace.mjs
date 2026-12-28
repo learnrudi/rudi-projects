@@ -1,4 +1,4 @@
-import {assignProfile,directoryFields} from "./workspace-directory.mjs";
+import {directoryAction,directoryFields,teamChoices} from "./workspace-directory.mjs";
 import {personalProfile,groupSignins} from "./workspace-profile.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setInitiativeStatus} from "./initiative-status.mjs";
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
@@ -107,8 +107,9 @@ async function listPlans(env,actor,creator,dashboard){
     ${ids?"JOIN plan_ids i ON i.project=p.slug":""}
     WHERE ${portfolioScope}
     ORDER BY p.edited_at DESC,p.slug`).bind(actor.email,Number(includeOriginals));
-  const [rows,groups,configuration,catalog]=directory?
-    await env.DB.batch([query,clientsQuery(env.DB,actor),...(units?unitQueries(env.DB,actor.email):[])]):[await query.all()];
+  const [rows,groups,configuration,catalog,choices]=directory?
+    await env.DB.batch([query,clientsQuery(env.DB,actor),...(units?unitQueries(env.DB,actor.email):[]),
+      ...(profiles?[teamChoices(env.DB,actor.email)]:[])]):[await query.all()];
   const settings=configuration?.results[0];
   const keys=new Map();
   const plans=rows.results.flatMap(row=>{
@@ -135,7 +136,10 @@ async function listPlans(env,actor,creator,dashboard){
     return [{...summary,...identity,slug,name,role,type,finish,edited_at,original,team,...work,...filing}];
   });
   const result={plans};
-  if(profiles)result.directory=true;
+  if(profiles){
+    result.directory=true;
+    result.teamChoices=choices.results;
+  }
   if(groups)result.clients=groups.results;
   if(dashboard)result.portfolio=directory&&plans.filter(p=>p.role==="owner").length>1;
   if(units)result.units={enabled:!!settings?.enabled,version:settings?.version??null,items:settings?.enabled?catalog.results:[]};
@@ -144,8 +148,8 @@ async function listPlans(env,actor,creator,dashboard){
 
 export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
-  if(input?.action==="directoryAssign")return directoryOwner(env,actor)&&env.TASK_MANAGER==="1"?
-    assignProfile(env,actor,input):denied();
+  if(["directoryAssign","directoryEdit","directoryTitle","directoryChoice"].includes(input?.action))
+    return directoryOwner(env,actor)&&env.TASK_MANAGER==="1"?directoryAction(env,actor,input):denied();
   if(input?.action==="setInitiativeStatus")return setInitiativeStatus(env,actor,input);
   if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();

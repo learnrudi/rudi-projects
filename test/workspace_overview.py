@@ -5,17 +5,21 @@ import sys
 from subprocess import PIPE, Popen
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
-from browser import launch_chrome
+from browser import launch_chrome, launch_webkit
 from portfolio_controls import view_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
-HOST = "https://rudi-projects.learnrudi.com"
+HOST = "https://workspace.invalid"
+FIXTURE_ORIGIN = "https://rudi-projects.learnrudi.com"
 HOME = HOST + "/workspace"
 
 
-def exercise(browser, pipe):
+def exercise(browser, pipe, touch):
     errors = []
-    context = browser.new_context(viewport=dict(width=1280, height=870), service_workers="block", offline=True)
+    # WebKit blocks offline requests before interception. Route every request
+    # on .invalid to the synthetic Worker on both browsers.
+    context = browser.new_context(viewport=dict(width=1280, height=870), service_workers="block",
+                                  has_touch=touch, is_mobile=touch, offline=not touch)
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_default_timeout(7000)
@@ -26,13 +30,14 @@ def exercise(browser, pipe):
         if url.scheme + "://" + url.netloc != HOST or url.query:
             errors.append("Unexpected outbound request")
             return route.abort()
-        info = dict(path=url.path, email="owner@example.org", origin=request.headers.get("origin"))
+        origin = request.headers.get("origin")
+        info = dict(path=url.path, email="owner@example.org", origin=FIXTURE_ORIGIN if origin == HOST else origin)
         if request.method == "POST":
             info["body"] = request.post_data_json
         print(json.dumps(info), file=pipe.stdin, flush=True)
         route.fulfill(**json.loads(pipe.stdout.readline()))
 
-    page.route("**/*", handle)
+    context.route("**/*", handle)
     loc = page.locator
     dialog = loc(".workspacePanel[open]")
     first = "Building RUDI Projects"
@@ -54,9 +59,76 @@ def exercise(browser, pipe):
             folder.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=folder / (name+".png"), animations="disabled")
 
+    page.clock.set_fixed_time("2027-01-16T12:00:00")
     page.goto(HOME)
+    expect(loc("h1.tabTitle")).to_have_text("Overview")
+    expect(loc(".overviewLayout svg, .overviewTop h1, .statusBar, .codexFeed")).to_have_count(0)
+    assert loc(".overviewLayout .workBlock").evaluate_all("""sections=>sections.length===4 && sections.every(el=>{
+        const css=getComputedStyle(el)
+        return css.borderWidth==='0px' && css.borderRadius==='0px' && css.boxShadow==='none' &&
+            css.backgroundColor==='rgba(0, 0, 0, 0)'
+    })""")
+    expect(loc(".overviewLayout .blockTop h2")).to_have_text(["Needs attention", "Active teams", "Milestones", "Portfolio"])
+    expect(loc(".teamProgress .lineText strong")).to_have_text([first, "Launch verification"])
+    expect(loc(".teamProgress .lineText > span")).to_have_text(["2 people · 2 AI agents"]*2)
+    expect(loc(".teamProgress .completion > span")).to_have_text(["4 / 9"]*2)
+    expect(loc(".teamProgress .planPercent").first).to_be_hidden()
+    expect(loc(".teamProgress progress").first).to_have_attribute("max", "9")
+    expect(loc(".teamProgress progress").first).to_have_attribute("value", "4")
+    expect(loc(".milestoneRows time")).to_have_count(4)
+    expect(loc(".milestoneRows time").first).to_have_attribute("datetime", "2027-01-20")
+    expect(loc(".milestoneRows a").first).to_have_attribute("href", "/projects/building-rudi-projects#task-walk")
+    expect(loc(".overviewLayout .state.overdue")).to_have_count(4)
     expect(loc(".metric strong")).to_have_text(["2", "4", "4", "10"])
-    shot("organization")
+    if not touch:
+        shot("organization")
+    milestones = page.get_by_role("group", name="Milestone dates")
+    recent = milestones.get_by_role("button", name="Recent")
+    if touch:
+        for width, height in ((1180,820),(768,1024),(507,850),(390,844),(320,720)):
+            page.set_viewport_size(dict(width=width, height=height))
+            assert loc(".overviewLayout, .workBlock, .workLine, .metric, .statusSummary a").evaluate_all(
+                "els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)"),width
+            assert loc(".overviewTop a:visible, .switchView button, .workBlock a, .metric").evaluate_all(
+                "els=>els.every(el=>el.offsetWidth>=44 && el.offsetHeight>=44)"),width
+            first_row = loc(".overviewLayout .workLine").first.bounding_box()
+            toolbar = loc(".overviewTop").bounding_box()
+            assert first_row["x"] == toolbar["x"], width
+            # At most 20px of separation and a touch-sized section heading.
+            assert first_row["y"] - toolbar["y"] - toolbar["height"] <= 78, width
+            if width > 800:
+                headers = loc(".overviewLayout .blockTop").evaluate_all(
+                    "els=>els.map(el=>el.getBoundingClientRect().bottom)")
+                assert headers[0] == headers[1] and headers[2] == headers[3]
+            shot("webkit-"+str(width))
+            recent.tap()
+            expect(recent).to_have_attribute("aria-pressed", "true")
+            milestones.get_by_role("button", name="Upcoming").tap()
+            expect(loc(".milestoneRows time")).to_have_count(4)
+        loc(".createMenu summary").tap()
+        expect(loc(".createMenu a:visible")).to_have_count(4)
+        loc(".createMenu summary").tap()
+        loc(".teamProgress").first.tap()
+        expect(page.get_by_label("Filter by team initiative")).to_have_value("building-rudi-projects")
+        loc('nav a[href="#overview"]').first.tap()
+        loc(".statusSummary a").first.tap()
+        expect(loc(".viewCaption")).to_have_text("Active")
+        assert not errors, errors
+        context.close()
+        print("PASS WebKit touch layouts, milestone toggles, create menu, initiative team and Portfolio navigation")
+        return
+
+    recent.click()
+    expect(recent).to_have_attribute("aria-pressed", "true")
+    expect(loc(".milestoneRows")).to_contain_text("No completed milestones")
+    milestones.get_by_role("button", name="Upcoming").click()
+    loc(".milestoneRows a").first.click()
+    expect(loc("#panel .taskEditor")).to_be_visible()
+    page.go_back()
+    loc(".teamProgress").filter(has_text="Launch verification").click()
+    expect(page.get_by_label("Filter by team initiative")).to_have_value("launch-verification")
+    expect(loc(".teamAssignment a.openPerson")).to_have_count(4)
+    click("Overview")
     status_filter = loc(".portfolioHeading").get_by_label("Filter by initiative status")
     state = page.get_by_label("Status for "+first, exact=True)
     expect(loc(".statusSummary strong")).to_have_text(["2", "0", "0", "0"])
@@ -66,6 +138,7 @@ def exercise(browser, pipe):
     expect(loc(".planName")).to_have_count(1)
     click("Overview")
     expect(loc(".statusSummary strong")).to_have_text(["1", "0", "1", "0"])
+    expect(loc(".teamProgress .lineText strong")).to_have_text(["Launch verification"])
     loc(".statusSummary a").filter(has_text="Paused").click()
     page.reload()
     expect(state).to_have_value("Paused")
@@ -76,7 +149,8 @@ def exercise(browser, pipe):
     click("Overview")
     expect(loc(".metric strong").first).to_have_text("1")
     expect(loc(".statusSummary strong")).to_have_text(["1", "0", "0", "1"])
-    click("Portfolio")
+    expect(loc(".overviewLayout")).not_to_contain_text(first)
+    click("View portfolio →")
     expect(status_filter).to_have_value("Current")
     expect(loc(".planName")).to_have_count(1)
     mobile_status("All")
@@ -87,7 +161,6 @@ def exercise(browser, pipe):
     expect(state).to_have_value("Archived")
     # An edit in another tab invalidates the pending action in this one.
     other = context.new_page()
-    other.route("**/*", handle)
     other.goto(HOME+"#portfolio/Archived")
     other.get_by_label("Status for "+first, exact=True).select_option("Paused")
     expect(other.locator("#message")).to_contain_text("Paused")
@@ -117,10 +190,14 @@ def exercise(browser, pipe):
         if width<=649:
             assert loc(".switchView a").evaluate_all("all=>all.every(a=>a.offsetHeight>=44 && a.scrollWidth<=a.clientWidth+1)")
             assert loc(".createActions>a").is_hidden()
+        assert loc(".overviewLayout, .overviewLayout .workBlock, .workLine, .statusSummary a, .metric").evaluate_all(
+            "els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)"),width
+        if width <= 680:
+            assert milestones.locator("button").evaluate_all("els=>els.every(el=>el.offsetHeight>=44)"),width
         shot("overview-"+str(width))
     page.set_viewport_size(dict(width=1280,height=870))
     loc(".metric").filter(has_text="AI teammates").click()
-    expect(loc(".directoryTable tbody tr:visible")).to_have_count(4)
+    expect(loc(".teamRoster .profile:visible")).to_have_count(4)
     expect(page.get_by_label("Filter by team type")).to_have_value("Agent")
     click("Overview")
     click("My work")
@@ -134,6 +211,8 @@ def exercise(browser, pipe):
     page.reload()
     expect(loc(".metric strong")).to_have_text(["1", "1", "0", "2"])
     expect(loc("main")).not_to_contain_text("Launch verification")
+    expect(loc(".overviewLayout .workBlock").first.locator(".lineText strong")).to_have_text("Review the permission tests")
+    expect(loc(".workBlock").filter(has_text="Work I supervise").locator(".workLine")).to_have_count(2)
     shot("my-work")
     loc(".workBlock").filter(has_text="Work I supervise").locator(".workLine").first.click()
     expect(loc("#panel .taskEditor")).to_be_visible()
@@ -160,11 +239,13 @@ def exercise(browser, pipe):
     expect(loc("#teamTab")).to_have_attribute("aria-pressed", "true")
     expect(loc("#panel .memberProfile")).not_to_be_visible()
     page.goto(HOME)
-    loc(".teamProgress").filter(has_text="Build & QA").click()
-    expect(loc(".directoryTable tbody tr:visible")).to_have_count(1)
-    click("Overview")
-    loc(".teamProgress").filter(has_text="No team assigned").click()
-    expect(loc(".directoryTable tbody tr:visible")).to_have_count(7)
+    loc(".teamProgress").filter(has_text=first).click()
+    expect(page.get_by_label("Filter by team initiative")).to_have_value("building-rudi-projects")
+    expect(loc(".assignmentGroup").filter(has_text="Build & QA")).to_have_count(1)
+    page.goto(HOME+"#team/group/Build%20%26%20QA")
+    expect(loc(".teamRoster .profile:visible")).to_have_count(1)
+    page.goto(HOME+"#team/group/")
+    expect(loc(".teamRoster .profile:visible")).to_have_count(7)
     click("Settings")
     toggle = loc(".unitToggle")
     toggle.click()
@@ -187,6 +268,22 @@ def exercise(browser, pipe):
     page.reload()
     expect(assignment.locator("option:checked")).to_have_text("Field work")
     shot("portfolio")
+    click("Overview")
+    field_work = loc(".unitSummary").filter(has_text="Field work")
+    expect(field_work).to_contain_text("1 initiative")
+    expect(loc(".unitSummary")).to_have_count(2)
+    shot("by-unit")
+    field_work.click()
+    expect(loc(".planName")).to_have_text([first])
+    expect(status_filter).to_have_value("Current")
+    expect(loc(".unitFilter option:checked")).to_have_text("Field work")
+    page.go_back()
+    loc(".unitSummary").filter(has_text="No business unit").click()
+    expect(loc(".planName")).to_have_text(["Launch verification"])
+    expect(loc(".unitFilter select")).to_have_value("none")
+    click("Overview")
+    click("View portfolio →")
+    expect(loc(".planName")).to_have_count(2)
     more = page.get_by_role("button", name="Details for "+first)
     for width in (320, 360, 390, 430, 649, 650, 744, 768, 834, 930, 931, 1024, 1180):
         page.set_viewport_size(dict(width=width,height=820))
@@ -204,7 +301,7 @@ def exercise(browser, pipe):
         }"""),width
         if width<=930:
             assert loc(".portfolioHeading").bounding_box()["height"]<=46
-            assert loc(".planName").first.bounding_box()["y"]<205
+            assert loc(".planName").first.bounding_box()["y"] < 205, width
             assert loc(".planSearch,.portfolioHeading nav,.statusFilter,.ganttLink,.unitFilter").evaluate_all(
                 "els=>els.every(el=>!el.getClientRects().length)")
             assert loc(".viewPicker,.findPlans,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
@@ -309,6 +406,8 @@ def exercise(browser, pipe):
     click("Settings")
     toggle.click()
     expect(loc(".newUnit")).to_have_count(0)
+    if not loc(".ownLinks[open]").is_visible():
+        loc(".ownLinks summary").click()
     loc('[title="Unlink '+first+'"]').click()
     dialog.locator(".primary").click()
     expect(dialog).to_have_count(0)
@@ -318,6 +417,8 @@ def exercise(browser, pipe):
     expect(loc(".unitPick")).to_have_count(0)
     expect(loc(".planName")).to_have_count(2)
     click("Settings")
+    if not loc(".ownLinks[open]").is_visible():
+        loc(".ownLinks summary").click()
     for title in (first, "Launch verification"):
         loc('[title="Link profile for '+title+'"]').click()
         page.get_by_label("My team profile").select_option(label="Sam Lee")
@@ -326,10 +427,9 @@ def exercise(browser, pipe):
     click("Overview")
     expect(loc(".metric strong")).to_have_text(["2", "3", "4", "10"])
     loc(".metric").filter(has_text="People").click()
-    expect(loc(".directoryTable tbody tr:visible")).to_have_count(3)
-    loc(".openPerson:visible").filter(has_text="Sam Lee").click()
-    expect(dialog.locator(".workLine")).to_have_count(2)
-    dialog.get_by_role("button", name="Close").click()
+    expect(loc(".teamRoster .profile:visible")).to_have_count(3)
+    page.get_by_role("button", name="Assignments for Sam Lee").click()
+    expect(loc(".teamAssignment:not(.profile) a.openPerson")).to_have_count(2)
     page.set_viewport_size(dict(width=320, height=805))
     loc("#accountMenu summary").click()
     loc("#openProfile").click()
@@ -351,17 +451,48 @@ def exercise(browser, pipe):
     expect(card.get_by_label("Job title")).to_have_value("Program lead")
     expect(card.locator("img")).to_be_visible()
     assert card.locator("img").evaluate("img => img.naturalWidth === 192")
+    page.keyboard.press("Escape")
+
+    # Test real summary serialization, including dates on completed initiatives.
+    def done(key, kind, day, completed=None):
+        date = f"2027-01-{day:02d}"
+        row = dict(id=key.lower().replace(" ", "-"), name=key, group="Review", status="Done", kind=kind,
+                   needs=[], start=date, end=date, notes="", lead="", assignee="")
+        if completed:
+            row["completedOn"] = f"2027-01-{completed:02d}"
+        return row
+
+    tasks = [done("No completion recorded", "meeting", 12), done("Early finish", "decision", 20, 15),
+             done("Future completion", "decision", 10, 17), done("Ordinary task", "work", 14, 16)]
+    plan = dict(name="Finished review", type="project", month="2027-01", tasks=tasks, team=[],
+                deliverables=[], objective="", strategy="", target="", library=dict(folders=[], items=[]))
+    print(json.dumps(dict(path="/workspace/api", email="owner@example.org", origin=FIXTURE_ORIGIN,
+                          body=dict(action="save", plan=plan))), file=pipe.stdin, flush=True)
+    result = json.loads(pipe.stdout.readline())
+    assert result["status"] == 200, result["status"]
+    page.goto(HOME)
+    expect(loc(".teamProgress")).to_have_count(2)
+    expect(loc(".statusSummary strong")).to_have_text(["2", "1", "0", "0"])
+    recent.click()
+    expect(loc(".milestoneRows .lineText strong")).to_have_text(["Early finish", "No completion recorded"])
+    expect(loc(".milestoneRows time").first).to_have_attribute("datetime", "2027-01-15")
+    expect(loc(".milestoneRows time").last).to_have_attribute("datetime", "2027-01-12")
+    expect(loc(".milestoneRows a").last).to_contain_text("Scheduled date")
+    shot("recent")
+    loc(".milestoneRows a").first.click()
+    expect(loc("#panel .taskEditor")).to_be_visible()
     assert not errors, errors
     context.close()
-    print("PASS owner links, partial coverage, profile and task navigation, unit controls, phone names and filter restoration")
+    print("PASS owner links, active teams, progress, milestone dates, profile and task navigation, units and mobile filters")
 
 
 with sync_playwright() as automation:
-    worker = Popen(["node", "cloudflare/workspace-bridge.mjs"], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True)
-    chrome = launch_chrome(automation)
-    try:
-        exercise(chrome, worker)
-    finally:
-        chrome.close()
-        worker.stdin.close()
-        worker.wait(timeout=15)
+    for touch in (True, False):
+        browser = launch_webkit(automation) if touch else launch_chrome(automation)
+        worker = Popen(["node", "cloudflare/workspace-bridge.mjs"], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True)
+        try:
+            exercise(browser, worker, touch)
+        finally:
+            browser.close()
+            worker.stdin.close()
+            worker.wait(timeout=15)

@@ -1,4 +1,4 @@
-"""Open Chrome for the browser checks."""
+"""Open Chrome or WebKit for the browser checks."""
 import os
 import sys
 from pathlib import Path
@@ -12,3 +12,8 @@ def launch_chrome(playwright):
         return playwright.chromium.launch(channel="chrome")
     return playwright.chromium.launch(channel="chrome", executable_path=Path(__file__).with_name("chrome.sh"),
                                       env={**os.environ, "PROJECTS_TEST_CHROME": str(mac_chrome)})
+
+
+def launch_webkit(playwright):
+    """Use Playwright's WebKit runtime with touch contexts for tablet checks."""
+    return playwright.webkit.launch()

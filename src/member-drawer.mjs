@@ -111,6 +111,10 @@ function openMember(member,trigger){
     const agent=member.type==="agent";
     add(facts,"dt","",agent?"Supervisor":"Access level");
     add(facts,"dd","",agent?member.supervisor||"Unassigned":accessLabel(member));
+    if(member.responsibilities){
+      add(facts,"dt","","Responsibilities");
+      add(facts,"dd","",member.responsibilities);
+    }
     if(agent){
       for(const key of ["skills","context"]){
         add(facts,"dt","",assignmentFields[key][0]);

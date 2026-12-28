@@ -7496,6 +7496,11 @@ export function validatePlan(plan,listed=listedFiles) {
     const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
     const teamGroup=clean(input.teamGroup??"","team group",80,false);
     if(teamGroup)member.teamGroup=teamGroup;
+    if(input.responsibilities!==undefined){
+      const description=recordText(input.responsibilities,"responsibilities");
+      if(description.length>600)throw Error("Use at most 600 characters for responsibilities.");
+      if(description)member.responsibilities=description;
+    }
     if(input.access!==undefined){
       if(input.type!=="human")throw Error("Only people can have project access.");
       member.access=accessProfile(input.access);
@@ -8516,6 +8521,10 @@ function openMember(member,trigger){
     const agent=member.type==="agent";
     add(facts,"dt","",agent?"Supervisor":"Access level");
     add(facts,"dd","",agent?member.supervisor||"Unassigned":accessLabel(member));
+    if(member.responsibilities){
+      add(facts,"dt","","Responsibilities");
+      add(facts,"dd","",member.responsibilities);
+    }
     if(agent){
       for(const key of ["skills","context"]){
         add(facts,"dt","",assignmentFields[key][0]);
@@ -9560,11 +9569,14 @@ function showMember(member,type){
   const {form,field,finish}=editor();
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
-  inputs.role=field("Role","text",member?.role??"",{max:120});
+  inputs.role=field("Role","text",member?.role??"",{max:120,
+    suggestions:[...new Set(["Owner","Project lead","Contributor","Reviewer","Approver",...plan.team.map(m=>m.role).filter(Boolean)])]});
   inputs.teamGroup=field("Team group","text",member?.teamGroup??"",{
     max:80,wide:true,suggestions:plan.team.map(m=>m.teamGroup).filter(Boolean)
   });
   inputs.teamGroup.placeholder="Optional · Choose a group or enter a new one";
+  inputs.responsibilities=field("Responsibilities","textarea",member?.responsibilities??"",{wide:true,max:600});
+  inputs.responsibilities.placeholder="Optional details for this initiative";
   if(viewerPermissions&&member&&!agent){
     const note=add(content,"div","editInfo");
     inputs.name.oninput=()=>{note.textContent=inputs.name.value.trim()!==member.name?
