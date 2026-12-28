@@ -1,3 +1,4 @@
+import {workflowTools} from "./workflow-tools.mjs";
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
 import {planTypes,statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
@@ -6,7 +7,7 @@ import {planHasPrerequisites} from "./prerequisites.mjs";
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
 const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
-const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,teamGroup:str,skills:str,context:str,
+const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,responsibilities:str,teamGroup:str,skills:str,context:str,
   permissions:str,supervisor:str,connectors:str},["name"]);
 const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,sources:str,review:{type:"string",enum:["","correct","error"]},completedOn:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
@@ -48,7 +49,7 @@ const legacy=[
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
       position:{type:"integer",minimum:0}},["id","revision","link"]),
-  tool("member","Add a human or AI teammate with optional teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
+  tool("member","Add a human or AI teammate with optional responsibilities and teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
   tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
   tool("prerequisite","Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.",
@@ -84,6 +85,10 @@ export const vocabulary=new Map(Object.entries({
   "pipeline": "outreach_pipeline",
   "move": "outreach_move"
 }));
+for(const spec of workflowTools){
+  vocabulary.set(spec.name,spec.name);
+  legacy.push({...spec,name:"projects_"+spec.name});
+}
 const actions=new Map();
 const modern=legacy.map(spec=>{
   const action=spec.name.slice("projects_".length);
@@ -120,8 +125,8 @@ export function execute(run,command,args){
   if(result.plan&&planHasPrerequisites(result.plan))
     result={...result,plan:run("resolve",{id:result.id,plan:result.plan})};
   if(result.plan){
-    const {prospects,sequences,deliverables,library,branding,...core}=result.plan;
-    if(library||branding||prospects?.length||sequences?.length||deliverables?.length)
+    const {prospects,sequences,deliverables,library,branding,automation,...core}=result.plan;
+    if(automation||library||branding||prospects?.length||sequences?.length||deliverables?.length)
       return {...result,plan:core,counts:{prospects:prospects?.length,sequences:sequences?.length,deliverables:deliverables?.length}};
   }
   return result;

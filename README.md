@@ -33,7 +33,7 @@ For the online CLI run `rudi-projects --help directory`. The separate `--owner` 
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
 
-For a separately configured 0.9.27 remote owner MCP, use
+For a separately configured 0.9.29 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
@@ -52,14 +52,24 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-### Local tools in 0.9.28
+### Reuse a team for each new request
 
-The 0.9.28 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+In an Operation, choose **Overview → Manage workflows** to define a repeatable
+process. Start a run for each request. In **View runs**, check the results,
+retry blocked work or review a decision. A connected host such as Claude
+can run the same steps through MCP. The [workflow guide](SHARING.md#run-a-workflow-in-an-operation)
+includes an address example, staffing checks and recovery instructions.
+Local workflows require file format 6. Hosted workflows stay in their original
+workspace and are excluded from plan exports.
+
+### Local tools in 0.9.29
+
+The 0.9.29 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
 and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
-aliases for the same 25 operations. Use only one name per edit. The restricted
+aliases for the same 32 operations. Use only one name per edit. The restricted
 report-only session still exposes only `projects_report`.
 
 Use `teams_member_save` (CLI `member`) for profiles and `teams_inbox` (CLI
@@ -94,7 +104,7 @@ Campaigns and Operations use the Projects overview. Select progress to filter ta
 
 Open the initiative’s **Settings → Connectors and data sources** to record services and sources for this initiative. In **Team → AI teammate → Edit profile**, choose skills such as RUDI Router and select relevant sources as data context. You can search, add a label or edit existing text. Context is saved with the teammate. Editing initiative settings leaves those assignments intact. Older profile connector notes remain under Settings for reference.
 
-Labels do not connect providers, grant permissions or run tools. The owner controls setup. Team viewers can see context included in a profile. Keep credentials out of these fields. Saved plans with connection labels use format 5. Upgrade all editors and tools to 0.9.19 before adding these labels. Plans without them keep their original format.
+Labels do not connect providers, grant permissions or run tools. The owner controls setup. Team viewers can see context included in a profile. Keep credentials out of these fields. Connection labels require at least format 5. Upgrade all editors and tools to 0.9.19 before adding these labels. Plans without them keep their original format.
 
 ## Workspace 0.9.18
 
@@ -186,9 +196,9 @@ when available. The magnifying glass opens search in the same toolbar.
 On desktop, use **Status** beside search and the business unit filter.
 **Current** shows everything except archived initiatives. **All statuses** includes them.
 
-An initiative starts **Active** and becomes **Completed** when all its saved tasks
+A Project or Campaign starts **Active** and becomes **Completed** when all its saved tasks
 are Done. An empty initiative stays Active. Adding or reopening work makes it
-Active again. Operations count all saved weeks. If schedule access is missing,
+Active again. Operations stay Active between requests until paused or archived. If schedule access is missing,
 task-derived status is unavailable.
 
 In Portfolio, open the **Status** menu in an initiative’s row to choose

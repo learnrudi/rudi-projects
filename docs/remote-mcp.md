@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.27 owner Worker has twelve reads and four RUDI writes. First call
+The 0.9.29 owner Worker defines sixteen reads and seven RUDI writes. Check the connected version before use. First call
 `workspace_organizations`, then `workspace_switch` with the exact requested
 `organization` ID. A directory listing does not prove access. Require
 `synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
@@ -21,7 +21,7 @@ identities separate. Host workspace boundaries still apply.
 
 A selection belongs to this conversation. The server saves no account-wide
 default. With multiple organizations configured, a missing selector returns
-no initiative data. Single-organization RUDI clients can omit it. Registered
+no initiative data. Workflow tools always require the explicit RUDI selector. Existing tools retain the single-organization default. Registered
 portals allow only owner reads. The server checks the active RUDI directory
 entry, pinned portal profile, recovery markers and both the primary and
 selected owner grants. There is no client editing or fallback to RUDI.
@@ -45,6 +45,24 @@ organization. A local folder switch is separate from remote MCP selection.
 | `workspace_my_work` | Direct or supervised tasks for a linked profile |
 | `initiatives_report` | Counts by saved status |
 | `documents_list` | Library metadata and permitted task links |
+| `operations_context` | Operation purpose, manager, Team responsibilities, skills and connection labels |
+| `workflows_list` | Definitions, record versions and missing staffing |
+| `runs_list` | Per-request status, progress and eligible steps |
+| `runs_read` | Exact run, prerequisites, claims, results, human decisions and history |
+
+### Workflows in Claude or Codex
+
+For [setup and execution](../SHARING.md#run-a-workflow-in-an-operation), include
+`organization: "rudi"` and a writable, unfiled online Operation UUID on all
+seven workflow tools. The owner can use `workflows_save`, `runs_start` and
+`runs_update` with preview and retry protection. Supply the fresh initiative
+revision on each write. A workflow edit and a start need the current workflow
+version. A step update needs the run version. A successful write returns
+`recordId` and `appliedVersion`. Replay returns that receipt and the current
+plan revision. Read the record again for the latest state. Run writes leave
+the plan revision alone. Stop execution if `operationStatus` is Paused or Archived. Both states prevent workflow writes.
+Only the owner linked to the human reviewer can accept or decline in Workspace.
+No guest, portal or report-only session can access the workflow tools.
 
 ### Portfolio and lifecycle
 
@@ -56,7 +74,7 @@ Use `initiatives_list` with `status` set to `Active`, `Completed`, `Paused`,
 `nextOffset` until null even if a page has no matches. The list and
 `initiatives_read` include `role`, `writable` and `status`. A visible schedule
 also includes `openTasks`. Without schedule access automatic status is null.
-An empty plan starts Active. A plan with at least one task and no open tasks
+An Operation stays Active between requests. An empty plan starts Active. A Project or Campaign with at least one task and no open tasks
 is Completed. Reopening a task restores Active unless an override applies.
 
 For an authorized change to a writable initiative use `initiatives_update`
@@ -135,7 +153,7 @@ MCP permissions. The audit log retains the actual signing subject.
 2. After verifying the human, add an AI profile with
    `{"name":"Iris","type":"agent","supervisor":"Ari","skills":"Review"}`.
    Use `previous` outside `member` with the same exact `member.name` to edit
-   a role, teamGroup, agent skills or human supervisor. Hosted names and
+   a role, responsibilities, teamGroup, agent skills or human supervisor. Hosted names and
    types are fixed. Access, context, permissions and connector notes stay
    outside this tool. Adding a human leaves pending manager setup alone.
 3. Use `tasks_save` with `task.assignee` set to `"Ari"`, `"Iris"` or

@@ -17,6 +17,7 @@ export function fileKey(slug,digest){
 // A snapshot carries new files as bytes. D1 stores metadata and immutable object references.
 // With `listed`, a save can also list files by digest. Check those with verifySmallFiles.
 export async function decompose(input,slug,expectedType="project",online=false,listed=false){
+  if(input?.automation!==undefined)throw Error("Portable workflows require a separate import.");
   const plan=validatePlan(input,listed);
   if(plan.type!==expectedType||encoder.encode(JSON.stringify(plan)).length>maxBody-256)
     throw Error("Unsupported project or size");

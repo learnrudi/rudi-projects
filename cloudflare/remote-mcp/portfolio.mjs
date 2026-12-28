@@ -28,7 +28,7 @@ function projection(row){
   if(!view)return;
   const progress=row.total===undefined?
     {total:view.tasks.length,done:view.tasks.filter(t=>t.status==="Done").length}:row;
-  const status=initiativeStatus(view.schedule?progress:null,row.lifecycle);
+  const status=initiativeStatus(view.schedule?progress:null,row.lifecycle,view.summary.type);
   const fields={status,writable:!!row.writable,revision:row.revision};
   if(view.schedule)fields.openTasks=progress.total-progress.done;
   else delete view.summary.endDate;

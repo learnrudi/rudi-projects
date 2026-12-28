@@ -140,3 +140,19 @@ CREATE TABLE IF NOT EXISTS workspace_team_choices (
   name_key TEXT NOT NULL,
   PRIMARY KEY(owner,kind,name_key)
 );
+
+-- Each row is an immutable workflow or run revision and a retry receipt.
+CREATE TABLE IF NOT EXISTS operation_records (
+  project TEXT NOT NULL REFERENCES projects(slug),
+  record TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('workflow','run')),
+  version INTEGER NOT NULL CHECK(version>0),
+  document TEXT NOT NULL CHECK(json_valid(document)),
+  actor TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  action TEXT NOT NULL,
+  recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(project,record,version),
+  UNIQUE(project,request_key)
+);

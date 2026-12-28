@@ -57,6 +57,16 @@ On a phone, check **+ New â†’ Import plan**, the account menu and **Portfolio â†
 
 Apply the repeatable `cloudflare/workspace.sql` schema with the base release before activating the new dashboard. It adds `workspace_unit_settings`, `workspace_units` and `workspace_unit_plans`. Units start off. Enabling them in Settings seeds four editable names. Classifying an initiative leaves its document, owner, access and storage unchanged. A stale edit requires a refresh. The recovery checks include all three tables.
 
+For 0.9.29 apply the repeatable `cloudflare/workspace.sql` schema before
+enabling either the base Worker or owner MCP workflow tools. Verify
+`operation_records` and its unique per-project request and version constraints.
+Use the existing Workspace Access policies and private D1 and R2 bindings.
+A recovery checkpoint must cover operation history and referenced result
+objects under `projects/<slug>/runs/<run-id>/<digest>`. Retain both stores
+across rollback. Verify a synthetic run, result readback and access denial
+before enabling real work. Deploy the owner Worker separately through its
+guarded release procedure. An app release alone leaves clients unchanged.
+
 In 0.9.28 the base app also creates `workspace_team_titles` and `workspace_team_choices`. Both are owner-scoped and included in the recovery inventory. The title follows a directory profile. The menu stores reusable role and group names. Roles, groups, responsibilities and supervision stay on each initiative. Only the owner of an eligible, unfiled online initiative can change these assignments through the directory. The dashboard uses the current revision and request ID for edits and Undo. Neither a label nor a directory profile changes sign-in links, membership or permissions.
 
 Exercise these flows with `python3 -B test/workspace_directory.py` and `python3 -B test/workspace_dashboard.py` on sample plans. Confirm that a failed save keeps the user's input and that a stale revision leaves the latest assignment intact.
