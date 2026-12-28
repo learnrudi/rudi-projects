@@ -11,6 +11,7 @@ from browser import launch_chrome
 
 root=Path(__file__).resolve().parents[1]
 demo="https://rudi-projects-demo.pages.dev"
+branded_demo="https://demo.workspace.learnrudi.com"
 host="https://rudi-projects.learnrudi.com"
 alias="https://workspace.learnrudi.com"
 def exercise(browser,pipe,folder):
@@ -20,9 +21,10 @@ def exercise(browser,pipe,folder):
         ctx.set_default_timeout(7000)
         def handle(route):
             req=route.request
-            if req.url.split("?")[0]==demo+"/" and req.method=="GET":
-                headers=dict(row.strip().split(": ",1) for row in (folder/"_headers").read_text().splitlines()[1:])
-                return route.fulfill(path=folder/"index.html",headers=headers,content_type="text/html; charset=utf-8")
+            if req.url.split("?")[0] in (demo+"/",branded_demo+"/") and req.method=="GET":
+                site_files=folder if req.url.startswith(demo+"/") else folder.parent/"branded"
+                headers=dict(row.strip().split(": ",1) for row in (site_files/"_headers").read_text().splitlines()[1:])
+                return route.fulfill(path=site_files/"index.html",headers=headers,content_type="text/html; charset=utf-8")
             if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":
                 return route.fulfill(status=200,content_type="text/html",body="Simulated Access logout")
             if not req.url.startswith((alias+"/",host+"/workspace",host+"/projects/",host+"/shared/")):
@@ -525,7 +527,8 @@ def exercise(browser,pipe,folder):
     print("PASS public sign-in, original owner projects, responsive dashboard, drafts, next tasks and branding")
     for kind in ["project","campaign","role"]:
         p=owner.new_page()
-        p.goto(demo+"/?example="+kind)
+        public=branded_demo if kind=="campaign" else demo
+        p.goto(public+"/?example="+kind)
         p.locator("#projectSettings").click()
         p.locator("button.editBrief").click()
         name="Saved "+kind
@@ -536,6 +539,7 @@ def exercise(browser,pipe,folder):
         with owner.expect_page() as popup:click(p,"Save online")
         q=popup.value
         q.get_by_role("heading",name=name).wait_for()
+        assert q.url==alias+("/workspace/save/demo" if public==branded_demo else "/workspace/save")
         screenshot(q,kind+"-review")
         click(q,"Save private copy")
         q.get_by_role("heading",name="Saved online").wait_for()
@@ -816,6 +820,7 @@ def exercise(browser,pipe,folder):
 with TemporaryDirectory() as temp,sync_playwright() as pw:
     folder=Path(temp)/"site"
     run(["node","scripts/package-demo.mjs",folder],cwd=root,check=True)
+    run(["node","scripts/package-demo.mjs",folder.parent/"branded","--workspace-host"],cwd=root,check=True)
     pipe=Popen(["node","cloudflare/workspace-bridge.mjs"],cwd=root,stdin=PIPE,stdout=PIPE,text=True)
     b=launch_chrome(pw)
     try:exercise(b,pipe,folder)

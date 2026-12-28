@@ -125,6 +125,8 @@ async function workspace(request,env,actor,path){
     if(!dest)return reply(404,"Workspace unavailable. Return to the RUDI workspace and check your sign-in.");
     return new Response(null,{status:302,headers:{...security,Location:dest}});
   }
+  if(request.method==="GET"&&path==="/workspace/save/demo"&&new URL(request.url).origin==="https://workspace.learnrudi.com")
+    return portal();
   if(request.method==="GET"&&/^\/workspace(?:\/(?:save|import|members\/w-[a-f0-9]{64}|join\/[a-f0-9-]{36}))?$/.test(path))
     return portal();
   if(request.method!=="POST"||path!=="/workspace/api")return reply(404);

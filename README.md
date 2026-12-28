@@ -8,7 +8,7 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 
 ## Workspace 0.9.18
 
-[Open RUDI Workspace](https://workspace.learnrudi.com/) for the private dashboard. The sign-in screen identifies RUDI Workspace, the owner editor or shared guest access. Existing bookmarks still use their original sign-in rules. New internal invitations use the workspace hostname. Guest invitations retain their separate protected address. Demo edits stay in the original browser until you choose **Save online** and confirm the copy.
+[Open RUDI Workspace](https://workspace.learnrudi.com/) for the private dashboard. The sign-in screen identifies RUDI Workspace, the owner editor or shared guest access. Existing bookmarks still use their original sign-in rules. Use the [public demo](https://demo.workspace.learnrudi.com/) to try sample projects, campaigns and operations. The [earlier demo address](https://rudi-projects-demo.pages.dev/) keeps its own local drafts. New internal invitations use the workspace hostname. Guest invitations retain their separate protected address. Demo edits stay in the original browser until you choose **Save online** and confirm the copy.
 
 ## Workspace 0.9.17
 

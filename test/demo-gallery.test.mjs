@@ -44,3 +44,21 @@ test("the four-file demo has current sign-in links, isolated drafts and matching
   }
   assert(files._headers.includes("connect-src 'none'"));
 });
+
+test("the branded static build isolates its save handoff and contains the same public samples",()=>{
+  const branded=demoFiles({branded:true});
+  const page=branded["index.html"];
+  assert.deepEqual(Object.keys(branded),Object.keys(files));
+  assert.equal(branded["portfolio.html"],portfolio);
+  assert.equal(branded["404.html"],files["404.html"]);
+  assert(page.includes('location.origin==="https://demo.workspace.learnrudi.com"'));
+  assert(page.includes('window.open(workspaceAPI+"/save/demo",'));
+  assert(!page.includes("rudi-projects-demo.pages.dev"));
+  assert(!home.includes("demo.workspace.learnrudi.com"));
+  const restored=page.replace("demo.workspace.learnrudi.com","rudi-projects-demo.pages.dev")
+    .replace('workspaceAPI+"/save/demo"','workspaceAPI+"/save"');
+  assert.ok(restored===home);
+  const script=page.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  const hash=createHash("sha256").update(script).digest("base64");
+  assert(branded._headers.includes("'sha256-"+hash+"'"));
+});

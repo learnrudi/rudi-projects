@@ -11,7 +11,7 @@ const files=[
   ...["examples.mjs","launch-preview.html","package-demo.mjs"].map(s=>"scripts/"+s),
   ...["examples.html","surface.mjs","task-interface.mjs","view.mjs","online.mjs","template.html"].map(s=>"src/"+s),
   ...["access-names.mjs","dashboard.mjs","dashboard-clients.mjs","file-page.html","invitations.mjs","panel.html","share-panel.mjs",
-    "workspace-memberships.mjs","workspace-page.html","workspace-page.mjs","workspace-switcher.mjs","workspace-signin.html",
+    "workspace-memberships.mjs","workspace-assets.mjs","workspace-page.html","workspace-page.mjs","workspace-switcher.mjs","workspace-signin.html",
     "request.mjs","worker.mjs","workspace-domain.mjs","checks/workspace-profile.mjs","checks/grant-human.mjs"].map(s=>"cloudflare/"+s),
   ...["online_workspace.py","demo-gallery.test.mjs","page.test.mjs","examples.py","public_demo.py"].map(s=>"test/"+s)
 ];

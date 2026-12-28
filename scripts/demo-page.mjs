@@ -26,7 +26,7 @@ export function demoGallery(html){
 
 // Only adapt the empty, public editor template. Never rewrite plan JSON, saved
 // drafts, job roles, storage keys or file types. Stop on a changed template.
-export function demoEditor(html){
+export function demoEditor(html,branded=false){
   const labels=[
     ["New role","New operation"],["Role brief","Operation brief"],["Role-wide","Operation-wide"],
     ["View role documents","View operation documents"],["Role schedule","Operation schedule"],
@@ -41,6 +41,11 @@ export function demoEditor(html){
     ['type[0].toUpperCase()+type.slice(1)','demoTitle(type)'],
     ['plan.type[0].toUpperCase()+plan.type.slice(1)','demoTitle(plan.type)']
   ];
+  // Each static build accepts messages from its own origin only.
+  if(branded)labels.push(
+    ['location.origin==="https://rudi-projects-demo.pages.dev"','location.origin==="https://demo.'+brand.subdomain+'.learnrudi.com"'],
+    ['window.open(workspaceAPI+"/save",','window.open(workspaceAPI+"/save/demo",']
+  );
   for(const [from,to] of labels){
     if(html.split(from).length!==2)throw Error("Check the public editor label "+from);
     html=html.replace(from,()=>to);
