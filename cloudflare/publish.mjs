@@ -2,7 +2,7 @@ import {isDeepStrictEqual as same} from "node:util";
 import {readFileSync} from "node:fs";
 import {checkpoint,pilot} from "./account.mjs";
 import {guestAccess} from "./guest-access.mjs";
-import {inviteFrom,verifySender} from "./invite-sender.mjs";
+import {registeredSender,workspaceFrom,verifySender} from "./invite-sender.mjs";
 import {verifyFileDomain} from "./file-domain.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {clientAccess,signature} from "./client-access.mjs";
@@ -37,7 +37,7 @@ function readRecord(client,store,anchor){
   }else if(!state.schema||!state.admission||!projects.length||state.workspaceActive)
     throw Error("Expected a standard client deployment for "+client);
   const registration=data.sharedAccess;
-  if(state.inviteFrom!==undefined&&(!rudi||!registration||state.inviteFrom!==inviteFrom))
+  if(state.inviteFrom!==undefined&&(!rudi||!registration||!registeredSender(state.inviteFrom)))
     throw Error("Unexpected invitation sender registration");
   if((registration&&!rudi)||(state.sharedApp&&state.sharedApp!==registration?.app))
     throw Error("Unexpected change to guest registration");
@@ -88,13 +88,16 @@ async function configuration(entry,workerTag,promoted=false){
   if(entry.registration)workspace={...workspace,SHARED_AUD:await guestAccess(read,entry.registration,access.issuer,request)};
   // The previous version may already have guest sign-in but no sender yet.
   // Verify both sides of a first promotion, including an automatic rollback.
-  const previousWorkspace=entry.registration&&!state.sharedApp?original:workspace;
+  let previousWorkspace=entry.registration&&!state.sharedApp?original:workspace;
   if(entry.enableInvites||state.inviteFrom){
     if(!entry.registration||target.client!==pilot.client)throw Error("Invitation mail requires base guest sign-in");
-    workspace={...workspace,INVITE_FROM:await verifySender(read,zone.id)};
+    await verifySender(read,zone.id);
+    // Keep the recorded sender in the recovery version until the new version is verified.
+    if(state.inviteFrom)previousWorkspace={...previousWorkspace,INVITE_FROM:state.inviteFrom};
+    workspace={...workspace,INVITE_FROM:entry.enableInvites?workspaceFrom:state.inviteFrom};
   }
   const config=metadata(state.db,access,target,workspace);
-  const active=promoted||state.inviteFrom?workspace:previousWorkspace;
+  const active=promoted?workspace:previousWorkspace;
   const live=await deployedWorker(read,target);
   if(live.tag!==workerTag||!promoted&&state.releaseVersion&&state.releaseVersion!==live.id)
     throw Error("Recorded Worker version changed");
@@ -179,7 +182,7 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
   for(const client of baseOnly?[pilot.client]:clients){
     const record=readRecord(client,store(client),anchor);
     const entry={...record,operator,verify,request,issuer:access.issuer,enableInvites};
-    if(enableInvites)entry.save=(patch,previous)=>record.save({...patch,inviteFrom},previous);
+    if(enableInvites)entry.save=(patch,previous)=>record.save({...patch,inviteFrom:workspaceFrom},previous);
     entries.push(await prepareEntry(entry,source));
   }
   if(!baseOnly)for(const site of reviewed)entries.push(await prepareReviewed(operator,site,access.issuer,request));

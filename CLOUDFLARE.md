@@ -1,5 +1,18 @@
 # Private client projects on Cloudflare
 
+## Workspace branding in 0.9.18
+
+Keep the existing Worker, Pages project, D1 database, R2 bucket, DNS records and registered Access audiences. The public gallery and portfolio use the same Pages project and browser storage as before. Build the four files with `node scripts/package-demo.mjs <new-directory>` and test both the old bookmarks and the new sign-in destination. Verify the account, production branch and current deployment before an approved Pages release. Never upload a checkout or a private plan.
+
+The branded [public demo](https://demo.workspace.learnrudi.com/) uses a separate static-only deployment. In a fresh temporary directory copy only `cloudflare/demo-static.jsonc` to `wrangler.jsonc`. From the accepted source run `node scripts/package-demo.mjs <temporary-directory>/site --workspace-host`. Verify the same four filenames and sample content as Pages, with only the branded origin, save path and script hash changed. The configuration has no compute entry point, database, bucket, preview URL or private bindings. Check the RUDI account, prior deployment, routes and DNS before a dry run and an approved `wrangler deploy --config <temporary-directory>/wrangler.jsonc`. Keep the exact custom domain bound to that service only. Never override an existing destination.
+
+Both sites open the protected workspace for sign-in. The branded site uses `/workspace/save/demo` while Pages uses `/workspace/save`. Each accepts the matching origin and opener only. A user must review a draft before saving it. Drafts stay with the browser and address that created them. Test both sites and both save paths on every demo release.
+
+1. In the accepted primary checkout, run `node cloudflare/keychain.mjs --plan-base-invites` for an approved sender change. Use `--publish-base-invites` to migrate the base Worker and its recorded sender, then recheck `--plan-base`. Normal base releases preserve the recorded sender. A failed switch restores the previous version with its original sender binding.
+2. After the current base is verified, use the interactive provisioner with `node cloudflare/keychain.mjs --plan-workspace-branding`. Check the number of pending label changes. The command verifies three pre-existing Access applications, each with a dedicated reusable policy. A collision, unrecognized name, shared policy or unexpected destination stops the operation.
+3. With permission for these names, use `--apply-workspace-branding`. The workspace, original owner and shared guest applications and their matching rules use **RUDI Workspace**, **RUDI Workspace — Owner** and **RUDI Workspace — Guests**. The operation preserves identifiers and checks the remaining settings after each update. It never creates an Access object. If interrupted, run the plan again before resuming. Stop on any unexplained difference.
+4. Recheck `--plan-workspace-branding` for zero pending changes and `--plan-base` for the current Worker. Verify the three signed-out screens, the signed-in dashboard, old links and both workspace redirects. Confirm that no invitation or permission changed. No company deployment is part of these commands.
+
 ## Protected workspace in 0.9.17
 
 The private main app opens at [RUDI Workspace](https://workspace.learnrudi.com/). Its Access application must cover both the existing private path and the new host with the same audience, login methods and policy. The new host redirects `/workspace` and `/workspace/` to the root. API, invitation and editor paths stay under `/workspace/`. Existing links on the original domain continue to work. Guest and file routes retain their separate hosts and access checks.
@@ -26,7 +39,7 @@ Run `node --test cloudflare/checks/workspace-overview.mjs test/team.test.mjs` fo
 
 ### Organize work by client
 
-Open **Settings → [Manage existing client labels](https://rudi-projects.learnrudi.com/workspace#clients)** as the designated RUDI workspace owner. Existing plans start under **Unassigned**. Create a client and choose **Add existing**, or choose **New project** for a fresh online project. You can also select a client during **Save online** or **Import plan**. Each direct creation starts a new project, even if another has the same name. Retrying a draft import with the same client selection preserves the first copy. Use **Move** to change placement on an existing copy. Search works across client and plan names.
+Open **Settings → [Manage existing client labels](https://workspace.learnrudi.com/#clients)** as the designated RUDI workspace owner. Existing plans start under **Unassigned**. Create a client and choose **Add existing**, or choose **New project** for a fresh online project. You can also select a client during **Save online** or **Import plan**. Each direct creation starts a new project, even if another has the same name. Retrying a draft import with the same client selection preserves the first copy. Use **Move** to change placement on an existing copy. Search works across client and plan names.
 
 Client names and placements are workspace metadata. Only the base owner sees them. Moving a plan retains its team, file links, permissions, URL and private R2 path. Review active links and sign-ins before a change of audience. An original pilot stays owner-only. No client-level sign-in or access inheritance is created. Removing an empty client keeps all plans and files intact.
 
@@ -87,7 +100,7 @@ This link flow keeps workspace invitations and existing tab defaults for RUDI te
 
 The local Worker tests use synthetic recipients and a simulated [Cloudflare email binding](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/). The Worker expects a server-side `send_email` binding named `PROJECT_INVITES` and an approved sender address in `INVITE_FROM`. The server derives the recipient and project URL from the grant. The invitation contains no sign-in code or acceptance token. Cloudflare Access handles sign-in separately.
 
-The first base release with email requires prior [Cloudflare sender domain setup](https://developers.cloudflare.com/email-service/configuration/subdomains/) for `notify.learnrudi.com`. Run `node cloudflare/keychain.mjs --plan-base-invites` to verify the existing guest application, sender domain and DNS. With publication approval use `--publish-base-invites` once, then verify with `--plan-base`. The publisher restricts the binding to `projects@notify.learnrudi.com` and records the sender after successful verification. Future releases recheck it. Other Workers do not receive the binding. These commands never provision DNS, change subscriptions or send a test message.
+The first base release with email requires prior [Cloudflare sender domain setup](https://developers.cloudflare.com/email-service/configuration/subdomains/) for `notify.learnrudi.com`. Run `node cloudflare/keychain.mjs --plan-base-invites` to verify the existing guest application, sender domain and DNS. With publication approval use `--publish-base-invites` once, then verify with `--plan-base`. The publisher restricts the base binding to `workspace@notify.learnrudi.com` and records the sender after successful verification. Future releases recheck it. Other Workers do not receive the binding. These commands never provision DNS, change subscriptions or send a test message.
 
 Verify that the account supports the intended recipients. [Cloudflare’s free plan](https://developers.cloudflare.com/email-service/platform/pricing/) restricts sending to verified destinations. Without a configured sender the form explains how to grant access with **Send invite** unchecked. It cannot silently switch to a grant without email.
 
@@ -270,7 +283,7 @@ The original RUDI `/projects` routes remain owner-only. Its Worker, Access polic
 | `rudi-projects` | Worker serving the shared Projects editor |
 | `rudi-projects-db` | Project snapshots, active flag, membership, revisions and edit log |
 | `rudi-projects-files` | Private objects under `projects/building-rudi-projects/files/` |
-| RUDI Projects pilot | Owner-only Access app on the dedicated hostname |
+| RUDI Workspace — Owner | Owner-only Access app on the dedicated hostname |
 
 ## Operator configuration
 

@@ -14,7 +14,7 @@ export function workspaceAssets({reviewed=false}={}){
   const common=join(["workspace-controls.mjs","../src/team-table.mjs","dashboard.mjs","dashboard-overview.mjs",
     "dashboard-portfolio.mjs","dashboard-settings.mjs"]);
   const script=reviewed?join(["../src/same-origin-post.mjs","dashboard-people.mjs"])+"\n"+common+"\n"+read("portal-dashboard.mjs"):
-    read("../src/same-origin-post.mjs")+'\nconst PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+common+"\n"+
+    read("../src/same-origin-post.mjs")+'\nconst PUBLIC_GALLERY=location.pathname==="/workspace/save/demo"?"https://demo.workspace.learnrudi.com":"https://rudi-projects-demo.pages.dev";\n'+common+"\n"+
     join(["dashboard-people.mjs","dashboard-clients.mjs","workspace-switcher.mjs","share-panel.mjs","workspace-page.mjs"]);
   if(/<\/script/i.test(script))throw Error("Unsafe workspace script");
   const hash=createHash("sha256").update(script).digest("base64");

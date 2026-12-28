@@ -32,7 +32,9 @@ export function guestEmail(env,email){
 
 export function projectLink(env,slug,email){
   const path=invitedDomain(env,email)?"workspace":"shared";
-  return "https://"+env.HOST+"/"+path+"/plans/"+slug;
+  const host=path==="workspace"&&["rudi",client].includes(env.CLIENT)&&env.HOST==="rudi-projects.learnrudi.com"?
+    "workspace.learnrudi.com":env.HOST;
+  return "https://"+host+"/"+path+"/plans/"+slug;
 }
 
 // Read the current grant again before sending, including after a retry from

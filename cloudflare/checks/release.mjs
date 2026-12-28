@@ -4,7 +4,7 @@ import {realpathSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,symlinkSyn
 import {DatabaseSync} from "node:sqlite";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {inviteBindings,inviteFrom} from "../invite-sender.mjs";
+import {inviteBindings,inviteFrom,workspaceFrom} from "../invite-sender.mjs";
 import {verifyBindings} from "../deploy.mjs";
 import {fleet} from "../release-fixture.mjs";
 import {registeredClients} from "../journal.mjs";
@@ -88,13 +88,32 @@ test("a base-only sender upgrade preserves guest access, verifies the previous v
   assert.deepEqual(base.config.bindings,previous);
   await run(true,"invites",true,true);
   assert.deepEqual(records(base),before);
-  assert.deepEqual(base.config.bindings,[...previous,...inviteBindings()]);
-  assert.equal(base.data.resources.inviteFrom,inviteFrom);
+  assert.deepEqual(base.config.bindings,[...previous,...inviteBindings(workspaceFrom)]);
+  assert.equal(base.data.resources.inviteFrom,workspaceFrom);
   assert.equal(one.staged+two.staged,0);
   assert.equal((await run(false,"invites",true))[0].status,"current");
   await run(true,"next");
-  assert.deepEqual(base.config.bindings,[...previous,...inviteBindings()]);
+  assert.deepEqual(base.config.bindings,[...previous,...inviteBindings(workspaceFrom)]);
   for(const site of [one,two])assert.ok(!site.config.bindings.some(b=>b.type==="send_email"||b.name==="INVITE_FROM"));
+});
+
+test("an existing sender rotates only with the scoped invitation release and rolls back safely",async t=>{
+  const {run,base,one,two}=fleet(t,{guests:true,legacyMail:true});
+  const prior=structuredClone(base.config.bindings.slice(0,-2));
+  const legacy=structuredClone(base.config.bindings);
+  await run(false,"upgrade",true,true);
+  assert.deepEqual(base.config.bindings,legacy);
+  base.wrongCode=true;
+  await assert.rejects(run(true,"upgrade",true,true),/Previous Worker confirmed/);
+  assert.equal(base.data.resources.inviteFrom,inviteFrom);
+  assert.deepEqual(base.config.bindings,legacy);
+  base.wrongCode=false;
+  await run(true,"upgrade",true,true);
+  assert.equal(base.data.resources.inviteFrom,workspaceFrom);
+  assert.deepEqual(base.config.bindings,[...prior,...inviteBindings(workspaceFrom)]);
+  assert.equal((await run(false,"upgrade",true))[0].status,"current");
+  assert.equal(one.staged+two.staged,0);
+  assert.throws(()=>inviteBindings("unapproved@example.org"));
 });
 
 test("mail setup requires the verified sender, guest sign-in, scoped bindings and a base-only release",async t=>{

@@ -3,10 +3,14 @@
 const domain="notify.learnrudi.com";
 export const inviteFrom="projects@"+domain;
 
-export function inviteBindings(){
+export const workspaceFrom="workspace@"+domain;
+export const registeredSender=value=>value===inviteFrom||value===workspaceFrom;
+
+export function inviteBindings(sender=inviteFrom){
+  if(!registeredSender(sender))throw Error("Unexpected invitation sender");
   return [
-    {type:"plain_text",name:"INVITE_FROM",text:inviteFrom},
-    {type:"send_email",name:"PROJECT_INVITES",allowed_sender_addresses:[inviteFrom]}
+    {type:"plain_text",name:"INVITE_FROM",text:sender},
+    {type:"send_email",name:"PROJECT_INVITES",allowed_sender_addresses:[sender]}
   ];
 }
 

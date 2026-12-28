@@ -10,7 +10,7 @@ import {pdfPolicy} from "../src/pdf-assets.mjs";
 import {planReader} from "../src/shell.mjs";
 import {pickerScript,pickerStyles,portfolioAssets} from "../cloudflare/portfolio-assets.mjs";
 
-export function demoFiles(){
+export function demoFiles({branded=false}={}){
   const samples=readFileSync(new URL("./demo-plans.mjs",import.meta.url),"utf8");
   const theme=readFileSync(new URL("./demo-home.css",import.meta.url),"utf8");
   const plans=demoSamples();
@@ -21,7 +21,7 @@ export function demoFiles(){
   portfolio.html=portfolio.html.replace('<body class="readOnly">',()=>'<body class="readOnly">'+nav);
   const script=[pickerScript(),samples,readFileSync(new URL("./demo-home.mjs",import.meta.url),"utf8")].join("\n");
   const html=galleryPage({script,styles:pickerStyles()+theme,portfolio:true,samples:plans,
-    prepareGallery:demoGallery,prepareEditor:demoEditor});
+    prepareGallery:demoGallery,prepareEditor:page=>demoEditor(page,branded)});
   const source=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
   if(!source||!html.includes('id="baseline">null</script>')||!html.includes('id="exampleData"'))
     throw Error("Expected the standalone sample gallery.");
@@ -40,7 +40,9 @@ export function demoFiles(){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const directory=process.argv[2];
   if(!directory)throw Error("Provide a new output directory for the public demo.");
-  const files=demoFiles();
+  const option=process.argv[3];
+  if(process.argv.length>4||option!==undefined&&option!=="--workspace-host")throw Error("Expected --workspace-host");
+  const files=demoFiles({branded:option==="--workspace-host"});
   mkdirSync(directory);
   for(const [name,contents] of Object.entries(files))writeFileSync(join(directory,name),contents,{flag:"wx"});
 }

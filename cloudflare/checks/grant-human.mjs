@@ -76,7 +76,7 @@ test("silent contributor gets a permanent workspace link without a sender or any
   assert.deepEqual(await members(),[]);
   const saved=await (await grant({email,sendInvite:false,accessRole:"contributor",tabs:["tasks"]})).json();
   assert.equal(saved.delivery,"skipped");
-  assert.equal(saved.url,origin+path);
+  assert.equal(saved.url,"https://workspace.learnrudi.com"+path);
   assert.ok((await snapshot(await send(path,email))).tasks.length);
   const [row]=await members();
   assert.equal(row.role,"contributor");

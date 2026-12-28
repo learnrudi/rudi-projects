@@ -25,6 +25,14 @@ test("The new origin serves only authenticated workspace routes and preserves le
   assert.equal((await get("/"+marker)).status,200);
   assert.equal((await get("/workspace?next=https://outside.org")).status,404);
   assert.equal((await get("/")).status,200);
+  const branded="/workspace/save/demo";
+  assert.equal((await get(branded)).status,200);
+  assert.equal((await get(branded,"")).status,401);
+  assert.equal((await get(branded,"guest@outside.org")).status,403);
+  assert.equal((await get(branded+"?origin=https://elsewhere.example")).status,404);
+  assert.equal((await w.send(branded,owner)).status,404);
+  for(const aud of ["guests","pilot"])
+    assert.equal((await w.send(branded,owner,undefined,site,aud,undefined,undefined,site)).status,401);
   assert.equal((await get("/","")).status,401);
   assert.equal((await get("/projects/building-rudi-projects")).status,404);
   assert.equal((await get("/shared/api")).status,404);
