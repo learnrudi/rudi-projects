@@ -31,7 +31,7 @@ export function demoFiles({branded=false}={}){
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Cache-Control: no-cache
+  Cache-Control: ${branded?"public, no-cache, no-transform":"no-cache"}
 `;
   const missing='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found</title><p>Page not found. <a href="/">Open RUDI Workspace examples</a></p></html>';
   return {"index.html":html,"portfolio.html":portfolio.html,"_headers":headers,"404.html":missing};
