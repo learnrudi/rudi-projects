@@ -180,8 +180,12 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await send(await token(owner,{aud:["web"]}))).status,401);
   assert.equal((await send(await token(),{Origin:"https://untrusted.example"})).status,403);
   const {tools}=await sdk.listTools();
-  assert.equal(tools.length,11);
-  assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),["initiatives_create","initiatives_update","tasks_save"]);
+  assert.equal(tools.length,13);
+  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save"];
+  assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),writes);
+  assert.deepEqual((await read("workspace_context")).writes,writes);
+  assert.ok(tools.find(x=>x.name==="teams_inbox").annotations.readOnlyHint);
+  assert.match(tools.find(x=>x.name==="tasks_save").description,/reassign/);
   assert.equal((await read("workspace_context")).synthetic,false);
   assert.equal((await read("initiatives_create",{...firstPlan,preview:true})).preview,true);
   assert.equal((await read("initiatives_list")).items.length,0);
@@ -228,6 +232,8 @@ test("owner MCP excludes client filings and revoked memberships even on replay, 
   const deny=async()=>{
     assert.equal((await read("initiatives_list")).items.length,0);
     assert.ok((await call("initiatives_read",{id})).isError);
+    assert.ok((await call("teams_inbox",{id,name:"Sam"})).isError);
+    assert.ok((await call("teams_member_save",{id,revision,requestId:"test-member",member:{name:"Pat",type:"human"}})).isError);
     assert.ok((await call("initiatives_update",{id,revision,name:"Forbidden",requestId:"test-denied"})).isError);
     assert.ok((await call("initiatives_create",firstPlan)).isError);
   };
@@ -266,4 +272,115 @@ test("owner MCP retains Library digests and unrelated fields, rejects failed rec
   await db.prepare("CREATE TRIGGER abort_mcp BEFORE INSERT ON plan_activity BEGIN SELECT RAISE(ABORT,'test abort'); END").run();
   assert.ok((await call("initiatives_update",{id,revision:next.revision,requestId:"unlogged-change",objective:"Fail"})).isError);
   assert.equal((await read("initiatives_read",{id})).revision,next.revision);
+});
+
+test("owner Team edits protect sign-ins, private fields, hidden records and pending managers",async t=>{
+  const {db,read,call}=await ownerFixture(t);
+  const {id,revision}=await read("initiatives_create",{...firstPlan,supervisor:undefined});
+  const stored=async()=>JSON.parse((await db.prepare("SELECT document FROM projects").first()).document);
+  const original=await stored();
+  const human={id,revision,requestId:"create-person",member:{name:"Pat",type:"human"}};
+  const save="teams_member_save";
+  assert.equal((await read(save,{...human,preview:true})).memberName,"Pat");
+  assert.deepEqual(await stored(),original);
+  const first=await read(save,human);
+  assert.notEqual(first.revision,revision);
+  assert.ok((await read(save,human)).duplicate);
+  assert.ok((await call(save,{...human,requestId:"stale-patch"})).isError);
+  assert.ok((await call(save,{...human,member:{name:"Other",type:"human"}})).isError);
+  const before=await stored();
+  const [manager,pat]=before.team;
+  assert.deepEqual(manager,original.team[0]);
+  pat.access={role:"owner",tabs:{team:"edit"}};
+  pat.future="unpublished";
+  manager.context=manager.permissions=manager.connectors="private-note";
+  before.prospects=[{id:"hidden",name:"Protected",company:"Private",stage:"Qualified",owner:"Pat"}];
+  await db.prepare("UPDATE projects SET document=?").bind(JSON.stringify(before)).run();
+  await db.prepare("INSERT INTO project_signin_links SELECT slug,?,'Pat','existing' FROM projects").bind(owner).run();
+  const patch={id,revision:first.revision,requestId:"change-person",previous:"Pat"};
+  for(const member of [{name:"New"},{name:"Pat",type:"agent",supervisor:"Pat"},{name:"Pat",access:{}},
+    {name:"Pat",skills:"test"},{name:"Pat",supervisor:"Pat"},{name:"Pat",email:owner},{name:"Pat"}])
+    assert.ok((await call(save,{...patch,member})).isError);
+  for(const member of [{name:"pat",type:"human"},{name:"A,B",type:"human"},{name:"No type"},
+    {name:"AI",type:"agent"},{name:"AI",type:"agent",supervisor:manager.name},
+    {name:"AI",type:"agent",supervisor:"Pat",permissions:"test"}])
+    assert.ok((await call(save,{...patch,previous:undefined,member})).isError);
+  const task={name:"Pending",start:"2027-01-01",assignee:manager.name};
+  assert.ok((await call("tasks_save",{id,revision:first.revision,requestId:"no-agent",task})).isError);
+  assert.deepEqual(await stored(),before);
+  const updated=await read(save,{...patch,member:{name:"Pat",role:"Reviewer"}});
+  pat.role="Reviewer";
+  assert.deepEqual(await stored(),before);
+  const managerEdit={id,revision:updated.revision,requestId:"set-manager",previous:manager.name,
+    member:{name:manager.name,supervisor:"Pat",teamGroup:"Planning"}};
+  await read(save,managerEdit);
+  assert.equal((await stored()).team[0].context,"private-note");
+  assert.equal((await db.prepare("SELECT link_id FROM project_signin_links").first()).link_id,"existing");
+  const visible=[await read("teams_list",{id}),await read("teams_inbox",{id,name:manager.name}),
+    (await db.prepare("SELECT details FROM plan_activity").all()).results];
+  assert.doesNotMatch(JSON.stringify(visible),/private-note|unpublished|access|Protected|permissions|connectors/);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM members").first()).n,1);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM workspace_invites").first()).n,0);
+});
+
+test("owner profile saves fail closed on dangling sign-ins and failed activity receipts",async t=>{
+  const {db,read,call}=await ownerFixture(t);
+  const {id,revision}=await read("initiatives_create",firstPlan);
+  const args={id,revision,requestId:"safe-profile",member:{name:"Pat",type:"human"}};
+  await db.prepare("INSERT INTO project_signin_links SELECT slug,?,'Pat','dangling' FROM projects").bind(owner).run();
+  assert.ok((await call("teams_member_save",args)).isError);
+  assert.equal((await db.prepare("SELECT link_id FROM project_signin_links").first()).link_id,"dangling");
+  await db.prepare("UPDATE project_signin_links SET member='Sam'").run();
+  await db.prepare("CREATE TRIGGER reject_profile BEFORE INSERT ON plan_activity BEGIN SELECT RAISE(ABORT,'test abort'); END").run();
+  assert.ok((await call("teams_member_save",args)).isError);
+  const result=await read("teams_list",{id});
+  assert.equal(result.revision,revision);
+  assert.ok(!result.items.some(m=>m.name==="Pat"));
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM plan_activity").first()).n,1);
+});
+
+test("owner inbox follows shared assignments, reassignment, clearing and completion across clients",async t=>{
+  const {db,read,call,client}=await ownerFixture(t);
+  const other=await client(owner);
+  const {id,revision}=await read("initiatives_create",firstPlan);
+  const member={type:"agent",name:"Iris",supervisor:"Sam",skills:"Review"};
+  const added=await read("teams_member_save",{id,revision,member,requestId:"create-agent"});
+  const edited=await other.read("teams_member_save",{id,revision:added.revision,previous:"Iris",
+    member:{name:"Iris",role:"Editor"},requestId:"edit-agent"});
+  const inbox=(name,options)=>other.read("teams_inbox",{id,name,...options});
+  assert.equal((await inbox("Iris")).member.skills,"Review");
+  assert.equal((await inbox("Iris")).revision,edited.revision);
+  for(const args of [{name:"iris"},{name:"Unknown"},{name:"Iris",limit:26},{name:"Iris",email:owner}])
+    assert.ok((await call("teams_inbox",{id,...args})).isError);
+  assert.equal((await inbox("Sam")).total,0);
+  await db.prepare("INSERT INTO project_signin_links SELECT slug,?,'Sam','original' FROM projects").bind(owner).run();
+  const draft={name:"Review",start:"2027-01-02",notes:"private-note"};
+  const create={id,revision:edited.revision,requestId:"assign-human",task:{...draft,assignee:"Sam"}};
+  for(const assignee of ["Sam, Sam","Sam,","Sam, unknown","iris"])
+    assert.ok((await call("tasks_save",{...create,task:{...draft,assignee}})).isError);
+  const first=await read("tasks_save",create);
+  const taskId=first.taskId;
+  assert.equal((await inbox("Sam")).items[0].id,taskId);
+  const patch={id,revision:first.revision,requestId:"share-task",task:{id:taskId,assignee:"Sam, Iris"}};
+  assert.equal((await read("tasks_save",{...patch,preview:true})).assignee,"Sam, Iris");
+  assert.equal((await inbox("Iris")).total,0);
+  const shared=await read("tasks_save",patch);
+  assert.equal((await inbox("Iris")).items[0].id,taskId);
+  assert.equal((await inbox("Sam")).items[0].id,taskId);
+  const second=await read("tasks_save",{id,revision:shared.revision,requestId:"agent-task",task:{...draft,assignee:"Iris"}});
+  const page=await inbox("Iris",{limit:1,offset:1});
+  assert.equal(page.total,2);
+  assert.equal(page.items[0].id,second.taskId);
+  assert.doesNotMatch(JSON.stringify(page),/private-note/);
+  const reassigned=await read("tasks_save",{id,revision:second.revision,requestId:"reassign-task",task:{id:taskId,assignee:"Iris"}});
+  assert.equal((await inbox("Sam")).total,0);
+  assert.equal((await read("workspace_my_work",{id,kind:"supervised"})).total,2);
+  const cleared=await read("tasks_save",{id,revision:reassigned.revision,requestId:"clear-task",task:{id:taskId,assignee:""}});
+  assert.equal((await inbox("Iris")).total,1);
+  const done=await read("tasks_save",{id,revision:cleared.revision,requestId:"complete-task",task:{id:second.taskId,status:"Done"}});
+  const final=await inbox("Iris");
+  assert.equal(final.revision,done.revision);
+  assert.equal(final.items[0].status,"Done");
+  assert.equal((await read("tasks_save",patch)).appliedRevision,shared.revision);
+  assert.equal((await inbox("Iris")).revision,done.revision);
 });

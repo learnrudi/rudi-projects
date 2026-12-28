@@ -22,15 +22,21 @@ Use the installed RUDI router's projects_list for its configured scope. Default 
 
 Use projects_prospects, projects_sequences, projects_pipeline or projects_deliverables for paged reads and projects_analytics for counts. Use projects_prospect, projects_sequence, projects_move and projects_deliverable for revision-checked changes. Link drafts by prospectId. Never infer that an outreach step happened from draft text. Respect Do not contact. See `src/SHARING.md` in the installed stack for examples.
 
-## Local tool contract in 0.9.21
+## Local tool contract in 0.9.22
 
-The 0.9.21 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.22 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
 and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
 aliases for the same 25 operations. Use only one name per edit. The restricted
 report-only session still exposes only `projects_report`.
+
+Use `teams_member_save` (CLI `member`) for profiles and `teams_inbox` (CLI
+`inbox`) for direct assignments. Set `task.assignee` in `tasks_save` to the
+full list of exact Team names separated by commas. Omit it to keep the list
+or send an empty string to clear it. Confirm a human supervisor before
+assigning an AI teammate. Assignments never launch agents or grant access.
 
 Use `project`, `campaign` or `operation` when creating an initiative.
 An Operation is stored as `role`. New campaigns default to Deliverables.

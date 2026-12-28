@@ -12,7 +12,7 @@ access is no longer needed.
 
 Run `workspace_context` first. Require `synthetic: false`, `readOnly: false`
 and the RUDI owner scope. Keep local files, staging and hosted IDs separate.
-The production Worker exposes eight reads and three writes.
+The 0.9.22 owner Worker exposes nine reads and four writes.
 
 | Read | What to check |
 | --- | --- |
@@ -21,6 +21,7 @@ The production Worker exposes eight reads and three writes.
 | `initiatives_read` | Selected UUID, brief, domain, capabilities, permitted views and revision |
 | `tasks_list` | Task ID, dates, assignment and status. Filter by taskId, status or query |
 | `teams_list` | People, agents and supervision |
+| `teams_inbox` | Direct assignments for one exact Team `name`, including shared and Done tasks. Page with `offset` and `limit` (up to 25). |
 | `workspace_my_work` | Direct or supervised tasks for a linked profile |
 | `initiatives_report` | Counts by saved status |
 | `documents_list` | Library metadata and permitted task links |
@@ -36,6 +37,30 @@ a nested `task` object. Both take the initiative UUID as `id` and latest
 `revision`. Omit `task.id` to create a task with name and start date. Include
 `task.id` to edit an existing task. An assignee must be on that initiative's
 team. Replacing notes replaces the entire field. Read tools omit note text.
+
+### Manage Team and assign tasks in Claude or Codex
+
+1. Check `teams_list` first. Use `teams_member_save` with the initiative
+   `id`, fresh `revision`, `requestId` and a nested `member`. For example,
+   add `{"name":"Ari","type":"human","role":"Reviewer"}`. This creates a
+   profile only. It sends no invitation and links no account.
+2. After verifying the human, add an AI profile with
+   `{"name":"Iris","type":"agent","supervisor":"Ari","skills":"Review"}`.
+   Use `previous` outside `member` with the same exact `member.name` to edit
+   a role, teamGroup, agent skills or human supervisor. Hosted names and
+   types are fixed. Access, context, permissions and connector notes stay
+   outside this tool. Adding a human leaves pending manager setup alone.
+3. Use `tasks_save` with `task.assignee` set to `"Ari"`, `"Iris"` or
+   `"Ari, Iris"`. Supply the complete replacement list, up to 120 characters.
+   An empty string clears it. Omission preserves it. Supply `task.id` for
+   reassignment or to record `status: "Done"` after verifying completion.
+4. Verify the returned task ID and revision in `tasks_list` and
+   `teams_inbox` for the affected names. A human's named inbox covers direct
+   assignments. For supervised work use the agent's inbox or, for a linked
+   sign-in, `workspace_my_work`. No assignment sends a notification, runs an
+   agent or establishes approval.
+
+### Save and verify
 
 Each write needs a unique `requestId` of 8–80 letters, digits, underscores
 or hyphens. Set `preview: true` to validate without saving. Preview reserves
@@ -55,8 +80,17 @@ communications or agent execution tools. The dedicated browser Access grant
 is separate from the three-tool desktop review.
 
 Run `node cloudflare/keychain.mjs --plan-mcp-owner` for a read-only target
-check. Require a reviewed bundle, owner approval and the exact RUDI bindings
-before `--deploy-mcp-owner`. The provisioner refuses a different existing build.
+check. Reserve `--deploy-mcp-owner` for separately approved initial creation.
+To update an existing host, review the prior immutable version, prior digest
+and candidate digest in `cloudflare/remote-mcp/owner-release.mjs` against the
+plan and locked build. With release approval run
+`node cloudflare/keychain.mjs --update-mcp-owner`. This uploads a version
+with zero traffic, rechecks ownership and bindings, then switches only that
+Worker. A failed promotion restores the previous version if the candidate
+still owns traffic. Stop on unrecognized traffic. For an approved later
+reversal from this exact build use `--rollback-mcp-owner`, then check
+`--plan-mcp-owner` against the prior version. Neither path restores database
+state or changes the Access application.
 Run `--verify-mcp-owner` to verify the deployment, access challenge, discovery
 and storage. Keep the authenticated read/write acceptance test confined to a
 separately approved private sample initiative. Check denial, replay, hidden

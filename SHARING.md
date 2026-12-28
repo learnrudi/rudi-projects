@@ -2,7 +2,7 @@
 
 ## Library and connection tools
 
-Use an authorized local plan with the 0.9.21 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.22 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-projects --help task_document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest

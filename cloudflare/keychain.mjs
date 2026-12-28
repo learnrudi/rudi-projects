@@ -6,7 +6,8 @@ import {fileURLToPath} from "node:url";
 import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
-const remote=["--plan-mcp-owner","--deploy-mcp-owner","--verify-mcp-owner","--plan-mcp-staging","--deploy-mcp-staging","--verify-mcp-staging"].includes(mode);
+const remote=["--plan-mcp-owner","--deploy-mcp-owner","--verify-mcp-owner","--update-mcp-owner","--rollback-mcp-owner",
+  "--plan-mcp-staging","--deploy-mcp-staging","--verify-mcp-staging"].includes(mode);
 const portal=["--plan-portfolio","--publish-portfolio","--plan-portal-project","--add-portal-project"].includes(mode);
 if(process.argv.length>3||!remote&&!portal&&!["--plan-workspace-branding","--apply-workspace-branding","--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",
   "--setup-portal-guests","--setup-guest-access","--plan-base","--publish-base","--plan-workspace-membership","--register-workspace-membership","--plan-base-invites","--publish-base-invites","--plan-workspace-domain","--setup-workspace-domain","--setup-file-sharing","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))

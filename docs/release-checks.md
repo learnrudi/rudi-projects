@@ -48,6 +48,13 @@ changes it, and replaying either request produces no second change. Check that
 revoked membership blocks both paths. A reporting source needs a separate
 grant to edit status. The foreground relay only reports progress.
 
+For an owner MCP release, check the retained version and candidate digest,
+then exercise the [guarded update and recovery procedure](remote-mcp.md#save-and-verify).
+In an approved private sample, verify profile creation and editing, direct
+and shared assignments, reassignment, clearing and completion in both clients.
+Check task IDs and revisions against both named inboxes. Preserve sign-in
+links, manager setup, existing tasks and access.
+
 Verify the [owner MCP service](remote-mcp.md) and the
 [Codex connection](../tools/codex-progress/README.md) separately. Publishing
 the base app does not pair a plan or grant a reporting source.

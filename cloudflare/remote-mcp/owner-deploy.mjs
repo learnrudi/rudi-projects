@@ -7,6 +7,7 @@ import {checksum} from "../storage.mjs";
 import {bundleMcp} from "./bundle.mjs";
 import {oauth,inventory} from "./staging.mjs";
 import {verifyWorker,attach,discovery} from "./publish.mjs";
+import {releaseOwner} from "./owner-release.mjs";
 
 const target={host:"workspace-mcp.learnrudi.com",worker:"rudi-workspace-mcp-owner"};
 const label="RUDI Workspace MCP owner";
@@ -36,7 +37,22 @@ export async function ownerDeployment(operator,policy,mode){
   const {storage,audiences}=await baseStorage(operator,state.issuer,receipt);
   console.log("Verified RUDI owner, active Workspace storage, permissions schema and Access policy.",{
     app:!!state.app,worker:!!state.worker,hostname:!!state.domain});
-  if(mode==="--plan-mcp-owner")return;
+  if(["--plan-mcp-owner","--update-mcp-owner","--rollback-mcp-owner"].includes(mode)){
+    if(mode==="--plan-mcp-owner"&&!state.worker)return;
+    const recheck=async()=>{
+      const end=await inspect();
+      if(!end.worker||!end.app||!end.domain||end.app.id!==state.app.id||end.app.aud!==state.app.aud||
+        end.domain.id!==state.domain.id||end.zone!==state.zone||end.issuer!==state.issuer)
+        throw Error("Owner configuration changed.");
+      const latest=await baseStorage(operator,end.issuer,receipt);
+      if(latest.audiences.includes(end.app.aud))throw Error("Shared owner audience.");
+    };
+    if(!state.domain?.id||!state.worker||!state.app?.aud||audiences.includes(state.app.aud))
+      throw Error("Existing dedicated owner deployment required.");
+    const bindings=[...storage,...plain({MCP_OWNER:email,MCP_AUD:state.app.aud,ACCESS_ISSUER:state.issuer,
+      MCP_SCOPE:"rudi-online-owner"})];
+    return releaseOwner({operator,target,bindings,recheck,mode});
+  }
   const apply=mode==="--deploy-mcp-owner";
   const source=await bundleMcp("owner");
   const digest=await checksum(new TextEncoder().encode(source));
