@@ -561,6 +561,12 @@
       "title": "Workspace 0.9.19 · Shared overviews and initiative connection settings",
       "merged_at": "2026-12-28T02:49:09Z",
       "merge_commit_sha": "13c925b243450b8a1a1f436ff32099f62cd41bc1"
+    },
+    {
+      "number": 94,
+      "title": "RUDI Workspace 0.9.20 • Mobile portfolio, compact dropdowns and local initiative tools",
+      "merged_at": "2026-12-28T03:18:41Z",
+      "merge_commit_sha": "22fb922fd8c3428896874c2d0002cae9295a48c6"
     }
   ]
 }
