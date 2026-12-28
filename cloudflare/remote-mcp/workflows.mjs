@@ -4,7 +4,7 @@ import {workflowTools} from "../../src/workflow-tools.mjs";
 export function registerWorkflows(register,route,organization){
   for(const {name,description,inputSchema,annotations} of workflowTools){
     const write=!annotations.readOnlyHint;
-    const fields={organization,id:z.uuid()};
+    const fields={organization,...(inputSchema.properties.id?{id:z.uuid()}:{})};
     for(const [key,input] of Object.entries(inputSchema.properties)){
       if(key==="id")continue;
       const field=z.fromJSONSchema(input);

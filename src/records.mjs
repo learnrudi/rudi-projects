@@ -173,7 +173,7 @@ function editRecords(root,top,key){
     const offset=state.page*size;
     count.textContent=matches.length?(offset+1)+"–"+Math.min(offset+size,matches.length)+" of "+matches.length:"0 results";
     list.replaceChildren();
-    if(!matches.length)add(list,"p","helper",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
+    if(!matches.length)add(list,"p",items.length?"helper":"helper requestPlaceholder",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
     const page=matches.slice(offset,offset+size);
     if(type==="deliverable"&&page.length)deliveryTable(list,page,writable);
     else if(page.length)campaignTable(list,page,key,people,writable);

@@ -33,7 +33,7 @@ For the online CLI run `rudi-projects --help directory`. The separate `--owner` 
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
 
-For a separately configured 0.9.29 remote owner MCP, use
+For a separately configured 0.9.30 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
@@ -62,9 +62,38 @@ includes an address example, staffing checks and recovery instructions.
 Local workflows require file format 6. Hosted workflows stay in their original
 workspace and are excluded from plan exports.
 
-### Local tools in 0.9.29
+### Follow a request across Workspace
 
-The 0.9.29 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+Use `operations_discover` before selecting a specialist for an incoming
+request. Read every page of 20 active workflow summaries, match the trigger
+and input label, then verify the selected Operation and workflow version.
+Ask if ambiguous. Never route across owners. An unavailable catalog is not
+an empty result. Intake is manual or host-driven. No timer watches an inbox.
+
+Every run is a separate request. **Tasks** groups the assigned steps and
+their states by request. **Deliverables** tracks the expected outputs and
+shows submissions. **Library** opens and downloads submitted text. Select a
+row to inspect its evidence or prerequisites. Use **Refresh requests** to
+pick up host changes. These private sections span all weeks, including past
+runs. The weekly schedule, its counts and shared files stay separate.
+
+Use `operations_work` with the Operation ID and optional `query`, `runId`
+or `offset`. Each page has up to five groups. Task IDs bind a run and step.
+Each deliverable links to its task and each saved document links to both.
+Read the full result with `runs_read` and the document's step key. Work is
+derived from versioned run records, so retrying a step cannot create extra
+tasks. Never copy private results into guest-visible fields automatically.
+
+For example, marketing can draft copy and a budget in parallel before human
+approval. An inbox team can classify a message, draft a response and wait
+for review. A property workflow can add a supervised finance step after
+parcel research and require both finance and zoning before the final brief.
+Add a specialist once to Team and update the workflow for new requests.
+Use a separate Project when a request needs its own timeline and membership.
+
+### Local tools in 0.9.30
+
+The 0.9.30 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`

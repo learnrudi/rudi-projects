@@ -205,10 +205,53 @@ export function validFlowData(type,data){
   return structuredClone(data);
 }
 
+
+// A step is the durable task. Derive the private views from the same record so
+// retries, pauses and past runs never produce extra tasks or stale copies.
+function workState(step,run){
+  if(step.state==="Done"||step.state==="Declined")return step.state;
+  if(run.rejected)return "Cancelled";
+  if(run.paused)return "Paused";
+  if(step.gap||step.state==="Blocked")return "Blocked";
+  if(step.state==="Claimed")return "In progress";
+  if(!step.ready)return "Waiting";
+  return step.human?"Needs review":"Ready";
+}
+
+export function operationWork(plan,record){
+  const run=flowReport(plan,record);
+  const tasks=[],deliverables=[],documents=[];
+  for(const step of run.steps){
+    const id=run.id+":"+step.key;
+    const status=workState(step,run);
+    const needs=step.needs.map(key=>run.id+":"+key);
+    const last=run.history.findLast(event=>event.stepKey===step.key);
+    const updatedAt=last?.at??run.history[0].at;
+    const source={stepKey:step.key,assignee:step.assignee,updatedAt};
+    tasks.push({...source,id,name:step.name,needs,status,reason:step.reason||step.gap||""});
+    const saved=!!(step.result||step.digest)&&["Done","Declined"].includes(step.state);
+    const deliverable={...source,id:id+":output",taskId:id,name:step.name,expected:step.output,
+      status:saved?"Submitted":status,available:saved};
+    deliverables.push(deliverable);
+    if(saved)documents.push({...source,id:id+":document",deliverableId:deliverable.id,taskId:id,
+      title:step.name,format:"text/plain",filename:step.key+".txt"});
+  }
+  return {...flowSummary(plan,record),workflowVersion:run.workflowVersion,
+    startedAt:run.history[0].at,tasks,deliverables,documents};
+}
+
+// Routing discloses only the minimum catalog metadata needed to select an
+// Operation. Inputs, results, team instructions and prior runs stay private.
+export function operationRoute(id,name,workflow){
+  const {id:workflowId,version,trigger,inputLabel}=workflow;
+  return {id,name,workflowId,version,workflow:workflow.name,trigger,inputLabel};
+}
+
 export function flowPage(plan,name,items){
   if(name==="workflows_list"){
     return items.map(w=>({...w,gaps:flowReadiness(plan,w)}));
   }
+  if(name==="operations_work")return items.map(r=>operationWork(plan,r));
   return items.map(r=>flowSummary(plan,r));
 }
 export function flowResult(plan,name,record){
@@ -229,11 +272,11 @@ export function localFlows(plan,name,args,humanAction=false){
   const {workflows=[],runs=[]}=plan.automation??{};
   const list=name.startsWith("workflows_")?workflows:runs;
   if(name==="operations_context")return operationContext(plan);
-  if(name==="workflows_list"||name==="runs_list"){
+  if(name==="workflows_list"||name==="runs_list"||name==="operations_work"){
     const query=args.query?.toLowerCase(),offset=args.offset??0;
-    const items=list.filter(row=>(!args.workflowId||(row.workflowId??row.id)===args.workflowId)&&
+    const items=list.filter(row=>(!args.runId||row.id===args.runId)&&(!args.workflowId||(row.workflowId??row.id)===args.workflowId)&&
       (!query||row.input.toLowerCase().includes(query)));
-    return {total:items.length,offset,items:flowPage(plan,name,items.slice(offset,offset+20))};
+    return {total:items.length,offset,items:flowPage(plan,name,items.slice(offset,offset+(name==="operations_work"?5:20)))};
   }
   const old=args.runId?runs.find(r=>r.id===args.runId):workflows.find(w=>w.id===args.workflowId);
   if(name==="runs_read"){

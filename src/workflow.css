@@ -1,3 +1,31 @@
+
+.requestWork {min-width:0;margin:0 0 24px;overflow-wrap:anywhere}
+#chart .requestWork {padding:8px 0 0}
+.requestWork h3,.requestWork h4 {margin:0;color:var(--ink)}
+.requestWork h3 {font-size:18px}
+.requestWork h4 {font-size:15px;flex:1 1 220px}
+.requestWork input {margin-left:auto;min-width:0;max-width:100%;box-sizing:border-box;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;border:1px solid var(--line);border-radius:var(--control-radius);padding:6px 10px;min-height:var(--control)}
+.requestWork small,.requestRow time {color:var(--sub);font-size:13px}
+.requestWork .overviewLink {white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:var(--control);height:auto}
+.requestWork .flowBar {gap:8px 16px;margin:8px 0}
+.requestWork .helper:empty,.requestWork .flowBar:empty {display:none}
+.requestGroup {border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.requestRow {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:center;border-top:1px solid var(--line);font-size:14px;padding:5px 0}
+.requestRow time,.requestLabels span:last-child {text-align:right}
+.requestLabels {color:var(--sub);font-size:13px;font-weight:550;border-top:none}
+.requestWork .requestRow .overviewLink {color:var(--action);font-size:14px}
+#records:has(.hasRequests):has(.recordList .requestPlaceholder) .viewFilters {display:none}
+.requestRow .overviewLink {justify-self:start;padding-left:0}
+#chart:has(.hasRequests) #empty,#records:has(.hasRequests) .requestPlaceholder {display:none}
+.page:has(.hasRequests):has(#empty:not([hidden])) #progress {display:none}
+@media(max-width:760px),(any-pointer:coarse){
+  .requestWork .overviewLink {min-height:44px}
+  .requestWork input {margin:0;flex:1 1 140px;min-height:44px}
+  .requestRow {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);padding-bottom:10px}
+  .requestRow.requestLabels {display:none}
+  .requestRow span:first-of-type,.requestRow time {text-align:right;font-size:13px}
+}
+
 .flowBand,.flowBar {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .flowBand {border-bottom:1px solid var(--line);padding:0 0 16px;margin:0 0 var(--section-gap)}
 .flowBand div {flex:1 1 220px}

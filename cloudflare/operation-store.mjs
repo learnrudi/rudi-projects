@@ -1,4 +1,4 @@
-import {flowPage,flowReport,flowChange,flowResult,operationContext} from "../src/workflows.mjs";
+import {flowPage,flowReport,flowChange,flowResult,operationContext,operationRoute} from "../src/workflows.mjs";
 import {workflowTool} from "../src/workflow-tools.mjs";
 import {checksum,maxRow} from "./storage.mjs";
 import {lifecycleColumn} from "./initiative-status.mjs";
@@ -29,10 +29,29 @@ async function withResults(bucket,slug,run){
   return run;
 }
 
+async function discover(db,actor,offset=0){
+  const proof=proofGuard(actor);
+  const {results}=await db.prepare(`WITH allowed AS (
+    SELECT i.plan_uuid AS id,p.slug,p.document->>'$.name' AS name,${lifecycleColumn}
+    ${scope}${proof.sql}
+  )
+  SELECT a.id,a.name,r.document,count(*) OVER() AS total FROM allowed a
+  JOIN operation_records r ON r.project=a.slug
+  WHERE coalesce(a.lifecycle,'Automatic') NOT IN ('Paused','Archived')
+    AND r.kind='workflow'${latest}
+  ORDER BY a.id,r.record LIMIT 20 OFFSET ?`).bind(actor.email,...proof.values,offset).all();
+  const items=results.map(r=>operationRoute(r.id,r.name,JSON.parse(r.document)));
+  return {offset,total:results[0]?.total??0,items};
+}
+
 async function page(db,plan,slug,name,kind,args){
   const offset=args.offset??0;
   const values=[slug,kind];
   let filter="";
+  if(args.runId){
+    filter+=" AND record=?";
+    values.push(args.runId);
+  }
   if(args.workflowId){
     filter+=kind==="workflow"?" AND record=?":" AND document->>'$.workflowId'=?";
     values.push(args.workflowId);
@@ -42,8 +61,8 @@ async function page(db,plan,slug,name,kind,args){
     values.push(args.query);
   }
   const {results}=await db.prepare(`SELECT document,count(*) OVER() AS total FROM operation_records r
-    WHERE project=? AND kind=?`+latest+filter+" ORDER BY rowid DESC LIMIT 20 OFFSET ?")
-    .bind(...values,offset).all();
+    WHERE project=? AND kind=?`+latest+filter+" ORDER BY rowid DESC LIMIT ? OFFSET ?")
+    .bind(...values,name==="operations_work"?5:20,offset).all();
   return {offset,total:results[0]?.total??0,items:flowPage(plan,name,results.map(r=>JSON.parse(r.document)))};
 }
 
@@ -87,6 +106,7 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   if(!spec)return denied;
   if(browserSlug&&!validBrowserRequest(spec,args))return {error:"Check the workflow request."};
   const db=env.DB.withSession("first-primary"),proof=proofGuard(actor);
+  if(name==="operations_discover")return browserSlug?denied:discover(db,actor,args.offset);
   const by=browserSlug?" AND p.slug=?":" AND i.plan_uuid=?";
   const find=()=>db.prepare(`SELECT p.slug,p.revision,i.plan_uuid AS id,p.document,${lifecycleColumn},
     (SELECT member FROM project_signin_links l WHERE l.project=p.slug AND l.email=m.email) AS person`+scope+by+proof.sql)
@@ -99,7 +119,7 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   const answer=async data=>(await find())?.revision===revision?
     {id,revision,operationStatus:held?row.lifecycle:"Active",...data}:stale;
   if(name==="operations_context")return answer(operationContext(plan));
-  if(name==="workflows_list"||name==="runs_list")return answer(await page(db,plan,slug,name,kind,args));
+  if(name==="workflows_list"||name==="runs_list"||name==="operations_work")return answer(await page(db,plan,slug,name,kind,args));
   const start=name==="runs_start";
   const prior=await lookup(db,slug,start?"workflow":kind,args.runId??args.workflowId);
   if(name==="runs_read"){

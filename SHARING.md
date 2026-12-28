@@ -9,7 +9,7 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-Use an authorized local plan with the 0.9.29 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.30 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-projects --help task_document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest
@@ -506,9 +506,37 @@ Local CLI and stdio MCP use the same JSON. See `rudi-projects --help runs start`
 Keep the verified directory options on every call. Local changes advance the
 file revision. A repeated start key is refused. Reopen the saved run after an
 interruption. Local Operations with workflows use file format 6 and the
-existing 4 MB limit. Update all editors to 0.9.29 before saving these files.
+existing 4 MB limit. Update all editors to 0.9.30 before saving these files.
 The workflow, input, results and history are private to the holder of that file.
 Hosted run records are stored separately from plan exports. Direct transfer
 between local and hosted workflow stores is unsupported. Choose the destination
-before setup. Run steps are tracked under **View runs**, separately from weekly
-tasks, inboxes and scheduled deliverables.
+before setup. Use **View runs** to review history.
+
+### Follow a request across Workspace
+
+Use `operations_discover` before selecting a specialist for an incoming
+request. Read every page of 20 active workflow summaries, match the trigger
+and input label, then verify the selected Operation and workflow version.
+Ask if ambiguous. Never route across owners. An unavailable catalog is not
+an empty result. Intake is manual or host-driven. No timer watches an inbox.
+
+Every run is a separate request. **Tasks** groups the assigned steps and
+their states by request. **Deliverables** tracks the expected outputs and
+shows submissions. **Library** opens and downloads submitted text. Select a
+row to inspect its evidence or prerequisites. Use **Refresh requests** to
+pick up host changes. These private sections span all weeks, including past
+runs. The weekly schedule, its counts and shared files stay separate.
+
+Use `operations_work` with the Operation ID and optional `query`, `runId`
+or `offset`. Each page has up to five groups. Task IDs bind a run and step.
+Each deliverable links to its task and each saved document links to both.
+Read the full result with `runs_read` and the document's step key. Work is
+derived from versioned run records, so retrying a step cannot create extra
+tasks. Never copy private results into guest-visible fields automatically.
+
+For example, marketing can draft copy and a budget in parallel before human
+approval. An inbox team can classify a message, draft a response and wait
+for review. A property workflow can add a supervised finance step after
+parcel research and require both finance and zoning before the final brief.
+Add a specialist once to Team and update the workflow for new requests.
+Use a separate Project when a request needs its own timeline and membership.

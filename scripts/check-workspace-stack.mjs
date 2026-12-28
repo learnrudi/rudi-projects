@@ -18,12 +18,13 @@ assert.equal(pack.version,JSON.parse(read(stack,"package.json")).version);
 const index=JSON.parse(read(registry,compiled?"dist/index.json":"index.json")).packages[app.id];
 assert.equal(index.version,app.version);
 assert.deepEqual(index.provides,app.provides);
-for(const name of ["src/tool-reference.mjs","src/workspace-documents.mjs","src/cli-mcp.md","src/select.css","src/workspace-tree.mjs","src/workflows.mjs","src/workflow-panel.mjs","src/workflow-tools.mjs","src/workflow.css"]){
+for(const name of ["src/tool-reference.mjs","src/workspace-documents.mjs","src/cli-mcp.md","src/select.css","src/workspace-tree.mjs","src/workflows.mjs","src/workflow-panel.mjs","src/operation-work.mjs","src/workflow-tools.mjs","src/workflow.css"]){
   assert.ok(index.inventory.files.some(f=>f.path===name),"Missing from the catalog inventory: "+name);
 }
-for(const name of ["mcp","initiative-actions","workspace","workspace-documents","owner-directory","team-table","tool-reference","task-manager","plan","workspace-tree","workflows","workflow-tools","workflow-panel"]){
+for(const name of ["mcp","initiative-actions","workspace","workspace-documents","owner-directory","team-table","tool-reference","task-manager","plan","workspace-tree","workflows","workflow-tools","workflow-panel","operation-work","surface","records","shell"]){
   const file="src/"+name+".mjs";
-  assert.ok(read(root,file)===read(stack,file),"Different implementations in "+file);
+  const source=name==="shell"?read(root,file).replace("../assets/rudi-wordmark.svg","./rudi-wordmark.svg"):read(root,file);
+  assert.ok(source===read(stack,file),"Different implementations in "+file);
 }
 assert.equal(read(root,"src/workflow.css"),read(stack,"src/workflow.css"));
 assert.equal(read(root,"src/select.css"),read(stack,"src/select.css"));

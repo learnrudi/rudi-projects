@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.29. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.30. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-projects --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -28,6 +28,8 @@ For the hosted RUDI owner only, use `rudi-projects --help directory`. The explic
 | [`initiatives section`](#section) | `initiatives_section` | `section` / `projects_section` | Write |
 | [`initiatives update`](#brief) | `initiatives_update` | `brief` / `projects_brief` | Write |
 | [`operations context`](#operations_context) | `operations_context` | `operations_context` / `projects_operations_context` | Read |
+| [`operations discover`](#operations_discover) | `operations_discover` | `operations_discover` / `projects_operations_discover` | Read |
+| [`operations work`](#operations_work) | `operations_work` | `operations_work` / `projects_operations_work` | Read |
 | [`outreach move`](#move) | `outreach_move` | `move` / `projects_move` | Write |
 | [`outreach pipeline`](#pipeline) | `outreach_pipeline` | `pipeline` / `projects_pipeline` | Read |
 | [`outreach prospect`](#prospect) | `outreach_prospect` | `prospect` / `projects_prospect` | Write |
@@ -220,6 +222,25 @@ Read the Operation, supervised manager, team instructions, capability requiremen
 | Field | Presence | Type or values |
 | --- | --- | --- |
 | `id` | required | string |
+
+## operations_discover
+
+First step for a new request, even a bare input. List authorized active Operation triggers before choosing a specialist. Match by meaning, ask if ambiguous, then verify operations_context and workflows_list. No execution.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `offset` | optional | integer ≥ 0 |
+
+## operations_work
+
+List private request groups with stable task IDs, dependencies, assignees, deliverables and Library documents. Five runs per page. Read a result with runs_read using the run id and stepKey.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `runId` | optional | string |
+| `query` | optional | string |
+| `offset` | optional | integer ≥ 0 |
 
 ## move
 
