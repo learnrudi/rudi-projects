@@ -1,3 +1,5 @@
+import {selected} from "./portal-permissions.mjs";
+import {portalTabs} from "./portal-profile.mjs";
 import {groupSignins} from "./workspace-profile.mjs";
 import {contrast} from "../src/display.mjs";
 import {bounds} from "../src/plan.mjs";
@@ -25,6 +27,9 @@ function workspace(config,plans){
 // on every row, including the primary reviewed project that anchors the portal.
 export async function ownerDashboard(db,email,config){
   const {results}=await db.prepare(`SELECT p.slug,p.edited_at,m.role,${dashboardColumns}
+    (SELECT json_group_array(json_object('member',l.member,'tabs',v.tabs))
+      FROM project_signin_links l JOIN viewer_access v ON v.project=l.project AND v.email=l.email
+      WHERE l.project=p.slug AND p.slug=?) AS viewerLinks,
     json_extract(p.document,'$.name') AS name,json_extract(p.document,'$.type') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
     (SELECT json_group_array(json_object('name',t.value->>'$.name','type',t.value->>'$.type',
@@ -33,7 +38,7 @@ export async function ownerDashboard(db,email,config){
     FROM projects p JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
     LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email
     WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'
-    ORDER BY p.edited_at DESC,i.plan_id`).bind(config.client,email).all();
+    ORDER BY p.edited_at DESC,i.plan_id`).bind(config.slug,config.client,email).all();
   const rows=results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
   if(!rows.some(row=>row.slug===config.slug))return;
   const keys=new Map();
@@ -42,6 +47,16 @@ export async function ownerDashboard(db,email,config){
     const finish=type==="role"?null:bounds({month:row.month,endDate:row.endDate??undefined})[1];
     const team=JSON.parse(row.team);
     groupSignins(team,row,keys);
+    const viewers=new Map(JSON.parse(row.viewerLinks).map(link=>[link.member,link]));
+    const allowed=portalTabs.filter(tab=>config.review.tabs[tab]==="view");
+    for(const person of team){
+      if(person.type!=="human")continue;
+      if(person.name===row.linkedMember)person.access="owner";
+      else if(viewers.has(person.name)){
+        person.access="viewer";
+        person.visibleTabs=selected(viewers.get(person.name),allowed);
+      }else person.access="unlinked";
+    }
     return summary({...row,type,path:"/projects/"+row.slug},team,["team","gantt","tasks"],finish);
   }));
   return {...data,manageSlug:config.slug};

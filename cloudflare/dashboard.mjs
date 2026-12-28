@@ -117,16 +117,17 @@ function linkedPeople(rows){
   return extra;
 }
 function humanCount(humans){
-  return new Set(humans.map(m=>m.identity||m)).size;
+  return new Set(humans.map(m=>m.displayGroup||m.identity||m)).size;
 }
-function teamDirectory(parent,plans,filter,value){
+function teamDirectory(parent,plans,filter,value,layout){
   const people=plans.flatMap(p=>p.members);
   if(filter==="type"&&["Human","Agent"].includes(value)&&!people.some(p=>p.type===value.toLowerCase())){
     node(parent,"p",value==="Human"?"No people assigned.":"No AI teammates assigned.");
     link(parent,"Show all team members","#team");
     return;
   }
-  teamTable(parent,people,{directory:true,groupRows:people.some(p=>p.identity)?linkedPeople:null,profile(cell,person){
+  const groupRows=layout?.groupRows??(people.some(p=>p.identity)?linkedPeople:null);
+  teamTable(parent,people,{directory:true,groupRows,profile(cell,person){
     const a=link(cell,person.directoryName||person.name,profileHref(person),"openPerson");
     if(person.profileId){
       const add=node(cell,"button","Add to initiative");
@@ -136,6 +137,7 @@ function teamDirectory(parent,plans,filter,value){
     }
     a.title="Open "+person.name+" in "+person.initiative;
   }});
+  layout?.decorate(parent);
   if(!["group","type"].includes(filter))return;
   const pick=parent.querySelector('[aria-label="Filter by team '+filter+'"]');
   if(!pick)return;
@@ -177,7 +179,7 @@ function workspaceAccess(parent,plans,creator,examples){
   if(creator)link(footer,"Import plan",home+"/import");
 }
 
-function dashboard(data,{examples=true,local,progress}={}){
+function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={}){
   const {email,creator,manageSlug}=data;
   const canManagePeople=examples?creator:!!manageSlug;
   let snapshot,plans,clients,units,canCombine;
@@ -187,10 +189,15 @@ function dashboard(data,{examples=true,local,progress}={}){
     units=current.units;
     canCombine=current.portfolio;
     plans=current.plans.map(initiative);
+    teamLayout?.prepare(plans);
   }
   apply(data);
   document.body.classList.add("dashboard");
   const tabs={overview:"Overview",portfolio:"Portfolio",team:"Team",settings:"Settings"};
+  // A portal receives only active memberships. Keep the main workspace creation
+  // and archive routes independent of the reviewed portal's project count.
+  const single=portal&&plans.length<2;
+  if(single)delete tabs.portfolio;
   const nav=document.createElement("nav");
   nav.setAttribute("aria-label","Workspace");
   root.before(nav);
@@ -244,7 +251,8 @@ function dashboard(data,{examples=true,local,progress}={}){
     for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
     message("");
     const [section,id,value]=location.hash.slice(1).split("/");
-    const page=section==="roles"?"operations":section;
+    const requested=section==="roles"?"operations":section;
+    const page=single&&Object.hasOwn(portfolioTabs,requested)?"overview":requested;
     const tab=Object.hasOwn(portfolioTabs,page)?"portfolio":page==="clients"&&clients?"settings":entries.has(page)?page:"overview";
     for(const entry of entries.values())entry.removeAttribute("aria-current");
     entries.get(tab).setAttribute("aria-current","page");
@@ -265,7 +273,7 @@ function dashboard(data,{examples=true,local,progress}={}){
       if(canManagePeople)link(root,"People & permissions","#settings","legacyFiling");
       if(data.directory&&typeof directoryTools==="function")
         return directoryTools(root,plans,units,save,(area,rows)=>teamDirectory(area,rows,id,value));
-      return teamDirectory(root,plans,id,value);
+      return teamDirectory(root,plans,id,value,teamLayout);
     }
     if(tab==="settings"){
       if(local)return local.settings(root,plans);
@@ -282,7 +290,7 @@ function dashboard(data,{examples=true,local,progress}={}){
       return;
     }
     const current=plans.filter(p=>p.status!=="Archived");
-    overview(current,page==="my-work",creator,local,plans);
+    overview(current,page==="my-work",creator,local,plans,{single,countNote:teamLayout?.countNote});
     if(page!=="my-work"&&current.length)stopProgress=progress?.(current,reloadSummary);
   }
   draw();

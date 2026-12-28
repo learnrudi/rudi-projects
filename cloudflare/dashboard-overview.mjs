@@ -107,7 +107,7 @@ function teamProgress(parent,plans){
       const key=member.teamGroup||"";
       if(!groups.has(key))groups.set(key,{people:new Set(),agent:0,total:0,done:0});
       const group=groups.get(key);
-      if(member.type==="human")group.people.add(member.identity||member);
+      if(member.type==="human")group.people.add(member.displayGroup||member.identity||member);
       else if(member.type==="agent")group.agent++;
       byMember.set(member.name,group);
     }
@@ -162,7 +162,7 @@ function recent(parent,view,mine){
   }
   if(!updated.length)node(box,"p","No recorded updates yet.");
 }
-function overview(plans,mine,creator,local,allPlans){
+function overview(plans,mine,creator,local,allPlans,{single=false,countNote}={}){
   const view=workView(plans,mine,local?.today);
   const top=node(root,"div",undefined,"overviewTop");
   const toggle=node(top,"div",undefined,"switchView");
@@ -189,7 +189,7 @@ function overview(plans,mine,creator,local,allPlans){
   }
   const metrics=node(root,"div",undefined,"metrics");
   metric(metrics,mine?"My initiatives":"Initiatives",view.visible.length,"plans",
-    ()=>mine?initiativeList(view.visible):location.assign("#portfolio"));
+    ()=>mine?initiativeList(view.visible):single?location.assign(openPlanHref(allPlans[0])):location.assign("#portfolio"));
   if(mine){
     const assigned=view.open.filter(view.direct);
     const decisions=assigned.filter(t=>t.kind==="decision");
@@ -201,7 +201,7 @@ function overview(plans,mine,creator,local,allPlans){
     metric(metrics,"AI teammates",humanCount(view.agents),"agent",()=>location.assign("#team/type/Agent"));
     metric(metrics,"Open tasks",view.open.length,"tasks",()=>workList("Open tasks",view.open));
   }
-  if(!mine&&allPlans.some(p=>p.status!==undefined)){
+  if(!mine&&!single&&allPlans.some(p=>p.status!==undefined)){
     const strip=node(root,"div",undefined,"statusSummary");
     for(const status of initiativeStates){
       const count=allPlans.filter(p=>p.status===status).length;
@@ -212,7 +212,7 @@ function overview(plans,mine,creator,local,allPlans){
   }
   const coverage=[];
   if(!mine&&plans.length!==allPlans.length)coverage.push("Overview totals exclude archived initiatives.");
-  if(!mine)coverage.push(local?.countNote??"Confirmed sign-ins count once. Unlinked profiles and AI teammate assignments count separately.");
+  if(!mine)coverage.push(countNote??local?.countNote??"Confirmed sign-ins count once. Unlinked profiles and AI teammate assignments count separately.");
   if(view.visible.some(p=>!p.scheduleVisible))coverage.push("Only visible schedules are included.");
   if(view.visible.some(p=>p.type==="role"&&p.scheduleVisible))coverage.push("Operations include saved work across all weeks.");
   if(coverage.length)node(root,"p",coverage.join(" "),"countNote");

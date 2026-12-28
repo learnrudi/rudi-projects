@@ -73,7 +73,8 @@ export function renderView(config,record,preview,tabs,bits,guest=false){
   const data=reviewedData(config,record,preview,tabs,bits,guest);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");
   const home=guest||config.slug==="workspace"?(guest?"/shared":"")+"/"+config.slug+"/workspace":"/workspace/";
-  const link=preview?"":'<a class="portfolioLink" href="'+home+'#portfolio" title="All Initiatives">Portfolio</a>';
+  // A reviewed sign-in always has exactly one approved initiative.
+  const link=preview?"":'<a class="workspaceHome" href="'+home+'">Workspace</a>';
   return config.page.replace("<!-- WORKSPACE LINK -->",()=>link).replace("~REVIEWED_DATA~",()=>encoded);
 }
 

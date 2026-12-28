@@ -5,7 +5,6 @@ from subprocess import Popen, PIPE
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from browser import launch_chrome
-from portfolio_controls import choose_type, view_sheet
 from tablet_header import check_tablet_header
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +20,13 @@ try{
   console.log(JSON.stringify({origin,view,shared,editor}));
   for await(const line of createInterface({input:process.stdin})){
     const {path,role,accept,tabs,body}=JSON.parse(line);
+    if(path==="second-fixture"){
+      await db.prepare("INSERT INTO projects(slug,client,revision,document,active) SELECT 'second',client,'v2',json_set(document,'$.name','Second project','$.team[0].role','Coordinator'),1 FROM projects WHERE slug=?").bind(f.slug).run();
+      await db.prepare("INSERT INTO members VALUES('second',?,'owner',1)").bind(owner).run();
+      await db.prepare("INSERT INTO project_signin_links VALUES('second',?,'Teammate 2','owner-second')").bind(owner).run();
+      console.log("true");
+      continue;
+    }
     if(tabs){
       await db.prepare("UPDATE viewer_access SET tabs=? WHERE email=? AND project=?")
         .bind(JSON.stringify(tabs),actors[role],f.slug).run();
@@ -63,9 +69,10 @@ def exercise(browser, pipe):
         page.goto(origin + path)
         return page
 
-    def navigate(page, name):
+    def navigate(page, name, multiple=False):
         nav = page.get_by_role("navigation", name="Workspace", exact=True)
-        expect(nav.locator("a")).to_have_text(["Overview", "Portfolio", "Team", "Settings"])
+        expected = ["Overview", "Portfolio", "Team", "Settings"] if multiple else ["Overview", "Team", "Settings"]
+        expect(nav.locator("a")).to_have_text(expected)
         tab = nav.get_by_role("link", name=name, exact=True)
         tab.press("Enter")
         expect(tab).to_have_attribute("aria-current", "page")
@@ -79,15 +86,10 @@ def exercise(browser, pipe):
 
     for width in (1280, 768, 390, 320):
         page = visit("view", site["view"], width)
-        page.locator(".portfolioLink").click()
-        page.wait_for_url(origin + "/workspace/#portfolio")
-        expect(page.locator(".planRow")).to_have_count(1)
-        expect(page.locator(".planRow")).to_contain_text("View only")
-        if width<=930:
-            page.locator(".planInfo").click()
-            expect(page.locator(".planDetails")).to_be_visible()
-            expect(page.locator(".planDetails select,.planDetails a")).to_have_count(0)
-            page.locator(".planInfo").click()
+        expect(page.locator(".portfolioLink")).to_have_count(0)
+        page.get_by_role("link", name="Workspace", exact=True).click()
+        page.wait_for_url(origin + "/workspace/")
+        expect(page.get_by_role("link", name="Portfolio", exact=True)).to_have_count(0)
         expect(page.locator(".ganttLink,.createActions,.projectPicker")).to_have_count(0)
         expect(page.locator("#brandName")).to_have_text("Example Studio")
         navigate(page, "Overview")
@@ -102,17 +104,10 @@ def exercise(browser, pipe):
         navigate(page, "Settings")
         expect(page.locator(".accessRow")).to_contain_text("View only")
         expect(page.locator(".accessLinks,main button,.peopleSelect,.personalCard")).to_have_count(0)
-        navigate(page, "Portfolio")
-        if width<=930:
-            sheet = view_sheet(page)
-            expect(sheet.locator("select")).to_have_count(1)
-            expect(sheet.get_by_role("link")).to_have_count(0)
-            page.keyboard.press("Escape")
-        for kind in ("Projects", "Campaigns", "Operations", "All Initiatives"):
-            choose_type(page, kind)
-            expect(page.locator(".planRow")).to_have_count(int(kind in ("Projects", "All Initiatives")))
-        page.reload()
-        page.locator(".planName").click()
+        page.goto(origin + "/workspace/#portfolio")
+        expect(page.locator(".planRow,.ganttLink,a[href*='#portfolio']")).to_have_count(0)
+        expect(page.locator("nav [aria-current=page]")).to_have_text("Overview")
+        page.locator("button.metric").filter(has_text="Initiatives").click()
         expect(page.locator("#ganttTab")).to_have_attribute("aria-pressed", "true")
         page.close()
         print("PASS reviewed workspace, keyboard, deep links and layout at", width)
@@ -135,8 +130,9 @@ def exercise(browser, pipe):
         page.close()
 
     page = visit("owner", site["editor"], 390)
-    page.locator(".portfolioLink").click()
-    expect(page.locator(".planRow")).to_contain_text("Owner")
+    expect(page.locator(".portfolioLink")).to_have_count(0)
+    page.locator(".workspaceHome").click()
+    expect(page.get_by_role("link", name="Portfolio", exact=True)).to_have_count(0)
     expect(page.locator(".ganttLink,.createActions")).to_have_count(0)
     navigate(page,"Settings")
     page.get_by_role("button", name="Link profile", exact=True).click()
@@ -157,9 +153,10 @@ def exercise(browser, pipe):
     expect(page.locator(".personalCard [role=status]")).to_have_text("Profile saved.")
     page.close()
     page = visit("guest", site["shared"], 390)
-    page.locator(".portfolioLink").click()
-    page.wait_for_url(origin + site["shared"] + "workspace#portfolio")
-    expect(page.locator(".completion")).to_have_text("—")
+    expect(page.locator(".portfolioLink")).to_have_count(0)
+    page.locator(".workspaceHome").click()
+    page.wait_for_url(origin + site["shared"] + "workspace")
+    expect(page.locator("a[href*='#portfolio'],.portalTeam,.assignmentAccess")).to_have_count(0)
     navigate(page, "Team")
     expect(page.locator(".openPerson")).to_have_count(10)
     send(role="guest", tabs=["library"])
@@ -170,6 +167,40 @@ def exercise(browser, pipe):
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     expect(page.locator("body")).to_contain_text("No access")
     expect(page.locator("nav")).to_have_count(0)
+    page.close()
+    assert send(role="view", tabs=["team", "gantt"])
+    assert send(path="second-fixture")
+    for width in (1280, 390, 320):
+        page = visit("owner", "/projects/workspace/home#team", width)
+        navigate(page, "Team", multiple=True)
+        table = page.locator(".portalTeam")
+        row = table.locator("tr:visible").filter(has=page.get_by_role("link", name="Teammate 1", exact=True))
+        expect(row).to_have_count(1)
+        expect(row.locator(".portalAssignment")).to_have_count(2)
+        expect(row.locator(".portalAssignment").filter(has_text="Coordinator")).to_contain_text("No linked sign-in")
+        expect(row.locator(".portalAssignment").filter(has_text="Partner")).to_contain_text("View only · Team, Gantt")
+        # Same spelling with two different verified sign-ins must stay separate.
+        expect(table.get_by_role("link", name="Teammate 2", exact=True)).to_have_count(2)
+        row.locator(".openPerson").click()
+        expect(page.locator("dialog[open] .portalAssignment a")).to_have_count(2)
+        page.keyboard.press("Escape")
+        choice = page.get_by_label("Filter by team initiative")
+        choice.select_option("second")
+        expect(row.locator(".portalAssignment")).to_have_count(1)
+        expect(row).not_to_contain_text("View only")
+        page.get_by_role("button", name="Clear filters").click()
+        expect(row.locator(".portalAssignment")).to_have_count(2)
+        page.get_by_label("Search team").fill("Coordinator")
+        expect(row.locator(".portalAssignment")).to_have_count(1)
+        expect(row.locator(".personPlan a")).to_have_attribute("href", "/projects/second#team/0/v2")
+        page.get_by_role("button", name="Clear filters").click()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        if width in (390, 1280):
+            Path("output").mkdir(exist_ok=True)
+            page.screenshot(path=f"output/portal-team-{width}.png")
+        navigate(page, "Portfolio", multiple=True)
+        expect(page.locator(".planRow")).to_have_count(2)
+        page.close()
     assert not errors, errors
     print("PASS single owner, guest isolation, permission refresh and revocation")
 
