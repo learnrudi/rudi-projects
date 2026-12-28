@@ -31,6 +31,7 @@ export async function ownerReceipt({account,email}){
   return state.policy;
 }
 
+export const codeCallback="http://localhost:38297/callback";
 const staging={target,label};
 export function checkApp(app,policy,{target,label}=staging){
   if(app.type!=="self_hosted"||!app.id||!app.aud||app.name!==label||app.domain!==target.host||
@@ -39,8 +40,11 @@ export function checkApp(app,policy,{target,label}=staging){
     app.self_hosted_domains?.some(h=>h!==target.host))throw Error("Unexpected staging Access configuration.");
   const settings=app.oauth_configuration;
   const dcr=settings?.dynamic_client_registration;
+  const expected=[...oauth.dynamic_client_registration.allowed_uris];
+  if(target.host==="workspace-mcp.learnrudi.com"&&target.worker==="rudi-workspace-mcp-owner"&&
+     dcr?.allowed_uris?.includes(codeCallback))expected.push(codeCallback);
   if(!settings?.enabled||!dcr?.enabled||dcr.allow_any_on_localhost||dcr.allow_any_on_loopback||
-    !isDeepStrictEqual([...(dcr.allowed_uris??[])].sort(),[...oauth.dynamic_client_registration.allowed_uris].sort()))
+    !isDeepStrictEqual([...(dcr.allowed_uris??[])].sort(),expected.sort()))
     throw Error("Managed OAuth or callback allowlist was not verified.");
 }
 

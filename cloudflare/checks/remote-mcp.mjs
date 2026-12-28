@@ -162,6 +162,10 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal(rows.revision,saved.revision);
   assert.equal(rows.total,1);
   assert.doesNotMatch(JSON.stringify(rows),/private-contents/);
+  const detail=await read("tasks_list",{id,taskId:made.taskId});
+  assert.equal(detail.revision,saved.revision);
+  assert.equal(detail.items[0].notes,"private-contents");
+  assert.deepEqual(detail.items[0].needs,[]);
   assert.equal((await read("initiatives_report",{id})).counts.Blocked,1);
   assert.equal((await read("documents_list",{id})).total,0);
   assert.equal((await read("workspace_my_work",{id})).linked,false);
@@ -260,6 +264,8 @@ test("RUDI portfolio returns the same ten initiatives across pages, including or
     assert.equal((await read("initiatives_read",{id})).status,status);
     assert.equal((await read("initiatives_report",{id})).counts.Done,1);
     assert.equal((await read("tasks_list",{id})).total,1);
+    const exact=await read("tasks_list",{id,taskId:"t"});
+    assert.ok(!("notes" in exact.items[0])&&!("comments" in exact.items[0]));
     assert.ok((await call("initiatives_update",{id,revision:"rev",requestId:"deny-edit",name:"No"})).isError);
   }
   const {slug,planRevision,planUuid}=plans.find(p=>p.name==="Sample 2");
@@ -431,4 +437,53 @@ test("owner inbox follows shared assignments, reassignment, clearing and complet
   assert.equal(final.items[0].status,"Done");
   assert.equal((await read("tasks_save",patch)).appliedRevision,shared.revision);
   assert.equal((await inbox("Iris")).revision,done.revision);
+});
+
+test("owner detail is scoped by ID, revision and schedule and preserves earlier evidence",async t=>{
+  const {db,read,call}=await ownerFixture(t);
+  const {id,revision}=await read("initiatives_create",firstPlan);
+  const make=await read("tasks_save",{id,revision,requestId:"create-work",task:{
+    name:"Review",start:"2027-01-02",notes:"keep".repeat(500)}});
+  const taskId=make.taskId;
+  const plan=JSON.parse(await db.prepare("SELECT document FROM projects").first("document"));
+  const work=plan.tasks.find(row=>row.id===taskId);
+  work.comments=Array.from({length:6},(_,i)=>({at:"2027-01-01T00:00:00Z",text:"entry "+i,private:"hidden"}));
+  plan.tasks.push({...work,id:"earlier",notes:"other secret",comments:[],name:"Earlier"});
+  work.needs=["earlier"];
+  await db.prepare("UPDATE projects SET document=?").bind(JSON.stringify(plan)).run();
+  const list=await read("tasks_list",{id,query:"Review"});
+  assert.doesNotMatch(JSON.stringify(list),/entry |keep|secret|hidden/);
+  assert.deepEqual(list.items[0].waitingFor,["earlier"]);
+  assert.equal(list.items[0].ready,false);
+  const before=await read("tasks_list",{id,taskId});
+  assert.doesNotMatch(JSON.stringify(before),/other secret|hidden/);
+  assert.equal(before.items[0].notes,work.notes);
+  assert.equal(before.items[0].commentCount,6);
+  assert.equal(before.items[0].comments.length,5);
+  const page=await read("tasks_list",{id,taskId,commentOffset:before.items[0].nextCommentOffset});
+  assert.equal(page.items[0].comments[0].text,"entry 0");
+  assert.equal(page.items[0].nextCommentOffset,null);
+  assert.equal((await read("tasks_list",{id,taskId:"missing"})).total,0);
+  assert.equal((await read("tasks_list",{id,taskId,status:"Done"})).total,0);
+  const append={id,revision:before.revision,requestId:"append-note",task:{id:taskId,appendNote:"Verified check"}};
+  assert.ok((await call("tasks_save",{...append,task:{...append.task,status:"Done"}})).isError);
+  assert.ok((await call("tasks_save",{...append,task:{...append.task,notes:"replace"}})).isError);
+  const saved=await read("tasks_save",append);
+  assert.ok((await read("tasks_save",append)).duplicate);
+  assert.ok((await call("tasks_save",{...append,requestId:"stale-update"})).isError);
+  const after=await read("tasks_list",{id,taskId});
+  assert.equal(after.revision,saved.revision);
+  assert.equal(after.items[0].notes,work.notes);
+  assert.equal(after.items[0].commentCount,7);
+  assert.equal(after.items[0].comments.at(-1).text,"Verified check");
+  const patch={id,revision:saved.revision,requestId:"short-note",task:{id:"earlier",appendNote:"Done check",status:"Done"}};
+  const done=await read("tasks_save",patch);
+  const previous=await read("tasks_list",{id,taskId:"earlier"});
+  assert.equal(previous.items[0].notes,"other secret\nDone check");
+  const released=await read("tasks_list",{id,taskId});
+  assert.equal(released.revision,done.revision);
+  assert.equal(released.items[0].ready,true);
+  assert.deepEqual(released.items[0].waitingFor,[]);
+  await db.prepare("UPDATE members SET enabled=0").run();
+  assert.ok((await call("tasks_list",{id,taskId})).isError);
 });

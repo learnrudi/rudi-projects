@@ -12,12 +12,17 @@ The hosted application runs on Cloudflare. For an offline plan, open `index.html
 
 The [remote MCP guide](docs/remote-mcp.md) covers authenticated RUDI owner reads and edits, and a separate read-only staging pilot with synthetic data.
 
-For a separately configured 0.9.24 remote owner MCP, use
+For a separately configured 0.9.25 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
 Never substitute another organization on failure. The local CLI and stdio
 server keep their original folder boundaries and do not provide these tools.
+
+For writable RUDI initiatives, page through `tasks_list` to check dependencies.
+Pass the exact `taskId` for notes and comment history. For approved work use
+`tasks_save` with the latest revision and `task.appendNote` to preserve prior
+evidence. Read back the saved item. Browser refresh is optional for review.
 
 The hosted **RUDI Workspace Owner** connector lists the signed-in RUDI portfolio.
 Use `initiatives_list` with `status` set to `Current` (default, excludes archived),
@@ -26,9 +31,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-### Local tools in 0.9.24
+### Local tools in 0.9.25
 
-The 0.9.24 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.25 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`

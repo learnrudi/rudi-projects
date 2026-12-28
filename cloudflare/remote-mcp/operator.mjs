@@ -8,7 +8,10 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN||process.env.RUDI_RELEASE_SERVICE)throw Error("Use the interactive Projects provisioner.");
   const operator=connect();
   const policy=await ownerReceipt(operator);
-  if(process.argv[2].endsWith("-owner")){
+  if(/-(maintenance|callback)-owner$/.test(process.argv[2])){
+    const {maintain}=await import("./owner-maintenance.mjs");
+    await maintain(operator,policy,process.argv[2]);
+  }else if(process.argv[2].endsWith("-owner")){
     const {ownerDeployment}=await import("./owner-deploy.mjs");
     const mode=process.argv[2];
     const info=mode.endsWith("-mcp-owner")?undefined:JSON.parse(readFileSync(0,"utf8"));

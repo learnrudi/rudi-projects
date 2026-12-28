@@ -1,6 +1,7 @@
 import {capabilitiesFor} from "../../src/plan.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus} from "../initiative-status.mjs";
 import {projectView,readProject} from "./reads.mjs";
+import {ownerTasks} from "./owner-tasks.mjs";
 import {inbox} from "./owner-team.mjs";
 
 // The owner endpoint authenticates the RUDI workspace owner. Per-plan access
@@ -55,6 +56,7 @@ export async function readPortfolio(db,email,name,args){
     data.capabilities=capabilitiesFor(plan);
     data.domain=plan.domain??"";
   }
+  if(name==="projects_tasks"&&view.schedule&&row.writable===1)ownerTasks(row,data,args);
   if(name==="projects_report")data.status=view.summary.status;
   return {...data,revision:row.revision};
 }
