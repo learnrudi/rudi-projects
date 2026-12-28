@@ -609,6 +609,12 @@
       "title": "Match owner MCP reads to Workspace and add initiative status filters",
       "merged_at": "2026-12-28T15:51:33Z",
       "merge_commit_sha": "14f39f795baded4f22872013621c171a0334871a"
+    },
+    {
+      "number": 102,
+      "title": "Workspace 0.9.25 scoped owner task details and evidence updates for MCP",
+      "merged_at": "2026-12-28T15:59:19Z",
+      "merge_commit_sha": "52e1adacd1b1aadd86aea775e168e164cfaa3154"
     }
   ]
 }
