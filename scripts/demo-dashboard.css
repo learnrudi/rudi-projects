@@ -1,0 +1,12 @@
+.demoIdentity {display:flex;align-items:center;gap:clamp(8px,2vw,20px)}
+.demoIdentity span {padding:3px 8px;background:#e2eee9;border-radius:5px;font-size:12px;font-weight:600;color:#145c52}
+.demoIdentity .demoLogin {display:inline-flex;align-items:center;justify-content:center;padding-inline:12px;min-height:var(--control-primary);font-size:var(--control-label);border-radius:6px;background:#17243a;color:white}
+.demoIdentity .demoLogin:hover {background:#273e60;text-decoration:none}
+.dashboard .accessRow select {width:100%}
+.dashboard .resumeDraft {display:block}
+.dashboard main>a {display:inline-flex;align-items:center;min-height:var(--control-primary);margin-right:15px}
+@media(max-width:380px){
+  .dashboard header .workspaceLink {gap:7px}
+  .dashboard header .workspaceLink img {padding-right:8px}
+  .demoIdentity .demoLogin {padding-inline:8px}
+}

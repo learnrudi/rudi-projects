@@ -10,32 +10,118 @@ from browser import launch_chrome
 
 root=Path(__file__).resolve().parents[1]
 online=len(sys.argv)>1
-origin=sys.argv[1].rstrip("/") if online else "https://gallery.test"
+origin=sys.argv[1].rstrip("/") if online else "https://rudi-projects-demo.pages.dev"
 assert origin.startswith("https://")
 errors=[]
 
-def open_gallery(browser, files, width, touch=True):
+def open_demo(browser, files, width, touch=True, path="/"):
     page=browser.new_page(viewport={"width":width,"height":820},has_touch=touch,reduced_motion='reduce')
     page.set_default_timeout(6500)
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console",lambda msg:errors.append(msg.text[:160]) if msg.type=="error" else None)
     def route(request):
         url=request.request.url
-        if request.request.method!="GET" or url.split("?")[0] not in (origin+"/",origin+"/portfolio"):
+        if request.request.method!="GET" or url.split("?")[0] not in (origin+"/",origin+"/workspace",origin+"/portfolio"):
             errors.append("Unexpected request to "+urlsplit(url).path)
             return request.abort()
         if online:
             return request.continue_()
         headers=dict(line.strip().split(": ",1) for line in (files/"_headers").read_text().splitlines()[1:])
-        file="portfolio.html" if url==origin+"/portfolio" else "index.html"
+        file=(urlsplit(url).path.strip("/") or "index")+".html"
         request.fulfill(path=files/file,headers=headers,content_type="text/html; charset=utf-8")
     page.route("**/*",route)
-    reply=page.goto(origin+"/")
-    assert reply.status==200 and page.url==origin+"/"
+    reply=page.goto(origin+path)
+    assert reply.status==200
     assert "connect-src 'none'" in reply.headers["content-security-policy"]
-    assert page.locator(".exampleGrid article > a").count()==3, errors
     return page
 
+def open_gallery(browser,files,width,touch=True):
+    page=open_demo(browser,files,width,touch,"/?examples")
+    expect(page.locator(".exampleGrid article > a")).to_have_count(3)
+    return page
+
+
+def view(page,key):
+    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))")
+    tab=page.locator("#"+key+"Tab")
+    if tab.is_visible():
+        tab.click()
+    else:
+        page.get_by_role("button",name="More views",exact=True).click()
+        page.locator("#demoViews").get_by_role("button",name=tab.text_content(),exact=True).click()
+    expect(tab).to_have_attribute("aria-pressed","true")
+    expect(tab).to_be_visible()
+    assert page.locator("#workspaceTabs").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+
+def check_dashboard(browser,files):
+    page=open_demo(browser,files,390)
+    find=page.locator
+    expect(page).to_have_url(origin+"/workspace")
+    expect(page).to_have_title("Overview · RUDI Workspace")
+    expect(find("body > nav a")).to_have_text(["Overview","Portfolio","Team","Settings"])
+    expect(find(".demoLogin")).to_have_attribute("href","https://workspace.learnrudi.com/")
+    expect(find(".metric strong").first).to_have_text("3")
+    expect(find(".teamProgress")).to_have_count(3)
+    find(".workLine").first.click()
+    expect(page.get_by_label("Work item name")).to_be_visible()
+    page.keyboard.press("Escape")
+    find(".demoHome").click()
+    find(".metric").nth(2).click()
+    expect(find("tbody .openPerson:visible")).to_have_count(10)
+    page.get_by_role("link",name="Triage Agent",exact=True).click()
+    expect(find("#panel")).to_contain_text("Triage Agent")
+    expect(find("#panel .memberProfile")).to_contain_text("RUDI Router")
+    page.keyboard.press("Escape")
+    find(".demoHome").click()
+    find("body > nav a[href='#settings']").click()
+    page.get_by_label("My work for Inbox Coordinator").select_option("Avery Chen")
+    expect(page.get_by_label("My work for Inbox Coordinator")).to_have_value("Avery Chen")
+    find("body > nav a[href='#overview']").click()
+    find("a[href='#my-work']").click()
+    expect(find(".metric strong").first).to_have_text("3")
+    find("a[href='#portfolio']").first.click()
+    expect(find(".planRow")).to_have_count(3)
+    page.get_by_label("Search initiatives").fill("not here")
+    expect(find(".planList")).to_contain_text("No matching initiatives")
+    page.get_by_role("button",name="Clear filters").click()
+    for width in (320,375,390,768,820,1024,1180,1366):
+        page.set_viewport_size({"width":width,"height":820})
+        for nav in ("body > nav","nav[aria-label='Initiative type']"):
+            assert find(nav).evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(width,nav)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    for kind in ("projects","operations","campaigns"):
+        find('a[href="#'+kind+'"]').click()
+        expect(find(".planRow")).to_have_count(1)
+    find(".planName").click()
+    expect(find("#overviewTab")).to_have_attribute("aria-pressed","true")
+    expect(find("body > #exampleNav")).to_have_count(0)
+    for width in (768,820,1180,390,320):
+        page.set_viewport_size({"width":width,"height":820})
+        for key in ("pipeline","library","overview"):
+            view(page,key)
+    find(".portfolioLink").click()
+    expect(page).to_have_url(origin+"/workspace#portfolio")
+    find("body > nav a[href='#overview']").click()
+    find(".createMenu summary").click()
+    find(".createMenu").get_by_role("link",name="New operation").click()
+    page.get_by_label("Operation name",exact=True).fill("Local demo draft")
+    page.get_by_role("button",name="Create operation").click()
+    expect(find("#title")).to_have_text("Local demo draft")
+    find(".demoHome").click()
+    expect(find(".metric strong").first).to_have_text("4")
+    find(".metric").first.click()
+    page.get_by_role("link",name="Local demo draft").click()
+    expect(find("#title")).to_have_text("Local demo draft")
+    page.close()
+    page=open_demo(browser,files,390,path="/workspace#settings")
+    page.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('Unavailable')}})")
+    page.reload()
+    page.get_by_label("My work for Inbox Coordinator").select_option("Avery Chen")
+    expect(page.get_by_role("status")).to_contain_text("Browser storage is unavailable")
+    page.locator(".workspaceLink").click()
+    expect(page.locator(".metric strong").first).to_have_text("3")
+    page.close()
+    print("PASS root and /workspace, overview, team, settings, portfolio, local drafts and responsive views")
 
 def check_workspace_demo(browser,files):
     page=open_gallery(browser,files,390)
@@ -60,21 +146,21 @@ def check_workspace_demo(browser,files):
                        ("Tasks","list"),("Deliverables","deliverables"),("Analytics","analytics")]:
         find(".demoShortcuts").get_by_role("link",name=label,exact=True).click()
         expect(find("#"+view+"Tab")).to_have_attribute("aria-pressed","true")
-        expect(find(".demoLogin")).to_have_attribute("href","https://workspace.learnrudi.com/")
-        assert find("#exampleNav").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        expect(find(".demoHome")).to_have_attribute("href","/workspace")
+        assert find("#workspaceTabs").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
         if label=="Library":
             page.get_by_label("Search library").fill("#88")
             expect(find(".libraryTitle")).to_have_count(1)
             find(".libraryTask").click()
             expect(page.get_by_label("Work item name")).to_have_value("Check a revoked editor’s access")
             page.keyboard.press("Escape")
-        find("#backToExamples").click()
+        page.go_back()
     for index in range(3):
         task=find("#demoQueue strong").nth(index).inner_text()
         find("#demoQueue a").nth(index).click()
         expect(page.get_by_label("Work item name")).to_have_value(task)
         page.keyboard.press("Escape")
-        find("#backToExamples").click()
+        page.go_back()
     page.close()
     print("PASS Workspace branding, new operation, sample shortcuts, linked release and attention tasks")
 
@@ -134,23 +220,24 @@ def check_button_sizes(browser,files):
         sizes("#accessSettings,#moreActions summary,#onlineAction",standard,True)
         sizes(".timeTools .step,#viewOptions,#workActions button",standard,True)
         sizes(".phaseAdd,.phaseRename",compact)
-        find(".projectPicker").click()
+        find("#projectSettings").click()
         sizes("#projectMenu :is(button,a)",standard)
         page.keyboard.press("Escape")
         find(".job:visible .name").first.click()
         sizes("#panel .editActions button",primary,True)
         assert find("#panel").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
         page.keyboard.press("Escape")
-        find("#listTab").click()
+        view(page,"list")
         sizes(".statusCell button",compact)
-        find("#libraryTab").click()
+        view(page,"library")
         sizes("#records .libraryAdd,#records .librarySwitch button,#records .libraryFilterToggle",standard,True)
         find(".libraryAdd").click()
         sizes("#records .libraryMenu .viewAction",standard)
         expect(find(".libraryMenu .viewAction")).to_have_text(["Upload file","Add link","New folder"])
         page.keyboard.press("Escape")
-        find('#exampleNav a[href="?example=campaign"]').click()
-        find("#prospectsTab").click()
+        find("#projectSettings").click()
+        page.get_by_role("link",name="Reach hiring teams",exact=True).click()
+        view(page,"prospects")
         sizes(".draftLink button",compact)
         page.close()
     print("PASS aligned drawer, toolbar, picker, campaign and task controls on desktop and touch")
@@ -184,8 +271,8 @@ def check_portfolio(browser,files):
     page.get_by_role("link",name="Portfolio Gantt").click()
     page.wait_for_url(origin+"/portfolio")
     expect(find("#chart .group")).to_have_count(3)
-    expect(find("#exampleNav")).to_be_visible()
-    expect(find("#exampleNav").get_by_role("link",name="Operations")).to_have_attribute("href","/?example=role")
+    expect(find(".demoHome")).to_have_attribute("href","/workspace")
+    expect(find(".demoLogin")).to_have_attribute("href","https://workspace.learnrudi.com/")
     expect(find("#workspaceTabs .portfolioLink")).to_have_attribute("aria-current","page")
     for width in (1280,820,390,375,320):
         page.set_viewport_size({"width":width,"height":800})
@@ -203,7 +290,7 @@ def check_portfolio(browser,files):
     page.get_by_role("link",name="Build RUDI Workspace",exact=True).click()
     page.wait_for_url(origin+"/?example=project#gantt")
     assert find("#chart").is_visible()
-    find(".projectPicker").click()
+    find("#projectSettings").click()
     page.get_by_role("link",name="Reach hiring teams",exact=True).click()
     page.wait_for_url(origin+"/?example=campaign#gantt")
     assert find("#chart").is_visible()
@@ -211,7 +298,8 @@ def check_portfolio(browser,files):
     find(".editBrief:is(button)").click()
     page.get_by_label("Campaign name",exact=True).fill("Local test campaign")
     find("#panel .saveEdit").click()
-    find("a.portfolioLink").click()
+    find("#projectSettings").click()
+    find("#projectMenu .allProjects").click()
     page.get_by_role("link",name="Open Local test campaign Gantt").wait_for()
     page.get_by_role("link",name="Open Inbox Coordinator Gantt").click()
     page.wait_for_url(origin+"/?example=role#gantt")
@@ -228,7 +316,7 @@ def exercise(page):
     for width in (1280,900,780,681,390,320):
         page.set_viewport_size({"width":width,"height":800})
         for key in ("overview","prospects","sequences","pipeline"):
-            f("#"+key+"Tab").click()
+            view(page,key)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert f(".screen:visible").evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(width,key)
             if key!="overview":
@@ -249,16 +337,16 @@ def exercise(page):
     page.get_by_label("Stage for Robin Ellis").select_option("Do not contact")
     f("#overviewTab").click()
     assert f(".followRow b").all_inner_texts()==["Drew Bell","Sky Miller","Avery Chen"]
-    f("#prospectsTab").click()
+    view(page,"prospects")
     page.get_by_role("button",name="View draft for Robin Ellis").click()
     assert "Do not contact" in f("#panel").inner_text()
     page.keyboard.press("Escape")
-    f("#sequencesTab").click()
+    view(page,"sequences")
     assert "Do not contact" in f(".sequences tbody").inner_text()
     page.get_by_label("Search sequences").fill("Avery")
     assert f("tr.recordLine").count()==1
     page.reload()
-    f("#pipelineTab").click()
+    view(page,"pipeline")
     assert page.get_by_label("Stage for Robin Ellis").input_value()=="Do not contact"
     print("PASS campaign tables, filters, follow-ups, draft warning and local persistence")
 
@@ -266,11 +354,11 @@ def check_isolation(browser,files,first):
     page=open_gallery(browser,files,390)
     for kind,tab in (("project","library"),("operation","list"),("campaign","pipeline")):
         page.get_by_role("link",name="Open "+kind+" example").click()
-        page.locator("#"+tab+"Tab").click()
+        view(page,tab)
         assert page.locator("#"+tab+"Tab").get_attribute("aria-pressed")=="true"
         if kind=="campaign":
             assert page.get_by_label("Stage for Robin Ellis").input_value()=="Qualified"
-        page.locator("#backToExamples").click()
+        page.go_back()
     for confirm in (False,True):
         first.locator("#moreActions summary").click()
         first.once("dialog",lambda d:d.accept() if confirm else d.dismiss())
@@ -285,10 +373,11 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
     files=Path(temp)/"site"
     if not online:
         run(["node","scripts/package-demo.mjs",files],cwd=root,check=True)
-        assert sorted(f.name for f in files.iterdir())==["404.html","_headers","index.html","portfolio.html"]
+        assert sorted(f.name for f in files.iterdir())==["404.html","_headers","index.html","portfolio.html","workspace.html"]
         for name in ("index.html","portfolio.html"):
             assert "Cedar Bay Supply" in (files/name).read_text()
     browser=launch_chrome(pw)
+    check_dashboard(browser,files)
     check_workspace_demo(browser,files)
     check_profile(browser,files)
     check_button_sizes(browser,files)

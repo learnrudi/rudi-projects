@@ -43,10 +43,39 @@ function populateDemoHome(samples){
 
 if(gallery){
   const samples=JSON.parse(get("exampleData").textContent);
-  if(get("exampleNav").parentElement===document.body){
+  const nav=get("exampleNav");
+  const example=nav.parentElement===document.body;
+  if(example)nav.remove();
+  const path=location.pathname+location.search;
+  if(draftPath.test(path)){
+    try{sessionStorage.setItem(draftListKey,JSON.stringify([...new Set([path,...sessionDrafts()])]))}
+    catch{ /* Browser storage can be disabled. */ }
+  }
+  function setupEditor(){
+    if(pristinePlan())return;
     mountProjectPicker(demoProjects(samples),demoLinks);
-  }else if(pristinePlan()){
+    demoTabMenu();
+    const profile=example&&/^#team\/(\d+)\/sample$/.exec(location.hash);
+    if(profile){
+      const member=plan.team[Number(profile[1])];
+      const original=samples.find(p=>p.type===plan.type).team[Number(profile[1])];
+      selectSection("team");
+      if(original&&member?.name===original.name)openTeamMember(member.name);
+      else notice("The team has changed. Choose a profile from the current list.");
+    }
+  }
+  if(example||!pristinePlan())setupEditor();
+  else{
     populateDemoHome(samples);
     window.addEventListener("pageshow",event=>{if(event.persisted)populateDemoHome(samples)});
+    const created=new MutationObserver(()=>{
+      if(!pristinePlan()){
+        created.disconnect();
+        setupEditor();
+        demoPortfolioLink();
+      }
+    });
+    created.observe(get("workspaceTabs"),{attributes:true,attributeFilter:["hidden"]});
   }
+  demoHeader();
 }

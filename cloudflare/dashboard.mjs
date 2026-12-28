@@ -168,7 +168,7 @@ function workspaceAccess(parent,plans,creator,examples){
   if(creator)link(footer,"Import plan",home+"/import");
 }
 
-function dashboard(data,{examples=true}={}){
+function dashboard(data,{examples=true,local}={}){
   const {email,creator,manageSlug}=data;
   const canManagePeople=examples?creator:!!manageSlug;
   let snapshot,plans,clients,units,canCombine;
@@ -244,6 +244,7 @@ function dashboard(data,{examples=true}={}){
       return teamDirectory(root,plans,id,value);
     }
     if(tab==="settings"){
+      if(local)return local.settings(root,plans);
       if(canManagePeople)peopleSettings(root,plans,manageSlug);
       if(units)businessSettings(root,plans,units,save);
       profileLinks(root,plans,canManagePeople,save);
@@ -256,14 +257,14 @@ function dashboard(data,{examples=true}={}){
       tabSizes.observe(typeNav);
       return;
     }
-    overview(plans,page==="my-work",creator);
+    overview(plans,page==="my-work",creator,local);
   }
   draw();
   window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0)});
   document.addEventListener("visibilitychange",async()=>{
     if(document.hidden)return;
     try{
-      const latest=await request("list",{dashboard:true});
+      const latest=local?local.read():await request("list",{dashboard:true});
       if(snapshot!==JSON.stringify(latest))location.reload();
     }catch{location.reload()}
   });
