@@ -633,6 +633,12 @@
       "title": "Reuse organization directory profiles across initiatives in Workspace 0.9.27",
       "merged_at": "2026-12-28T18:37:03Z",
       "merge_commit_sha": "68b09094fecbb5668264fc7ccd322dcbc811ce36"
+    },
+    {
+      "number": 106,
+      "title": "Workspace 0.9.28 — simplify Team, Overview and Settings",
+      "merged_at": "2026-12-28T21:36:37Z",
+      "merge_commit_sha": "a801dbbdcaa66f3e6ec96ccb0aaa8fb73ad261bd"
     }
   ]
 }
