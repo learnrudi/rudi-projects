@@ -27,7 +27,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert find(".exampleGrid a").count() == 3
     snap("home")
     page.get_by_role("link", name="Open project example").click()
-    assert find("#title").inner_text() == "Build RUDI Workforce"
+    assert find("#title").inner_text() == "Build RUDI Workspace"
     snap("project")
     find("#libraryTab").click()
     rows = find(".libraryTable tbody tr")
@@ -100,7 +100,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     find('#exampleNav a[href="?example=role"]').click()
     assert find("#title").inner_text() == "Inbox Coordinator"
     assert "Job description" in find("#overview").inner_text()
-    assert "Proposed agents" in find("#overview").inner_text()
+    assert "Proposed AI teammates" in find("#overview").inner_text()
     snap("role")
     page.get_by_role("button", name="View Triage Agent on Team").click()
     profile = find("#panel.memberDrawer")
@@ -173,7 +173,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     download.value.save_as(saved)
     assert "Juniper Field Co." not in saved.read_text()
     find('#exampleNav a[href="?example=project"]').click()
-    assert find("#title").inner_text() == "Build RUDI Workforce"
+    assert find("#title").inner_text() == "Build RUDI Workspace"
     assert "Updated sample log" not in find("#rows").inner_text()
     find("#backToExamples").click()
     page.set_viewport_size({"width": 390, "height": 833})

@@ -1,0 +1,15 @@
+.personalCard{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:16px 0 8px}
+.personalCard label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.personalCard input,.peopleSelect{width:100%;min-width:0;max-width:100%;min-height:42px;padding:7px 10px;font-size:16px;box-sizing:border-box}
+.personalCard img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.personalCard p,.accessPerson span{font-size:13px;color:#50575c;margin:0}
+#profileDialog .personalCard button{margin:0;min-height:42px;border-radius:7px}
+#profileDialog .personalCard button[hidden]{display:none}
+#profileDialog .personalCard .primary,.peopleActions .primary{background:#17243a;color:white}
+.peopleSelect{max-width:32rem}
+.peopleActions,.accessPerson{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 0;overflow-wrap:anywhere}
+.peopleActions a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.peopleActions .primary{padding:0 16px;border-radius:7px}
+.accessPerson{border-top:1px solid #e6e4de;justify-content:space-between}
+.directoryTable .personPlan a{display:block}
+.directoryTable .personPlan a+a{margin-top:6px}

@@ -281,7 +281,7 @@ try:
                     low,high=(44,64) if key=="library" else (39,45)
                     assert low<=row["height"]<=high,(width,key,row)
             print("PASS column labels, alignment, controls and margins",width)
-        for tab,label in (("team","Add human"),("team","Add agent"),("library","Upload file"),
+        for tab,label in (("team","Add person"),("team","Add AI teammate"),("library","Upload file"),
                           ("library","Add link"),("library","New folder"),("custom-decisions","Add item"),
                           ("deliverables","Add deliverable"),("overview","Edit brief"),("overview","Task Manager")):
             find("#"+tab+"Tab").click()

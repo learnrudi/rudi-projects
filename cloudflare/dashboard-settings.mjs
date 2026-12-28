@@ -65,7 +65,7 @@ function profileLinks(parent,plans,creator,save){
   const visible=plans.filter(p=>p.teamVisible);
   if(!visible.length)return;
   const section=surface(parent,"My profile links","#my-work","My work →");
-  node(section,"p","A confirmed human profile connects assignments to your sign-in. Linking does not change access.");
+  node(section,"p","A confirmed team profile connects assignments to your sign-in. Linking does not change access.");
   for(const p of visible){
     const line=node(section,"div",undefined,"unitLine");
     link(line,p.name,planHref(p)+"#team");
@@ -75,17 +75,17 @@ function profileLinks(parent,plans,creator,save){
       continue;
     }
     const humans=p.team.filter(m=>m.type==="human");
-    if(!humans.length){node(line,"small","Add a human in Team.");continue}
+    if(!humans.length){node(line,"small","Add a person in Team.");continue}
     button(line,p.me?"Unlink":"Link profile",()=>{
       const body=settingsDialog(p.name,p.me?"Unlink profile":"Confirm link",form=>
         save(p.me?"unlinkSelf":"linkSelf",{slug:p.slug,planRevision:p.planRevision,
           member:p.me||form.elements.person.value,linkVersion:p.linkVersion},"Profile link updated."));
-      node(body,"p",p.me?"Disconnect "+p.me+" from My work?":"Select your own human profile for this initiative.");
+      node(body,"p",p.me?"Disconnect "+p.me+" from My work?":"Select your own team profile for this initiative.");
       if(!p.me){
         const pick=node(body,"select");
         pick.name="person";
         pick.required=true;
-        pick.setAttribute("aria-label","My human profile");
+        pick.setAttribute("aria-label","My team profile");
         pick.add(new Option("Choose a profile",""));
         for(const human of humans)pick.add(new Option(human.name,human.name));
         pick.focus();

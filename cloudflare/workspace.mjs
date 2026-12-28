@@ -1,3 +1,4 @@
+import {personalProfile,groupSignins} from "./workspace-profile.mjs";
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
 import {unitAction,unitQueries} from "./workspace-units.mjs";
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
@@ -105,6 +106,7 @@ async function listPlans(env,actor,creator,dashboard){
   const [rows,groups,configuration,catalog]=directory?
     await env.DB.batch([query,clientsQuery(env.DB,actor),...(units?unitQueries(env.DB,actor.email):[])]):[await query.all()];
   const settings=configuration?.results[0];
+  const keys=new Map();
   const plans=rows.results.flatMap(row=>{
     const original=row.client==="rudi";
     const valid=original?/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/:/^w-[a-f0-9]{64}$/;
@@ -120,6 +122,7 @@ async function listPlans(env,actor,creator,dashboard){
       {total:0,done:0,blocked:0,nextTask:null};
     const filing=directory&&role==="owner"&&row.filingRevision?
       {clientId:row.clientId,filingRevision:row.filingRevision}:{};
+    if(dashboard&&team.length)groupSignins(team,row,keys);
     const summary=dashboard?overviewFields(row,team,tabs,hasSchedule(tabs)):{};
     if(units&&role==="owner"&&settings?.enabled){
       summary.unitId=row.unitId;
@@ -136,6 +139,7 @@ async function listPlans(env,actor,creator,dashboard){
 
 export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
+  if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();
   if(input?.action==="identity"||input?.action==="list"){
     const creator=canCreate(env,actor);

@@ -1,3 +1,4 @@
+import {workspaceDomain} from "./workspace-domain-setup.mjs";
 import {inventory} from "./access-inventory.mjs";
 import {registerWorkspace} from "./workspace-registration.mjs";
 import {setupPortalGuests} from "./portal-guests.mjs";
@@ -26,6 +27,7 @@ try{
     await publish(connect(),mode==="--publish-base-invites",{baseOnly:true,enableInvites:true});
   else if(["--plan-workspace-membership","--register-workspace-membership"].includes(mode))
     await registerWorkspace(connect(),JSON.parse(readFileSync(0,"utf8")),mode==="--register-workspace-membership");
+  else if(["--plan-workspace-domain","--setup-workspace-domain"].includes(mode))await workspaceDomain(connect(),mode==="--setup-workspace-domain");
   else if(mode==="--setup-file-sharing")await setupFileSharing(connect());
   else if(mode==="--setup-workspace")await activateWorkspace(connect());
   else if(["--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode)){

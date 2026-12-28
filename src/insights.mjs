@@ -88,7 +88,7 @@ function ownerType(names){
   const kinds=new Set(names.split(",").map(name=>plan.team.find(m=>m.name===name.trim())?.type));
   if(kinds.size>1)return "Shared";
   const [type]=kinds;
-  return type==="human"?"Human":type==="agent"?"Agent":"Other";
+  return type==="human"?"Person":type==="agent"?"AI teammate":"Other";
 }
 let reportGroup="Assignee";
 function contributionTable(root){
@@ -98,7 +98,7 @@ function contributionTable(root){
   const picker=add(controls,"select");
   picker.setAttribute("aria-label","Group work by");
   const groupName=plan.type==="role"?"Responsibility":"Section";
-  for(const name of ["Assignee",groupName,"Role","People and agents"])add(picker,"option","",name);
+  for(const name of ["Assignee",groupName,"Role","People and AI teammates"])add(picker,"option","",name);
   picker.value=reportGroup;
   picker.onchange=()=>{
     reportGroup=picker.value;
@@ -112,14 +112,14 @@ function groupRows(block,groupName){
   const groups=new Map();
   for(const t of tasks){
     const key=reportGroup===groupName?t.group:reportGroup==="Role"?(t.lead||"No role"):
-      reportGroup==="People and agents"&&t.assignee?ownerType(t.assignee):t.assignee||"Unassigned";
+      reportGroup==="People and AI teammates"&&t.assignee?ownerType(t.assignee):t.assignee||"Unassigned";
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(t);
   }
   if(!groups.size){add(block,"span","reportFoot","No tasks to report.");return}
   const table=add(block,"table");
   const head=add(add(table,"thead"),"tr");
-  for(const text of [reportGroup==="People and agents"?"Type":reportGroup,"Done","Reviewed","Errors","Error rate"])add(head,"th","",text).scope="col";
+  for(const text of [reportGroup==="People and AI teammates"?"Type":reportGroup,"Done","Reviewed","Errors","Error rate"])add(head,"th","",text).scope="col";
   const body=add(table,"tbody");
   const parentIds=new Set(tasks.map(t=>t.parentId));
   for(const [name,list] of groups){

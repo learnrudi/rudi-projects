@@ -1,10 +1,11 @@
 // A direct window handshake keeps the plan out of URLs and the public site's network requests.
-const workspaceHost="https://rudi-projects.learnrudi.com";
-const onlineHome=workspaceHost+"/workspace";
+const workspaceHost=location.origin==="https://rudi-projects.learnrudi.com"?location.origin:"https://workspace.learnrudi.com";
+const workspaceAPI=workspaceHost+"/workspace";
+const onlineHome=workspaceHost==="https://rudi-projects.learnrudi.com"?workspaceAPI:workspaceHost+"/";
 const publicStarter=gallery&&location.origin==="https://rudi-projects-demo.pages.dev";
 let handoff,onlineCopy;
 function beginTransfer(){
-  const child=window.open(onlineHome+"/save","_blank");
+  const child=window.open(workspaceAPI+"/save","_blank");
   if(!child){
     storageMessage("Allow the sign-in window or use More → Export JSON and import it in your workspace.",true);
     return;
@@ -18,7 +19,7 @@ if(publicStarter)window.addEventListener("message",event=>{
   if(event.data?.kind==="rudi.ready"){
     child.postMessage({kind:"rudi.draft",plan:JSON.parse(draft)},workspaceHost);
   }else if(event.data?.kind==="rudi.saved"&&/^w-[a-f0-9]{64}$/.test(event.data.slug)){
-    onlineCopy={draft,url:onlineHome+"/plans/"+event.data.slug};
+    onlineCopy={draft,url:workspaceAPI+"/plans/"+event.data.slug};
     handoff=null;
     const changed=draft!==JSON.stringify(plan);
     storageMessage(changed?"Earlier copy saved. More recent edits are still local.":"Saved online. This tab is your separate browser copy.");

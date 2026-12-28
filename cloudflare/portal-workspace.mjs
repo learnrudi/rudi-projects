@@ -1,3 +1,4 @@
+import {groupSignins} from "./workspace-profile.mjs";
 import {contrast} from "../src/display.mjs";
 import {bounds} from "../src/plan.mjs";
 import {reviewedData} from "./portal-view.mjs";
@@ -8,7 +9,7 @@ function summary(row,team,tabs,finish){
   const {slug,name,type,role,edited_at,path}=row;
   const scheduled=tabs.includes("gantt")||tabs.includes("tasks");
   const fields=overviewFields(row,team,tabs,scheduled);
-  delete fields.linkVersion;
+  if(role!=="owner")delete fields.linkVersion;
   const {tasks}=fields;
   const progress=scheduled?{finish,edited_at,total:tasks.length,done:tasks.filter(t=>t.status==="Done").length,
     blocked:tasks.filter(t=>t.status==="Blocked").length}:{};
@@ -35,11 +36,15 @@ export async function ownerDashboard(db,email,config){
     ORDER BY p.edited_at DESC,i.plan_id`).bind(config.client,email).all();
   const rows=results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
   if(!rows.some(row=>row.slug===config.slug))return;
-  return workspace(config,rows.map(row=>{
+  const keys=new Map();
+  const data=workspace(config,rows.map(row=>{
     const type=row.type??"project";
     const finish=type==="role"?null:bounds({month:row.month,endDate:row.endDate??undefined})[1];
-    return summary({...row,type,path:"/projects/"+row.slug},JSON.parse(row.team),["team","gantt","tasks"],finish);
+    const team=JSON.parse(row.team);
+    groupSignins(team,row,keys);
+    return summary({...row,type,path:"/projects/"+row.slug},team,["team","gantt","tasks"],finish);
   }));
+  return {...data,manageSlug:config.slug};
 }
 
 // A reviewer never queries owner summaries. Derive even dates and totals from

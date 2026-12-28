@@ -9,6 +9,7 @@ const closedSections=()=>isFiltered()?filteredSections:folded;
 const peopleFor=t=>(t.assignee||"").split(",").map(name=>name.trim()).filter(Boolean);
 function resetWorkFilters(){
   workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+  if(workFilters.sections)workFilters.sections.value="";
   if(workFilters.documents)workFilters.documents.value="";
   if(workFilters.dependency)workFilters.dependency.value="";
 }
@@ -19,6 +20,14 @@ function taskFilters(tools){
   add(group,"span","filterCaption","Filter");
   // Standalone schedule exports have no toolbar. Keep their selector on the axis.
   if(!get("details"))group.append(get("filter"));
+  const search=add(group,"input","sectionSearch");
+  search.type="search";
+  search.placeholder="Find work";
+  search.setAttribute("aria-label","Search sections or tasks");
+  search.title="Search sections or tasks";
+  search.setAttribute("aria-controls","rows");
+  search.oninput=()=>applyFilters(true);
+  workFilters.sections=search;
   for(const key of ["Role","Assignee","Status"]){
     workFilters[key]=timeSelect(group,"Filter by "+key.toLowerCase(),[]);
     workFilters[key].setAttribute("aria-controls","rows");
@@ -141,7 +150,7 @@ function populateFilters(){
   }
 }
 function isFiltered(){
-  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
+  return !!(workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
@@ -149,12 +158,14 @@ function openBranches(){
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
   const documents=workFilters.documents?.value;
+  const query=workFilters.sections?.value.trim().toLowerCase();
   const matching=new Set(),parents=new Set(),groups=new Set();
   let total=0;
   for(const t of tasks){
     if(summaries.has(t))continue;
     total++;
     if(activePhase&&t.group!==activePhase)continue;
+    if(query&&![t.group,t.name].some(value=>value?.toLowerCase().includes(query)))continue;
     const people=peopleFor(t);
     if(person===" "&&people.length)continue;
     if(person.trim()&&!people.includes(person))continue;

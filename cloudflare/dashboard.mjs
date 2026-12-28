@@ -1,6 +1,6 @@
 // Bundled with the private workspace page. Links always use the server's partition.
 const planKinds={project:"Projects",campaign:"Campaigns",role:"Operations"};
-const planHref=p=>p.path??(p.original?"/projects/"+p.slug:destination(p.slug));
+const planHref=p=>p.path??(p.original?(location.hostname==="workspace.learnrudi.com"?"https://rudi-projects.learnrudi.com":"")+"/projects/"+p.slug:destination(p.slug));
 const dayLabel=value=>value?new Date(value+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"Ongoing";
 const updatedLabel=value=>value?new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"—";
 const countLabel=(count,label)=>count+" "+label+(count===1?"":"s");
@@ -78,19 +78,53 @@ function initiativeList(items){
   for(const p of items)link(dialog,p.name,openPlanHref(p),"workLine");
 }
 function peopleList(items){
-  const dialog=panelFor("Agents I supervise");
-  if(!items.length)node(dialog,"p","No supervised agents.");
+  const dialog=panelFor("AI teammates I supervise");
+  if(!items.length)node(dialog,"p","No supervised AI teammates.");
   for(const m of items)link(dialog,m.name+" · "+m.initiative,profileHref(m),"workLine");
 }
 
+// Group after filtering. Every assignment retains its own profile link and role.
+function linkedPeople(rows){
+  const groups=new Map();
+  for(const row of rows){
+    const {person}=row;
+    if(row.tr.hidden||person.type!=="human"||!person.identity)continue;
+    if(!groups.has(person.identity))groups.set(person.identity,[]);
+    groups.get(person.identity).push(row);
+  }
+  let extra=0;
+  for(const group of groups.values()){
+    const first=group[0],cell=first.tr.querySelector(".personPlan");
+    cell.replaceChildren();
+    for(const row of group){
+      const a=link(cell,row.initiative,profileHref(row.person));
+      a.title=row.name+" · "+row.role;
+      if(row!==first){row.tr.hidden=true;extra++}
+    }
+    const roles=first.tr.querySelector(".memberRole");
+    roles.textContent=[...new Set(group.map(row=>row.role))].join(" · ");
+    const teams=first.tr.querySelector(".memberGroup");
+    if(teams)teams.textContent=[...new Set(group.map(row=>row.group).filter(Boolean))].join(" · ");
+    const main=first.tr.querySelector(".openPerson");
+    main.onclick=group.length<2?null:event=>{
+      event.preventDefault();
+      const dialog=panelFor(first.name+" · Assignments");
+      for(const row of group)link(dialog,row.initiative+" · "+row.role,profileHref(row.person),"workLine");
+    };
+  }
+  return extra;
+}
+function humanCount(humans){
+  return new Set(humans.map(m=>m.identity||m)).size;
+}
 function teamDirectory(parent,plans,filter,value){
   const people=plans.flatMap(p=>p.members);
   if(filter==="type"&&["Human","Agent"].includes(value)&&!people.some(p=>p.type===value.toLowerCase())){
-    node(parent,"p","No "+value.toLowerCase()+" assignments.");
+    node(parent,"p",value==="Human"?"No people assigned.":"No AI teammates assigned.");
     link(parent,"Show all team members","#team");
     return;
   }
-  teamTable(parent,people,{directory:true,profile(cell,person){
+  teamTable(parent,people,{directory:true,groupRows:people.some(p=>p.identity)?linkedPeople:null,profile(cell,person){
     const a=link(cell,person.name,profileHref(person),"openPerson");
     a.title="Open "+person.name+" in "+person.initiative;
   }});
@@ -120,7 +154,10 @@ function workspaceAccess(parent,plans,creator,examples){
     if(creator&&p.role==="owner"){
       const controls=node(row,"div",undefined,"accessLinks");
       link(controls,"Branding",planHref(p)+"#branding");
-      if(!p.original)link(controls,"Invite team",home+"/members/"+p.slug);
+      if(!p.original){
+        link(controls,"Invite team",home+"/members/"+p.slug);
+        link(controls,"Permissions",planHref(p)+"#permissions");
+      }
       else node(controls,"span","Owner only");
     }
   }
@@ -131,7 +168,8 @@ function workspaceAccess(parent,plans,creator,examples){
 }
 
 function dashboard(data,{examples=true}={}){
-  const {email,creator}=data;
+  const {email,creator,manageSlug}=data;
+  const canManagePeople=examples?creator:!!manageSlug;
   let snapshot,plans,clients,units,canCombine;
   function apply(current){
     snapshot=JSON.stringify(current);
@@ -193,17 +231,21 @@ function dashboard(data,{examples=true}={}){
     typeNav=null;
     root.replaceChildren();
     const title=tab==="portfolio"&&page!=="portfolio"?portfolioTabs[page]:tabs[tab];
-    document.title=title+" · RUDI Workforce";
+    document.title=title+" · RUDI Workspace";
     if(page==="clients"&&clients){
       // Keep older filing links usable without treating labels as authenticated portals.
       const names=new Map(clients.map(c=>[c.id,c.name]));
       return showClients(plans.map(p=>({...p,clientName:names.get(p.clientId)})),clients,id,refresh,highlight);
     }
     node(root,"h1",title,"tabTitle");
-    if(tab==="team")return teamDirectory(root,plans,id,value);
+    if(tab==="team"){
+      if(canManagePeople)link(root,"People & permissions","#settings","legacyFiling");
+      return teamDirectory(root,plans,id,value);
+    }
     if(tab==="settings"){
+      if(canManagePeople)peopleSettings(root,plans,manageSlug);
       if(units)businessSettings(root,plans,units,save);
-      profileLinks(root,plans,creator,save);
+      profileLinks(root,plans,canManagePeople,save);
       if(clients)link(root,"Manage existing client labels","#clients","legacyFiling");
       return workspaceAccess(root,plans,creator,examples);
     }

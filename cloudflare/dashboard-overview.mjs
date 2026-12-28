@@ -96,15 +96,17 @@ function milestones(parent,view,mine){
 }
 function teamProgress(parent,plans){
   const box=surface(parent,"Active teams","#team","View team →");
+  node(box,"p","Groups with open work. Set a team group on a person or AI teammate in Team.");
   const groups=new Map();
   for(const p of plans){
     // A person's name is meaningful only within this initiative. Count a shared task once per group.
     const byMember=new Map();
     for(const member of p.members){
       const key=member.teamGroup||"";
-      if(!groups.has(key))groups.set(key,{human:0,agent:0,total:0,done:0});
+      if(!groups.has(key))groups.set(key,{people:new Set(),agent:0,total:0,done:0});
       const group=groups.get(key);
-      group[member.type]++;
+      if(member.type==="human")group.people.add(member.identity||member);
+      else if(member.type==="agent")group.agent++;
       byMember.set(member.name,group);
     }
     for(const t of p.tasks){
@@ -115,13 +117,14 @@ function teamProgress(parent,plans){
       }
     }
   }
-  for(const [key,{human,agent,total,done}] of groups){
+  for(const [key,{people,agent,total,done}] of groups){
+    const human=people.size;
     if(done===total)continue;
-    const name=key||"Ungrouped";
+    const name=key||"No team assigned";
     const row=link(box,"","#team/group/"+encodeURIComponent(key),"teamProgress");
     const info=node(row,"span",undefined,"lineText");
     node(info,"strong",name);
-    node(info,"span",countLabel(human,"human")+" · "+countLabel(agent,"agent"));
+    node(info,"span",human+(human===1?" person":" people")+" · "+countLabel(agent,"AI teammate"));
     const meter=node(row,"span",undefined,"meter");
     const bar=node(meter,"progress");
     bar.max=total;
@@ -129,14 +132,14 @@ function teamProgress(parent,plans){
     bar.setAttribute("aria-label",name+" tasks completed");
     node(meter,"span",done+" / "+total);
   }
-  if(box.children.length===1)node(box,"p","No teams with visible open work.");
+  if(box.children.length===2)node(box,"p","No teams with visible open work.");
 }
 
 
 function recent(parent,view,mine){
-  const box=surface(parent,mine?"Agents I supervise":"Recent activity");
+  const box=surface(parent,mine?"AI teammates I supervise":"Recent activity");
   if(mine){
-    if(!view.agents.length)node(box,"p","No supervised agents in linked initiatives.");
+    if(!view.agents.length)node(box,"p","No supervised AI teammates in linked initiatives.");
     for(const agent of view.agents){
       const row=link(box,"",profileHref(agent),"workLine");
       mark(row,"agent");
@@ -190,14 +193,14 @@ function overview(plans,mine,creator){
     const decisions=assigned.filter(t=>t.kind==="decision");
     metric(metrics,"My open tasks",assigned.length,"tasks",()=>workList("My open tasks",assigned));
     metric(metrics,"My decisions",decisions.length,"decision",()=>workList("My decisions",decisions));
-    metric(metrics,"Agents I supervise",view.agents.length,"agent",()=>peopleList(view.agents));
+    metric(metrics,"AI teammates I supervise",view.agents.length,"agent",()=>peopleList(view.agents));
   }else{
-    metric(metrics,"Humans",view.humans.length,"people",()=>location.assign("#team/type/Human"));
-    metric(metrics,"Agents",view.agents.length,"agent",()=>location.assign("#team/type/Agent"));
+    metric(metrics,"People",humanCount(view.humans),"people",()=>location.assign("#team/type/Human"));
+    metric(metrics,"AI teammates",view.agents.length,"agent",()=>location.assign("#team/type/Agent"));
     metric(metrics,"Open tasks",view.open.length,"tasks",()=>workList("Open tasks",view.open));
   }
   const coverage=[];
-  if(!mine)coverage.push("Team counts reflect assignments per initiative.");
+  if(!mine)coverage.push("Confirmed sign-ins count once. Unlinked profiles and AI teammate assignments count separately.");
   if(view.visible.some(p=>!p.scheduleVisible))coverage.push("Only visible schedules are included.");
   if(view.visible.some(p=>p.type==="role"&&p.scheduleVisible))coverage.push("Operations include saved work across all weeks.");
   if(coverage.length)node(root,"p",coverage.join(" "),"countNote");
@@ -211,7 +214,7 @@ function overview(plans,mine,creator){
     const box=surface(right,"Work I supervise");
     const supervised=view.open.filter(t=>!view.direct(t));
     for(const t of supervised.slice(0,5))workLine(box,t,t.status,t.status==="Blocked"?"block":"clock");
-    if(!supervised.length)node(box,"p","No visible open agent work.");
+    if(!supervised.length)node(box,"p","No visible open work for AI teammates.");
     if(supervised.length>5)button(box,"View all "+supervised.length,()=>workList("Work I supervise",supervised),"viewAll");
   }
   recent(right,view,mine);

@@ -149,7 +149,17 @@ async function managerRequest(request,env,actor,id){
 
 async function serve(request,env){
   const url=new URL(request.url);
-  if(url.origin!=="https://"+env.HOST)return deliverFiles(request,env,url,changeBody);
+  const alias=url.origin==="https://workspace.learnrudi.com";
+  if(alias){
+    if(!baseWorkspace(env))return reply(404);
+    if(request.method==="GET"){
+      if(url.search&&url.search!=="?__cf_access_message=membership_restricted")return reply(404);
+      if(["/workspace","/workspace/"].includes(url.pathname))
+        return new Response(null,{status:302,headers:{...security,Location:"/"+url.search}});
+      if(url.pathname==="/")url.pathname="/workspace";
+    }
+    if(url.pathname!=="/workspace"&&!url.pathname.startsWith("/workspace/"))return reply(404);
+  }else if(url.origin!=="https://"+env.HOST)return deliverFiles(request,env,url,changeBody);
   const workspaceHome=request.method==="GET"&&url.pathname==="/workspace";
   // Access can keep this marker on the return URL after a successful email login.
   if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);
@@ -181,7 +191,7 @@ async function serve(request,env){
     request.headers.get("Content-Type")!==(upload?"application/octet-stream":"application/json")))return reply(403);
   const audience=guest?env.SHARED_AUD:online?env.WORKSPACE_AUD:env.ACCESS_AUD;
   const actor=await identify(request,env,audience).catch(()=>null);
-  if(!actor)return workspaceHome?reply(401,WORKSPACE_SIGN_IN,"text/html"):reply(401);
+  if(!actor)return workspaceHome?reply(401,alias?WORKSPACE_SIGN_IN.replace('href="/workspace"','href="/"'):WORKSPACE_SIGN_IN,"text/html"):reply(401);
   if(guest){
     if(!guestEmail(env,actor.email))return reply(403);
     if(!match)return guestPortal(request,env,actor,url.pathname);
@@ -191,7 +201,7 @@ async function serve(request,env){
   if(url.pathname==="/workspace/portfolio"){
     if(request.method!=="GET")return reply(405);
     if(!portfolioOwner)return reply(403);
-    const data=await workspaceProjects(env.DB,actor.email,true);
+    const data=await workspaceProjects(env.DB,actor.email,true,alias);
     if(data.projects.length<2)return reply(404,"Portfolio requires at least two active plans you own.");
     if(request.headers.get("Accept")==="application/json")return reply(200,safeData(data),"application/json");
     const html=PORTFOLIO_HTML.replace("~PORTFOLIO_DATA~",()=>safeData(data));
@@ -230,10 +240,10 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
-  return projectRequest(request,env,actor,match[1],access,guest,file,portfolioOwner);
+  return projectRequest(request,env,actor,match[1],access,guest,file,portfolioOwner,alias);
 }
 
-async function projectRequest(request,env,actor,slug,access,guest,files,portfolioOwner){
+async function projectRequest(request,env,actor,slug,access,guest,files,portfolioOwner,alias){
   const target=hosted(env);
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
@@ -277,7 +287,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
-  const choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email):null;
+  const choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,alias):null;
   return page(JSON.parse(visible),project,tabs,activity+managerId+controls+sharing,choices);
 }
 

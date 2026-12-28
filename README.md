@@ -1,8 +1,14 @@
-# RUDI Workforce
+# RUDI Workspace
 
-RUDI Workforce brings Projects, Campaigns and Operations together in one workspace. Operations use the existing Role format in the editor, saved files and tools. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
+**Where people and AI teammates get work done.** RUDI stands for Responsible Use of Digital Intelligence.
+
+RUDI Workspace brings Projects, Campaigns and Operations together in one workspace. Operations use the existing Role format in the editor, saved files and tools. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
+
+## Workspace 0.9.17
+
+The release settings live in `scripts/product-brand.json`. To propose a different product label, tagline or main subdomain, edit a copy of the JSON and run `node scripts/configure-brand.mjs path/to/copy.json`. The name follows the RUDI wordmark. Run `node scripts/configure-brand.mjs --check`, rebuild with `node scripts/package.mjs`, inspect the changes and run the tests. The command edits local source only. DNS, Access, registry distribution and organization domains require separate checks.
 
 ## Agent skills
 
@@ -13,15 +19,15 @@ Open `index.html` directly in a modern browser. It is a self-contained Gantt and
 | `$rudi-initiative-manager review the selected team` | Checks the adaptive team. Changes require authorized work and a verified selection. |
 | `$rudi-task-manager what is blocked?` | Reports on the selected initiative without editing it. |
 
-Workforce is the primary operator. Install companions with
+Workspace is the primary operator. Install companions with
 `rudi install stack:rudi-projects --with-related-skills`. Existing local
-`$rudi-project` and `$rudi-projects` shortcuts still route to Workforce.
+`$rudi-project` and `$rudi-projects` shortcuts still route to Workspace.
 The CLI remains `rudi-projects` and MCP tools retain the `projects_*` prefix.
 The agent host runs these skills within the user's existing permissions.
 
-## Adaptive teams in RUDI Workforce
+## Adaptive teams in RUDI Workspace
 
-Workforce organizes initiatives by type. Projects and Campaigns cover targeted work.
+Workspace organizes initiatives by type. Projects and Campaigns cover targeted work.
 Operations use the ongoing Role format (`role` in stored plans and tools). For each authorized creation or implementation change,
 use the **RUDI Initiative Manager** skill (`rudi-initiative-manager`) with
 the selected initiative. Check the existing Team on startup, on material
@@ -46,7 +52,7 @@ only during authorized work. A profile grants no access or execution.
 
 | Plan | What to try |
 | --- | --- |
-| **Project** · Build RUDI Workforce | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
+| **Project** · Build RUDI Workspace | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
 | **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
 | **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 
@@ -56,22 +62,22 @@ The examples use fictional teams and illustrative dates and statuses. The Projec
 
 ### Open the RUDI workspace
 
-Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://rudi-projects.learnrudi.com/workspace). The workspace has four tabs.
+Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://workspace.learnrudi.com/). The workspace has four tabs.
 
-- **Overview** opens on **Organization**. See work that needs attention, upcoming dates, active teams and each initiative’s last update. Team counts are assignments across initiatives. Operations include saved work across all weeks. Choose **My work** for your assignments, decisions and the agents you supervise. A task shared by two of your agents appears once.
+- **Overview** opens on **Organization**. See work that needs attention, upcoming dates, active teams and each initiative’s last update. People with the same confirmed sign-in count once. Separate profiles with matching names and AI teammate assignments count separately. Select a task or milestone to reveal it in Tasks or Gantt. Operations include saved work across all weeks. Choose **My work** for your assignments, decisions and the AI teammates you supervise. A task shared by two of your AI teammates appears once.
 - **Portfolio** groups **All Initiatives**, **Projects**, **Campaigns** and **Operations**. Search by name or filter by business unit when enabled. Select an initiative to open its schedule where available. The owner can open **Portfolio Gantt** from **All Initiatives** with two or more eligible plans. Both timelines open collapsed. Use the arrows to expand the work.
-- **Team** lists visible human and agent profiles. Select a name to open the profile and its assignments in that initiative. If the team has changed, choose the person again from the current list.
-- **Settings** shows your access and profile links. Owners can link their sign-in to their human profile separately in each initiative. Linking affects **My work** and leaves permissions unchanged. The workspace owner can enable, create and rename business units. Assign or clear a unit directly in Portfolio. Switching units off preserves those choices.
+- **Team** lists People and AI teammates. Select a person with several assignments to choose an initiative. If the team has changed, choose the person again from the current list.
+- **Settings** shows your access and profile links. Choose **People & permissions** to review access and use the available invitation controls for an initiative. Owners can link their sign-in to their own team profile separately in each initiative. Linking affects **My work** and leaves permissions unchanged. The workspace owner can enable, create and rename business units. Assign or clear a unit directly in Portfolio. Switching units off preserves those choices.
 
-Choose **Clients** in the account menu at the top right or use the **Workforce** menu at the top left. The switcher lists only connected organizations. Selecting a name opens that organization’s private site in the same tab. After it verifies access, you’ll see its portfolio or its only project. Use Back to return to RUDI. Search, team assignments and portfolio totals stay within the current organization.
+Choose **Clients** in the account menu at the top right or use the **Workspace** menu at the top left. The switcher lists only connected organizations. Selecting a name opens that organization’s private site in the same tab. After it verifies access, you’ll see its portfolio or its only project. Use Back to return to RUDI. Search, team assignments and portfolio totals stay within the current organization.
 
-Open the email menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
+Open the email menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Use **My profile** to save a private display name, job title and photo. Your sign-in and team roles stay separate. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
 
 **New** starts a separate browser draft. Choose **Save online** to review and add it to the workspace. Signing in alone leaves drafts and examples in the browser.
 
 ### Organize work by client
 
-Under **Settings → [Manage existing client labels](https://rudi-projects.learnrudi.com/workspace#clients)**, the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
+Under **Settings → [Manage existing client labels](https://workspace.learnrudi.com/#clients)**, the RUDI owner can choose **New client → New project** to create a private online project immediately. A client can have many projects. Search by client or plan name. Use **Add existing** to file an unassigned project, campaign or role. **Move** changes its placement, including back to **Unassigned**. Only empty clients can be removed.
 
 Client labels group work that RUDI owns. To review initiatives owned by the client, enter that organization’s workspace. Client names are private to the workspace owner. They do not grant access. Each plan keeps its own URL, team, invitations, Library and file links when moved. Review existing permissions before reusing work for a different audience. [Client organization and dedicated portals](CLOUDFLARE.md#organize-work-by-client)
 
@@ -79,7 +85,7 @@ Client labels group work that RUDI owns. To review initiatives owned by the clie
 
 In the [public demo](https://rudi-projects-demo.pages.dev/), create a plan or open an example without signing in. **Save online** opens a private sign-in tab. The RUDI pilot owner can review the plan and choose **Save private copy**. Open the online version for shared edits. The original draft stays in its browser and does not receive online updates. Closing the sign-in tab leaves the draft intact.
 
-To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://rudi-projects.learnrudi.com/workspace). On a saved online project with guest access, **Team → Add human** lets the owner add someone and grant access in one step. To require acceptance first, use **Share project → Create link** and send that link yourself. Guests verify their own email without a client organization. See [Share a project by email](CLOUDFLARE.md#share-a-project-by-email) for roles, revocation and setup.
+To recover a draft from another browser, choose **More → Export JSON** in that browser and use **Import plan** in [your workspace](https://workspace.learnrudi.com/). On a saved online project with guest access, **Team → Add person** lets the owner add someone and grant access in one step. To require acceptance first, use **Share project → Create link** and send that link yourself. Guests verify their own email without a client organization. See [Share a project by email](CLOUDFLARE.md#share-a-project-by-email) for roles, revocation and setup.
 
 On hosted plans, new tabs are private to owners until someone shares them in **Team → Manage access**. A saved choice applies only to the selected project and sign-in. A [hosted release](CLOUDFLARE.md#publish-a-hosted-release) updates registered organizations together and preserves their branding and access settings.
 
@@ -123,11 +129,13 @@ In **Team**, open a person and choose **Permissions**. Use **Hide all** and sele
 
 In **Team**, open a member and choose **Edit profile**. Use **Team group** to enter a section name or pick an existing one. Sections follow the first appearance of each group in the roster. Members without a group appear under **Ungrouped**. Clear all groups to return to a single list. Team groups do not grant access or assign work. In a reviewed export, include an approved `teamGroup` alongside the matching `name` and `role` in `workspace.team` to show that label.
 
-In **Team**, switch between **All**, **Humans** and **Agents**. Select a member from Team or Overview to open their profile over the right side of the page. The roster stays in place, so you can select another member from the visible rows. On phones the profile fills the screen. Use the arrows to move through the filtered roster. Open a task and use **Back to member** to return, or choose **View assigned work** to filter the schedule. A role shows work for the selected week or **All weeks**.
+In **Team**, switch between **All**, **People** and **AI teammates**. Select a member from Team or Overview to open their profile over the right side of the page. The roster stays in place, so you can select another member from the visible rows. On phones the profile fills the screen. Use the arrows to move through the filtered roster. Open a task and use **Back to member** to return, or choose **View assigned work** to filter the schedule. A role shows work for the selected week or **All weeks**.
+
+In Tasks and Gantt, use **Find work** to search visible section and task names. Combine search with the available assignee, status and document filters. On phones, open **View options**.
 
 Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
 
-On a saved RUDI plan with guest sharing, open **Team → Add human**. Enter a name and optionally a role on the team. For a new **Sign-in email**, **View only** starts with Overview. Choose **Contributor** to include Tasks and allow schedule edits. Expand **Visible tabs** to review or change what they can open.
+On a saved RUDI plan with guest sharing, open **Team → Add person**. Enter a name and optionally a role on the team. For a new **Sign-in email**, **View only** starts with Overview. Choose **Contributor** to include Tasks and allow schedule edits. Expand **Visible tabs** to review or change what they can open.
 
 | What you want | What to choose |
 | --- | --- |

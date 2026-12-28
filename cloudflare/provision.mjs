@@ -3,7 +3,7 @@ import {pilot} from "./account.mjs";
 import {decompose,checksum} from "./storage.mjs";
 import {projectsExample} from "../scripts/projects-example.mjs";
 
-function coversHost(app,host){
+export function coversHost(app,host){
   const names=[app.domain,...(app.self_hosted_domains??[]),...(app.destinations??[]).map(d=>d.uri)];
   return names.some(value=>{
     if(!value)return false;

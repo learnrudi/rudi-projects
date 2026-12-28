@@ -67,7 +67,7 @@ export async function activatePortal(operator,request,anchor,store,probe){
   const viewers=members.filter(m=>m.role==="viewer");
   if(!state.schema){
     await initialize(run);
-    for(const file of ["activity","manager","portal"]){
+    for(const file of ["activity","manager","portal","profile"]){
       const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
       for(const statement of sql.trim().split(/;\n\n/))await run(statement);
     }

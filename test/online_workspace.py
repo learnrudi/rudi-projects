@@ -12,6 +12,7 @@ from browser import launch_chrome
 root=Path(__file__).resolve().parents[1]
 demo="https://rudi-projects-demo.pages.dev"
 host="https://rudi-projects.learnrudi.com"
+alias="https://workspace.learnrudi.com"
 def exercise(browser,pipe,folder):
     issues=[]
     def session(email, touch=False):
@@ -24,16 +25,17 @@ def exercise(browser,pipe,folder):
                 return route.fulfill(path=folder/"index.html",headers=headers,content_type="text/html; charset=utf-8")
             if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":
                 return route.fulfill(status=200,content_type="text/html",body="Simulated Access logout")
-            if not req.url.startswith((host+"/workspace",host+"/projects/",host+"/shared/")):
+            if not req.url.startswith((alias+"/",host+"/workspace",host+"/projects/",host+"/shared/")):
                 issues.append("Unexpected network request")
                 return route.abort()
             url=urlsplit(req.url)
             path=url.path+("?"+url.query if url.query else "")
-            info=dict(path=path,email=email,origin=req.headers.get("origin"))
+            site=url.scheme+"://"+url.netloc
+            info=dict(path=path,email=email,site=site,origin=req.headers.get("origin"))
             if req.method=="POST":
                 # Safari can send Origin: null under the document's no-referrer policy.
                 # Require the site origin but never disclose a plan or invitation path.
-                if info["origin"]!=host or req.header_value("referer")!=host+"/":
+                if info["origin"]!=site or req.header_value("referer")!=site+"/":
                     issues.append("Unexpected workspace POST origin or referrer")
                 info["body"]=req.post_data_json
             print(json.dumps(info),file=pipe.stdin,flush=True)
@@ -119,7 +121,7 @@ def exercise(browser,pipe,folder):
         def start(person,address):
             q.reload()
             click(q,"Team")
-            click(q,"Add human")
+            click(q,"Add person")
             box.get_by_label("Name",exact=True).fill(person)
             box.get_by_label("Role",exact=True).fill("Client")
             box.get_by_label("Sign-in email",exact=True).fill(address)
@@ -198,7 +200,7 @@ def exercise(browser,pipe,folder):
         guest=session("taylor@client.example").new_page()
         assert guest.goto(link).status==403
         guest.context.close()
-        print("PASS Add human default invite, later email, silent contributor, mail failure, team only and revocation")
+        print("PASS Add person default invite, later email, silent contributor, mail failure, team only and revocation")
     def columns(page, layout, labels, selectors):
         head=page.locator(".listLabels."+layout).first
         visible=head.locator(":scope > span:visible")
@@ -261,21 +263,23 @@ def exercise(browser,pipe,folder):
     with owner.expect_page() as popup:click(start,"Sign in")
     home=popup.value
     home.locator(".metrics").wait_for()
-    assert home.url==host+"/workspace"
+    assert home.url==alias+"/"
     assert home.locator("body > nav a").all_text_contents()==["Overview","Portfolio","Team","Settings"]
     assert home.locator(".metric strong").first.inner_text()=="2"
     home.get_by_role("link",name="Portfolio",exact=True).click()
     expect(home.locator(".planRow")).to_have_count(2)
     home.locator(".ganttLink").click()
-    home.wait_for_url(host+"/workspace/portfolio")
+    home.wait_for_url(alias+"/workspace/portfolio")
     expect(home.locator("button.fold[aria-expanded=false]")).to_have_count(2)
     expect(home.locator("header #onlineAction")).to_have_text("Workspace")
     expect(home.locator("#exampleNav")).to_have_count(0)
     home.locator(".portfolioHome").click()
-    home.wait_for_url(host+"/workspace")
+    home.wait_for_url(alias+"/")
+    home.goto(alias+"/#my-work")
+    expect(home.get_by_text("My work",exact=True).first).to_be_visible()
     home.get_by_role("link",name="Portfolio",exact=True).click()
     home.locator(".planRow").first.wait_for()
-    assert home.locator(".planName").first.get_attribute("href")=="/projects/building-rudi-projects#gantt"
+    assert home.locator(".planName").first.get_attribute("href")==host+"/projects/building-rudi-projects#gantt"
     for width in [320,390,600,601,768,800,801,1280]:
         home.set_viewport_size({"width":width,"height":820})
         plan_columns(home,width)
@@ -311,7 +315,7 @@ def exercise(browser,pipe,folder):
         page.locator(".metrics").wait_for()
         for title in ("Overview","Portfolio","Projects","Campaigns","Operations","Team","Settings"):
             switch(page,title)
-            assert page.title() == title + " · RUDI Workforce"
+            assert page.title() == title + " · RUDI Workspace"
             for width,height in [(320,740),(507,1024),(650,980),(744,1133),(800,1080),(801,1080),(834,1194),(1194,834),(1376,1032)]:
                 page.set_viewport_size({"width":width,"height":height})
                 assert page.evaluate("""() => document.documentElement.scrollWidth<=innerWidth &&
@@ -615,7 +619,7 @@ def exercise(browser,pipe,folder):
         friend.locator("#overviewTab").wait_for()
         assert "Owner budget" not in friend.locator("#baseline").text_content()
         click(q,"Team")
-        click(q,"Add human")
+        click(q,"Add person")
         box.get_by_label("Name",exact=True).fill("Casey Smith")
         sign_in=box.get_by_label("Sign-in email",exact=True)
         sign_in.fill("unknown@example.org")
@@ -647,7 +651,7 @@ def exercise(browser,pipe,folder):
         friend.locator("#teamTab").wait_for()
         assert friend.locator("#workspaceTabs button:visible").all_text_contents()==["Team"]
         assert "friend@example.org" not in friend.locator("#baseline").text_content()
-        click(q,"Add human")
+        click(q,"Add person")
         sign_in.fill("friend@example.org")
         box.get_by_text("Already linked to Casey Smith",exact=False).wait_for()
         assert box.get_by_role("button",name="Save member").is_disabled()
@@ -786,6 +790,9 @@ def exercise(browser,pipe,folder):
     assert home.get_by_text("Invite team",exact=True).count()==3
     assert home.get_by_text("Owner only",exact=True).count()==2
     columns(home,"accessGrid",["Plan","Access","Actions"],[":scope>a",":scope>span",".accessLinks"])
+    home.get_by_label("Manage people for").select_option(index=1)
+    expect(home.get_by_text("You have full owner access.",exact=False)).to_be_visible()
+    expect(home.locator(".peopleActions a")).to_have_count(4)
     screenshot(home,"workspace-settings")
     home.set_viewport_size({"width":320,"height":800})
     for title in ["Settings","Team","Campaigns","Operations","Projects","Overview"]:

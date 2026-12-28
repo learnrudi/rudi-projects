@@ -23,7 +23,7 @@ def check(browser, kind, width):
     manager = find("#team .member").filter(has_text=expected)
     expect(manager).to_have_count(1)
     expect(manager).to_contain_text("Setup required")
-    page.get_by_role("button", name="Add human", exact=True).first.click()
+    page.get_by_role("button", name="Add person", exact=True).first.click()
     find("#panel").get_by_label("Name", exact=True).fill("Sam")
     find("#panel .saveEdit").click()
     expect(manager).to_contain_text("Setup required")

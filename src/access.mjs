@@ -16,7 +16,7 @@ function projectAccessSettings(){
   add(content,"h3","","Team access");
   const people=plan.team.filter(m=>m.type==="human");
   if(viewerPermissions)action(content,"Manage access by email",()=>viewerPermissions());
-  if(!people.length&&!viewerPermissions)add(content,"p","helper","Add a human to configure project access.");
+  if(!people.length&&!viewerPermissions)add(content,"p","helper","Add a person to configure project access.");
   for(const person of people){
     const row=add(content,"div","accessRow");
     const label=add(row,"span");
@@ -29,7 +29,7 @@ function projectAccessSettings(){
     const control=action(row,"Permissions",()=>memberSettings(person));
     control.setAttribute("aria-label","Permissions for "+person.name);
   }
-  action(content,"Add human",()=>showMember(null,"human"));
+  action(content,"Add person",()=>showMember(null,"human"));
 }
 function memberSettings(person){
   if(viewerPermissions)return viewerPermissions(person);

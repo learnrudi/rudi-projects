@@ -1,3 +1,4 @@
+import {reviewedProfiles,createProfiles} from "./profile-schema.mjs";
 import {guestAccess} from "./guest-access.mjs";
 import {inviteBindings,verifySender} from "./invite-sender.mjs";
 import {verifyProfile} from "./portal-store.mjs";
@@ -54,7 +55,7 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
   const links=await run("SELECT * FROM project_signin_links ORDER BY project,email");
   const expected=[target.slug,...(receipt.privateProjects??[])];
   if(new Set(expected).size!==expected.length||plans.length!==expected.length||members.length!==expected.length||
-     ids.length!==expected.length||links.some(link=>link.project!==target.slug))throw Error("Unexpected portal inventory");
+     ids.length!==expected.length||links.some(link=>link.project!==target.slug&&(!expected.includes(link.project)||link.email!==email)))throw Error("Unexpected portal inventory");
   for(const slug of expected){
     const plan=plans.find(p=>p.slug===slug),owner=members.find(m=>m.project===slug);
     const ready=plan?.active===1||slug===(pendingSlug??target.slug)&&initial&&plan?.revision===initial;
@@ -93,7 +94,7 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
 
 async function challenges({target,receipt,pdf,request,defaults}){
   const view="/"+target.slug+"/",editor="/projects/"+target.slug;
-  const paths=["/",view,view+"index.html",view+"workspace",view.slice(0,-1),
+  const paths=["/","/workspace","/workspace/","/projects/workspace/profile",view,view+"index.html",view+"workspace",view.slice(0,-1),
     "/projects/workspace/home","/projects/workspace/project",editor,editor+"/permissions",editor+"/activity",
     editor+"/preview",editor+"/preview/1",editor+"/preview/1/draft/"+"0".repeat(defaults.length),
     ...(receipt.privateProjects?.length?["/projects/portfolio/gantt"]:[]),
@@ -159,7 +160,9 @@ export async function prepareReviewed(operator,site,issuer,request){
   console.log(target.worker,"reviewed viewer checks passed",entry.before.viewers,"approved",entry.before.configured,
     "customized",Object.keys(entry.pdf).length,"documents",entry.before.hash.slice(0,16));
   console.log(target.worker,build===prior.build?"current":"update");
-  return {...entry,change:build!==prior.build,reviewed:true};
+  const profiles=await reviewedProfiles(entry);
+  console.log(target.worker,"workspace_profiles",profiles);
+  return {...entry,profiles,change:build!==prior.build||profiles==="missing",reviewed:true};
 }
 
 export async function applyReviewed(entry){
@@ -167,6 +170,9 @@ export async function applyReviewed(entry){
   await requireVersion(entry,previous);
   if(entry.change){
     const version=await stageVersion(entry,source);
+    await verify(entry,state.workerTag);
+    if(await reviewedProfiles(entry)!==entry.profiles)throw Error("Recheck workspace profile schema");
+    if(entry.profiles==="missing")await createProfiles(entry);
     await verify(entry,state.workerTag);
     await promote(entry,source,version,tag=>verify(entry,tag,true));
   }else await verify(entry,state.workerTag);

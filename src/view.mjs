@@ -70,7 +70,7 @@ function openPlan() {
       storageMessage(permissionPreview+" preview · Read only · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see agent edits.");
+    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -250,7 +250,7 @@ function briefDates(form,month,end,automatic){
 function showProject(type=plan.type) {
   const creating=pristinePlan();
   const label=type[0].toUpperCase()+type.slice(1);
-  showPanel("RUDI Workforce",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
+  showPanel("RUDI Workspace",label+" brief",type==="role"?"Organize sections by responsibility. Choose a week to see past work.":"",palette[0][0]);
   const {form,field,finish}=editor();
   form.classList.add("briefEditor");
   const title=field(label+" name","text",creating?"":plan.name,{max:90,wide:true,required:true});
@@ -547,7 +547,7 @@ function renderEditorControls(pristine,phases){
   if(plan.type==="role")drawRoleSources();
   get("empty").hidden=Boolean(phases.length);
   if(gallery)gallery.hidden=!pristine||shared;
-  get("welcome").textContent=pristine?(gallery?"Plan work for people and AI agents":"What are you planning?"):"Add your first work item";
+  get("welcome").textContent=pristine?(gallery?"Where people and AI teammates get work done.":"What are you planning?"):"Add your first work item";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
     "Add a section in the toolbar or name one when you add the first task.";
   get("startProject").textContent=pristine?"New project":"Add work item";
@@ -623,7 +623,7 @@ more.addEventListener("focusout", event => {
 get("print").addEventListener("click",()=>window.print());
 function showMember(member,type){
   const agent=type==="agent";
-  showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"agent":"human"),agent?"Describe the assignment. This does not authorize tool access.":"Add a person who can own tasks or supervise agents.",palette[0][0]);
+  showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"AI teammate":"person"),agent?"Describe the assignment. This does not authorize tool access.":"Add a person who can own tasks or supervise AI teammates.",palette[0][0]);
   if(!agent&&!member&&viewerPermissions?.addHuman)return viewerPermissions.addHuman();
   const {field,finish}=editor();
   const inputs={};
@@ -642,7 +642,7 @@ function showMember(member,type){
     for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Data sources and context"],["permissions","Permissions and approval rules"]])
       inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
     const humans=plan.team.filter(m=>m.type==="human").map(m=>[m.name,m.name]);
-    inputs.supervisor=field("Human supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});
+    inputs.supervisor=field("Supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});
   }
   finish("Save member",()=>{
     const next={...member,type};

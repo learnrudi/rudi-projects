@@ -16,7 +16,7 @@ function saveShared(snapshot){
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");
     revision=saved.revision;
     refreshPrerequisites();
-    if(snapshot===plan){unsaved=false;storageMessage(cloudflareProject?"Private project · Saved to Cloudflare":"Shared plan saved · Refresh to see agent edits.");notice("Saved to workspace",true)}
+    if(snapshot===plan){unsaved=false;storageMessage(cloudflareProject?"Private project · Saved to Cloudflare":"Shared plan saved · Refresh to see AI teammate edits.");notice("Saved to workspace",true)}
   }).catch(()=>{
     failed=true;
     storageMessage("Shared plan changed or disconnected. Save a copy before reloading.",true);
@@ -25,7 +25,7 @@ function saveShared(snapshot){
 }
 if(openPlan()){
   const linkedTask=(shared||gallery)&&location.hash.startsWith("#task-")&&
-    viewKeys().some(key=>key==="gantt"||key==="list")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
+    viewKeys().some(key=>key==="gantt"||key==="list")&&plan.tasks.find(t=>encodeURIComponent(t.id)===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(shared&&location.hash==="#gantt")section="gantt";
   const memberLink=cloudflareProject&&/^#team\/(\d+)\/([^/]+)$/.exec(location.hash);
@@ -42,7 +42,15 @@ if(openPlan()){
     if(person&&encodeURIComponent(revision)===memberLink[2])openTeamMember(person.name);
     else notice("The team has changed. Choose a profile from the current list.");
   }
-  if(linkedTask)showTask(linkedTask);
+  if(linkedTask){
+    if(phaseRows.has(linkedTask.group))foldSection(linkedTask.group,false);
+    if(linkedTask.parentId)openBranches().add(linkedTask.parentId);
+    syncFolds();
+    rows.get(linkedTask.id)?.row.scrollIntoView({block:"center",inline:"nearest"});
+    showTask(linkedTask);
+  }else if(cloudflareProject&&location.hash.startsWith("#task-")&&location.hash!=="#task-manager"){
+    notice("This task is no longer available. Check the schedule or your access.");
+  }
   else if(cloudflareProject&&location.origin===workspaceHost&&location.hash==="#gantt"&&section==="gantt")setExpansion(false);
   if((location.hash==="#task-manager"||document.body.dataset.managerBaseline)&&!pristinePlan())openManager();
 }

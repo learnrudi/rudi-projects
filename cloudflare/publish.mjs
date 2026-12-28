@@ -14,6 +14,8 @@ import {promote,requireVersion,stageVersion} from "./release-version.mjs";
 import {clientTarget} from "./request.mjs";
 import {checksum} from "./storage.mjs";
 import {verifyPilot} from "./verify.mjs";
+import {probeWorkspaceHost} from "./workspace-domain.mjs";
+import {profileStatus} from "./profile-schema.mjs";
 import {migrateWorkspace,probe,workspaceAccess} from "./workspace-deploy.mjs";
 import {verifySchedule} from "./activity-operator.mjs";
 import {releaseInventory} from "./portal-store.mjs";
@@ -74,6 +76,7 @@ async function configuration(entry,workerTag,promoted=false){
     workspace={...settings,TASK_MANAGER:"1"};
     schedule=await verifySchedule(api);
     await probe(access.issuer,request);
+    if(settings.workspaceHost&&!entry.pendingHost)await probeWorkspaceHost(access.issuer,settings.WORKSPACE_AUD,request);
     const run=(sql,params)=>query(api,state.db,sql,params);
     const [table]=await run("SELECT name FROM sqlite_master WHERE type='table' AND name='library_delivery'");
     if(table){
@@ -105,22 +108,24 @@ async function prepareEntry(entry,source){
   const {config,schedule,zoneId,previousConfig,previous}=await configuration(entry,state.workerTag);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
-  const files=target.client===pilot.client?["schema","workspace","activity","manager"]:["schema"];
+  const files=target.client===pilot.client?["schema","workspace","activity","manager","profile"]:["schema"];
   const schema=signature(files.map(file=>readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8")));
   const requireSchema=!!state.releaseVersion||!!state.tabDefaults||build===state.build;
   const before=await accessSnapshot(run,target,operator.email,{requireSchema,reference:true});
   if(!same(entry.slugs.sort(),before.slugs))throw Error("Registered projects differ from the database for "+target.worker);
-  const change=build!==state.build||state.releaseSchema!==schema;
+  const profiles=target.client===pilot.client?await profileStatus(run):undefined;
+  if(profiles)console.log(target.worker,"workspace_profiles",profiles);
+  const change=build!==state.build||state.releaseSchema!==schema||profiles==="missing";
   console.log(target.worker,before.projects,"plans",change?"update":"current");
-  return {...entry,run,before,config,previousConfig,schedule,zoneId,previous,build,requireSchema,schema,change};
+  return {...entry,profiles,run,before,config,previousConfig,schedule,zoneId,previous,build,requireSchema,schema,change};
 }
 
 // File delivery is an explicit, separate operation. Reuse the same read-only
 // verification as a release, including every enrolled workspace binding.
-export async function currentBase(operator){
+export async function currentBase(operator,{pendingHost=false}={}){
   const anchor=await checkpoint(operator,false);
   const record=readRecord(pilot.client,journal(pilot.client),anchor);
-  const entry=await prepareEntry({...record,operator,verify:verifyPilot,request:fetch},await workerBundle());
+  const entry=await prepareEntry({...record,operator,pendingHost,verify:verifyPilot,request:fetch},await workerBundle());
   if(entry.change||entry.previous!==record.state.releaseVersion)
     throw Error("Publish this exact base release before enabling file sharing");
   return {run:entry.run,zoneId:entry.zoneId};
@@ -140,7 +145,11 @@ async function applyEntry(entry,source){
   const version=build===state.build?null:await stageVersion(entry,source);
   await requireVersion(entry,previous);
   await initialize(run);
-  if(entry.target.client===pilot.client)await migrateWorkspace(run);
+  if(entry.target.client===pilot.client){
+    if(await profileStatus(run)!==entry.profiles)throw Error("Workspace profile schema changed");
+    await migrateWorkspace(run);
+    if(await profileStatus(run)!=="current")throw Error("Missing workspace profiles");
+  }
   await verifyEntry(entry,state.workerTag);
   if(version)await promote(entry,source,version,tag=>verifyEntry(entry,tag,true,true));
   else{
