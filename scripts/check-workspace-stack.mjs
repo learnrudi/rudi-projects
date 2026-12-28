@@ -21,7 +21,7 @@ assert.deepEqual(index.provides,app.provides);
 for(const name of ["src/tool-reference.mjs","src/workspace-documents.mjs","src/cli-mcp.md","src/select.css","src/workspace-tree.mjs"]){
   assert.ok(index.inventory.files.some(f=>f.path===name),"Missing from the catalog inventory: "+name);
 }
-for(const name of ["mcp","initiative-actions","workspace","workspace-documents","tool-reference","task-manager","plan","workspace-tree"]){
+for(const name of ["mcp","initiative-actions","workspace","workspace-documents","owner-directory","team-table","tool-reference","task-manager","plan","workspace-tree"]){
   const file="src/"+name+".mjs";
   assert.ok(read(root,file)===read(stack,file),"Different implementations in "+file);
 }

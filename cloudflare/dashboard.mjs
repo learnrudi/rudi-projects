@@ -52,6 +52,7 @@ function initiative(p){
   const href=planHref(p);
   const shared={href,initiative:p.name,slug:p.slug};
   const members=p.team.map((m,index)=>({...m,...shared,index,planRevision:p.planRevision,
+    identity:m.identity||m.profileId,
     supervised:!!p.me&&m.supervisor===p.me}));
   const tasks=p.tasks.map(t=>({...t,...shared}));
   return {...p,members,tasks};
@@ -87,7 +88,7 @@ function linkedPeople(rows){
   const groups=new Map();
   for(const row of rows){
     const {person}=row;
-    if(row.tr.hidden||person.type!=="human"||!person.identity)continue;
+    if(row.tr.hidden||!person.identity)continue;
     if(!groups.has(person.identity))groups.set(person.identity,[]);
     groups.get(person.identity).push(row);
   }
@@ -104,10 +105,12 @@ function linkedPeople(rows){
     roles.textContent=[...new Set(group.map(row=>row.role))].join(" · ");
     const teams=first.tr.querySelector(".memberGroup");
     if(teams)teams.textContent=[...new Set(group.map(row=>row.group).filter(Boolean))].join(" · ");
+    const supervisor=first.tr.querySelector(".supervisor");
+    if(supervisor)supervisor.textContent=[...new Set(group.map(row=>row.supervisor).filter(Boolean))].join(" · ");
     const main=first.tr.querySelector(".openPerson");
     main.onclick=group.length<2?null:event=>{
       event.preventDefault();
-      const dialog=panelFor(first.name+" · Assignments");
+      const dialog=panelFor((first.person.directoryName||first.name)+" · Assignments");
       for(const row of group)link(dialog,row.initiative+" · "+row.role,profileHref(row.person),"workLine");
     };
   }
@@ -124,7 +127,13 @@ function teamDirectory(parent,plans,filter,value){
     return;
   }
   teamTable(parent,people,{directory:true,groupRows:people.some(p=>p.identity)?linkedPeople:null,profile(cell,person){
-    const a=link(cell,person.name,profileHref(person),"openPerson");
+    const a=link(cell,person.directoryName||person.name,profileHref(person),"openPerson");
+    if(person.profileId){
+      const add=node(cell,"button","Add to initiative");
+      add.type="button";
+      add.dataset.addProfile=person.profileId;
+      add.setAttribute("aria-label","Add "+person.directoryName+" to initiative");
+    }
     a.title="Open "+person.name+" in "+person.initiative;
   }});
   if(!["group","type"].includes(filter))return;
@@ -254,6 +263,8 @@ function dashboard(data,{examples=true,local,progress}={}){
     node(root,"h1",title,"tabTitle");
     if(tab==="team"){
       if(canManagePeople)link(root,"People & permissions","#settings","legacyFiling");
+      if(data.directory&&typeof directoryTools==="function")
+        return directoryTools(root,plans,units,save,(area,rows)=>teamDirectory(area,rows,id,value));
       return teamDirectory(root,plans,id,value);
     }
     if(tab==="settings"){

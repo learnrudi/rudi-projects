@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.26. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.27. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-projects --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -9,6 +9,8 @@ These tools operate on authorized local plans. A profile, a connector label or a
 For edits, read the current revision, submit the change and read back the result. On conflict, reread before retrying. Tool hints describe behavior and never confer permission.
 
 New campaigns default to Deliverables. Select `outreach` explicitly to use Prospects, Sequences and Pipeline. Older saved campaigns keep their settings. Use the grouped command, its MCP name, or the short compatibility verb. For example, `initiatives create` and `create` use the same schema.
+
+For the hosted RUDI owner only, use `rudi-projects --help directory`. The explicit `--owner` commands `directory list`, `directory target` and `directory assign` use `directory_list`, `initiatives_read` and `teams_member_save` with an existing profileId. They never open local plans or run in report-only mode.
 
 | CLI | MCP | Compatibility CLI and MCP | Effect |
 | --- | --- | --- | --- |

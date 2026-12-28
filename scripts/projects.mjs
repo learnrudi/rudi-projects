@@ -6,6 +6,7 @@ import {execFile} from "node:child_process";
 import {groupedWorkspace,hostWorkspace,initiativeWorkspace,workspace} from "../src/workspace.mjs";
 import {stdio,execute,tools,actionFor,vocabulary} from "../src/mcp.mjs";
 import {serve} from "../src/serve.mjs";
+import {directoryHelp,runDirectory} from "../src/owner-directory.mjs";
 import {monitor} from "./monitor.mjs";
 
 const args=process.argv.slice(2);
@@ -37,13 +38,19 @@ try{
       !direct||registered||!project||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(project))){
     throw Error("Use mcp --report-only <id> --direct --dir <plan folder>.");
   }
-  if(command==="--help"&&input){
+  if(command==="directory"){
+    if(tree||grouped||pos>=0||registered||direct||limited)throw Error("Directory requires a separate owner session.");
+    console.log(JSON.stringify(await runDirectory(args.slice(1))));
+  }else if(command==="--help"&&input==="directory"){
+    console.log(directoryHelp);
+  }else if(command==="--help"&&input){
     const tool=tools.find(t=>t.name===input||t.name==="projects_"+input);
     if(!tool)throw Error("Unknown tool. Use --help to list commands.");
     console.log(JSON.stringify(tool,null,2));
   }else if(!command||command==="--help"){
     console.log("rudi-projects <command> [JSON or stdin] --dir <plan folder>\n"+
       "rudi-projects serve <id> --dir <plan folder>\nrudi-projects mcp --dir <plan folder>\n"+
+      directoryHelp+"\n"+
       "rudi-projects portfolio <id> <id> [...] --dir <plan folder>\n"+
       "--direct: Use only the selected --dir (default).\n"+
       "--workspace-tree: Create and open projects/, campaigns/ and operations/ with --direct --dir <workspace root>.\n"+

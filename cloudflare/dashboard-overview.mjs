@@ -195,10 +195,10 @@ function overview(plans,mine,creator,local,allPlans){
     const decisions=assigned.filter(t=>t.kind==="decision");
     metric(metrics,"My open tasks",assigned.length,"tasks",()=>workList("My open tasks",assigned));
     metric(metrics,"My decisions",decisions.length,"decision",()=>workList("My decisions",decisions));
-    metric(metrics,"AI teammates I supervise",view.agents.length,"agent",()=>peopleList(view.agents));
+    metric(metrics,"AI teammates I supervise",humanCount(view.agents),"agent",()=>peopleList(view.agents));
   }else{
     metric(metrics,"People",humanCount(view.humans),"people",()=>location.assign("#team/type/Human"));
-    metric(metrics,"AI teammates",view.agents.length,"agent",()=>location.assign("#team/type/Agent"));
+    metric(metrics,"AI teammates",humanCount(view.agents),"agent",()=>location.assign("#team/type/Agent"));
     metric(metrics,"Open tasks",view.open.length,"tasks",()=>workList("Open tasks",view.open));
   }
   if(!mine&&allPlans.some(p=>p.status!==undefined)){

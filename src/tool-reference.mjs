@@ -32,6 +32,7 @@ export function renderReference(){
     "These tools operate on authorized local plans. A profile, a connector label or a task assignment grants no access. Keep secrets out of labels and links. Report-only MCP exposes only "+code("projects_report")+" for one bound ID.","",
     "For edits, read the current revision, submit the change and read back the result. On conflict, reread before retrying. Tool hints describe behavior and never confer permission.","",
     "New campaigns default to Deliverables. Select "+code("outreach")+" explicitly to use Prospects, Sequences and Pipeline. Older saved campaigns keep their settings. Use the grouped command, its MCP name, or the short compatibility verb. For example, "+code("initiatives create")+" and "+code("create")+" use the same schema.","",
+    "For the hosted RUDI owner only, use "+code("rudi-projects --help directory")+". The explicit "+code("--owner")+" commands "+code("directory list")+", "+code("directory target")+" and "+code("directory assign")+" use "+code("directory_list")+", "+code("initiatives_read")+" and "+code("teams_member_save")+" with an existing profileId. They never open local plans or run in report-only mode.","",
     "| CLI | MCP | Compatibility CLI and MCP | Effect |","| --- | --- | --- | --- |"];
   for(const tool of ordered){
     const verb=actionFor(tool.name);

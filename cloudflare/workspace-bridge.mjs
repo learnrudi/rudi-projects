@@ -16,6 +16,16 @@ for(const [slug,name] of [["building-rudi-projects","Building RUDI Projects"],["
 }
 await test.db.prepare("INSERT INTO plan_sources(plan_id,source) SELECT plan_id,'chat:pilot' FROM plan_ids WHERE project='building-rudi-projects'").run();
 if(process.argv.includes("--files"))await test.db.prepare("INSERT INTO library_delivery VALUES(1,'local')").run();
+if(process.argv.includes("--directory")){
+  const {createPlan}=await import("../src/plan.mjs");
+  const plan=createPlan("Directory test","2027-01");
+  plan.team=[];
+  await test.db.prepare("INSERT INTO workspace_unit_settings VALUES(?,1,?)").bind(owner,crypto.randomUUID()).run();
+  const unit=crypto.randomUUID();
+  await test.db.prepare("INSERT INTO workspace_units VALUES(?,?,'Studio','studio',1)").bind(unit,owner).run();
+  await test.db.prepare("INSERT INTO workspace_unit_plans VALUES(?,'launch-verification',?,1)").bind(owner,unit).run();
+  await test.send("/workspace/api",owner,{action:"save",plan});
+}
 if(process.argv.includes("--codex")){
   for(const plan of examplePlans())await test.send("/workspace/api",owner,{action:"save",plan});
   await test.db.prepare("INSERT INTO plan_sources SELECT plan_id,'codex:example',1 FROM plan_ids").run();

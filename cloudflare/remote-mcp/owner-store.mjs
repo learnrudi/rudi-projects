@@ -1,3 +1,4 @@
+import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
 import {readPortfolio} from "./portfolio.mjs";
 import {statusEvent} from "../initiative-status.mjs";
 import {proofGuard} from "./owner-identity.mjs";
@@ -36,13 +37,14 @@ export function projectResult(row,name,args){
   return {...data,revision:row.revision};
 }
 
-export function ownerStore(env,actor){
+export function ownerStore(env,actor,source="Workspace MCP"){
   const proof=proofGuard(actor);
   const {email,sub}=actor;
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
       scope:"RUDI portfolio with current tab access. Edits require writable=true.",writes:mutations.map(([name])=>name)};
+    if(name==="directory_list")return directoryList(primary(),email,args);
     return readPortfolio(primary(),email,name,args);
   }
 
@@ -51,7 +53,7 @@ export function ownerStore(env,actor){
   async function write(name,args){
     const {requestId,preview,...changes}=args;
     const create=name==="initiatives_create";
-    const key="mcp:"+await hash([email,requestId]);
+    const key=(source==="Workspace MCP"?"mcp:":"directory:")+await hash([email,requestId]);
     const fingerprint=await hash([name,changes]);
     const slug=create?"w-"+await hash(["mcp",email,requestId]):undefined;
     const lookup=()=>primary().prepare(one+(create?" AND p.slug=?":" AND i.plan_uuid=?"))
@@ -72,6 +74,9 @@ export function ownerStore(env,actor){
     }
     if(!create&&!row)return unavailable;
     if(create?!!row:row.revision!==args.revision)return conflict;
+    const reuse=name==="teams_member_save"&&changes.profileId;
+    if(reuse&&!await directoryTarget(primary(),email,row.slug,changes))
+      return {error:"Profile unavailable or already assigned. Check directory_list and the destination Team."};
     const change=prepareChange(name,row,changes);
     if(change.error)return change;
     const {document,taskId,memberName}=change;
@@ -97,7 +102,9 @@ export function ownerStore(env,actor){
         WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)"+proof.sql)
         .bind(document,revision,sub,stamp,args.revision,email,args.id,...proof.values));
     }
-    const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source:"Workspace MCP",action:name,taskId,fingerprint}}]);
+    if(reuse)statements.push(...reuseStatements(db,{email,slug:row.slug,revision,
+      profileId:reuse,member:changes.member}));
+    const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source,action:name,taskId,fingerprint}}]);
     statements.push(db.prepare(event.sql).bind(...event.params));
     await db.batch(statements);
     const saved=await lookup();

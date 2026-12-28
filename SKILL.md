@@ -22,7 +22,20 @@ Use the installed RUDI router's projects_list for its configured scope. Default 
 
 Use projects_prospects, projects_sequences, projects_pipeline or projects_deliverables for paged reads and projects_analytics for counts. Use projects_prospect, projects_sequence, projects_move and projects_deliverable for revision-checked changes. Link drafts by prospectId. Never infer that an outreach step happened from draft text. Respect Do not contact. See `src/SHARING.md` in the installed stack for examples.
 
-For a separately configured 0.9.25 remote owner MCP, use
+RUDI owners can reuse people and AI teammates from **Team → Add to initiative**.
+Business units filter the directory by initiative. Membership in a unit never grants access.
+In Claude and Codex, select RUDI and page through `directory_list` to choose the exact
+profile ID. Pass `profileId`, the existing name and type, and a destination role to
+`teams_member_save`. An agent needs a human supervisor already on the destination Team.
+Review the fresh initiative revision first. Do not infer identity from names or copy
+private context between initiatives. Check the new membership and the returned revision.
+
+For the online CLI run `rudi-projects --help directory`. The separate `--owner` commands
+`directory list`, `directory target` and `directory assign` use the hosted owner connection.
+They require an authenticated host bridge or a short-lived owner token and never use
+local folders, local plan copies or report-only sessions.
+
+For a separately configured 0.9.27 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
@@ -41,9 +54,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-## Local tool contract in 0.9.26
+## Local tool contract in 0.9.27
 
-The 0.9.26 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.27 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
