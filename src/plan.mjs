@@ -396,6 +396,11 @@ export function validatePlan(plan,listed=listedFiles) {
     const member={name,type:input.type,role:clean(input.role??"","role",120,false)};
     const teamGroup=clean(input.teamGroup??"","team group",80,false);
     if(teamGroup)member.teamGroup=teamGroup;
+    if(input.responsibilities!==undefined){
+      const description=recordText(input.responsibilities,"responsibilities");
+      if(description.length>600)throw Error("Use at most 600 characters for responsibilities.");
+      if(description)member.responsibilities=description;
+    }
     if(input.access!==undefined){
       if(input.type!=="human")throw Error("Only people can have project access.");
       member.access=accessProfile(input.access);
