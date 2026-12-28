@@ -537,6 +537,12 @@
       "title": "Refresh the RUDI Workspace public demo for Projects, Campaigns and Operations",
       "merged_at": "2026-12-28T02:07:17Z",
       "merge_commit_sha": "685b84badfd0c785d095d8840014af4b29e35f48"
+    },
+    {
+      "number": 90,
+      "title": "Release RUDI Workspace 0.9.18 with branded Cloudflare sign-in, invitations and public demo",
+      "merged_at": "2026-12-28T02:19:26Z",
+      "merge_commit_sha": "55279678021ae50b5ba33a41a2946e4e5b34b219"
     }
   ]
 }
