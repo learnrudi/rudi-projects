@@ -815,7 +815,7 @@ def exercise(browser,pipe,folder):
     assert home.locator(".profile").count()>0
     team=home.get_by_role("table",name="Team assignments")
     assert team.locator("th").all_text_contents()==["Name","Type","Role","Group","Initiative","Supervisor"]
-    team.get_by_role("button",name="Initiative").click()
+    team.get_by_role("button",name="Initiative",exact=True).click()
     assert team.locator("th.personPlan").get_attribute("aria-sort")=="ascending"
     home.get_by_label("Filter by team initiative").select_option(index=1)
     assert len(set(team.locator("tr:visible .personPlan a").all_text_contents()))==1
