@@ -39,10 +39,12 @@ export function portalSite(store,data,source){
   function save(changes,previous){
     if(!same(store.read(),data))throw Error("Portal receipt changed");
     const release={build:changes.build,workerTag:changes.workerTag,deployed:changes.releaseVersion,
-      digest:portal.digest,previous,...(guests?{guests}:{}),when:new Date().toISOString()};
+      digest:portal.digest,previous,...(receipt.webOwner?{alternate:receipt.webOwner.alternate}:{}),...(guests?{guests}:{}),when:new Date().toISOString()};
     store.write({...data,resources:{...receipt,workerTag:release.workerTag,portalRelease:release}});
   }
-  const build=signature(guests?[source,portal.digest,guests]:[source,portal.digest]);
+  const inputs=guests?[source,portal.digest,guests]:[source,portal.digest];
+  if(receipt.webOwner)inputs.push(receipt.webOwner);
+  const build=signature(inputs);
   return {...portal,defaults:portalTabs,source,build,receipt,prior,registration,save};
 }
 

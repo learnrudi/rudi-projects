@@ -26,7 +26,7 @@ function sample(companySubdomain){
       people:people.map(p=>p.name),files:plan.library.items.map(doc=>doc.id)}},owner);
 }
 
-export async function portalFixture({audience="guest",mail=true,shell,companySubdomain}={}){
+export async function portalFixture({audience="guest",mail=true,shell,companySubdomain,alternate}={}){
   const {plan,profile,target:{slug,host,client}}=sample(companySubdomain);
   if(shell)profile.colors.shell=shell;
   const bytes=new TextEncoder().encode(JSON.stringify(profile)),digest=await checksum(bytes);
@@ -39,7 +39,7 @@ export async function portalFixture({audience="guest",mail=true,shell,companySub
     ...(mail?{email:{send_email:[{name:"PROJECT_INVITES",allowed_sender_addresses:["projects@example.org"],
       allowed_destination_addresses:[guest]}]}}:{}),
     bindings:{PORTAL_DIGEST:digest,ACCESS_ISSUER:issuer,ACCESS_AUD:"owner",VIEW_AUD:"view",WORKSPACE_OWNER:owner,
-      ...(audience?{PORTAL_GUEST_AUD:audience}:{}),...(mail?{INVITE_FROM:"projects@example.org"}:{})},
+      ...(alternate?{WEB_OWNER_ALTERNATE:alternate}:{}),...(audience?{PORTAL_GUEST_AUD:audience}:{}),...(mail?{INVITE_FROM:"projects@example.org"}:{})},
     outboundService(req){
       if(req.url!==issuer+"/cdn-cgi/access/certs")throw Error("Unexpected external request");
       return Response.json({keys:[jwk]});

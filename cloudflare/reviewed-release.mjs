@@ -1,3 +1,4 @@
+import {verifyWebOwner} from "./web-owner-policy.mjs";
 import {reviewedProfiles,createProfiles} from "./profile-schema.mjs";
 import {guestAccess} from "./guest-access.mjs";
 import {inviteBindings,verifySender} from "./invite-sender.mjs";
@@ -9,8 +10,9 @@ import {livePilotVersion,verifyBindings} from "./deploy.mjs";
 import {checksum} from "./storage.mjs";
 import {stageVersion,promote,requireVersion} from "./release-version.mjs";
 
-export function portalMetadata(receipt,email,target,digest,registration){
+export function portalMetadata(receipt,email,target,digest,registration,alternate){
   const vars={ACCESS_ISSUER:receipt.issuer,ACCESS_AUD:receipt.editorAud,VIEW_AUD:receipt.viewerAud,WORKSPACE_OWNER:email};
+  if(alternate)vars.WEB_OWNER_ALTERNATE=alternate;
   if(digest)vars.PORTAL_DIGEST=digest;
   if(registration){
     const {audience}=registration;
@@ -32,13 +34,14 @@ async function policies({operator:{api,email},target:{host},receipt}){
   const editor=await api("/access/apps/"+receipt.editorApp);
   const rules=await api("/access/apps/"+main.id+"/policies?per_page=100");
   const owner=await api("/access/policies/"+receipt.ownerPolicy);
-  const valid=(item,domain,rule,aud)=>item.type==="self_hosted"&&item.domain===domain&&item.aud===aud&&aud&&
-    item.policies.length===1&&item.policies[0].id===rule.id&&rule.decision==="allow"&&
+  const selected=await verifyWebOwner(api,editor,receipt.ownerPolicy,email,receipt.webOwner);
+  const valid=(item,domain,rule,aud,policy=rule.id)=>item.type==="self_hosted"&&item.domain===domain&&item.aud===aud&&aud&&
+    item.policies.length===1&&item.policies[0].id===policy&&rule.decision==="allow"&&
     !rule.require?.length&&!rule.exclude?.length&&rule.include.length&&
     rule.include.every(r=>Object.keys(r).length===1&&r.email?.email)&&
     !item.destinations?.some(d=>d.uri!==domain)&&!item.self_hosted_domains?.some(d=>d!==domain);
   if(rules.length!==1||!valid(app,host,rules[0],receipt.viewerAud)||receipt.viewerAud===receipt.editorAud||
-    !valid(editor,host+"/projects",owner,receipt.editorAud)||owner.include.length!==1||
+    !valid(editor,host+"/projects",owner,receipt.editorAud,selected)||owner.include.length!==1||
     owner.include[0].email.email.toLowerCase()!==email||editor.app_launcher_visible!==false)
     throw Error("Reviewed site sign-in boundaries changed");
   const emails=rules[0].include.map(r=>r.email.email.toLowerCase()).sort();
@@ -152,8 +155,8 @@ export async function prepareReviewed(operator,site,issuer,request){
   const {id:previous,tag:workerTag,bindings}=await deployedWorker(operator.api,target);
   if(previous!==prior.deployed||!workerTag||prior.workerTag&&prior.workerTag!==workerTag)
     throw Error("Unexpected reviewed site revision");
-  const previousConfig=portalMetadata(receipt,operator.email,target,prior.digest,prior.guests?site.registration:undefined);
-  const config=portalMetadata(receipt,operator.email,target,site.digest,site.registration);
+  const previousConfig=portalMetadata(receipt,operator.email,target,prior.digest,prior.guests?site.registration:undefined,prior.alternate);
+  const config=portalMetadata(receipt,operator.email,target,site.digest,site.registration,receipt.webOwner?.alternate);
   const entry={...site,operator,request,root,previous,state:{workerTag},previousConfig,config};
   verifyBindings(bindings,previousConfig.bindings);
   entry.before=await verify(entry,workerTag);

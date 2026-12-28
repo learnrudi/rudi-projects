@@ -152,6 +152,18 @@ def exercise(browser, pipe):
         expect(page.get_by_text("Unassigned", exact=True)).to_be_visible()
         assert page.url == home + "#clients"
         assert "Studio Launch" not in page.content()
+    for width in (390, 1240):
+        company = session("second@learnrudi.com")
+        company.set_viewport_size({"width": width, "height": 800})
+        company.locator("#workspaceSwitcher summary").click()
+        link = company.locator("#workspaceSwitcher").get_by_role("link", name="Example Studio")
+        expect(link).to_have_attribute("href", handoff)
+        link.click()
+        company.wait_for_url(studio + "/projects/workspace/home")
+        company.get_by_role("link", name="Portfolio", exact=True).click()
+        expect(company.locator(".planRow")).to_have_count(2)
+        assert company.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        company.context.close()
     other = session("other@example.org")
     expect(other.locator("#workspaceSwitcher")).to_have_count(0)
     assert other.goto(selected).status == 404

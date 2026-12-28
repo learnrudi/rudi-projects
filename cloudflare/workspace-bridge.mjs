@@ -2,9 +2,10 @@ import {fixture,owner} from './workspace-fixture.mjs';
 import {examplePlans} from '../scripts/examples.mjs';
 import {decompose,storeFiles} from './storage.mjs';
 import {createInterface} from 'node:readline';
+const alternate=process.argv.includes("--switch")?"second@learnrudi.com":undefined;
 const test=await fixture(()=>({
   version:1,repo:"Example/Project",repoId:1234,branch:"main",merges:[]
-}),{manager:true,shared:"guests",mail:["jordan@client.example"]});
+}),{alternate,manager:true,shared:"guests",mail:["jordan@client.example"]});
 for(const [slug,name] of [["building-rudi-projects","Building RUDI Projects"],["launch-verification","Launch verification"]]){
  const [project]=examplePlans();
  project.team.find(m=>m.type==="human").access={role:"owner",tabs:{}};
@@ -34,7 +35,7 @@ let portal;
 if(process.argv.includes("--switch")){
  const {portalFixture}=await import("./portal-fixture.mjs");
  const {recordMembership}=await import("./workspace-registration.mjs");
- portal=await portalFixture({mail:false});
+ portal=await portalFixture({alternate,mail:false});
  await portal.db.prepare(`INSERT INTO projects(slug,client,revision,document,active)
    SELECT 'training',client,'v2',json_set(document,'$.name','Private training'),1 FROM projects WHERE slug=?`)
    .bind(portal.slug).run();

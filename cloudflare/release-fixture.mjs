@@ -136,5 +136,5 @@ export function fleet(t,{guests=false,legacyMail=false}={}){
     apply,source,anchor,baseOnly,enableInvites,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
     request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
   });
-  return {run,clients,one,two,base,writes,domains,guestApp,guestRule,sender,dns};
+  return {run,clients,one,two,base,anchor,writes,domains,guestApp,guestRule,sender,dns};
 }

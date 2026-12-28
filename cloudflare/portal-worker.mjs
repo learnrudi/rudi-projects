@@ -10,6 +10,7 @@ import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
 import {ownerDashboard,viewerDashboard} from "./portal-workspace.mjs";
 import {ownerProjects,portfolioPage,workspaceLinks} from "./portal-schedules.mjs";
 import {route,renderView} from "./portal-view.mjs";
+import {webPrincipal} from "./web-principal.mjs";
 import {portalSharing} from "./portal-approvals.mjs";
 import {permissions,viewerTabs} from "./portal-permissions.mjs";
 import {decodeProfile,profileKey,themeCSS} from "./portal-profile.mjs";
@@ -134,7 +135,8 @@ async function serve(request,env){
   if(!dest||dest.guest&&!sharing)return reply(404);
   const editor="/projects/"+(dest.ownerSlug??slug);
   if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions"||dest.page==="profile")))return reply(405);
-  const actor=await authenticate(request,env,dest).catch(()=>null);
+  const identity=await authenticate(request,env,dest).catch(()=>null);
+  const actor=identity&&dest.private?webPrincipal(env,identity,env.ACCESS_AUD):identity;
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
   function workspace(data){

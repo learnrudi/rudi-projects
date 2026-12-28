@@ -16,7 +16,7 @@ const issuer="https://example.cloudflareaccess.com";
 export const listed=({library,...plan})=>library?{...plan,library:{...library,items:library.items.map(({data,...item})=>
   data===undefined?item:{...item,digest:createHash("sha256").update(Buffer.from(data,"base64")).digest("hex")})}}:plan;
 
-export async function fixture(github,{manager=false,shared,mail=false}={}){
+export async function fixture(github,{manager=false,shared,mail=false,alternate}={}){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
   const mf=new Miniflare(convertV4MiniflareOptions({
@@ -25,7 +25,7 @@ export async function fixture(github,{manager=false,shared,mail=false}={}){
     ...(mail?{email:{send_email:[{name:"PROJECT_INVITES",allowed_sender_addresses:["projects@example.org"],
       ...(Array.isArray(mail)?{allowed_destination_addresses:mail}:{})}]}}:{}),
     bindings:{...(mail?{INVITE_FROM:"projects@example.org"}:{}),...(shared?{SHARED_AUD:shared}:{}),TASK_MANAGER:manager?"1":"0",HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
-      WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
+      ...(alternate?{WEB_OWNER_ALTERNATE:alternate}:{}),WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
     outboundService(request){
       if(github&&request.url.startsWith("https://raw.githubusercontent.com/"))return Response.json(github(request.url));
       if(request.url!==issuer+"/cdn-cgi/access/certs")throw Error("Unexpected remote request");
