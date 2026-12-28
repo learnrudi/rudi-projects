@@ -1,5 +1,6 @@
 import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
+import {sandbox,isolated,sampleAction} from "./sandbox.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {availableTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
 import {managePlan} from "./manager.mjs";
@@ -136,6 +137,7 @@ async function workspace(request,env,actor,path){
   let input;
   try{input=await changeBody(request)}catch{return reply(400)}
   if(!input)return reply(413);
+  if(env.sample&&!sampleAction(input?.action))return reply(403);
   const {status,data}=await workspaceAction(env,actor,input);
   return reply(status,JSON.stringify(data),"application/json");
 }
@@ -154,7 +156,7 @@ async function managerRequest(request,env,actor,id){
 
 async function serve(request,env){
   const url=new URL(request.url);
-  const alias=url.origin==="https://workspace.learnrudi.com";
+  const alias=env.sample||url.origin==="https://workspace.learnrudi.com";
   if(alias){
     if(!baseWorkspace(env))return reply(404);
     if(request.method==="GET"){
@@ -198,6 +200,11 @@ async function serve(request,env){
   const identity=await identify(request,env,audience).catch(()=>null);
   const actor=identity&&!guest&&baseWorkspace(env)?webPrincipal(env,identity,audience):identity;
   if(!actor)return workspaceHome?reply(401,alias?WORKSPACE_SIGN_IN.replace('href="/workspace"','href="/"'):WORKSPACE_SIGN_IN,"text/html"):reply(401);
+  if(env.sample){
+    if(actor.email!==env.login)return reply(403);
+    actor.email=env.WORKSPACE_OWNER;
+    actor.sub="sample-owner";
+  }
   if(guest){
     if(!guestEmail(env,actor.email))return reply(403);
     if(!match)return guestPortal(request,env,actor,url.pathname);
@@ -368,8 +375,11 @@ function page(plan,project,tabs,attributes,choices){
 }
 
 export default {
-  scheduled(event,env,ctx){return whileAvailable(env,()=>scheduled(event,env,ctx))},
+  scheduled(event,env,ctx){if(isolated(env))return;return whileAvailable(env,()=>scheduled(event,env,ctx))},
   async fetch(request,env){
-    try{return await whileAvailable(env,()=>serve(request,env))}catch{return reply(503,"Project temporarily unavailable.")}
+    try{
+      if(isolated(env))return await sandbox(request,env,serve);
+      return await whileAvailable(env,()=>serve(request,env));
+    }catch{return reply(503,"Project temporarily unavailable.")}
   }
 };

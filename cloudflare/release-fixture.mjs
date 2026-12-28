@@ -54,7 +54,7 @@ function deployment(t,target){
   return {target,db,data,store,config,app,policy,access,version:"before",staged:0};
 }
 
-export function fleet(t,{guests=false,legacyMail=false}={}){
+export function fleet(t,{guests=false,legacyMail=false,approve=async()=>{}}={}){
   const clients=[pilot,clientTarget("one","sample"),clientTarget("two","sample")].map(target=>deployment(t,target));
   const [base,one,two]=clients;
   const lookup=id=>clients.find(c=>c.target.client===id);
@@ -133,7 +133,7 @@ export function fleet(t,{guests=false,legacyMail=false}={}){
   }
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
   const run=(apply=true,source="synthetic worker",baseOnly=false,enableInvites=false)=>rollout({api,email,account:"account"},{
-    apply,source,anchor,baseOnly,enableInvites,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
+    apply,source,anchor,baseOnly,enableInvites,approve,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
     request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
   });
   return {run,clients,one,two,base,anchor,writes,domains,guestApp,guestRule,sender,dns};

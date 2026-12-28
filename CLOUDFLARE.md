@@ -1,5 +1,8 @@
 # RUDI Workspace on Cloudflare
 
+Start with [the web release workflow](docs/web-staging.md) for localhost,
+automatic staging and the one-time production approval.
+
 See [the architecture guide](docs/architecture.md) for ownership and [the
 local tool reference](docs/cli-mcp.md) for file-backed operations. Access
 authenticates the browser. Workers verify the actor, D1 memberships, tab

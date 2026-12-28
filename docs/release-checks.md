@@ -9,6 +9,14 @@ For interface changes, compare the affected screens with the
 [design guidelines](design-system.md) and include the interaction and
 viewport checks in the review.
 
+## Hosted web builds
+
+Follow [localhost, automatic staging and production approval](web-staging.md).
+A merge starts verification. A passing main build can update the isolated
+web staging host. Releasing that exact build to production requires a
+separate decision. Keep the owner MCP, portals and registry on their own
+release paths.
+
 ## Before integration
 
 1. Check the app and registry worktrees for concurrent changes. Update the

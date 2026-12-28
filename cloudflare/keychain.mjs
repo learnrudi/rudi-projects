@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
+const web=["--plan-web-staging","--setup-web-staging","--verify-web-staging"].includes(mode);
 const remote=["--plan-writer-owner","--update-writer-owner","--verify-writer-owner","--rollback-writer-owner",
   "--plan-directory-owner","--migrate-directory-owner","--inspect-maintenance-owner","--plan-maintenance-owner","--update-maintenance-owner",
   "--verify-maintenance-owner","--rollback-maintenance-owner","--plan-callback-owner","--apply-callback-owner",
@@ -14,12 +15,12 @@ const remote=["--plan-writer-owner","--update-writer-owner","--verify-writer-own
   "--plan-mcp-owner","--deploy-mcp-owner","--verify-mcp-owner","--update-mcp-owner","--rollback-mcp-owner",
   "--plan-mcp-staging","--deploy-mcp-staging","--verify-mcp-staging"].includes(mode);
 const portal=["--plan-portfolio","--publish-portfolio","--plan-portal-project","--add-portal-project"].includes(mode);
-if(process.argv.length>3||!remote&&!portal&&!["--plan-web-owner","--apply-web-owner","--plan-workspace-branding","--apply-workspace-branding","--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",
+if(process.argv.length>3||!web&&!remote&&!portal&&!["--plan-web-owner","--apply-web-owner","--plan-workspace-branding","--apply-workspace-branding","--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",
   "--setup-portal-guests","--setup-guest-access","--plan-base","--publish-base","--plan-workspace-membership","--register-workspace-membership","--plan-base-invites","--publish-base-invites","--plan-workspace-domain","--setup-workspace-domain","--setup-file-sharing","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
   throw Error("Unknown Projects action. Use --plan-release to check the release inventory.");
 if(routeRelease(mode,primaryCheckout()))process.exit(0);
-const script=fileURLToPath(new URL(remote?"./remote-mcp/operator.mjs":portal?"./portal-operator.mjs":"./operator.mjs",import.meta.url));
-const file=new URL("private/cloudflare-operator.local.json",remote||portal?primaryCheckout():new URL("../",import.meta.url));
+const script=fileURLToPath(new URL(web?"./stage-setup.mjs":remote?"./remote-mcp/operator.mjs":portal?"./portal-operator.mjs":"./operator.mjs",import.meta.url));
+const file=new URL("private/cloudflare-operator.local.json",web||remote||portal?primaryCheckout():new URL("../",import.meta.url));
 const {vault}=JSON.parse(readFileSync(file,"utf8"));
 if(typeof vault!=="string"||!/^[- a-z0-9_]{1,80}$/i.test(vault))throw Error("Invalid operator vault");
 const {HOME,PATH,TMPDIR,USER,LOGNAME,LANG}=process.env;

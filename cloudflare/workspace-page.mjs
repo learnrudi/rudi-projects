@@ -1,7 +1,7 @@
 // The two Access audiences have separate paths. Guests only see the invitation.
 const guestPortal=location.pathname.startsWith("/shared/");
 const home=guestPortal?"/shared":"/workspace";
-const landing=location.hostname==="workspace.learnrudi.com"?"/":home;
+const landing=["workspace.learnrudi.com","staging.workspace.learnrudi.com","localhost","127.0.0.1"].includes(location.hostname)?"/":home;
 if(landing!==home){
   document.querySelector(".workspaceLink").href=landing;
   document.querySelector("#accountMenu a").href=landing+"#settings";
