@@ -60,7 +60,7 @@ On a phone, check **+ New â†’ Import plan**, the account menu and **Portfolio â†
 
 Apply the repeatable `cloudflare/workspace.sql` schema with the base release before activating the new dashboard. It adds `workspace_unit_settings`, `workspace_units` and `workspace_unit_plans`. Units start off. Enabling them in Settings seeds four editable names. Classifying an initiative leaves its document, owner, access and storage unchanged. A stale edit requires a refresh. The recovery checks include all three tables.
 
-For 0.9.29 apply the repeatable `cloudflare/workspace.sql` schema before
+For 0.9.31 apply the repeatable `cloudflare/workspace.sql` schema before
 enabling either the base Worker or owner MCP workflow tools. Verify
 `operation_records` and its unique per-project request and version constraints.
 Use the existing Workspace Access policies and private D1 and R2 bindings.
@@ -477,3 +477,27 @@ Run the Worker tests and browser check above before an authorized release. The [
 The single timer runs every 15 minutes. Each invocation checks up to ten active connections, oldest attempt first. Larger workspaces take multiple cycles. The reader accepts up to 4 MB and 20,000 records per feed. It requests a fixed public GitHub path without credentials or plan information and checks the recorded repository ID, name and branch. An invalid feed, inactive owner, stale revision or conflicting task or link prevents that import. Failures are isolated and retried. The log shows check status. If a merge is absent from the feed, inspect the publishing run on GitHub and rerun it after fixing the cause.
 
 Each check compares full history with durable keys for that plan, repository and PR. Delayed records remain eligible. [D1 batches](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) keep writes and receipts together. This importer creates no Task Manager source grants. Avoid configuring a separate importer for the same PRs. Refresh an open plan after an external change. Download an unsaved draft before reloading if there is a conflict. Keep the activity and connection tables on rollback.
+
+### Additional owner destinations
+
+Before enabling setup, verify the base schema, activity, manager, directory
+and workspace migrations. Check `workspace_owners`, `workspace_setups`,
+`workspace_support` and the `workspace_preconditions` guard in each destination.
+The pre-existing paired-owner maintenance procedure retains its reviewed
+Access policy and portal configuration. It does not enroll new tenants.
+
+For a separately reviewed writable destination, provision a dedicated
+database, private bucket and Workspace origin. Configure the Owner Worker
+with an `MCP_WORKSPACES` JSON array of entries like this synthetic one.
+
+```json
+[{"id":"3740458f-b38f-48ee-8d8e-c6780ab0774a","name":"Example","binding":"ORG_EXAMPLE","origin":"https://example.learnrudi.com"}]
+```
+
+The prefix selects `ORG_EXAMPLE_DB` and `ORG_EXAMPLE_FILES`. Never alias
+another tenant or reuse portal storage. Authorize the specific owner in
+Access and in that database's `workspace_owners` by issuer, subject,
+organization and verified email. Require enabled and can_create. Rotate
+the grant revision whenever access changes. No tool can provision these
+bindings or promote a member. Confirm discovery, denial, recovery and
+the destination links with synthetic data before rollout.

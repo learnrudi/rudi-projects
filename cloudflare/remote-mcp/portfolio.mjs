@@ -1,6 +1,9 @@
+import {availableTabs} from "../permissions.mjs";
+import {scope} from "./owner-scope.mjs";
 import {capabilitiesFor} from "../../src/plan.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus} from "../initiative-status.mjs";
 import {projectView,readProject} from "./reads.mjs";
+import {hostedPrerequisites} from "./owner-prerequisites.mjs";
 import {ownerTasks} from "./owner-tasks.mjs";
 import {inbox} from "./owner-team.mjs";
 
@@ -8,11 +11,15 @@ import {inbox} from "./owner-team.mjs";
 // can still be limited to a viewer or contributor with only selected tabs.
 const from=` FROM projects p JOIN plan_ids i ON i.project=p.slug
   JOIN members m ON m.project=p.slug
+  LEFT JOIN workspace_unit_settings us ON us.owner=m.email AND us.enabled=1 AND m.role='owner'
+  LEFT JOIN workspace_unit_plans up ON up.owner=us.owner AND up.project=p.slug
+  LEFT JOIN workspace_units u ON u.owner=us.owner AND u.id=up.unit_id
   LEFT JOIN project_tab_access a ON a.project=p.slug AND a.email=m.email
   LEFT JOIN original_tab_layouts l ON l.project=p.slug
   LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email
   WHERE ${portfolioScope}`;
 const columns=`SELECT i.plan_uuid AS id,p.slug,p.client,p.revision,m.role,a.tabs,l.layout AS originalLayout,
+  us.enabled AS unitsEnabled,up.unit_id AS unitId,up.revision AS assignment,u.name AS unitName,
   s.member AS linkedMember,${lifecycleColumn},
   (m.role='owner' AND p.client='rudi-online' AND NOT EXISTS
     (SELECT 1 FROM workspace_client_plans c WHERE c.project=p.slug AND c.client_id IS NOT NULL)) AS writable,`;
@@ -30,6 +37,11 @@ function projection(row){
     {total:view.tasks.length,done:view.tasks.filter(t=>t.status==="Done").length}:row;
   const status=initiativeStatus(view.schedule?progress:null,row.lifecycle,view.summary.type);
   const fields={status,writable:!!row.writable,revision:row.revision};
+  if(row.writable&&row.unitsEnabled){
+    fields.businessUnitId=row.unitId;
+    fields.businessUnitName=row.unitName;
+    fields.businessUnitAssignmentRevision=row.assignment??0;
+  }
   if(view.schedule)fields.openTasks=progress.total-progress.done;
   else delete view.summary.endDate;
   if(view.summary.type==="role")view.summary.type="operation";
@@ -55,8 +67,16 @@ export async function readPortfolio(db,email,name,args){
     const plan=JSON.parse(row.document);
     data.capabilities=capabilitiesFor(plan);
     data.domain=plan.domain??"";
+    if(row.writable){
+      const links=await db.prepare("SELECT i.plan_uuid AS id,p.revision"+scope+
+        " AND p.slug IN (SELECT operation FROM workspace_support WHERE project=? UNION SELECT project FROM workspace_support WHERE operation=?) ORDER BY i.plan_uuid")
+        .bind(email,row.slug,row.slug).all();
+      if(links.results.length)data[plan.type==="role"?"setupProjects":"supports"]=links.results;
+      if(availableTabs(plan).includes("deliverables")&&plan.deliverables?.length)
+        data.deliverables=plan.deliverables.map(({id,name,owner,due,status,criteria})=>({id,name,owner,due,status,criteria}));
+    }
   }
-  if(name==="projects_tasks"&&view.schedule&&row.writable===1)ownerTasks(row,data,args);
+  if(name==="projects_tasks"&&view.schedule&&row.writable===1)ownerTasks(row,data,args,(await hostedPrerequisites(db,email,row)).read);
   if(name==="projects_report")data.status=view.summary.status;
   return {...data,revision:row.revision};
 }

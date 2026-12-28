@@ -36,6 +36,12 @@ export async function inventory(query){
       }
     }
   }
+  const setup=await query("SELECT name FROM sqlite_schema WHERE type='table' AND name IN ('workspace_setups','workspace_support') ORDER BY name");
+  for(const {name} of setup){
+    const sql=name==="workspace_setups"?"SELECT * FROM workspace_setups ORDER BY organization,owner,request_key":
+      "SELECT * FROM workspace_support ORDER BY project,operation";
+    for(const row of await query(sql))records.push(await checksum(new TextEncoder().encode(JSON.stringify([name,row]))));
+  }
   return {projects,files:[...files.values()],...(records.length?{records}:{})};
 }
 

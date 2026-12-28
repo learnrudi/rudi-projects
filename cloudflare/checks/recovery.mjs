@@ -158,3 +158,16 @@ test("operation snapshots include immutable R2 result references and detect chan
   db.exec("UPDATE operation_records SET version=2");
   assert.notDeepEqual(await inventory(io.query),before);
 });
+
+test("recovery includes setup receipts and never restores a revoked organization grant",async t=>{
+  const {db,io}=await setup(t);
+  const {inventory}=await import("../recovery-files.mjs");
+  const {permissions,reconcile}=await import("../recovery-access.mjs");
+  const before=await inventory(io.query);
+  db.exec("INSERT INTO workspace_setups(organization,owner,actor,request_key,fingerprint,receipt) VALUES('demo','owner','sub','request','digest','{}')");
+  assert.notDeepEqual(await inventory(io.query),before);
+  const current=await permissions(io.query);
+  db.exec("INSERT INTO workspace_owners VALUES('demo','issuer','sub','owner',1,1,'v1')");
+  assert.equal(await reconcile(io.query,current),1);
+  assert.equal(db.prepare("SELECT enabled FROM workspace_owners").get().enabled,0);
+});

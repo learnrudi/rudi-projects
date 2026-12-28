@@ -26,6 +26,10 @@ activity log. The event and guarded revision change commit in one batch.
 Regular plan saves leave this event intact. Restoring automatic status uses
 current task counts. The database active flag remains an access check.
 The organization dashboard groups initiatives by business unit when enabled.
+The Owner MCP reads and writes the same owner-scoped assignments. A dashboard
+edit can advance the assignment revision alone. A combined MCP save checks
+the destination, settings and assignment before writing the initiative,
+classification and activity receipt together in one D1 batch.
 Each initiative has its own Team, tasks, Library, decisions and permitted views.
 A visible name alone cannot identify a person across initiatives.
 
@@ -95,3 +99,14 @@ The packaged server speaks stdio. Remote MCP with delegated sign-in is a
 separate integration. Do not treat a browser session, CLI install or local
 profile as authorization for hosted MCP. The [earlier managed editor](../MANAGED-TASKS.md)
 is retained for compatibility and is outside the current Cloudflare deployment.
+
+## Hosted workforce setup
+
+The assistant drafts a structured proposal. `cloudflare/remote-mcp/destinations.mjs`
+resolves an authorized organization to a pinned Worker environment.
+`workforce.mjs` uses the portfolio owner scope, directory triggers, shared plan
+validation and versioned Operation records. Preview reads current versions
+and produces a digest without saving. Apply repeats validation, guards the
+read versions inside a D1 batch and records one receipt for the selected
+changes. Cross-initiative references resolve inside that same database.
+The local stack retains its original folder and report-only boundaries.

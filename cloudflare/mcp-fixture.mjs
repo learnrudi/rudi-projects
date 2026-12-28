@@ -13,9 +13,11 @@ export async function fixture(t,entry="pilot",extra={}){
   const url="https://"+(real?"workspace-mcp":hosted?"mcp.workspace":"workspace-mcp-staging")+".learnrudi.com/mcp";
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
+  const routes=JSON.parse(extra.MCP_WORKSPACES??"[]");
+  const bindings=key=>[key,...(extra.MCP_PORTAL?["PORTAL_"+key]:[]),...routes.map(r=>r.binding+"_"+key)];
   const mf=new Miniflare(convertV4MiniflareOptions({
     modules:true,script:await bundleMcp(entry),compatibilityDate:"2026-08-01",
-    ...(hosted||real?{d1Databases:extra.MCP_PORTAL?["DB","PORTAL_DB"]:["DB"],r2Buckets:extra.MCP_PORTAL?["FILES","PORTAL_FILES"]:["FILES"]}:{}),
+    ...(hosted||real?{d1Databases:bindings("DB"),r2Buckets:bindings("FILES")}:{}),
     bindings:{...extra,MCP_AUD:"remote",ACCESS_ISSUER:issuer,...(hosted?
       {CLIENT:"rudi",WORKSPACE_AUD:"web",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"learnrudi.com"}:{MCP_OWNER:owner,...(real?{MCP_SCOPE:"rudi-online-owner"}:{})})},
     outboundService(req){

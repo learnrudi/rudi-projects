@@ -156,3 +156,41 @@ CREATE TABLE IF NOT EXISTS operation_records (
   PRIMARY KEY(project,record,version),
   UNIQUE(project,request_key)
 );
+
+-- Provisioned independently in each writable organization. A portal
+-- registration is never an organization creation grant.
+CREATE TABLE IF NOT EXISTS workspace_owners (
+  organization TEXT NOT NULL,
+  issuer TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  email TEXT NOT NULL,
+  enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+  can_create INTEGER NOT NULL CHECK(can_create IN (0,1)),
+  revision TEXT NOT NULL,
+  PRIMARY KEY(organization,issuer,subject)
+);
+
+CREATE TABLE IF NOT EXISTS workspace_setups (
+  organization TEXT NOT NULL,
+  owner TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+  recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(organization,owner,request_key)
+);
+
+CREATE TABLE IF NOT EXISTS workspace_support (
+  project TEXT NOT NULL REFERENCES projects(slug),
+  operation TEXT NOT NULL REFERENCES projects(slug),
+  PRIMARY KEY(project,operation)
+);
+
+-- Abort the entire D1 batch if a reviewed destination changed before commit.
+CREATE VIEW IF NOT EXISTS workspace_preconditions AS SELECT 1 AS valid;
+
+CREATE TRIGGER IF NOT EXISTS workspace_guard INSTEAD OF INSERT ON workspace_preconditions
+BEGIN
+  SELECT CASE WHEN NEW.valid IS NOT 1 THEN RAISE(ABORT,'Workforce preview changed') END;
+END;

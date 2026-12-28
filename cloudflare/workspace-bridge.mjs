@@ -31,6 +31,29 @@ if(process.argv.includes("--codex")){
   for(const plan of examplePlans())await test.send("/workspace/api",owner,{action:"save",plan});
   await test.db.prepare("INSERT INTO plan_sources SELECT plan_id,'codex:example',1 FROM plan_ids").run();
 }
+// The bridge only serves a synthetic Miniflare instance. Exercise the same
+// setup service and approval version that the separate Owner Worker uses.
+if(process.argv.includes("--workforce")){
+  const {workforce}=await import("./remote-mcp/workforce.mjs");
+  const {proposal}=await import("./remote-mcp/workforce-schema.mjs");
+  const draft=proposal.parse({enableUnits:true,selected:["desk","launch"],profiles:[
+    {key:"lead",type:"human",name:"Riley"},{key:"analyst",type:"agent",name:"Market analyst"}],
+    initiatives:[
+      {key:"desk",unit:"Acquisitions",name:"Screen properties",month:"2027-01",type:"operation",supervisor:"lead",
+       members:[{profile:"analyst",supervisor:"lead",role:"Review zoning"}],
+       workflows:[{definition:{name:"Address screening",trigger:"New property",inputLabel:"Address",steps:[
+         {key:"check",name:"Check zoning",instruction:"Check the parcel",assignee:"Market analyst",output:"Zoning brief"}]}}]},
+      {key:"launch",unit:"Acquisitions",name:"Prepare intake",month:"2027-01",type:"project",supervisor:"lead",supports:["desk"],
+       tasks:[{key:"form",name:"Review intake form",start:"2027-01-07",assignee:"Riley"}],
+       documents:[{key:"template",title:"Intake template",url:"https://example.org/intake",tasks:["form"]}],
+       deliverables:[{key:"brief",name:"Launch checklist",owner:"Riley"}]}]});
+  const setup=(name,args)=>workforce({DB:test.db,FILES:test.bucket},{email:owner,sub:"fixture"},name,args);
+  const preview=await setup("workforce_preview",{proposal:draft});
+  if(preview.error)throw Error(preview.error);
+  const receipt=await setup("workforce_apply",{proposal:draft,reviewVersion:preview.reviewVersion,requestId:crypto.randomUUID()});
+  if(receipt.error)throw Error(receipt.error);
+  console.log(JSON.stringify(receipt.items.map(item=>item.url)));
+}
 let portal;
 if(process.argv.includes("--switch")){
  const {portalFixture}=await import("./portal-fixture.mjs");

@@ -140,6 +140,9 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   let record;
   try{record=flowChange(plan,name,args,prior,!!review)}
   catch(error){return {error:error instanceof TypeError?"Check workflow fields.":error.message}}
+  // A routine edit from the workflow builder has no schedule fields. Retain
+  // the owner's reviewed timing requirement without activating a schedule.
+  if(name==="workflows_save"&&prior?.timing)record.timing={...prior.timing,enabled:false};
   if(args.preview)return answer({preview:true,...flowResult(plan,name,record)});
   const step=record.steps.find(s=>s.key===args.stepKey);
   if(step?.result){

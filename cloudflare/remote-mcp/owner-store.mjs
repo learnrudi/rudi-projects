@@ -1,5 +1,6 @@
 import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
+import {businessUnits,prepareUnit} from "./owner-units.mjs";
 import {readPortfolio} from "./portfolio.mjs";
 import {statusEvent} from "../initiative-status.mjs";
 import {proofGuard} from "./owner-identity.mjs";
@@ -9,14 +10,10 @@ import {audit} from "../invitations.mjs";
 import {capabilitiesFor} from "../../src/plan.mjs";
 import {projectView,readProject} from "./reads.mjs";
 import {mutations,prepareChange} from "./owner-changes.mjs";
+import {hostedPrerequisites} from "./owner-prerequisites.mjs";
 import {inbox} from "./owner-team.mjs";
 
-// Writes and replays retain their narrower scope, independent of Portfolio visibility.
-const scope=` FROM projects p JOIN plan_ids i ON i.project=p.slug
-  JOIN members m ON m.project=p.slug AND m.email=? AND m.enabled=1 AND m.role='owner'
-  LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email
-  WHERE p.active=1 AND p.client='rudi-online'
-  AND NOT EXISTS (SELECT 1 FROM workspace_client_plans c WHERE c.project=p.slug AND c.client_id IS NOT NULL)`;
+import {scope} from "./owner-scope.mjs";
 const columns="SELECT i.plan_uuid AS id,p.slug,p.revision,m.role,s.member AS linkedMember,";
 const one=columns+"p.document"+scope;
 const encoder=new TextEncoder();
@@ -44,7 +41,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"RUDI portfolio with current tab access. Edits require writable=true.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name)]};
+      scope:"Selected portfolio with current tab access. Edits require writable=true.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply"]};
+    if(name==="business_units_list")return businessUnits(primary(),email,args);
     if(name==="directory_list")return directoryList(primary(),email,args);
     return readPortfolio(primary(),email,name,args);
   }
@@ -78,18 +76,27 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const reuse=name==="teams_member_save"&&changes.profileId;
     if(reuse&&!await directoryTarget(primary(),email,row.slug,changes))
       return {error:"Profile unavailable or already assigned. Check directory_list and the destination Team."};
-    const change=prepareChange(name,row,changes);
+    const refs=name==="tasks_save"?await hostedPrerequisites(primary(),email,row):null;
+    const change=prepareChange(name,row,changes,refs?.read);
     if(change.error)return change;
+    const unit=await prepareUnit(primary(),email,row,changes);
+    if(unit.error)return unit;
     const {document,taskId,memberName}=change;
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
     const details=change.lifecycle?statusEvent(change.lifecycle):create?{kind:"create"}:editSummary(row.document,document,"owner");
-    if(preview)return {preview:true,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+    if(unit.statement){
+      details.fields=[...(details.fields??[]),"Business unit"];
+      details.changes=[...(details.changes??[]),changes.businessUnitId?"Assigned business unit":"Cleared business unit"];
+    }
+    if(preview)return {preview:true,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+      parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
-    const statements=[];
+    const statements=refs?.guards??[];
     if(create){
       statements.push(db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
-        SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${proof.sql} ON CONFLICT(slug) DO NOTHING`).bind(slug,revision,document,sub,stamp,...proof.values),
+        SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${proof.sql}${unit.sql} ON CONFLICT(slug) DO NOTHING`)
+          .bind(slug,revision,document,sub,stamp,...proof.values,...unit.values),
         db.prepare(`INSERT INTO members(project,email,role,enabled)
           SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND revision=? AND client='rudi-online'`)
           .bind(email,slug,revision),audit(db,slug,actor,"create",null));
@@ -100,9 +107,10 @@ export function ownerStore(env,actor,source="Workspace MCP"){
         WHERE l.project=p.slug AND NOT EXISTS (SELECT 1 FROM json_each(p.document,'$.team') t
           WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=l.member))`:"";
       statements.push(db.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)"+proof.sql)
-        .bind(document,revision,sub,stamp,args.revision,email,args.id,...proof.values));
+        WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
+        .bind(document,revision,sub,stamp,args.revision,email,args.id,...proof.values,...unit.values));
     }
+    if(unit.statement)statements.push(unit.statement(db,slug??row.slug,revision));
     if(reuse)statements.push(...reuseStatements(db,{email,slug:row.slug,revision,
       profileId:reuse,member:changes.member}));
     const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source,action:name,taskId,fingerprint}}]);

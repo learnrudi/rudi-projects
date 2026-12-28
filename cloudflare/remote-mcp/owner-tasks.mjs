@@ -2,9 +2,9 @@ import {taskReport} from "../../src/task-manager.mjs";
 
 // Only after the writable RUDI owner and Schedule checks. Never reuse this
 // projection for a portal, Team inbox or shared portfolio row.
-export function ownerTasks(row,data,{taskId,commentOffset=0}){
+export function ownerTasks(row,data,{taskId,commentOffset=0},read){
   const plan=JSON.parse(row.document);
-  const report=taskReport(plan);
+  const report=taskReport(plan,new Date(),read);
   const facts=new Map(report.tasks.map(item=>[item.id,item]));
   for(const item of data.items){
     const {needs,waitingFor,ready,commentCount,prerequisites=[]}=facts.get(item.id);
@@ -21,13 +21,16 @@ export function ownerTasks(row,data,{taskId,commentOffset=0}){
   return data;
 }
 
-// Preserve the exact existing note, even when a later update has to go to
-// the comment history. The same revision and request receipt cover both.
-export function withEvidence(plan,{appendNote,...input}){
-  if(!appendNote)return input;
+// Both direct comments and overflowing notes append a server-stamped entry.
+// Never accept a caller-supplied comment history, author or timestamp.
+export function withEvidence(plan,{appendNote,comment,...input}){
+  if(!appendNote&&!comment)return input;
   const task=plan.tasks.find(item=>item.id===input.id);
-  if(!task||input.notes!==undefined||task.kind!=="work")throw Error("Select one work item.");
-  const notes=task.notes?task.notes+"\n"+appendNote:appendNote;
-  if(notes.length<=2000)return {...input,notes};
-  return {...input,comments:[...(task.comments??[]),{text:appendNote,at:new Date().toISOString()}]};
+  if(appendNote){
+    if(!task||input.notes!==undefined||task.kind!=="work")throw Error("Select one work item.");
+    const notes=task.notes?task.notes+"\n"+appendNote:appendNote;
+    if(notes.length<=2000)return {...input,notes};
+  }
+  const entry={text:comment??appendNote,at:new Date().toISOString()};
+  return {...input,comments:[...(task?.comments??[]),entry]};
 }

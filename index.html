@@ -7366,8 +7366,8 @@ export function validFlowData(type,data){
       if(step.state==="Claimed")flowKey(step.claim);
     }
     for(const event of run.history){
-      if(!["start","claim","submit","review","decline","block","retry","pause","resume"].includes(event.action)||
-        (!["start","pause","resume"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
+      if(!["start","claim","submit","review","decline","block","retry","pause","resume","workflow_updated"].includes(event.action)||
+        (!["start","pause","resume","workflow_updated"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
         throw Error("Invalid history event.");
       if(!Number.isFinite(Date.parse(event.at)))throw Error("Invalid history date.");
     }

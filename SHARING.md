@@ -9,7 +9,7 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-Use an authorized local plan with the 0.9.30 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.31 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-projects --help task_document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest
@@ -506,7 +506,7 @@ Local CLI and stdio MCP use the same JSON. See `rudi-projects --help runs start`
 Keep the verified directory options on every call. Local changes advance the
 file revision. A repeated start key is refused. Reopen the saved run after an
 interruption. Local Operations with workflows use file format 6 and the
-existing 4 MB limit. Update all editors to 0.9.30 before saving these files.
+existing 4 MB limit. Update all editors to 0.9.31 before saving these files.
 The workflow, input, results and history are private to the holder of that file.
 Hosted run records are stored separately from plan exports. Direct transfer
 between local and hosted workflow stores is unsupported. Choose the destination

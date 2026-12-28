@@ -56,7 +56,7 @@ function queries(db,p,create,ref){
 }
 
 async function prepare(ctx,row,name,args){
-  if(args.profileId||!portalWrites.includes(name))return unavailable;
+  if(args.profileId||Object.keys(args).some(k=>k.startsWith("businessUnit"))||!portalWrites.includes(name))return unavailable;
   if(name==="initiatives_create"&&args.type!=="project")return {error:"This portal supports private projects only."};
   if(name==="documents_save"){
     const view=projectView(row);

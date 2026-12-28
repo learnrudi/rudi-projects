@@ -28,6 +28,7 @@ export async function identityStatus(env,actor){
 }
 
 export function proofGuard(actor){
+  if(actor.grant)return actor.grant;
   return actor.proof?{sql:" AND EXISTS (SELECT 1 FROM mcp_identity_links WHERE "+linked+" AND attempt=?)",
     values:actor.proof.values}:{sql:"",values:[]};
 }
