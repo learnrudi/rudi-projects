@@ -237,6 +237,8 @@ def check_button_sizes(browser,files):
         page.keyboard.press("Escape")
         find("#projectSettings").click()
         page.get_by_role("link",name="Reach hiring teams",exact=True).click()
+        page.wait_for_url(origin+"/?example=campaign*")
+        expect(find("#title")).to_have_text("Reach hiring teams")
         view(page,"prospects")
         sizes(".draftLink button",compact)
         page.close()
@@ -354,6 +356,7 @@ def check_isolation(browser,files,first):
     page=open_gallery(browser,files,390)
     for kind,tab in (("project","library"),("operation","list"),("campaign","pipeline")):
         page.get_by_role("link",name="Open "+kind+" example").click()
+        page.wait_for_url(origin+"/?example="+("role" if kind=="operation" else kind)+"*")
         view(page,tab)
         assert page.locator("#"+tab+"Tab").get_attribute("aria-pressed")=="true"
         if kind=="campaign":
