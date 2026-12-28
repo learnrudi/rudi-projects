@@ -1,30 +1,5 @@
-// A role groups work by responsibility. Selecting a person opens their assignments.
-function drawRoleBrief(){
-  const body=get("overview").querySelector(".brief");
-  if(body.classList.contains("roleBrief"))return;
-  body.classList.add("roleBrief");
-  body.replaceChildren();
-  const details=add(body,"div");
-  add(details,"h3","","Job description");
-  add(details,"p","reviewText",plan.strategy||"Add the job description in the brief.");
-  const responsibilities=sectionNames(plan);
-  add(details,"h3","","Job responsibilities");
-  responsibilities.forEach((name,index)=>action(details,name+" →",()=>{
-    selectSection("list");
-    const filter=get("filter");
-    filter.value=String(index);
-    filter.onchange();
-    get("listTab").focus();
-  },"workLink"));
-  if(!responsibilities.length&&tabLevel("list")==="edit")action(details,"Add a responsibility",()=>showSection());
-  if(plan.target){
-    add(details,"h3","","Success measure");
-    add(details,"p","",plan.target);
-  }
-  if(tabLevel("overview")==="edit")drawLinks(details);
-  if(viewKeys().includes("library")&&plan.library?.items?.length)
-    action(details,"View role documents →",()=>selectSection("library"),"workLink");
-
+// Preserve supervision and roster shortcuts inside the operation brief.
+function operationTeam(body){
   if(!viewKeys().includes("team"))return;
   const team=add(body,"div");
   for(const [type,label] of [["human","Employees"],["agent","Proposed AI teammates"]]){

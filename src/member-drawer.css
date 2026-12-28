@@ -43,3 +43,34 @@
   #panel.memberDrawer .panelbody {padding:16px 16px max(16px,env(safe-area-inset-bottom))}
   #panel.memberDrawer .editActions button {min-height:44px}
 }
+
+.connectionSummary {border-block:1px solid var(--line);padding:12px 0;margin:14px 0}
+.connectionSummary .assignmentHead h3 {margin:0;font-size:15px}
+.connectionSummary .assignmentHead button {flex:none;min-height:var(--control)}
+.connectionSummary .assignmentList {margin-top:7px}
+.legacyConnections {overflow-wrap:anywhere}
+.legacyConnections summary {cursor:pointer}
+.badgeField {grid-template-columns:minmax(0,1fr)}
+.assignmentHead,.assignmentList,.assignmentBadge {display:flex;align-items:center;gap:6px}
+.assignmentHead {justify-content:space-between}
+.assignmentToggle {color:var(--action);min-height:32px;font-size:13px}
+.assignmentList {flex-wrap:wrap;min-width:0}
+.assignmentList[hidden],.assignmentList:empty,.assignmentOptions small:empty {display:none}
+.assignmentBadge,.assignmentChoice {
+  border-radius:14px;max-width:100%;font-size:12.5px;line-height:1.4;padding:4px 9px;
+  font-weight:500;text-align:left;overflow-wrap:anywhere;background:var(--wash);color:var(--ink);
+}
+.assignmentBadge[data-kind="skills"] {color:#484a92;background:#eeedfb}
+.assignmentBadge[data-kind="connectors"] {color:#196558;background:#e1f2ed}
+.assignmentBadge[data-kind="context"] {color:#295780;background:#e7f0fa}
+.assignmentBadge svg {flex:none;width:14px;height:14px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linejoin:round}
+button.assignmentBadge::after {content:"×";font-size:16px;line-height:1}
+button.assignmentBadge,.assignmentChoice {min-height:32px}
+.assignmentOptions {padding:6px 0 10px}
+.assignmentOptions .assignmentList {margin-top:10px}
+.assignmentOptions small {display:block;color:var(--sub);font-size:12px;margin-top:6px;font-weight:400;overflow-wrap:anywhere}
+.assignmentChoice {border:1px solid var(--line);background:var(--paper)}
+.assignmentList button:hover {box-shadow:inset 0 0 0 1px var(--action)}
+@media (pointer:coarse) {
+  .assignmentToggle,button.assignmentBadge,.assignmentChoice {min-height:40px}
+}

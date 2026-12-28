@@ -78,6 +78,40 @@ def check_workspace_demo(browser,files):
     page.close()
     print("PASS Workspace branding, new operation, sample shortcuts, linked release and attention tasks")
 
+def check_profile(browser,files):
+    page=open_gallery(browser,files,390)
+    f=page.locator
+    page.get_by_role("link",name="Open operation example").click()
+    expect(f("#overview .projectOverview")).to_be_visible()
+    expect(f("#overview .workstream").first).to_be_visible()
+    panel=f("#panel")
+    f("#accessSettings").click()
+    expect(panel.locator(".connectionSummary")).to_contain_text("Supabase")
+    panel.get_by_role("button",name="Manage connectors and data sources").click()
+    panel.get_by_role("button",name="Add connector",exact=True).click()
+    for provider in ("Gmail","Salesforce"):
+        panel.get_by_role("button",name=provider,exact=True).click()
+    panel.locator(".saveEdit").click()
+    page.reload()
+    f("#accessSettings").click()
+    expect(panel.locator('.assignmentBadge[data-kind="connectors"]')).to_have_text(["Outlook","Supabase","Gmail","Salesforce"])
+    page.keyboard.press("Escape")
+    f("#teamTab").click()
+    member=f('tr[data-name="Triage Agent"] .memberHeading')
+    member.click()
+    expect(panel.locator(".memberFacts")).to_contain_text("RUDI Router")
+    expect(panel.locator(".memberFacts")).not_to_contain_text("Supabase")
+    panel.get_by_role("button",name="Edit profile").click()
+    expect(panel.get_by_role("button",name="Add connector")).to_have_count(0)
+    panel.get_by_role("button",name="Add skill",exact=True).click()
+    panel.get_by_role("button",name="Research",exact=True).click()
+    panel.locator(".saveEdit").click()
+    page.reload()
+    member.click()
+    expect(panel.locator(".memberFacts")).to_contain_text("Research")
+    page.close()
+    print("PASS operation settings, local-only connector changes and separate AI skills")
+
 def check_button_sizes(browser,files):
     for width,touch in [(1440,False),(820,True),(390,True),(320,True)]:
         page=open_gallery(browser,files,width,touch)
@@ -189,7 +223,7 @@ def check_portfolio(browser,files):
 def exercise(page):
     f=page.locator
     page.get_by_role("link",name="Open campaign example").click()
-    expect(f(".followRow")).to_have_count(3)
+    expect(f("#overview .projectOverview .followRow")).to_have_count(3)
     assert "Drew Bell" in f(".followRow").first.inner_text()
     for width in (1280,900,780,681,390,320):
         page.set_viewport_size({"width":width,"height":800})
@@ -256,6 +290,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
             assert "Cedar Bay Supply" in (files/name).read_text()
     browser=launch_chrome(pw)
     check_workspace_demo(browser,files)
+    check_profile(browser,files)
     check_button_sizes(browser,files)
     check_portfolio(browser,files)
     first=open_gallery(browser,files,390)

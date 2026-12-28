@@ -40,8 +40,11 @@ const legacyTitle="Initiative Manager";
 function managerRole(title,supervisor){
   return title+" · "+(supervisor?"Adaptive team review":"Setup required");
 }
+function hasManagerSkill(member){
+  return member.type==="agent"&&member.skills?.split(" · ").includes("rudi-initiative-manager");
+}
 function defaultManager(member,type){
-  return member.type==="agent" && member.skills==="rudi-initiative-manager" &&
+  return hasManagerSkill(member) &&
     (member.name===managerTitles[type] || member.name===legacyTitle) &&
     [managerRole(member.name,true),managerRole(member.name,false)].includes(member.role);
 }
@@ -274,7 +277,9 @@ let listedFiles=false;
 export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
 // Older open tabs can save a plan after discarding fields they do not recognize.
-export function dropsTaskLinks(before,input){
+export function dropsSavedFields(before,input){
+  if(before.connections&&input.supportsConnections!==true&&
+      !input.plan?.connections?.connectors&&!input.plan?.connections?.sources)return true;
   return before.library?.taskLinks?.length&&!input.plan?.library?.taskLinks?.length&&input.supportsTaskLinks!==true;
 }
 // A relationship belongs to this initiative. Files, links and tasks keep their own IDs.
@@ -360,6 +365,16 @@ export function validatePlan(plan,listed=listedFiles) {
   if(plan.domain!==undefined){
     const domain=clean(plan.domain,"domain",80,false);
     if(domain)result.domain=domain;
+  }
+  // Private setup labels only. No account identifiers, tokens or connection state.
+  if(plan.connections!==undefined){
+    const setup=plan.connections;
+    if(!setup||typeof setup!=="object"||Array.isArray(setup)||
+        Object.keys(setup).some(key=>!["connectors","sources"].includes(key)))
+      throw Error("Invalid initiative connections.");
+    const connectors=clean(setup.connectors??"","connectors",600,false);
+    const sources=clean(setup.sources??"","data sources",600,false);
+    if(connectors||sources)result.connections={connectors,sources};
   }
   if(plan.capabilities!==undefined){
     result.capabilities=checkedCapabilities(result.type,plan.capabilities);
@@ -467,10 +482,11 @@ export function shiftDates(plan,task,mode,delta) {
 // Older writers discard fields they do not know, so they must refuse the file instead.
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
 // with or without a finish. Version 4 protects task documents, including plans with prerequisites.
-export const planVersions=[1,2,3,4];
+// Version 5 protects initiative connection labels, with or without task documents.
+export const planVersions=[1,2,3,4,5];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -479,7 +495,8 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
-  if ((version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
+  if ((version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
+  if (version<5&&(version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
   if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
   return {edition,plan:valid};
 }
@@ -524,7 +541,7 @@ export function putMember(plan,member,previous=""){
   // guess from member order or change an existing supervisor.
   const owners=team.filter(m=>m.type==="human"&&m.access?.role==="owner");
   if(owners.length===1&&member===owners[0]){
-    const managers=team.filter(m=>m.type==="agent"&&m.skills==="rudi-initiative-manager");
+    const managers=team.filter(hasManagerSkill);
     const [pending]=managers;
     if(managers.length===1 && defaultManager(pending,plan.type) && !pending.supervisor &&
         pending.role===managerRole(pending.name,false)){

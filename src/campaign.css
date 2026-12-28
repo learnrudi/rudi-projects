@@ -20,9 +20,8 @@
 .campaignTable .campaignState select {display:block;cursor:pointer;border:none;width:100%;min-height:var(--control);padding:0 0 0 12px;text-overflow:ellipsis}
 .campaignTable .campaignState select:hover {color:var(--action)}
 .campaignTable .followDate {font-variant-numeric:tabular-nums}
-#overview .followUps {margin:0 0 18px}
-#overview .followHead {display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:8px}
-#overview .followHead h3 {margin:0}
+#overview .followUps {margin-top:var(--section-gap)}
+#overview .pipelineTotals {font-size:13px;color:var(--sub);margin:0 0 8px}
 #overview .followRow {display:grid;align-items:center;gap:6px 10px;text-align:left;width:100%;min-height:var(--row);padding:6px 0;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;border-bottom:1px solid var(--line);font-size:var(--label-size);overflow-wrap:anywhere}
 #overview .followRow b {font-weight:550;font-size:var(--value-size)}
 #overview .followRow time {font-size:12px;font-variant-numeric:tabular-nums;color:var(--sub)}

@@ -6,6 +6,14 @@ RUDI Workspace brings Projects, Campaigns and Operations together in one workspa
 
 Open `index.html` directly in a modern browser. It is a self-contained Gantt and task list with a configurable finish date. The default is three calendar months. There are no accounts or server dependencies.
 
+## Workspace 0.9.19
+
+Campaigns and Operations use the Projects overview. Select progress to filter tasks, an avatar to open a teammate or a row to inspect the work. Campaigns include follow-ups and a pipeline shortcut. Operations use the selected week for progress, responsibilities, upcoming work and deliverables.
+
+Open the initiative’s **Settings → Connectors and data sources** to record services and sources for this initiative. In **Team → AI teammate → Edit profile**, choose skills such as RUDI Router and select relevant sources as data context. You can search, add a label or edit existing text. Context is saved with the teammate. Editing initiative settings leaves those assignments intact. Older profile connector notes remain under Settings for reference.
+
+Labels do not connect providers, grant permissions or run tools. The owner controls setup. Team viewers can see context included in a profile. Keep credentials out of these fields. Saved plans with connection labels use format 5. Upgrade all editors and tools to 0.9.19 before adding these labels. Plans without them keep their original format.
+
 ## Workspace 0.9.18
 
 [Open RUDI Workspace](https://workspace.learnrudi.com/) for the private dashboard. The sign-in screen identifies RUDI Workspace, the owner editor or shared guest access. Existing bookmarks still use their original sign-in rules. Use the [public demo](https://demo.workspace.learnrudi.com/) to try sample projects, campaigns and operations. The [earlier demo address](https://rudi-projects-demo.pages.dev/) keeps its own local drafts. New internal invitations use the workspace hostname. Guest invitations retain their separate protected address. Demo edits stay in the original browser until you choose **Save online** and confirm the copy.

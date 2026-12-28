@@ -45,3 +45,24 @@ for(const type of ["project","campaign","role"]){
     }
   });
 }
+
+for(const type of ["project","campaign","role"]){
+  test(type+" keeps connectors private to the initiative and preserves older teammate notes",()=>{
+    const base=app.createPlan("Example","2027-01",type);
+    const connections={connectors:"Salesforce · Gmail",sources:"Inbox · Order log"};
+    const plan=app.validatePlan({...base,team:[human,agent],connections});
+    const saved=app.encodePlan(plan,"save");
+    assert.equal(JSON.parse(saved).version,5);
+    const reopened=app.decodePlan(saved).plan;
+    assert.deepEqual(reopened.connections,connections);
+    assert.equal(reopened.team[1].connectors,"Public docs");
+    assert.throws(()=>app.decodePlan(saved.replace('"version":5','"version":1')),/connections/);
+    const other={...reopened};
+    delete other.connections;
+    assert.ok(app.dropsSavedFields(plan,{plan:other,supportsTaskLinks:true}));
+    assert.ok(!app.dropsSavedFields(plan,{plan:other,supportsConnections:true}));
+    assert.equal(app.decodePlan(app.encodePlan(other,"old")).plan.connections,undefined);
+    for(const setup of [{sources:"x".repeat(601)},{connectors:[]},{password:"test"},null])
+      assert.throws(()=>app.validatePlan({...base,connections:setup}));
+  });
+}

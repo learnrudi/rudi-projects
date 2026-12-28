@@ -564,7 +564,6 @@ function drawProgress(){
 }
 function editorControls(start){
   placeWeekPicker();
-  if(!start&&plan.type==="role"&&section==="overview")drawRoleBrief();
   get("startCampaign").hidden=!start;
   const canWrite=tabLevel(section)==="edit";
   const work=!start&&["gantt","list"].includes(section)&&canWrite;
@@ -578,6 +577,8 @@ function editorControls(start){
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
   get("accessSettings").hidden=start||!!previewSession;
+  get("accessSettings").title=overviewType()+" settings";
+  get("accessSettings").setAttribute("aria-label",overviewType()+" settings");
   get("startRole").hidden=!start;
   get("progress").hidden=start;
   get("newPlan").hidden=start||!!shared;
@@ -623,9 +624,9 @@ more.addEventListener("focusout", event => {
 get("print").addEventListener("click",()=>window.print());
 function showMember(member,type){
   const agent=type==="agent";
-  showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"AI teammate":"person"),agent?"Describe the assignment. This does not authorize tool access.":"Add a person who can own tasks or supervise AI teammates.",palette[0][0]);
+  showPanel(plan.name,(member?"Edit ":"Add ")+(agent?"AI teammate":"person"),agent?"Choose skills and data context for this teammate. Manage connectors in "+overviewType()+" settings.":"Add a person who can own tasks or supervise AI teammates.",palette[0][0]);
   if(!agent&&!member&&viewerPermissions?.addHuman)return viewerPermissions.addHuman();
-  const {field,finish}=editor();
+  const {form,field,finish}=editor();
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
   inputs.role=field("Role","text",member?.role??"",{max:120});
@@ -639,8 +640,8 @@ function showMember(member,type){
       "Renaming clears this profile’s sign-in link. The email keeps its access. Link it again under Permissions.":""};
   }
   if(agent){
-    for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Data sources and context"],["permissions","Permissions and approval rules"]])
-      inputs[key]=field(label,"text",member?.[key]??"",{wide:true,max:600});
+    for(const key of ["skills","context"])inputs[key]=assignmentPicker(form,key,member?.[key]??"");
+    inputs.permissions=field("Permissions and approval rules","text",member?.permissions??"",{wide:true,max:600});
     const humans=plan.team.filter(m=>m.type==="human").map(m=>[m.name,m.name]);
     inputs.supervisor=field("Supervisor","select",member?.supervisor??"",{choices:[["","Unassigned"],...humans],wide:true});
   }
@@ -651,7 +652,7 @@ function showMember(member,type){
     if(memberView)memberView.name=next.name.trim();
     commit(updated);
     if(member&&!agent&&next.name.trim()!==member.name)viewerPermissions?.refresh();
-  },agent?"Reference connector names only. Never enter credentials.":"");
+  },agent?"RUDI Router refers to skills available on the connected host. Labels do not grant access.":"");
   inputs.name.focus();
 }
 async function exportPlan(){

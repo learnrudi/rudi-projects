@@ -1,15 +1,32 @@
 // Reuse the same records and permissions in each campaign view.
+function campaignMaterials(root){
+  if(!shared||plan.type!=="campaign"||!document.body.dataset.materials)return;
+  const links=add(root,"nav","controls");
+  links.setAttribute("aria-label","Campaign materials");
+  links.style.flexWrap="wrap";
+  for(const file of document.body.dataset.materials.split(",")){
+    if(file.endsWith(".html")&&(!enabled(plan,"outreach")||plan.prospects.length))continue;
+    const link=add(links,"a","textAction",file==="Campaign.md"?"Brief":file.split(".")[0]);
+    link.href=location.pathname+"/"+encodeURIComponent(file);
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+  }
+}
+
 function campaignFollowUps(root){
   const allowed=viewKeys();
   const tab=allowed.includes("pipeline")?"pipeline":allowed.includes("prospects")?"prospects":null;
-  if(!tab)return;
+  if(!tab||!scopedPlan.prospects.length)return;
   const upcoming=scopedPlan.prospects.filter(p=>p.followUp&&!["Won","Lost","Do not contact"].includes(p.stage))
     .sort((a,b)=>a.followUp.localeCompare(b.followUp)).slice(0,3);
-  if(!upcoming.length)return;
-  const block=add(root,"section","followUps");
-  const head=add(block,"div","followHead");
-  add(head,"h3","","Next follow-ups");
-  action(head,"View "+tab+" →",()=>selectSection(tab));
+  const block=overviewSection(root,"Next follow-ups");
+  block.classList.add("followUps");
+  action(block.firstChild,"View "+tab+" →",()=>selectSection(tab),"overviewLink");
+  const stats=analytics(scopedPlan);
+  const totals=[stats.prospects+" prospects",stats.stages.Replied+" replied",stats.stages["Demo booked"]+" booked"];
+  if(allowed.includes("sequences"))totals.splice(1,0,stats.sequences+" drafts");
+  add(block,"p","pipelineTotals",totals.join(" · "));
+  if(!upcoming.length)add(block,"p","helper","No follow-ups scheduled.");
   for(const person of upcoming){
     const edit=tabLevel(tab)==="edit";
     const line=edit?button(block,"followRow",person.name+", "+shortDate(person.followUp)+", "+(person.nextAction||person.stage),()=>recordForm("prospect",person)):add(block,"div","followRow");

@@ -1,3 +1,5 @@
+const overviewType=()=>plan.type==="role"?"Operation":plan.type==="campaign"?"Campaign":"Project";
+
 // Both adapters supply only the tasks and actions available in their own view.
 function drawProjectOverview(root){
   const opened=root.querySelector(".detailToggle[aria-expanded=true]")?.getAttribute("aria-controls");
@@ -10,11 +12,12 @@ function drawProjectOverview(root){
   const head=add(page,"div","viewHeading");
   const heading=add(head,"h2");
   if(report?.total)projectProgress(page,heading,report);
-  else {heading.textContent="Project overview";heading.className="tabTitle"}
+  else {heading.textContent=overviewType()+" overview";heading.className="tabTitle"}
   if(keys.includes("team")&&(editing||plan.team.length))projectTeam(head,schedule);
-  const outputs=editing&&keys.includes("deliverables")?plan.deliverables??[]:[];
+  const outputs=editing&&keys.includes("deliverables")?scopedPlan.deliverables??[]:[];
   if(schedule||outputs.length)projectAttention(page,report?.tasks??[],outputs,schedule);
-  if(report?.total||schedule&&sectionNames(plan).length){
+  if(editing&&plan.type!=="project"&&enabled(plan,"outreach"))campaignFollowUps(page);
+  if(report?.total||schedule&&(sectionNames(plan).length||plan.type==="role")){
     const grid=add(page,"div","overviewGrid");
     projectStreams(grid);
     projectDates(grid,report.tasks);
@@ -109,7 +112,7 @@ function projectAttention(grid,work,outputs,schedule){
   });
 }
 function openOverviewTask(task){
-  showTask(plan.tasks.find(item=>item.id===task.id));
+  showTask(tasks.find(item=>item.id===task.id));
 }
 
 // Name the year once a plan is long enough to repeat a month.
@@ -123,8 +126,10 @@ function overviewDay(date){
 
 function projectStreams(grid){
   const names=sectionNames(plan);
-  if(!names.length)return;
-  const block=overviewSection(grid,"Workstreams");
+  const operation=plan.type==="role";
+  if(!names.length&&!(operation&&editing&&tabLevel("list")==="edit"))return;
+  const block=overviewSection(grid,operation?"Responsibilities":"Workstreams");
+  if(!names.length)action(block,"Add a responsibility",()=>showSection(),"overviewLink");
   overviewList(block,names,3,(list,name,i)=>{
     const {done,total}=phaseRows.get(name);
     const row=button(list,"workstream",name+", "+done+" of "+total+" done",()=>{
@@ -157,9 +162,10 @@ function projectTeam(head,schedule){
   const members=add(head,"div","overviewMembers");
   const count=plan.team.length;
   if(!count)action(members,"Build team",()=>selectSection("team"),"overviewLink");
-  for(const person of plan.team.slice(0,4)){
+  const roster=plan.type==="project"?plan.team:[...plan.team].sort((a,b)=>a.name.localeCompare(b.name));
+  for(const person of roster.slice(0,4)){
     const agent=person.type==="agent";
-    const load=editing&&schedule?memberTasks(plan,person.name).length:null;
+    const load=editing&&schedule?memberTasks(scopedPlan,person.name).length:null;
     const assigned=load===null?"":load+(load===1?" task":" tasks");
     const label=[person.name,agent?"AI teammate":"Person",person.role,assigned].filter(Boolean).join(" · ");
     const row=button(members,"workLink",label,()=>editing?openTeamMember(person.name):selectSection("team"));
@@ -195,9 +201,10 @@ function projectDetails(page,opened,keys){
     panel.hidden=opened!==id;
     return panel;
   }
-  const brief=part("Project brief","overview-brief");
+  const brief=part(overviewType()+" brief","overview-brief");
   const dates=add(brief,"div","briefDates");
-  for(const date of bounds(plan)){
+  if(plan.type==="role"&&editing)dates.textContent=get("weekStart").selectedOptions[0]?.textContent||"";
+  else for(const date of bounds(plan)){
     if(dates.children.length)dates.append(" – ");
     add(dates,"time","",shortDate(date)).dateTime=date;
   }
@@ -206,16 +213,19 @@ function projectDetails(page,opened,keys){
     add(brief,"h4","",item.title);
     add(brief,"p","reviewText",item.body);
   }
-  for(const [label,text] of [["Scope and approach",plan.strategy],["Success measure",plan.target]]){
+  const strategy=plan.type==="role"?"Job description":plan.type==="campaign"?"Audience and approach":"Scope and approach";
+  for(const [label,text] of [[strategy,plan.strategy],["Success measure",plan.target]]){
     if(!text)continue;
     add(brief,"h4","",label);
     add(brief,"p","",text);
   }
+  if(editing&&plan.type==="role")operationTeam(brief);
+  if(editing&&plan.type==="campaign")campaignMaterials(brief);
   const links=editing&&tabLevel("overview")==="edit";
   const library=keys.includes("library")&&plan.library?.items?.length;
   if(links||library){
     const resources=part("Resources","overview-resources");
-    if(library)action(resources,"View project documents →",()=>selectSection("library"),"overviewLink");
+    if(library)action(resources,"View "+overviewType().toLowerCase()+" documents →",()=>selectSection("library"),"overviewLink");
     if(links)overviewEditActions(area,resources);
   }
 }

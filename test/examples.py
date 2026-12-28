@@ -99,16 +99,19 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert find(".recordLine").count() == 2
     find('#exampleNav a[href="?example=role"]').click()
     assert find("#title").inner_text() == "Inbox Coordinator"
+    snap("role")
+    page.get_by_role("button", name="Operation brief", exact=True).click()
     assert "Job description" in find("#overview").inner_text()
     assert "Proposed AI teammates" in find("#overview").inner_text()
-    snap("role")
+    snap("role-brief")
     page.get_by_role("button", name="View Triage Agent on Team").click()
     profile = find("#panel.memberDrawer")
     assert profile.get_by_role("heading", name="Triage Agent").is_visible()
-    assert "Outlook" in profile.inner_text() and "Jamie Brooks" in profile.inner_text()
+    assert "RUDI Router" in profile.inner_text() and "Jamie Brooks" in profile.inner_text()
+    assert "Outlook" not in profile.inner_text()
     page.keyboard.press("Escape")
     find("#overviewTab").click()
-    page.get_by_role("button", name="Resolve exceptions →").click()
+    page.get_by_role("button", name="Resolve exceptions, ").click()
     assert find(".job:visible").count() == 2
     find("#filter").select_option("all")
     assert find(".job .sourceCell:visible").count() == 10
@@ -184,6 +187,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     find("#panel .saveEdit").click()
     page.reload()
     assert find("#title").inner_text() == "Daily operations"
+    page.get_by_role("button", name="Operation brief", exact=True).click()
     assert "Route to the team." in find("#overview").inner_text()
     assert not find("#exampleNav").is_visible()
     page.goto(saved.as_uri() + "?example=campaign")

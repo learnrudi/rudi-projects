@@ -5,8 +5,8 @@ import {validatePlan} from "../src/plan.mjs";
 const month="2027-01";
 const day=n=>month+"-"+String(n).padStart(2,"0");
 const human=(name,role)=>({type:"human",name,role});
-function agent(name,role,supervisor,skills,connectors,context,permissions){
-  return {type:"agent",name,role,supervisor,skills,connectors,context,permissions};
+function agent(name,role,supervisor,skills,context,permissions){
+  return {type:"agent",name,role,supervisor,skills,context,permissions};
 }
 function library(...files){
   return {folders:[],items:files.map(([title,filename,text,section],index)=>({
@@ -57,18 +57,19 @@ function productBuild(){
   const owner=human("Alex Rivera","Product lead");
   const engineer=human("Sam Lee","Engineer");
   const build=agent("Build Agent","Implementation",engineer.name,
-    "Implement the task drawer and reuse the same task data in both views.",
-    "Local Git checkout","Editor source, accessibility checklist, sample plans",
+    "UI development · Task editing",
+    "Editor source · Accessibility checklist · Sample plans",
     "Prepare a local change for Sam. No publishing or merging.");
   const test=agent("Test Agent","Quality assurance",engineer.name,
-    "Reproduce layout problems, check permissions and compare saved dates.",
-    "Playwright, Node.js","Synthetic team, browser fixtures, acceptance checklist",
+    "Layout testing · Access checks · Date validation",
+    "Synthetic team · Browser fixtures · Acceptance checklist",
     "Use disposable test data only. Report failures to Sam.");
   const editor="Build the shared editor", access="Check team permissions", release="Review the release";
   const checklist="Open a task from both Tasks and Gantt. Change the dates once and compare both views.\n"+
     "Verify a viewer cannot save a change. Revoke an editor’s access and repeat the save.\n"+
     "Reopen the offline file with networking disabled. The edited task should still be there.";
   return validatePlan({
+    connections:{connectors:"GitHub · Google Drive",sources:"Editor source · Sample plans · Accessibility checklist · Browser fixtures"},
     type:"project",month,name:"Build RUDI Workspace",
     objective:"Give people and AI teammates a shared plan where every task has an owner and every decision has a human reviewer.",
     strategy:"Build one editor for Tasks and Gantt. Let the team inspect an agent’s assignment, change dates and check who can edit. Test the connected version separately from the offline file.",
@@ -99,14 +100,14 @@ function outreach(){
   const lead=human("Alex Rivera","Campaign lead");
   const rep=human("Jordan Park","Demo host");
   const research=agent("Research Agent","Job research",lead.name,
-    "Identify repeated responsibilities and quote the relevant line in the opening.",
-    "Job board export","Sample job descriptions and qualification criteria","Read only. Flag uncertain software matches.");
+    "Research · Job analysis",
+    "Sample job descriptions · Qualification criteria","Read only. Flag uncertain software matches.");
   const writer=agent("Outreach Agent","Message drafting",lead.name,
-    "Draft a short invitation around one responsibility.","CRM, email drafts",
-    "Qualified openings, approved wording and prior replies","Draft only. Stop on a reply or opt-out. Alex reviews every invitation.");
+    "Message drafting · Follow-up",
+    "Qualified openings · Approved wording · Prior replies","Draft only. Stop on a reply or opt-out. Alex reviews every invitation.");
   const prep=agent("Demo Agent","Demo preparation",rep.name,
-    "Turn the posting into a role, sample inbox and human review queue.",
-    "RUDI Workspace","Selected posting, fictional messages and review rules","Use sample data only. Never sign in to customer systems.");
+    "Demo preparation · Inbox simulation",
+    "Selected posting · Fictional messages · Review rules","Use sample data only. Never sign in to customer systems.");
   const qualify="Select hiring teams", invite="Prepare invitations", demo="Run the demo";
   const targets=[
     ["avery","Avery Chen","Cedar Bay Supply","Support manager","Inbox Coordinator","Outlook, order system","Demo booked","Walk through the Role example",15],
@@ -128,6 +129,7 @@ function outreach(){
       notes:"Awaiting human review. No message sent."}
   ];
   return validatePlan({
+    connections:{connectors:"Salesforce · Gmail",sources:"Qualified openings · Prior replies · Approved wording · Job board export"},
     type:"campaign",month,name:"Reach hiring teams",
     objective:"Book two RUDI Workspace demos with teams hiring for shared inbox work.",
     strategy:"Start with job descriptions that mention sorting mail, drafting replies and escalating exceptions. Show each manager what their posting looks like as a role shared by people and AI teammates.",
@@ -152,12 +154,12 @@ function inbox(){
   const manager=human("Avery Chen","Support manager");
   const employee=human("Jamie Brooks","Coordinator");
   const triage=agent("Triage Agent","Inbox triage",employee.name,
-    "Match orders, classify requests and flag refunds or missing records.",
-    "Outlook, order system (simulated)","Shared inbox, order log and routing guide",
+    "RUDI Router · Inbox triage · Order lookup",
+    "Shared inbox · Order log · Routing guide",
     "Read only. Route refunds to Avery and unmatched orders to Jamie.");
   const draft=agent("Reply Agent","Drafting",employee.name,
-    "Draft a reply using confirmed order information and approved language.",
-    "Outlook drafts (simulated)","Matched orders, reply guide and open requests",
+    "Draft replies · Order lookup",
+    "Matched orders · Reply guide · Open requests",
     "Draft only. Jamie reviews every reply. Never promise a refund or send a message.");
   const sort="Triage the inbox", replies="Prepare and review replies", exceptions="Resolve exceptions", report="Report on open requests";
   const strategy="Manage Cedar Bay Supply’s shared customer inbox every weekday. Match messages to orders, draft replies to routine questions and route refunds to the support manager. Keep a record of unresolved requests and prepare a Friday summary.";
@@ -165,6 +167,7 @@ function inbox(){
   const orders="Order,Status,Details\n1841,Shipped,Expected January 14\n1842,Delivered,Receipt available\n1843,Delivered,Refund requested";
   const rules="Match the order before drafting. Jamie reviews every reply before sending. Ask Jamie for missing order details. Only Avery can decide a refund. Record the outcome in the handoff.";
   let role=validatePlan({
+    connections:{connectors:"Outlook · Supabase",sources:"Shared inbox · Order log · Routing guide · Reply guide"},
     type:"role",month,name:"Inbox Coordinator",
     objective:"Give every customer request an owner by noon. Keep replies and refund decisions with the support team.",
     strategy,target:"Review every weekday queue by noon, send only approved replies and give each unresolved request a named owner before close.",

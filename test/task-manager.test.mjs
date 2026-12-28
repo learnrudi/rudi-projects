@@ -211,3 +211,14 @@ test("loopback checks are scoped, GET only, private and separate from viewers",a
     assert.doesNotMatch(page(mode),/function openManager|function taskReport|managerControls/);
   }
 });
+
+test("a weekly report resolves dependencies outside its totals, preferring the week's status",()=>{
+  const plan=examplePlans()[2];
+  const [first,second]=plan.tasks;
+  const scoped={...plan,tasks:[{...second,status:"Planned",needs:[first.id]}]};
+  const report=taskReport(scoped,new Date(),undefined,plan.tasks);
+  assert.equal(report.total,1);
+  assert.equal(report.tasks[0].ready,true);
+  scoped.tasks.push({...first,status:"Blocked"});
+  assert.deepEqual(taskReport(scoped,new Date(),undefined,plan.tasks).tasks[0].waitingFor,[first.id]);
+});

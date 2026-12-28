@@ -24,7 +24,7 @@ test("the starter contains three usable examples with supervised, assigned work"
       assert.ok(t.needs.every(id=>p.tasks.find(dep=>dep.id===id).end<t.start));
     }
     for(const m of p.team.filter(member=>member.type==="agent"))
-      assert.ok(m.supervisor && m.skills && m.connectors && m.context && m.permissions);
+      assert.ok(m.supervisor && m.skills && !m.connectors && p.connections?.connectors && p.connections.sources && m.context && m.permissions);
   }
   const [project,campaign,role]=plans;
   assert.ok(project.tasks.some(t=>t.needs.length && t.kind==="decision"));
