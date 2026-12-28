@@ -132,8 +132,9 @@ test("viewers, guests, previews and the activity log carry no reference",async t
     assert.equal(response.status,200);
     return (await response.text()).split('id="baseline">').at(-1).split("</script>")[0];
   };
-  for(const response of [await send(path,member),await send(path+"/preview/"+viewers[0].id),await guests("/shared/plans/"+slug)]){
-    const text=await body(response);
+  // Consume each simulated response before the next Worker request.
+  for(const request of [()=>send(path,member),()=>send(path+"/preview/"+viewers[0].id),()=>guests("/shared/plans/"+slug)]){
+    const text=await body(await request());
     assert.match(text,/"hiddenPrerequisites":true/);
     assert.doesNotMatch(text,secrets);
   }
