@@ -6,11 +6,11 @@ authenticates the browser. Workers verify the actor, D1 memberships, tab
 permissions and revision. D1 holds plan records and private R2 holds uploaded
 files. The old managed editor is independent of this deployment.
 
-The local MCP package has no hosted endpoint. Keep hosted [Task Manager
+See [owner MCP setup](docs/remote-mcp.md#owner-connection) for real online initiatives. The local MCP package stays file-backed. Keep hosted [Task Manager
 updates](#task-manager), account permissions and activity history on their
-existing routes. The proposed read-only MCP Worker would require its own
-delegated authorization and approval before staging. No local label creates
-a provider grant.
+existing routes. The [remote MCP pilot](docs/remote-mcp.md) uses a separate Worker,
+owner-only Access application and managed OAuth. Its examples are synthetic.
+No local label creates a provider grant.
 
 Use format 5 for snapshots with initiative connection labels, including those
 with task links. Upgrade all readers, writers and plan finders to support it
@@ -368,6 +368,14 @@ An editor page lists each small Library file by its SHA-256 digest and loads the
 D1 metadata is capped at 1.8 MB and the JSON request at 4.1 MB. Separate online file uploads can be up to 50 MiB. File bytes use content-addressed R2 keys. Removing a document drops the current reference. Superseded or unreferenced objects remain private pending a retention policy. This pilot has no automatic deletion, campaign route or live synchronization with RUDI Cloud.
 
 ## Task Manager
+
+### Codex progress
+
+The [working-directory connection](tools/codex-progress/README.md) uses the base Workspace owner Access audience and the existing Task Manager schema. Enable only with an approved per-plan source. The owner-only `/workspace/codex-progress` endpoint accepts screened events keyed by source, plan UUID, initiative type and stable event ID. GET checks live ownership and enabled source grants before returning up to 30 recent entries. The owner activity log retains checkpoint summaries even after the source is disabled. Background status changes use the revision-checked task writer with an additional status grant. The product never uses a client portal, shared guest, browser draft or standalone file as a delivery target.
+
+For rollout, verify a private test plan with readback, retry the identical event and confirm one receipt. Check revocation, conflict handling and recovery before enabling real progress. Disable the source to stop incoming updates. Existing history and the local journal stay intact. No new schema migration or worker schedule is needed.
+
+### Task Manager tables
 
 The [migration](cloudflare/manager.sql) adds two tables alongside the existing plan document, membership checks, edit receipts and activity log. Projects, campaigns and operations use the same API. A plan’s type comes from its saved document. Its approved sources are independent of that type.
 

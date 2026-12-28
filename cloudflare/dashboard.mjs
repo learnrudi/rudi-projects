@@ -168,7 +168,7 @@ function workspaceAccess(parent,plans,creator,examples){
   if(creator)link(footer,"Import plan",home+"/import");
 }
 
-function dashboard(data,{examples=true,local}={}){
+function dashboard(data,{examples=true,local,progress}={}){
   const {email,creator,manageSlug}=data;
   const canManagePeople=examples?creator:!!manageSlug;
   let snapshot,plans,clients,units,canCombine;
@@ -218,7 +218,20 @@ function dashboard(data,{examples=true,local}={}){
     try{await refresh(undefined,notice)}
     catch{location.reload()}
   }
+  let stopProgress;
+  async function reloadSummary(){
+    const prior=plans;
+    const latest=await request("list",{dashboard:true});
+    if(prior!==plans||!root.querySelector(".codexFeed")||document.querySelector("dialog[open],details[open]"))return false;
+    if(latest.email!==email||latest.creator!==creator){location.reload();return true}
+    if(snapshot===JSON.stringify(latest))return false;
+    apply(latest);
+    draw();
+    return true;
+  }
   function draw(highlight){
+    stopProgress?.();
+    stopProgress=undefined;
     for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
     message("");
     const [section,id,value]=location.hash.slice(1).split("/");
@@ -258,6 +271,7 @@ function dashboard(data,{examples=true,local}={}){
       return;
     }
     overview(plans,page==="my-work",creator,local);
+    if(page!=="my-work"&&plans.length)stopProgress=progress?.(plans,reloadSummary);
   }
   draw();
   window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0)});

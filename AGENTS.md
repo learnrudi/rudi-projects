@@ -2,10 +2,10 @@
 
 Start with [architecture](docs/architecture.md) and the [release checks](docs/release-checks.md).
 Keep the public name **RUDI Workspace**. Retain `rudi-projects` for the CLI
-and stack slug, `projects_*` for MCP, `rudi-workforce` for the primary skill
+and stack slug, `initiatives_*` for initiative actions, `projects_*` for compatibility, `rudi-workforce` for the primary skill
 and `role` for stored Operations. Use `scripts/product-brand.json` for brand settings.
 
-- Change shared operations in `src/workspace.mjs` and the tool schemas in
+- Change shared initiative edits in `src/initiative-actions.mjs`, local storage in `src/workspace.mjs` and the tool schemas in
   `src/mcp.mjs`. Keep CLI and MCP validation, revision checks and local folder
   boundaries identical. Keep report-only sessions limited to their bound report.
 - Test with synthetic plans. Check the original workspace and ownership before

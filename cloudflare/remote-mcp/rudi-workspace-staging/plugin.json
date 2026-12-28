@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rudi-workspace-staging",
+  "version": "0.9.21",
+  "description": "Test the read-only RUDI Workspace Cloudflare connector with synthetic projects and assignments.",
+  "author": {
+    "name": "RUDI"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RUDI Workspace Staging",
+        "shortDescription": "Review sample work and teams",
+        "longDescription": "Explore sample initiatives, assignments, AI supervision, task progress and Library metadata in a private staging environment. All example records are synthetic.",
+        "developerName": "RUDI",
+        "category": "Productivity",
+        "logo": "./assets/mark.svg",
+        "composerIcon": "./assets/mark.svg",
+        "defaultPrompt": "Verify this is staging, then show my direct and supervised tasks for Orchard launch."
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import {encodePlan} from "../src/plan.mjs";
 import {build} from "./package.mjs";
 import {execFile} from "node:child_process";
 import {groupedWorkspace,hostWorkspace,initiativeWorkspace,workspace} from "../src/workspace.mjs";
-import {stdio,execute,tools} from "../src/mcp.mjs";
+import {stdio,execute,tools,actionFor,vocabulary} from "../src/mcp.mjs";
 import {serve} from "../src/serve.mjs";
 import {monitor} from "./monitor.mjs";
 
@@ -20,7 +20,10 @@ function flag(name){
 }
 const direct=flag("--direct"),registered=flag("--registered");
 const tree=flag("--initiative-tree"),grouped=flag("--workspace-tree");
-const [command,input]=args;
+const offset=args[0]==="--help"?1:0;
+const pair=args[offset]+"_"+args[offset+1];
+if([...vocabulary.values()].includes(pair))args.splice(offset,2,pair);
+const command=actionFor(args[0]),input=args[1];
 function option(flag){return args.includes(flag)?args[args.indexOf(flag)+1]:undefined;}
 try{
   if(tree&&grouped)throw Error("Choose one workspace layout.");
@@ -51,7 +54,7 @@ try{
       "export: Write an approved viewer to a new HTML file using id, profile and output.\n"+
       "confirm-folder: State whether a copied, restored or remounted plan folder is the original or a copy, as {\"as\":\"original\"} or {\"as\":\"copy\"}.\n"+
       "rudi-projects --help <command> prints the shared JSON schema without opening a plan.\n"+
-      tools.map(t=>t.name.slice(9)+" ("+t.name+"): "+t.description).join("\n"));
+      tools.map(t=>(t.name.startsWith("projects_")?actionFor(t.name):t.name.replace("_"," "))+" ("+t.name+"): "+t.description).join("\n"));
   }else if(command==="mcp"&&!directory&&pos<0&&!direct&&!registered){
     await stdio(hostWorkspace());
   }else{

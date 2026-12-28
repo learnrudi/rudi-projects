@@ -7,7 +7,8 @@ import {guardGroupedSave,workspaceTree} from "./workspace-tree.mjs";
 import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
 import {documents,editDocument,setTaskDocument,documentReceipt} from "./workspace-documents.mjs";
 import {taskReport} from "./task-manager.mjs";
-import {createPlan,validatePlan,dropsSavedFields,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
+import {editBrief,newPlan,saveTask} from "./initiative-actions.mjs";
+import {validatePlan,dropsSavedFields,enabled,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
 import {planHasPrerequisites,prerequisiteKey,resolvePrerequisites} from "./prerequisites.mjs";
@@ -30,17 +31,7 @@ function apply(action,plan,args){
     if(followUp!==undefined)update.followUp=followUp;
     return editRecord(plan,"prospect",update);
   }
-  if(action==="brief"){
-    if(plan.type==="role"&&args.endDate!==undefined)throw Error("Operations continue without a finish date.");
-    const patch={};
-    for(const k of ["name","objective","strategy","target","month","endDate","domain"])if(k in args)patch[k]=args[k];
-    if(args.connections!==undefined){
-      if(!Object.keys(args.connections).length)throw Error("Specify connectors or sources.");
-      patch.connections={...plan.connections,...args.connections};
-    }
-    const source=args.capabilities===undefined?plan:withCapabilities(plan,args.capabilities);
-    return validatePlan({...source,...patch});
-  }
+  if(action==="brief")return editBrief(plan,args);
   if(action==="document")return editDocument(plan,args.document);
   if(action==="task_document")return setTaskDocument(plan,args);
   if(action==="link")return editLink(plan,args.link,args.operation,args.position);
@@ -51,21 +42,7 @@ function apply(action,plan,args){
     return putMember(plan,{...old,...args.member},args.previous);
   }
   if(action!=="task"||!args.task)throw Error("Unknown operation or missing task.");
-  const input=args.task;
-  const old=plan.tasks.find(t=>t.id===input.id);
-  if(input.id!==undefined&&!old)throw Error("Unknown task ID.");
-  const task={id:randomUUID(),group:"Planning",status:"Planned",kind:"work",assignee:"",lead:"",notes:"",needs:[],end:input.start,...old,...input};
-  if(input.parentId && input.group===undefined){
-    const parent=plan.tasks.find(t=>t.id===input.parentId);
-    if(parent)task.group=parent.group;
-  }
-  if(input.assignee&&input.assignee.split(",").some(n=>!plan.team.some(m=>m.name===n.trim())))
-    throw Error("Add the team member before assigning work.");
-  return updateTask(plan,task);
-}
-function newPlan(args){
-  const type=args.type==="operation"?"role":args.type;
-  return apply("brief",createPlan(args.name,args.month,type,args.supervisor),args);
+  return saveTask(plan,args.task);
 }
 function collection(plan,action,args){
   const key=action==="pipeline"?"prospects":action;

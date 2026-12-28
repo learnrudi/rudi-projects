@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.20. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.21. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-projects --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -8,90 +8,48 @@ These tools operate on authorized local plans. A profile, a connector label or a
 
 For edits, read the current revision, submit the change and read back the result. On conflict, reread before retrying. Tool hints describe behavior and never confer permission.
 
-| CLI | MCP | Effect |
-| --- | --- | --- |
-| [`analytics`](#analytics) | `projects_analytics` | Read |
-| [`brief`](#brief) | `projects_brief` | Write |
-| [`connections`](#connections) | `projects_connections` | Read |
-| [`create`](#create) | `projects_create` | Write |
-| [`deliverable`](#deliverable) | `projects_deliverable` | Write |
-| [`deliverables`](#deliverables) | `projects_deliverables` | Read |
-| [`document`](#document) | `projects_document` | Write |
-| [`documents`](#documents) | `projects_documents` | Read |
-| [`inbox`](#inbox) | `projects_inbox` | Read |
-| [`link`](#link) | `projects_link` | Write |
-| [`list`](#list) | `projects_list` | Read |
-| [`member`](#member) | `projects_member` | Write |
-| [`move`](#move) | `projects_move` | Write |
-| [`pipeline`](#pipeline) | `projects_pipeline` | Read |
-| [`prerequisite`](#prerequisite) | `projects_prerequisite` | Write |
-| [`prerequisites`](#prerequisites) | `projects_prerequisites` | Read |
-| [`prospect`](#prospect) | `projects_prospect` | Write |
-| [`prospects`](#prospects) | `projects_prospects` | Read |
-| [`read`](#read) | `projects_read` | Read |
-| [`report`](#report) | `projects_report` | Read |
-| [`section`](#section) | `projects_section` | Write |
-| [`sequence`](#sequence) | `projects_sequence` | Write |
-| [`sequences`](#sequences) | `projects_sequences` | Read |
-| [`task`](#task) | `projects_task` | Write |
-| [`task_document`](#task_document) | `projects_task_document` | Write |
+New campaigns default to Deliverables. Select `outreach` explicitly to use Prospects, Sequences and Pipeline. Older saved campaigns keep their settings. Use the grouped command, its MCP name, or the short compatibility verb. For example, `initiatives create` and `create` use the same schema.
 
-## analytics
+| CLI | MCP | Compatibility CLI and MCP | Effect |
+| --- | --- | --- | --- |
+| [`deliverables list`](#deliverables) | `deliverables_list` | `deliverables` / `projects_deliverables` | Read |
+| [`deliverables save`](#deliverable) | `deliverables_save` | `deliverable` / `projects_deliverable` | Write |
+| [`documents list`](#documents) | `documents_list` | `documents` / `projects_documents` | Read |
+| [`documents save`](#document) | `documents_save` | `document` / `projects_document` | Write |
+| [`initiatives analytics`](#analytics) | `initiatives_analytics` | `analytics` / `projects_analytics` | Read |
+| [`initiatives connections`](#connections) | `initiatives_connections` | `connections` / `projects_connections` | Read |
+| [`initiatives create`](#create) | `initiatives_create` | `create` / `projects_create` | Write |
+| [`initiatives link`](#link) | `initiatives_link` | `link` / `projects_link` | Write |
+| [`initiatives list`](#list) | `initiatives_list` | `list` / `projects_list` | Read |
+| [`initiatives read`](#read) | `initiatives_read` | `read` / `projects_read` | Read |
+| [`initiatives report`](#report) | `initiatives_report` | `report` / `projects_report` | Read |
+| [`initiatives section`](#section) | `initiatives_section` | `section` / `projects_section` | Write |
+| [`initiatives update`](#brief) | `initiatives_update` | `brief` / `projects_brief` | Write |
+| [`outreach move`](#move) | `outreach_move` | `move` / `projects_move` | Write |
+| [`outreach pipeline`](#pipeline) | `outreach_pipeline` | `pipeline` / `projects_pipeline` | Read |
+| [`outreach prospect`](#prospect) | `outreach_prospect` | `prospect` / `projects_prospect` | Write |
+| [`outreach prospects`](#prospects) | `outreach_prospects` | `prospects` / `projects_prospects` | Read |
+| [`outreach sequence`](#sequence) | `outreach_sequence` | `sequence` / `projects_sequence` | Write |
+| [`outreach sequences`](#sequences) | `outreach_sequences` | `sequences` / `projects_sequences` | Read |
+| [`tasks document`](#task_document) | `tasks_document` | `task_document` / `projects_task_document` | Write |
+| [`tasks prerequisite`](#prerequisite) | `tasks_prerequisite` | `prerequisite` / `projects_prerequisite` | Write |
+| [`tasks prerequisites`](#prerequisites) | `tasks_prerequisites` | `prerequisites` / `projects_prerequisites` | Read |
+| [`tasks save`](#task) | `tasks_save` | `task` / `projects_task` | Write |
+| [`teams inbox`](#inbox) | `teams_inbox` | `inbox` / `projects_inbox` | Read |
+| [`teams member_save`](#member) | `teams_member_save` | `member` / `projects_member` | Write |
 
-Get current counts from enabled outreach stages, deliverables and tasks.
+## deliverables
 
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-
-## brief
-
-Update the brief, dates, tools or connections with a current revision. Patch connectors or sources as labels. An empty string clears that field. No credentials.
+List outputs by query, status or recordId.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
 | `id` | required | string |
-| `revision` | required | string |
-| `connections` | optional | object |
-| `connections.connectors` | optional | string |
-| `connections.sources` | optional | string |
-| `name` | optional | string |
-| `month` | optional | string |
-| `endDate` | optional | string |
-| `objective` | optional | string |
-| `strategy` | optional | string |
-| `target` | optional | string |
-| `domain` | optional | string |
-| `capabilities` | optional | array of `deliverables` or `outreach` |
-
-## connections
-
-Read local initiative connector and data source labels. These do not establish provider access.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-
-## create
-
-Create a plan with one Project Manager, Campaign Manager or Operations Manager according to type. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Operations (stored as role) continue indefinitely. Optional connections are labels only.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-| `type` | required | `project` or `campaign` or `role` or `operation` |
-| `supervisor` | optional | string |
-| `connections` | optional | object |
-| `connections.connectors` | optional | string |
-| `connections.sources` | optional | string |
-| `name` | required | string |
-| `month` | required | string |
-| `endDate` | optional | string |
-| `objective` | optional | string |
-| `strategy` | optional | string |
-| `target` | optional | string |
-| `domain` | optional | string |
-| `capabilities` | optional | array of `deliverables` or `outreach` |
+| `query` | optional | string |
+| `recordId` | optional | string |
+| `offset` | optional | integer ≥ 0 |
+| `limit` | optional | integer ≥ 1 and ≤ 50 |
+| `status` | optional | string |
 
 ## deliverable
 
@@ -111,9 +69,9 @@ Create an enabled deliverable or patch by deliverable.id. Optional owner, due (Y
 | `deliverable.link` | optional | string |
 | `deliverable.notes` | optional | string |
 
-## deliverables
+## documents
 
-List outputs by query, status or recordId.
+Page through local Library titles, types, placement and linked task IDs. Filter by taskId, recordId or query. No URLs or file contents.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -122,7 +80,7 @@ List outputs by query, status or recordId.
 | `recordId` | optional | string |
 | `offset` | optional | integer ≥ 0 |
 | `limit` | optional | integer ≥ 1 and ≤ 50 |
-| `status` | optional | string |
+| `taskId` | optional | string |
 
 ## document
 
@@ -140,27 +98,42 @@ Add an HTTPS Library link with title and url, or patch metadata by document.id. 
 | `document.folder` | optional | string |
 | `document.section` | optional | string |
 
-## documents
+## analytics
 
-Page through local Library titles, types, placement and linked task IDs. Filter by taskId, recordId or query. No URLs or file contents.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-| `query` | optional | string |
-| `recordId` | optional | string |
-| `offset` | optional | integer ≥ 0 |
-| `limit` | optional | integer ≥ 1 and ≤ 50 |
-| `taskId` | optional | string |
-
-## inbox
-
-Read a member profile and assigned tasks for an agent host or supervisor. A task with prerequisites in other projects adds their state and ready. Start it only when ready is true.
+Get current counts from enabled outreach stages, deliverables and tasks.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
 | `id` | required | string |
+
+## connections
+
+Read local initiative connector and data source labels. These do not establish provider access.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+
+## create
+
+Create an initiative. New campaigns use Deliverables unless outreach is explicitly selected. Includes one Project Manager, Campaign Manager or Operations Manager according to type. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Operations (stored as role) continue indefinitely. Optional connections are labels only.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `type` | required | `project` or `campaign` or `role` or `operation` |
+| `supervisor` | optional | string |
+| `connections` | optional | object |
+| `connections.connectors` | optional | string |
+| `connections.sources` | optional | string |
 | `name` | required | string |
+| `month` | required | string |
+| `endDate` | optional | string |
+| `objective` | optional | string |
+| `strategy` | optional | string |
+| `target` | optional | string |
+| `domain` | optional | string |
+| `capabilities` | optional | array of `deliverables` or `outreach` |
 
 ## link
 
@@ -184,25 +157,52 @@ List RUDI plan IDs and revisions in the configured directory.
 
 Use an empty object.
 
-## member
+## read
 
-Add a human or AI teammate with optional teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.
+Read the local brief, connection labels, team, tasks and revision. Use paginated tools for records.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+
+## report
+
+RUDI Task Manager. Check recorded project, campaign or operation progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+
+## section
+
+Create an empty section by name or supply previous to rename it with its tasks.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
 | `id` | required | string |
 | `revision` | required | string |
-| `member` | required | object |
-| `member.name` | required | string |
-| `member.type` | optional | `agent` or `human` |
-| `member.role` | optional | string |
-| `member.teamGroup` | optional | string |
-| `member.skills` | optional | string |
-| `member.context` | optional | string |
-| `member.permissions` | optional | string |
-| `member.supervisor` | optional | string |
-| `member.connectors` | optional | string |
+| `name` | required | string |
 | `previous` | optional | string |
+
+## brief
+
+Update the brief, dates, tools or connections with a current revision. Patch connectors or sources as labels. An empty string clears that field. No credentials.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `revision` | required | string |
+| `connections` | optional | object |
+| `connections.connectors` | optional | string |
+| `connections.sources` | optional | string |
+| `name` | optional | string |
+| `month` | optional | string |
+| `endDate` | optional | string |
+| `objective` | optional | string |
+| `strategy` | optional | string |
+| `target` | optional | string |
+| `domain` | optional | string |
+| `capabilities` | optional | array of `deliverables` or `outreach` |
 
 ## move
 
@@ -230,29 +230,6 @@ Get stage counts and a page of contacts, optionally filtered by wave or stage.
 | `limit` | optional | integer ≥ 1 and ≤ 50 |
 | `stage` | optional | string |
 | `wave` | optional | string |
-
-## prerequisite
-
-Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-| `revision` | required | string |
-| `taskId` | required | string |
-| `prerequisite` | optional | object |
-| `prerequisite.project` | optional | string |
-| `prerequisite.task` | optional | string |
-| `operation` | optional | `add` or `remove` or `remove-unavailable` |
-
-## prerequisites
-
-Read what tasks wait for in other projects: status, owner, due date, source revision, read time and state (Complete, Waiting, Blocked, Overdue or Unavailable). Unavailable means it could not be verified, so the task stays on hold. Also lists tasks in readable projects that depend on this one. Optional taskId.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-| `taskId` | optional | string |
 
 ## prospect
 
@@ -294,33 +271,6 @@ List contacts. Filter by query, wave, stage or recordId. Pages default to 10 rec
 | `wave` | optional | string |
 | `stage` | optional | string |
 
-## read
-
-Read the local brief, connection labels, team, tasks and revision. Use paginated tools for records.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-
-## report
-
-RUDI Task Manager. Check recorded project, campaign or operation progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-
-## section
-
-Create an empty section by name or supply previous to rename it with its tasks.
-
-| Field | Presence | Type or values |
-| --- | --- | --- |
-| `id` | required | string |
-| `revision` | required | string |
-| `name` | required | string |
-| `previous` | optional | string |
-
 ## sequence
 
 Create or edit by sequence.id. Provide name and at least one message. Optional prospectId links a person. Never sends.
@@ -352,6 +302,41 @@ List draft sequences by query, recordId or prospectId.
 | `limit` | optional | integer ≥ 1 and ≤ 50 |
 | `prospectId` | optional | string |
 
+## task_document
+
+Link or unlink an existing task and document in this initiative. Repeating the same operation is safe. Unlinking keeps the document.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `revision` | required | string |
+| `taskId` | required | string |
+| `documentId` | required | string |
+| `operation` | required | `link` or `unlink` |
+
+## prerequisite
+
+Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `revision` | required | string |
+| `taskId` | required | string |
+| `prerequisite` | optional | object |
+| `prerequisite.project` | optional | string |
+| `prerequisite.task` | optional | string |
+| `operation` | optional | `add` or `remove` or `remove-unavailable` |
+
+## prerequisites
+
+Read what tasks wait for in other projects: status, owner, due date, source revision, read time and state (Complete, Waiting, Blocked, Overdue or Unavailable). Unavailable means it could not be verified, so the task stays on hold. Also lists tasks in readable projects that depend on this one. Optional taskId.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `taskId` | optional | string |
+
 ## task
 
 Create work with name and YYYY-MM-DD start or patch by task.id. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.
@@ -377,14 +362,31 @@ Create work with name and YYYY-MM-DD start or patch by task.id. Use group for se
 | `task.end` | optional | string |
 | `task.needs` | optional | array of string |
 
-## task_document
+## inbox
 
-Link or unlink an existing task and document in this initiative. Repeating the same operation is safe. Unlinking keeps the document.
+Read a member profile and assigned tasks for an agent host or supervisor. A task with prerequisites in other projects adds their state and ready. Start it only when ready is true.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `name` | required | string |
+
+## member
+
+Add a human or AI teammate with optional teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
 | `id` | required | string |
 | `revision` | required | string |
-| `taskId` | required | string |
-| `documentId` | required | string |
-| `operation` | required | `link` or `unlink` |
+| `member` | required | object |
+| `member.name` | required | string |
+| `member.type` | optional | `agent` or `human` |
+| `member.role` | optional | string |
+| `member.teamGroup` | optional | string |
+| `member.skills` | optional | string |
+| `member.context` | optional | string |
+| `member.permissions` | optional | string |
+| `member.supervisor` | optional | string |
+| `member.connectors` | optional | string |
+| `previous` | optional | string |

@@ -140,7 +140,7 @@ async function start(){
     menu.querySelector("#signOut").before(action);
   }
   enablePersonalCard();
-  dashboard(data);
+  dashboard(data,{progress:creator?monitorCodex:undefined});
   if(recovered)signInTip();
 }
 // Revalidate the session when restoring a private page from browser history.
