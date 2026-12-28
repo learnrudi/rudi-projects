@@ -3,11 +3,12 @@ import {prerequisiteStates,unmetPrerequisites} from "./prerequisites.mjs";
 // Only plan facts appropriate for a progress report cross this boundary.
 // The input is a validated plan. Never pass through notes, files or agent prompts.
 // `read` looks up prerequisites in other projects. Without it they count as unavailable.
-export function taskReport(plan,now=new Date(),read){
+export function taskReport(plan,now=new Date(),read,otherTasks=[]){
   if(!["project","campaign","role"].includes(plan.type))throw Error("Unknown plan type.");
   const owners=plan.team.filter(m=>m.type==="human"&&m.access?.role==="owner");
   const supervisor=owners.length===1?owners[0].name:null;
   const index=new Map(plan.tasks.map(t=>[t.id,t]));
+  for(const task of otherTasks)if(!index.has(task.id))index.set(task.id,task);
   const counts={Done:0,"In progress":0,Blocked:0,Planned:0};
   const tasks=plan.tasks.map(task=>{
     const {id,name,status,assignee,kind,start,end,needs,parentId,comments}=task;

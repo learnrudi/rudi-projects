@@ -90,10 +90,8 @@ def check(page, kind):
     press("Save tabs")
     assert tabs() == core + [extra[0]]
     page.reload()
-    if kind=="project":
-        customize()
-    else:
-        page.locator("#overview").get_by_text("Customize tabs").click()
+    # Both types use the same overview and More menu.
+    customize()
     page.get_by_label("Show Upcoming", exact=True).check()
     press("Save tabs")
     page.locator("#workspaceTabs").get_by_text("Upcoming").click()

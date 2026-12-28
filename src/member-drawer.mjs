@@ -112,11 +112,13 @@ function openMember(member,trigger){
     add(facts,"dt","",agent?"Supervisor":"Access level");
     add(facts,"dd","",agent?member.supervisor||"Unassigned":accessLabel(member));
     if(agent){
-      for(const [key,label] of [["skills","Skills"],["connectors","Connectors"],["context","Context"],["permissions","Declared permissions"]]){
-        add(facts,"dt","",label);
-        add(facts,"dd","",member[key]||"Not specified");
+      for(const key of ["skills","context"]){
+        add(facts,"dt","",assignmentFields[key][0]);
+        assignmentDisplay(add(facts,"dd"),key,member[key]);
       }
-      add(profile,"p","memberHint","Assignments describe responsibility. AI teammates need a connected host to run.");
+      add(facts,"dt","","Declared permissions");
+      add(facts,"dd","",member.permissions||"Not specified");
+      add(profile,"p","memberHint","Skills and context describe the assignment. AI teammates need an authorized host to run.");
     }
     const actions=add(profile,"div","viewActions");
     if(tabLevel("team")==="edit")viewAction(actions,"Edit profile",drillDown(()=>showMember(member,member.type)),"edit");

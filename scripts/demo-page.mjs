@@ -29,8 +29,8 @@ export function demoGallery(html){
 export function demoEditor(html,branded=false){
   const labels=[
     ["New role","New operation"],["Role brief","Operation brief"],["Role-wide","Operation-wide"],
-    ["View role documents","View operation documents"],["Role schedule","Operation schedule"],
-    ["start of the role.","start of the operation."],["Job responsibilities","Responsibilities"],
+    ["Role schedule","Operation schedule"],
+    ["start of the role.","start of the operation."],
     ["Employees","People"],["Proposed AI teammates","AI teammates"],
     [brand.name+" · Sign in to save a private copy","Sign in to save a private copy"],
     ["Choose a starting point. Add your team and set the timeline.","Explore the editable examples or start your own plan. Changes stay in this browser until you save online."],

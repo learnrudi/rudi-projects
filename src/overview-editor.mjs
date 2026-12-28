@@ -1,6 +1,7 @@
 // Only the editor can use task reports, private assignments or editable deliverables.
 function overviewReport(){
-  return taskReport(plan,new Date(),readPrerequisite);
+  // A selected week can depend on work completed outside that week.
+  return taskReport(scopedPlan,new Date(),readPrerequisite,scopedPlan===plan?[]:plan.tasks);
 }
 
 function attentionItems(work,outputs){

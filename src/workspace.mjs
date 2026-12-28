@@ -5,7 +5,7 @@ import {isAbsolute,join,resolve} from "node:path";
 import {randomUUID,createHash} from "node:crypto";
 import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
 import {taskReport} from "./task-manager.mjs";
-import {createPlan,validatePlan,dropsTaskLinks,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
+import {createPlan,validatePlan,dropsSavedFields,enabled,withCapabilities,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
 import {planHasPrerequisites,prerequisiteKey,resolvePrerequisites} from "./prerequisites.mjs";
@@ -430,8 +430,8 @@ function openWorkspace(directory,locations,selected,pilot){
         const current=read(id);
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");
         before=current.plan;
-        if(action==="replace"&&dropsTaskLinks(before,args))
-          throw Error("This plan has linked documents. Reopen it with an updated editor.");
+        if(action==="replace"&&dropsSavedFields(before,args))
+          throw Error("This plan has linked documents or initiative connections. Reopen it with an updated editor.");
         plan=action==="prerequisite"?changePrerequisite(id,before,args):apply(action,before,args);
         if(tree&&action==="replace")checkRoundTrip(JSON.stringify(args.plan),JSON.stringify(plan));
         if(plan===before)return {id,revision:current.revision,changed:false,plan};

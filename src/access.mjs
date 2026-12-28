@@ -7,12 +7,13 @@ const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
 function projectAccessSettings(){
   const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
-  showPanel(plan.name,"Project settings",hint,palette[0][0]);
+  showPanel(plan.name,overviewType()+" settings",hint,palette[0][0]);
   const links=add(content,"div","controls");
   action(links,"Dates & brief",()=>showProject());
   action(links,"Customize tabs",customizeTabs);
   action(links,"Branding",workspaceSettings);
   action(links,"Task Manager",openManager);
+  connectionSummary(content);
   add(content,"h3","","Team access");
   const people=plan.team.filter(m=>m.type==="human");
   if(viewerPermissions)action(content,"Manage access by email",()=>viewerPermissions());

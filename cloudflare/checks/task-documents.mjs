@@ -9,6 +9,7 @@ async function setup(t){
   const {send,db}=app;
   const post=(action,fields,email=owner)=>send("/workspace/api",email,{action,...fields});
   const [plan]=examplePlans();
+  delete plan.connections; // Exercise the older task-document format separately.
   const {slug}=await (await post("save",{plan})).json();
   const path="/workspace/plans/"+slug;
   const read=async(email=owner)=>{
@@ -81,4 +82,31 @@ test("contributors cannot forge document links and hidden links survive schedule
   const final=(await read()).plan.library;
   assert.deepEqual(final.taskLinks,links.filter(link=>link.taskId!=="drawer"));
   assert.deepEqual(final.items,forged.plan.library.items);
+});
+
+test("only owners can change setup and old editors cannot silently discard connections",async t=>{
+  const {read,write,grant,send,path}=await setup(t);
+  const original=await read();
+  const connections={connectors:"Salesforce · Gmail",sources:"Sales reports"};
+  original.plan.connections=connections;
+  assert.equal((await write(owner,original)).status,200);
+  const saved=await read();
+  assert.equal(saved.version,5);
+  assert.deepEqual(saved.plan.connections,connections);
+  assert.ok(saved.plan.library.taskLinks);
+  const user="editor@example.org";
+  await grant(user,"contributor");
+  const edit=await read(user);
+  assert.equal(edit.plan.connections,undefined);
+  edit.plan.connections={connectors:"Unapproved",sources:"Other"};
+  assert.equal((await write(user,edit)).status,403);
+  delete edit.plan.connections;
+  edit.plan.tasks[0].name="Updated work";
+  assert.equal((await write(user,edit)).status,200);
+  const latest=await read();
+  assert.deepEqual(latest.plan.connections,connections);
+  delete latest.plan.connections;
+  assert.equal((await write(owner,latest)).status,409);
+  assert.equal((await send(path,owner,{revision:latest.edition,plan:latest.plan,supportsConnections:true})).status,200);
+  assert.equal((await read()).version,4);
 });

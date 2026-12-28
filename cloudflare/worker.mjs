@@ -14,7 +14,7 @@ import {deliverFiles} from "./file-delivery.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction} from "./workspace.mjs";
-import {dropsTaskLinks,encodePlan,retainTaskLinks} from "../src/plan.mjs";
+import {dropsSavedFields,encodePlan,retainTaskLinks} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
 
@@ -58,7 +58,7 @@ async function save(request,env,actor,project,tabs){
     if(!input)return reply(413);
     if(input.revision!==project.revision)return reply(409);
     const saved=JSON.parse(project.document);
-    if(project.role==="owner"&&dropsTaskLinks(saved,input))return reply(409);
+    if(project.role==="owner"&&dropsSavedFields(saved,input))return reply(409);
     const expectedType=env.CLIENT==="rudi-online"?saved.type:"project";
     const plan=project.role==="owner"?{...input.plan,tasks:keepPrerequisites(saved.tasks,input.plan.tasks,true)}:input.plan;
     next=await decompose(plan,project.slug,expectedType,env.CLIENT==="rudi-online",true);

@@ -4,7 +4,7 @@ import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {managePlan} from "./manager.mjs";
 import {recordSave,history} from "./activity.mjs";
-import {dropsTaskLinks,encodePlan} from "../src/plan.mjs";
+import {dropsSavedFields,encodePlan} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
 import {ownerDashboard,viewerDashboard} from "./portal-workspace.mjs";
@@ -63,7 +63,7 @@ async function save(request,env,actor,record,{slug,client,origin}){
     const input=JSON.parse(new TextDecoder().decode(bytes));
     if(input.revision!==record.revision)return reply(409);
     const saved=JSON.parse(record.document);
-    if(dropsTaskLinks(saved,input))return reply(409);
+    if(dropsSavedFields(saved,input))return reply(409);
     const tasks=keepPrerequisites(saved.tasks,input.plan.tasks,true);
     next=await decompose({...input.plan,tasks},slug);
   }catch{return reply(400)}

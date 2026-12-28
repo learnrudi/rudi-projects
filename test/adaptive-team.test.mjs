@@ -54,3 +54,14 @@ test("existing generic managers keep their names through setup, custom titles st
   assert.deepEqual(manager(putMember({...plan,team:[custom]},owner)),[custom]);
   assert.deepEqual(manager(putMember({...plan,team:[generic,custom]},owner)),[generic,custom]);
 });
+
+test("a manager with additional skill badges retains supervision and legacy text",()=>{
+  const plan=createPlan("Example","2027-01","campaign");
+  const person=plan.team[0];
+  const context="Review summaries, notes and follow-ups.";
+  const updated=putMember(plan,{...person,skills:person.skills+" · Research",context},person.name);
+  const saved=reopen(putMember(updated,{name:"Editor",type:"human",access:{role:"owner",tabs:{}}}));
+  assert.equal(saved.team[0].supervisor,"Editor");
+  assert.equal(saved.team[0].context,context);
+  assert.equal(saved.team[0].access,undefined);
+});

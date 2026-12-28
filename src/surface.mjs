@@ -260,7 +260,7 @@ function drawTeam(){
 }
 function drawOverview(){
   const root=get("overview");
-  if(plan.type==="project"&&typeof drawProjectOverview==="function")return drawProjectOverview(root);
+  if((editing||plan.type==="project")&&typeof drawProjectOverview==="function")return drawProjectOverview(root);
   root.replaceChildren();
   const controls=viewHeading(root,plan.type==="campaign"?"Campaign brief":plan.type==="role"?"Role brief":"Project brief");
   const hero=add(root,"div","hero");
@@ -287,26 +287,12 @@ function drawOverview(){
   const next=plan.next===undefined?nextOpenTask(tasks,plan.tasks,editing?onHold:undefined):tasks.find(t=>t.id===plan.next);
   if(next)action(progress,"Next · "+next.name+" →",()=>showTask(next));
   else if(tasks.length>done)add(progress,"p","","Check blocked tasks and dependencies.");
-  if(editing&&(enabled(plan,"outreach")||plan.deliverables?.length))drawMetrics(root);
-  else if(tasks.length){
+  if(tasks.length){
     const total=status=>tasks.filter(t=>t.status===status).length;
     metricStrip(root,statuses.map(status=>[status,total(status)]));
   }else progress.hidden=true;
-  if(editing&&shared&&plan.type==="campaign"&&document.body.dataset.materials){
-    const links=add(root,"nav","controls");
-    links.setAttribute("aria-label","Campaign materials");
-    links.style.flexWrap="wrap";
-    for(const file of document.body.dataset.materials.split(",")){
-      if(file.endsWith(".html")&&(!enabled(plan,"outreach")||plan.prospects.length))continue;
-      const link=add(links,"a","textAction",file==="Campaign.md"?"Brief":file.split(".")[0]);
-      link.href=location.pathname+"/"+encodeURIComponent(file);
-      link.target="_blank";
-      link.rel="noopener noreferrer";
-    }
-  }
   const body=add(root,"div","brief");
   const details=add(body,"div");
-  if(editing&&enabled(plan,"outreach"))campaignFollowUps(details);
   if(plan.strategy||editing)add(details,"h3","",plan.type==="campaign"?"Audience and approach":"Scope and approach");
   if(plan.strategy||editing)add(details,"p","",plan.strategy||"Add your approach in the brief.");
   if(plan.target){add(details,"h3","","Success measure");add(details,"p","",plan.target)}
@@ -328,7 +314,7 @@ function drawOverview(){
   else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
 }
 function openWorkstream(i){
-  const tab=viewKeys().includes("gantt")?"gantt":"list";
+  const tab=plan.type==="role"&&viewKeys().includes("list")?"list":viewKeys().includes("gantt")?"gantt":"list";
   selectSection(tab);
   get("filter").value=String(i);
   get("filter").onchange();
