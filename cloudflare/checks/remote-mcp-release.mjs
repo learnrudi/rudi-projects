@@ -34,7 +34,7 @@ function simulated(){
     assert.ok(path.startsWith(root+"/versions/"));
     return versions.get(path.split("/").at(-1));
   }
-  state.run=(mode="update")=>releaseOwner({operator:{api},target,bindings,mode:"--"+mode+"-mcp-owner",
+  state.run=(mode="update")=>releaseOwner({operator:{api},target,bindings,additions:state.additions,prepare:state.prepare,restore:state.restore,mode:"--"+mode+"-mcp-owner",
     recheck:async()=>{state.checks++;state.onCheck?.()}},async()=>{state.onProbe?.()});
   return state;
 }
@@ -79,4 +79,20 @@ test("owner update automatically restores only its own failed candidate",async()
   await assert.rejects(changed.run(),/recovery/);
   assert.equal(changed.live,"other");
   assert.deepEqual(changed.writes,["/versions","/deployments"]);
+});
+
+test("identity migration runs after baseline validation and rollback drops new bindings only",async()=>{
+  const state=simulated();
+  const events=[];
+  state.additions=[{type:"plain_text",name:"MCP_ALTERNATE",text:"second@example.org"}];
+  state.prepare=async()=>{assert.ok(state.checks>0);events.push("prepare")};
+  state.restore=async()=>{assert.equal(state.live,"candidate");events.push("restore")};
+  await state.run("plan");
+  assert.deepEqual(events,[]);
+  await state.run();
+  assert.equal(state.versions.get("candidate").resources.bindings[1].name,"MCP_ALTERNATE");
+  await state.run("verify");
+  await state.run("rollback");
+  assert.deepEqual(events,["prepare","restore"]);
+  assert.equal(state.live,prior);
 });

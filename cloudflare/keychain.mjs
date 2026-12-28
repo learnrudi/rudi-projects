@@ -6,7 +6,9 @@ import {fileURLToPath} from "node:url";
 import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
-const remote=["--plan-mcp-owner","--deploy-mcp-owner","--verify-mcp-owner","--update-mcp-owner","--rollback-mcp-owner",
+const remote=["--plan-reader-owner","--update-reader-owner","--verify-reader-owner","--rollback-reader-owner",
+  "--plan-identity-owner","--update-identity-owner","--verify-identity-owner","--rollback-identity-owner",
+  "--plan-mcp-owner","--deploy-mcp-owner","--verify-mcp-owner","--update-mcp-owner","--rollback-mcp-owner",
   "--plan-mcp-staging","--deploy-mcp-staging","--verify-mcp-staging"].includes(mode);
 const portal=["--plan-portfolio","--publish-portfolio","--plan-portal-project","--add-portal-project"].includes(mode);
 if(process.argv.length>3||!remote&&!portal&&!["--plan-workspace-branding","--apply-workspace-branding","--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",

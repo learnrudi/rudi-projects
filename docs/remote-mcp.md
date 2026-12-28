@@ -10,12 +10,31 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-Run `workspace_context` first. Require `synthetic: false`, `readOnly: false`
-and the RUDI owner scope. Keep local files, staging and hosted IDs separate.
-The 0.9.22 owner Worker exposes nine reads and four writes.
+The 0.9.23 owner Worker has eleven reads and four RUDI writes. First call
+`workspace_organizations`, then `workspace_switch` with the exact requested
+`organization` ID. A directory listing does not prove access. Require
+`synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
+Use the same ID on every following tool call. Changing organizations starts
+with a new selection and a fresh initiative lookup. Never reuse an ID,
+revision or retry key across organizations. Keep local, staging and hosted
+identities separate. Host workspace boundaries still apply.
+
+A selection belongs to this conversation. The server saves no account-wide
+default. With multiple organizations configured, a missing selector returns
+no initiative data. Single-organization RUDI clients can omit it. Registered
+portals allow only owner reads. The server checks the active RUDI directory
+entry, pinned portal profile, recovery markers and both the primary and
+selected owner grants. There is no client editing or fallback to RUDI.
+
+For example, ask “Show my connected organizations. Select Example Studio
+and check my workspace context.” In another conversation, ask “Select RUDI
+and confirm whether I can edit.” A reply should identify just the requested
+organization. A local folder switch is separate from remote MCP selection.
 
 | Read | What to check |
 | --- | --- |
+| `workspace_organizations` | Configured organization IDs, display names and read-only flags |
+| `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
 | `workspace_context` | Current environment, restrictions and allowed writes |
 | `initiatives_list` | Authorized online records, UUIDs and revisions, paged by offset and limit |
 | `initiatives_read` | Selected UUID, brief, domain, capabilities, permitted views and revision |
@@ -37,6 +56,19 @@ a nested `task` object. Both take the initiative UUID as `id` and latest
 `revision`. Omit `task.id` to create a task with name and start date. Include
 `task.id` to edit an existing task. An assignee must be on that initiative's
 team. Replacing notes replaces the entire field. Read tools omit note text.
+
+### Link two owner sign-ins
+
+Only an operator-approved pair can use the protected `/identity` page on the
+owner MCP host. Sign in as the primary owner and choose **Start verification**.
+In a second browser profile open the same URL as the approved second address.
+Check both addresses and choose **Confirm owner access** within ten minutes.
+Refresh the first profile. Each address can now authenticate to the same
+owner MCP. Use **Remove second sign-in** to revoke it. Avoid sharing cookies,
+codes or sign-in links in chat. A Team label or matching email domain never
+links an identity. The web dashboard, account administrators and project
+memberships remain separate. Both sign-ins use the primary owner's existing
+MCP permissions. The audit log retains the actual signing subject.
 
 ### Manage Team and assign tasks in Claude or Codex
 
@@ -72,29 +104,54 @@ result with a new read. Never repeat a create with a different key to recover
 from a timeout.
 
 The owner endpoint checks its own Access audience, issuer and owner identity.
-It scopes every lookup to active owner membership in RUDI online and excludes
-client filings. It uses D1 primary reads and guarded updates, appends an
+RUDI operations require active online ownership and exclude client filings.
+Portal operations use the separately enrolled read path. It uses D1 primary reads and guarded updates, appends an
 activity receipt in the write batch, and checks recovery markers in R2.
 There are no file transfers, invitations, access changes, deletes, external
 communications or agent execution tools. The dedicated browser Access grant
 is separate from the three-tool desktop review.
 
-Run `node cloudflare/keychain.mjs --plan-mcp-owner` for a read-only target
-check. Reserve `--deploy-mcp-owner` for separately approved initial creation.
-To update an existing host, review the prior immutable version, prior digest
-and candidate digest in `cloudflare/remote-mcp/owner-release.mjs` against the
-plan and locked build. With release approval run
-`node cloudflare/keychain.mjs --update-mcp-owner`. This uploads a version
-with zero traffic, rechecks ownership and bindings, then switches only that
-Worker. A failed promotion restores the previous version if the candidate
-still owns traffic. Stop on unrecognized traffic. For an approved later
-reversal from this exact build use `--rollback-mcp-owner`, then check
-`--plan-mcp-owner` against the prior version. Neither path restores database
-state or changes the Access application.
-Run `--verify-mcp-owner` to verify the deployment, access challenge, discovery
-and storage. Keep the authenticated read/write acceptance test confined to a
-separately approved private sample initiative. Check denial, replay, hidden
-records, stale writes, rollback and recovery using local fixtures.
+### Upgrade and rollback
+
+On the release Mac use `node cloudflare/keychain.mjs` with the following
+modes. Supply a private JSON object on standard input with `owner` and
+`alternate`. Verify the owner against the signed-in account and use only
+the separately approved second address. Never store either address in Git.
+Keep the existing OAuth audience, callbacks, hostname and shared policy.
+
+1. Run `--plan-identity-owner`. Compare both bundle digests and the retained
+   version in `cloudflare/remote-mcp/owner-release.mjs`. Review the schema,
+   application and sign-in change independently before authorization.
+2. With approval, `--update-identity-owner` adds the identity table, stages
+   the Worker without traffic, rechecks ownership and promotes it. It then
+   attaches a dedicated policy limited to the two addresses on the MCP host.
+   The second address can verify its identity before it can use MCP data.
+3. Check `--verify-identity-owner` and verify `workspace_context.identity`
+   in fresh connections. Use synthetic records for negative tests. Require
+   separate approval for any live record edit. If the policy check fails,
+   inspect the live app and Worker before any retry. Never change the shared
+   policy. An approved `--rollback-identity-owner` restores the original
+   application policy reference and retained Worker. It preserves D1 state.
+   Revoke the alternate sign-in before rollback to prevent later reactivation.
+
+### Enroll one reviewed portal separately
+
+Run only in the authorized organization's release context, with its own
+consent. Start with `--plan-reader-owner`. Supply JSON containing `pair`
+(the object above), `from` (the exact accepted identity-only Worker version)
+and `portal` (the verified client, host, slug and name). The operator checks
+the existing directory, launch registration, owner, audiences, reviewed
+profile and current viewer protections. A plan never enrolls the portal.
+Enrollment adds D1 and R2 bindings to the owner Worker. Cloudflare bindings
+carry storage authority. The reviewed Worker limits portal operations to
+reads in code. This requires specific authorization even for a read-only UI.
+
+Use `--update-reader-owner` only after approval of that exact scope. Verify
+with `--verify-reader-owner` and use `--rollback-reader-owner` to restore
+the pinned identity-only Worker before rolling back identity support.
+These modes do not deploy the portal. Recheck with both clients and stop
+on any mismatched identity, missing directory entry, unexpected writable
+scope or denied read. Never try another organization.
 
 ## Synthetic browser pilot
 

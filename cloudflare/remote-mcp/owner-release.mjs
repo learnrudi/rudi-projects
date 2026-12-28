@@ -7,19 +7,20 @@ import {verifyWorker,discovery} from "./publish.mjs";
 
 // Review both endpoints of this transition for each release. The retained
 // version is the rollback artifact. Never rebuild it from the current tree.
-export const prior="76c058cf-0204-4c7e-ba4c-2b4df41d48ae";
-export const previousBuild="cc34cdd702d10c3041d853231a7a111521f2abaa345c2858e861020b7def59e8";
-export const reviewedBuild="86d608b128075668e1564df3f9e24d1ab72404f8274244bac1a0209b29db7a52";
+export const prior="825cdbd4-76a3-4dcd-87f7-e1fbbc213492";
+export const previousBuild="86d608b128075668e1564df3f9e24d1ab72404f8274244bac1a0209b29db7a52";
+export const reviewedBuild="d8af23746f7fc7a5e8509aec4a6835b374649570bd1edb0f1ca1716b609080f3";
 
-export async function releaseOwner({operator,target,bindings,recheck,mode},probe=discovery){
+export async function releaseOwner({operator,target,bindings,recheck,mode,additions=[],prepare,restore,baseline={id:prior,digest:previousBuild}},probe=discovery){
   if(target.worker!=="rudi-workspace-mcp-owner"||target.host!=="workspace-mcp.learnrudi.com")
     throw Error("Unexpected owner destination.");
   const {api}=operator,root="/workers/scripts/"+target.worker;
   const source=await bundleMcp("owner");
   if(await checksum(new TextEncoder().encode(source))!==reviewedBuild)throw Error("Unreviewed owner bundle.");
-  const configFor=text=>({main_module:"worker.mjs",compatibility_date:"2026-08-01",
-    bindings:[...bindings,{type:"plain_text",name:"MCP_BUILD",text}]});
-  const config=configFor(reviewedBuild),previousConfig=configFor(previousBuild);
+  const configFor=(text,extra=[])=>({main_module:"worker.mjs",compatibility_date:"2026-08-01",
+    bindings:[...bindings,...extra,{type:"plain_text",name:"MCP_BUILD",text}]});
+  const config=configFor(reviewedBuild,additions),previousConfig=configFor(baseline.digest);
+  const before=baseline.id;
   const live=await deployedWorker(api,target);
   const issuer=bindings.find(b=>b.name==="ACCESS_ISSUER").text;
   const verify=async(id,tag,expected)=>{
@@ -27,30 +28,34 @@ export async function releaseOwner({operator,target,bindings,recheck,mode},probe
     if(await verifyWorker(api,expected.bindings,tag,target)!==id)throw Error("Owner version changed.");
     await probe(issuer,fetch,"https://"+target.host);
   };
-  const entry={operator,target,root,config,previousConfig,previous:prior,state:{workerTag:live.tag},
+  const entry={operator,target,root,config,previousConfig,previous:before,state:{workerTag:live.tag},
     build:reviewedBuild,save:({releaseVersion,build})=>console.log("Verified owner release.",{releaseVersion,build})};
-  if(live.id!==prior){
+  if(live.id!==before){
     await verify(live.id,live.tag,config);
     if(!Buffer.from(await api(root,{binary:true})).includes(Buffer.from(source)))throw Error("Unexpected owner source.");
     if(mode!=="--rollback-mcp-owner"){
       console.log("Reviewed owner build already active.",{revision:live.id,digest:reviewedBuild});
       return;
     }
-    const retained=await api(root+"/versions/"+prior);
-    if(retained.id!==prior||!retained.resources?.script?.etag)throw Error("Missing prior owner version.");
+    const retained=await api(root+"/versions/"+before);
+    if(retained.id!==before||!retained.resources?.script?.etag)throw Error("Missing prior owner version.");
     verifyBindings(retained.resources.bindings,previousConfig.bindings);
     await requireVersion(entry,live.id);
-    await api(root+"/deployments",{method:"POST",body:{strategy:"percentage",versions:[{version_id:prior,percentage:100}]}});
-    await verify(prior,retained.resources.script.etag,previousConfig);
-    console.log("Verified restored owner release.",{revision:prior,digest:previousBuild});
+    if(restore)await restore();
+    await requireVersion(entry,live.id);
+    await api(root+"/deployments",{method:"POST",body:{strategy:"percentage",versions:[{version_id:before,percentage:100}]}});
+    await verify(before,retained.resources.script.etag,previousConfig);
+    console.log("Verified restored owner release.",{revision:before,digest:baseline.digest});
     return;
   }
-  await verify(prior,live.tag,previousConfig);
-  console.log("Verified prior owner release.",{revision:prior,digest:previousBuild,candidate:reviewedBuild});
+  await verify(before,live.tag,previousConfig);
+  console.log("Verified prior owner release.",{revision:before,digest:baseline.digest,candidate:reviewedBuild});
+  if(mode==="--verify-mcp-owner")throw Error("Candidate is not active.");
   if(mode!=="--update-mcp-owner")return;
+  if(prepare)await prepare();
   const version=await stageVersion(entry,source);
   // A new upload changes the scripts catalog even before promotion. Recheck
   // the actual traffic target, policy, bindings and hostname after upload.
-  await verify(prior,live.tag,previousConfig);
+  await verify(before,live.tag,previousConfig);
   await promote(entry,source,version,tag=>verify(version,tag,config));
 }

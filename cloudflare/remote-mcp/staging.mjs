@@ -56,7 +56,11 @@ export async function inventory({api,email,account},policy,destination=staging){
   const matches=apps.filter(app=>coversHost(app,target.host)||app.name===label);
   if(matches.length>1)throw Error("MCP Access conflict.");
   const app=matches.length?await api("/access/apps/"+matches[0].id):null;
-  if(app)checkApp(app,policy,destination);
+  const selected=app?.policies?.[0]?.id;
+  if(app&&selected!==policy&&destination.authorizePair){
+    await destination.authorizePair(api,selected,app);
+    checkApp(app,selected,destination);
+  }else if(app)checkApp(app,policy,destination);
   const routes=await api("/zones/"+zone+"/workers/routes");
   if(routes.some(r=>coversHost({domain:r.pattern},target.host)||r.script===target.worker))
     throw Error("Unexpected Worker route.");
