@@ -513,6 +513,12 @@
       "title": "Repair missing portfolio source tables in scoped portal releases",
       "merged_at": "2026-12-27T22:15:47Z",
       "merge_commit_sha": "a03d21cf1a73bddc7e5d8492791887ebaccbbea2"
+    },
+    {
+      "number": 87,
+      "title": "Use the shared Workforce dashboard on reviewed portals",
+      "merged_at": "2026-12-28T00:27:51Z",
+      "merge_commit_sha": "60b51fe95cca24c30469048db94b6986a6eb9380"
     }
   ]
 }
