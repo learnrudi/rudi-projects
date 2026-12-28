@@ -687,6 +687,12 @@
       "title": "Open the appropriate portal workspace from one shared address",
       "merged_at": "2026-12-28T23:09:27Z",
       "merge_commit_sha": "562a042f12a53d76397c08b92525a4ee57123105"
+    },
+    {
+      "number": 115,
+      "title": "Review and create a workforce through Owner MCP in Workspace 0.9.31",
+      "merged_at": "2026-12-28T23:23:48Z",
+      "merge_commit_sha": "41d3ba3f664bceb2f48dd3bd16ac7bc537421f23"
     }
   ]
 }
