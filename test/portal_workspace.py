@@ -5,6 +5,7 @@ from subprocess import Popen, PIPE
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from browser import launch_chrome
+from portfolio_controls import choose_type, view_sheet
 from tablet_header import check_tablet_header
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -102,8 +103,13 @@ def exercise(browser, pipe):
         expect(page.locator(".accessRow")).to_contain_text("View only")
         expect(page.locator(".accessLinks,main button,.peopleSelect,.personalCard")).to_have_count(0)
         navigate(page, "Portfolio")
+        if width<=930:
+            sheet = view_sheet(page)
+            expect(sheet.locator("select")).to_have_count(1)
+            expect(sheet.get_by_role("link")).to_have_count(0)
+            page.keyboard.press("Escape")
         for kind in ("Projects", "Campaigns", "Operations", "All Initiatives"):
-            page.get_by_role("navigation", name="Initiative type").get_by_role("link", name=kind, exact=True).click()
+            choose_type(page, kind)
             expect(page.locator(".planRow")).to_have_count(int(kind in ("Projects", "All Initiatives")))
         page.reload()
         page.locator(".planName").click()

@@ -158,7 +158,11 @@ Open the account menu at the top right of the workspace to view **My profile**, 
 ### Manage initiative status in RUDI Workspace
 
 Select a status on **Overview → Organization** to open the matching Portfolio.
-Use **Status** alongside the initiative type, business unit and search field.
+On phones and tablets, tap **All initiatives** or the current view name to
+choose the type, status and business unit. Tap **Show** to apply the filters
+or **Close** to leave them unchanged. The same panel includes **Portfolio Gantt**
+when available. The magnifying glass opens search in the same toolbar.
+On desktop, use **Status** beside search and the business unit filter.
 **Current** shows everything except archived initiatives. **All statuses** includes them.
 
 An initiative starts **Active** and becomes **Completed** when all its saved tasks
@@ -166,8 +170,10 @@ are Done. An empty initiative stays Active. Adding or reopening work makes it
 Active again. Operations count all saved weeks. If schedule access is missing,
 task-derived status is unavailable.
 
-In Portfolio the workspace owner can select **Paused** or **Archived** below an
-initiative name. Pausing keeps open work visible. Archiving removes it from
+In Portfolio, open the **Status** menu in an initiative’s row to choose
+**Paused** or **Archived** as the owner. On smaller screens, the menu sits
+below the initiative name, beside its details. Read-only rows show the
+status without a menu. Pausing keeps open work visible. Archiving removes it from
 default Portfolio and Overview totals. Neither action changes tasks, grants,
 or existing links. Filter by **Paused** or **Archived** and choose **Restore**
 to resume automatic status based on the current tasks. The activity log keeps

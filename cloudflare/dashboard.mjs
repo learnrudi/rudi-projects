@@ -265,7 +265,7 @@ function dashboard(data,{examples=true,local,progress}={}){
       return workspaceAccess(root,plans,creator,examples);
     }
     if(tab==="portfolio"){
-      typeNav=portfolio(plans,page,creator,units,canCombine,save,id);
+      typeNav=portfolio(plans,page,creator,units,canCombine,save,id,draw);
       typeNav.scrollLeft=offset;
       tabSizes.observe(typeNav);
       return;

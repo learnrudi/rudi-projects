@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from portfolio_controls import open_gantt
 
 root = Path(__file__).resolve().parents[1]
 base = "https://rudi-projects.learnrudi.com"
@@ -119,7 +120,7 @@ def exercise(browser, pipe):
         expect(page.get_by_role("navigation", name="Workspace", exact=True)).to_be_visible()
         page.get_by_role("link", name="Portfolio", exact=True).click()
         expect(page.locator(".planRow")).to_have_count(2)
-        page.locator(".ganttLink").click()
+        open_gantt(page)
         page.wait_for_url(studio + "/projects/portfolio/gantt")
         expect(page.get_by_role("link", name="Open Studio Launch Gantt")).to_be_visible()
         expect(page.get_by_role("link", name="Open Private training Gantt")).to_be_visible()
