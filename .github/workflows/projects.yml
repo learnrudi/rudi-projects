@@ -53,13 +53,21 @@ jobs:
       # The runner image includes Google Chrome. The layouts are measured in IBM Plex.
       - name: Install browser test tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-ibm-plex
+          # Bound downloads independently. A failed browser assertion is never retried.
+          install_dependency() {
+            echo "Installing $1"
+            timeout --kill-after=20s 3m "$@" || {
+              echo "::warning::Retrying dependency setup for $1"
+              timeout --kill-after=20s 3m "$@"
+            }
+          }
+          install_dependency sudo apt-get update
+          install_dependency sudo apt-get install -y --no-install-recommends fonts-ibm-plex
           python3 -m venv "$RUNNER_TEMP/browser"
-          "$RUNNER_TEMP/browser/bin/pip" install --quiet -r test/requirements.txt
-          "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps webkit
+          install_dependency "$RUNNER_TEMP/browser/bin/pip" install --quiet -r test/requirements.txt
+          install_dependency "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps webkit
           echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
-          npm ci --prefix cloudflare --ignore-scripts
+          install_dependency npm ci --prefix cloudflare --ignore-scripts
       - name: Run browser checks
         run: node scripts/browser-checks.mjs --shard=${{ matrix.shard }}/3
 
