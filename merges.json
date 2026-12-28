@@ -531,6 +531,12 @@
       "title": "Release RUDI Workspace 0.9.17 with private profiles and protected workspace routing",
       "merged_at": "2026-12-28T01:39:23Z",
       "merge_commit_sha": "3925182eff9a9700bc5d472066538790e2d26f0c"
+    },
+    {
+      "number": 89,
+      "title": "Refresh the RUDI Workspace public demo for Projects, Campaigns and Operations",
+      "merged_at": "2026-12-28T02:07:17Z",
+      "merge_commit_sha": "685b84badfd0c785d095d8840014af4b29e35f48"
     }
   ]
 }
