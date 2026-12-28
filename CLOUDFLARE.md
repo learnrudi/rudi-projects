@@ -325,6 +325,16 @@ The original RUDI `/projects` routes remain owner-only. Its Worker, Access polic
 | `rudi-projects-files` | Private objects under `projects/building-rudi-projects/files/` |
 | RUDI Workspace — Owner | Owner-only Access app on the dedicated hostname |
 
+### Two sign-ins for one web owner
+
+An approved second company address can use the existing owner's memberships, profile and workspace switcher. The Worker first verifies the Cloudflare Access token for the requested app. Owner routes use the original membership address and retain the signed subject for audit events. Reviewer and guest links keep their existing permissions. The sign-in change leaves account administrators, billing, invitations, Team records, client grants and MCP connections alone.
+
+1. Confirm both addresses, the precise applications, and permission to change Access and publish. Check both scoped release plans before enrollment. Keep the original sign-in available.
+2. From the primary release checkout, use the interactive provisioner with `node cloudflare/keychain.mjs --plan-web-owner`. Supply a private JSON object on standard input with `client`, `host` (registered host without a path), `owner` (original operator), `alternate` (approved company address), and `action` set to `link`. Plan each target separately. The base uses its original pilot host. A reviewed portal targets only its private projects application.
+3. Review the target and pair. For each planned change repeat the request with its returned `proof` using `--apply-web-owner`. Only that app switches to its dedicated two-address rule. The original rule remains intact. Stop on changed or unexpected settings. A policy change alone does not finish activation.
+4. Refresh both release plans. Verify the approved inventory and use the scoped base and portfolio publication procedures. Recheck each plan, both sign-ins and the denied, guest and reviewer paths. Confirm the alternate has the same owner profile and no additional membership was created.
+5. For approved removal, repeat with the same pair and `action` set to `unlink`, then publish and verify again. The original access rule is restored. The alternate can still use the owner mapping until the replacement Worker is live. Test again in a fresh session.
+
 ## Operator configuration
 
 For routine release checks, a configured Mac can use the [per-application 1Password release service](tools/release-access/README.md). The service uses a separate Cloudflare Access reader and the original Wrangler sign-in. Existing release commands work from the primary checkout. Use `node cloudflare/keychain.mjs --access-inventory` to check application counts. The interactive path below still handles provisioning and policy changes.
