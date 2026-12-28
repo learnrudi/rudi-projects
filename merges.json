@@ -651,6 +651,12 @@
       "title": "Run reusable Operations workflows in Workspace and MCP (0.9.29)",
       "merged_at": "2026-12-28T22:11:26Z",
       "merge_commit_sha": "8de6381bb173db7d03df11d1a37b7f36f5ea56fa"
+    },
+    {
+      "number": 109,
+      "title": "Support two verified web sign-ins for a single workspace owner",
+      "merged_at": "2026-12-28T22:22:43Z",
+      "merge_commit_sha": "d535c2658565b2c46ae06e9c7b2b351564d9a5da"
     }
   ]
 }
