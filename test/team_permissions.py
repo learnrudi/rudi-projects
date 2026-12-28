@@ -63,6 +63,8 @@ def run_team(info, owner, session, api, control, button, field, details, proof, 
     for tab,text in [("deliverables","Launch brief"),("analytics","Weekly progress"),("library","Brief.pdf")]:
         editor.locator("#"+tab+"Tab").click()
         assert text in editor.locator("#records").inner_text()
+    if button(editor,"Filters").is_visible():
+        button(editor,"Filters").click()
     editor.get_by_label("Filter by folder or section").select_option(label="Launch preparation")
     assert editor.locator(".documentTable tbody tr").count()==1
     assert not editor.locator(".documentTable a,.documentTable select").count()

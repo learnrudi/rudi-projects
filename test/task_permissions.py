@@ -65,6 +65,15 @@ def run(browser):
             print(errors,p.locator("body").inner_text()[-500:])
             raise
         return p
+    # An initial resize can precede the host's response on a slow connection.
+    pending=browser.new_page(viewport={"width":390,"height":800})
+    pending.on("pageerror",lambda err:errors.append(str(err)))
+    pending.evaluate("() => { window.rudiTaskHost = () => new Promise(() => {}) }")
+    pending.set_content(html,wait_until="commit",timeout=4000)
+    pending.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+    pending.close()
+    assert not errors,errors
+    print("PASS pending host can resize before receiving any schedule dates")
     for tab in ("list","gantt"):
         p=show(tab=None,width=390,supervised=["agent"])
         p.locator("#"+tab+"Tab").click()
@@ -152,7 +161,7 @@ def run(browser):
     checks(p,True,False,False)
     assert not button(p,"Save changes").count()
     button(p,"Back to access").click()
-    p.get_by_label("Team member").select_option("partner")
+    p.get_by_label("Team member", exact=True).select_option("partner")
     button(p,"Preview as Partner").click()
     p.locator(".assignedLine").wait_for()
     checks(p,False,False,False)
