@@ -1,11 +1,11 @@
 
 body:has(#projectSettings:disabled) #workspaceTabs :is(.portfolioLink,.projectPicker) {display:none}
-#workspaceTabs .portfolioLink {
+#workspaceTabs :is(.portfolioLink,.workspaceHome) {
   display:flex;align-items:center;flex:none;font-size:13px;font-weight:600;text-decoration:none;
   color:var(--action);padding-inline:6px 2px
 }
 #projectSettings[aria-controls=projectMenu] {cursor:pointer}
-#workspaceTabs .portfolioLink:hover {text-decoration:underline}
+#workspaceTabs :is(.portfolioLink,.workspaceHome):hover {text-decoration:underline}
 #workspaceTabs .projectPicker {
   display:grid;place-items:center;color:var(--action);padding:0 6px;min-width:var(--control);
   border-right:1px solid var(--line);margin-right:3px

@@ -117,6 +117,34 @@ test("Organization entry stays on the reviewed viewer audience and preserves boo
   }
 });
 
+test("single-project links, access labels and filtered dashboards preserve separate audiences",async t=>{
+  const f=await portalFixture();
+  t.after(f.dispose);
+  const {db,slug,viewers,grant,origin,send,view,shared,editor}=f;
+  assert.equal((await grant({sendInvite:false,tabs:portalTabs})).status,200);
+  const load=async()=>await (await send(home,owner,undefined,"owner",origin,"application/json")).json();
+  const before=await load();
+  assert.equal(before.plans[0].team.at(-1).access,"viewer");
+  assert.deepEqual(before.plans[0].team.at(-1).visibleTabs,portalTabs);
+  assert.deepEqual(before.plans[0].team[0].visibleTabs,["team","gantt"]);
+  assert.deepEqual(before.plans[0].team[2].visibleTabs,portalTabs);
+  assert.doesNotMatch(JSON.stringify(before),/@example|viewer_id|approved_by/);
+  await db.prepare("UPDATE viewer_access SET tabs='[]' WHERE project=? AND email=?").bind(slug,guest).run();
+  assert.deepEqual((await load()).plans[0].team.at(-1).visibleTabs,[]);
+  await db.prepare("UPDATE viewer_access SET tabs='[\"overview\"]' WHERE project=? AND email=?").bind(slug,guest).run();
+  for(const [user,path,aud] of [[viewers[0],view,"view"],[guest,shared,"guest"]]){
+    const html=await (await send(path,user,undefined,aud)).text();
+    assert.match(html,/class="workspaceHome"/);
+    assert.doesNotMatch(html,/class="portfolioLink"|workspace\/?#portfolio|Casey Taylor|@example/);
+    const snapshot=await (await send(path+"workspace",user,undefined,aud,origin,"application/json")).json();
+    assert.equal(snapshot.plans.length,1);
+    assert.equal(snapshot.portfolio,false);
+    assert.doesNotMatch(JSON.stringify(snapshot),/visibleTabs|"access"|displayGroup|@example|manageSlug/);
+    for(const route of [home,editor+"/permissions","/projects/portfolio/gantt"])
+      assert.equal((await send(route,user,undefined,aud)).status,401);
+  }
+});
+
 test("Owner cards require active membership and do not leak to the reviewed dashboard",async t=>{
   const f=await portalFixture();
   t.after(f.dispose);
@@ -150,6 +178,10 @@ test("Only the verified identity groups the owner's assignments across permitted
   assert(!JSON.stringify(data).includes(owner));
   assert.equal(data.manageSlug,slug);
   const [a,b]=data.plans;
+  assert.equal(a.team[1].access,"owner");
+  assert.equal(b.team[1].access,"owner");
+  const other=data.plans.find(p=>p.slug==="second");
+  assert.ok(other.team.filter(m=>m.name!=="Teammate 2").every(m=>m.access==="unlinked"&&!m.visibleTabs));
   assert.ok(a.team[1].identity);
   assert.equal(a.team[1].identity,b.team[1].identity);
   assert(!a.team[2].identity&&!b.team[2].identity);

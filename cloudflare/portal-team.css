@@ -1,0 +1,16 @@
+.portalAssignment{display:grid;gap:3px;overflow-wrap:anywhere}
+.portalAssignment+.portalAssignment{border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
+.portalAssignment .assignmentAccess{font-size:13px;color:var(--muted);line-height:1.45}
+.portalAssignment .assignmentRole{font-size:13px}
+.portalTeam td.personPlan a{padding:0;justify-self:start}
+.portalTeam .portalAssignment a:hover,.workspacePanel .portalAssignment a:hover{text-decoration:underline}
+.workspacePanel .portalAssignment{padding-block:10px}
+@media(min-width:681px){
+  .portalTeam th.personPlan{width:39%}
+  .portalTeam td{vertical-align:top}
+}
+@media(max-width:680px){
+  .portalTeam .personPlan{margin-top:5px}
+  .portalTeam tr:has(.assignmentRole) :is(.memberRole,.memberGroup){display:none}
+  .portalTeam td.personPlan a{padding-block:5px}
+}

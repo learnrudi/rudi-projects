@@ -37,5 +37,5 @@ async function request(action,fields={}){
 const role=labels[data.plans[0].role];
 accountMenu(role,false,guestPortal?"Project guest":role);
 if(data.manageSlug)enablePersonalCard();
-dashboard(data,{examples:false});
+dashboard(data,{examples:false,portal:true,teamLayout:data.manageSlug?portalTeam:null});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});

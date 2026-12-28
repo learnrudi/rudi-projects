@@ -14,8 +14,8 @@ function mountProjectPicker(projects,links){
   if(projects.length<2){
     if(links?.home&&document.body.dataset.clientPortal){
       const strip=get("workspaceTabs");
-      const jump=add(strip,"a","portfolioLink","Portfolio");
-      jump.href=links.home+"#portfolio";
+      const jump=add(strip,"a","workspaceHome","Workspace");
+      jump.href=links.home;
       jump.onclick=event=>{if(!canLeave())event.preventDefault()};
       strip.prepend(jump);
     }
