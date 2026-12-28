@@ -621,6 +621,12 @@
       "title": "Simplify Portfolio controls and consolidate mobile filters",
       "merged_at": "2026-12-28T17:02:41Z",
       "merge_commit_sha": "b2a4a557519d91954a44482d7d5412ea67065448"
+    },
+    {
+      "number": 104,
+      "title": "Keep Gantt controls on one row and slim inline dropdowns",
+      "merged_at": "2026-12-28T17:59:23Z",
+      "merge_commit_sha": "c68bafd3ada31c59a933a02b4b1e65d0e49f547f"
     }
   ]
 }
