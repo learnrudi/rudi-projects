@@ -555,6 +555,12 @@
       "title": "Prevent Cloudflare analytics injection on the branded Workspace demo",
       "merged_at": "2026-12-28T02:31:16Z",
       "merge_commit_sha": "37b621bb8b03fc284663dd0dad156207a73e8b1c"
+    },
+    {
+      "number": 93,
+      "title": "Workspace 0.9.19 · Shared overviews and initiative connection settings",
+      "merged_at": "2026-12-28T02:49:09Z",
+      "merge_commit_sha": "13c925b243450b8a1a1f436ff32099f62cd41bc1"
     }
   ]
 }
