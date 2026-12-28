@@ -53,7 +53,7 @@ function taskFilters(tools){
 }
 // Keep a single instance of every control, including each host's permission
 // and filter handlers, when rotating a phone or resizing a connected pane.
-function scheduleOptions(tools){
+function scheduleOptions(tools,range){
   const sheet=add(tools,"dialog","scheduleSheet");
   sheet.setAttribute("aria-label","View options");
   sheet.addEventListener("click",event=>{
@@ -87,16 +87,24 @@ function scheduleOptions(tools){
     control.before(marker);
     return {marker,control,target:control.matches(".timeOptions,.timeCustom")?timeline:filters};
   });
-  // A tablet has room for the date range but not a second set of inline
-  // filters. Keep the same controls and selections when rotating or resizing.
-  const compact=matchMedia("(max-width:680px), (any-pointer:coarse)");
-  const narrow=matchMedia("(max-width:759px)");
+  // Keep one set of controls and a single live progress summary across rotations.
+  const compact=matchMedia("screen and (max-width:680px), screen and (any-pointer:coarse)");
+  const narrow=matchMedia("(max-width:680px)");
+  const progress=get("scheduleProgress");
+  // A custom interval needs two date fields. Open them in View options on tablets.
+  range.addEventListener("change",()=>{
+    if(range.value==="custom"&&compact.matches&&!narrow.matches){
+      sheet.showModal();
+      timeline.querySelector("input").focus();
+    }
+  });
   function arrange(){
     if(sheet.open)sheet.close();
     tools.classList.toggle("compactTools",compact.matches);
-    timeline.hidden=!narrow.matches;
+    if(compact.matches&&!narrow.matches)trigger.before(progress);
+    else get("chart").prepend(progress);
     for(const {marker,control,target} of slots){
-      if(compact.matches&&(target===filters||narrow.matches))target.append(control);
+      if(compact.matches&&(target===filters||narrow.matches||control.matches(".timeCustom")))target.append(control);
       else marker.after(control);
     }
     if(editing)placeWeekPicker();

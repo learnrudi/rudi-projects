@@ -62,6 +62,7 @@
   .scheduleSheet #foldActions {justify-content:space-between;margin:4px 0}
   .scheduleSheet select,.scheduleSheet #filter {display:block;width:100%;max-width:none;border-radius:0;border-bottom:1px solid var(--line)}
   .scheduleSheet .timeOptions {display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+  .sheetTimeline:not(:has(.timeOptions,.timeCustom:not([hidden]))) {display:none}
   .scheduleSheet .timeCustom {padding-top:8px;flex-wrap:wrap}
   .scheduleSheet .timeCustom input {width:calc(50% - 15px);background:var(--wash)}
   .scheduleSheet .fitTime {grid-column:1/-1}
@@ -69,7 +70,7 @@
 }
 /* Hide inline date controls as soon as the viewport narrows, before the
    media query listener moves them into View options. */
-@media screen and (max-width:759px) {
+@media screen and (max-width:680px) {
   #schedule .compactTools > :is(.timeOptions,.timeCustom) {display:none}
 }
 @media screen and (min-width:681px) {
@@ -80,10 +81,39 @@
   .compactTools .workActions button {min-width:44px}
   .compactTools .timeCustom:not([hidden]) {justify-content:flex-start}
 }
-/* The date label gives up spare width first, so wider text keeps one toolbar row. */
-@media screen and (min-width:760px) and (max-width:959px) {
-  .compactTools .periodNav {flex:1 1 200px;max-width:240px;min-width:0}
-  .compactTools .periodNav strong {flex:1;min-width:0}
+/* Touch tablets keep identity, tabs and Gantt controls on three 44px rows.
+   The date axis belongs to the scrolling chart, below the toolbar. */
+@media screen and (min-width:681px) and (any-pointer:coarse) {
+  .page:has(#schedule:not([hidden]) .compactTools):has(#chart:not(.listing)) header:has(#workspaceTabs:not([hidden])) {
+    --brand-h:44px;
+    grid-template-rows:44px 44px;
+  }
+  .page:has(#schedule:not([hidden]) .compactTools):has(#chart:not(.listing)) header #period {display:none}
+  #schedule:has(#chart:not(.listing)) .compactTools {flex-wrap:nowrap;padding-block:0}
+  #schedule:has(.listing) #scheduleProgress {display:none}
+  .compactTools .periodNav {flex:0 1 240px;min-width:0}
+  .compactTools .periodNav strong {flex:1;min-width:0;line-height:1.2;text-wrap:balance}
+  .compactTools .periodNav .step {flex:none}
+  .compactTools>.timeOptions {flex:none}
+  .compactTools>#scheduleProgress {
+    position:static;flex:none;width:auto;padding:0 10px 0 4px;margin-left:auto;
+    color:var(--ink);--tone:var(--action)
+  }
+  .compactTools>#scheduleProgress>strong {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .compactTools>#scheduleProgress .completion {gap:6px}
+  .compactTools>#scheduleProgress .sectionTotal {min-width:0;white-space:nowrap}
+  .compactTools>#scheduleProgress progress {width:clamp(54px,6vw,90px)}
+  .compactTools>#scheduleProgress .completionPercent {width:auto}
+  #schedule:has(#chart:not(.listing)) .compactTools #viewOptions {margin-left:0}
+  .compactTools~#chart:not(.listing) #months {height:20px}
+  .compactTools~#chart:not(.listing) #weeks {height:16px;line-height:16px}
+}
+@media screen and (min-width:681px) and (max-width:1099px) {
+  #schedule:not(:has(.listing)) .compactTools #viewOptions {width:44px;padding:0}
+  #schedule:not(:has(.listing)) .compactTools #viewOptions span,
+  .compactTools>#scheduleProgress progress+.sectionTotal {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .compactTools>#scheduleProgress .completion {flex-direction:column-reverse;gap:0}
+  .compactTools>#scheduleProgress progress {width:42px}
 }
 @media screen and (min-width:960px) {
   .compactTools .workActions button {width:auto;padding-inline:9px}

@@ -113,7 +113,7 @@ function timeControls(){
     timeView.scale=scale.value;
     redrawTime(center);
   };
-  if(!get("details"))scheduleOptions(tools);
+  if(!get("details"))scheduleOptions(tools,range);
   return (start,end)=>{
     range.value=timeView.mode;
     scale.value=timeView.scale;
