@@ -9,6 +9,28 @@
 .unitFilter{min-width:0;max-width:34%}
 .ganttLink{margin-left:auto;font-size:14px;white-space:nowrap;line-height:var(--control-primary)}
 .planRow{position:relative}
+.planTitle{display:grid;justify-items:start;min-width:0;gap:4px}
+.planTitle .planName{display:block;width:100%;overflow-wrap:anywhere}
+.statusSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.statusSummary a{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px;min-height:44px;border-radius:8px;background:var(--wash);color:var(--ink);font-size:14px}
+.statusSummary a:hover{box-shadow:inset 0 0 0 1px var(--teal)}
+.statusLabel{display:inline-flex;align-items:center;gap:7px;font-weight:550;font-size:13px;--tone:#50575c}
+.statusLabel.Active{--tone:#12675b;--tint:#e0f1ea}
+.statusLabel.Completed{--tone:#315582;--tint:#e5edf9}
+.statusLabel.Paused{--tone:#835012;--tint:#f9ebd4}
+.statusLabel.Archived{--tone:#50575c;--tint:#ecebe6}
+.statusSummary .statusLabel::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.planTitle .statusLabel{position:relative;color:var(--tone);background-color:var(--tint,var(--wash));padding:3px 9px;border-radius:7px;width:auto;max-width:100%;font-size:12px;font-weight:600;line-height:1.4}
+.planTitle select.statusLabel{cursor:pointer;padding-right:26px;field-sizing:content}
+.statusFilter{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:14px 0 6px;font-size:14px}
+.statusFilter select{width:auto;font-size:14px;min-width:145px}
+.statusHint{font-size:13px;color:var(--muted)}
+@media(max-width:680px){
+ .statusSummary{grid-template-columns:repeat(2,1fr)}
+ .statusFilter{gap:4px 10px}
+ .statusHint{font-size:12px}
+}
+@media(max-width:480px){.statusHint{flex-basis:100%}}
 .planName{color:var(--ink);min-width:0}
 .planName::after{content:"";position:absolute;inset:0}
 .planRow:has(.planName:hover){background:#196f650a}
@@ -36,7 +58,8 @@
  .portfolioHeading .createActions{grid-area:2/2}
  .planList .listLabels,.planRow .arrow,.planMeta .unavailable{display:none}
  .planRow{grid-template-columns:minmax(0,1fr) 33% 44px;gap:2px 14px;padding:12px 0}
- .planName{grid-area:1/1;font-size:15px;line-height:1.35}
+ .planTitle{grid-area:1/1}
+ .planName{font-size:15px;line-height:1.35}
  .planMeta{grid-area:2/1;display:flex;align-items:center;flex-wrap:wrap}
  .planType+.finish:not(.unavailable)::before{content:"·";margin-inline:6px}
  .finish.dated>span:last-child::before{content:"Due "}

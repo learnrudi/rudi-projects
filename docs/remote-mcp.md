@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.23 owner Worker has eleven reads and four RUDI writes. First call
+The 0.9.24 owner Worker has eleven reads and four RUDI writes. First call
 `workspace_organizations`, then `workspace_switch` with the exact requested
 `organization` ID. A directory listing does not prove access. Require
 `synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
@@ -36,7 +36,7 @@ organization. A local folder switch is separate from remote MCP selection.
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
 | `workspace_context` | Current environment, restrictions and allowed writes |
-| `initiatives_list` | Authorized online records, UUIDs and revisions, paged by offset and limit |
+| `initiatives_list` | Visible RUDI portfolio rows, UUIDs, revisions, status and write eligibility, paged by offset and limit |
 | `initiatives_read` | Selected UUID, brief, domain, capabilities, permitted views and revision |
 | `tasks_list` | Task ID, dates, assignment and status. Filter by taskId, status or query |
 | `teams_list` | People, agents and supervision |
@@ -44,6 +44,28 @@ organization. A local folder switch is separate from remote MCP selection.
 | `workspace_my_work` | Direct or supervised tasks for a linked profile |
 | `initiatives_report` | Counts by saved status |
 | `documents_list` | Library metadata and permitted task links |
+
+### Portfolio and lifecycle
+
+These status options apply to the RUDI organization. For a separately
+enrolled read-only portal, omit the status filter.
+
+Use `initiatives_list` with `status` set to `Active`, `Completed`, `Paused`,
+`Archived`, `Current` (default, excludes archived records) or `All`. Follow
+`nextOffset` until null even if a page has no matches. The list and
+`initiatives_read` include `role`, `writable` and `status`. A visible schedule
+also includes `openTasks`. Without schedule access automatic status is null.
+An empty plan starts Active. A plan with at least one task and no open tasks
+is Completed. Reopening a task restores Active unless an override applies.
+
+For an authorized change to a writable initiative use `initiatives_update`
+with the UUID, fresh revision, unique requestId and only one edit field,
+`status`. Use `Paused` or `Archived` to override automatic status. Use
+`Automatic` to restore it. Preview and read back as for any other change.
+These choices leave tasks, file contents and permissions intact.
+Task filters and `tasks_save` still use the existing task statuses.
+
+### Private edits
 
 For an explicit request, use `initiatives_create` with a name, start month
 (`YYYY-MM`) and type (`project`, `campaign` or `operation`). The server assigns
@@ -104,7 +126,7 @@ result with a new read. Never repeat a create with a different key to recover
 from a timeout.
 
 The owner endpoint checks its own Access audience, issuer and owner identity.
-RUDI operations require active online ownership and exclude client filings.
+RUDI reads follow enabled membership and tab grants, including owner-only originals and RUDI plans under client labels. Writes and replays require owner membership on an unfiled online initiative.
 Portal operations use the separately enrolled read path. It uses D1 primary reads and guarded updates, appends an
 activity receipt in the write batch, and checks recovery markers in R2.
 There are no file transfers, invitations, access changes, deletes, external

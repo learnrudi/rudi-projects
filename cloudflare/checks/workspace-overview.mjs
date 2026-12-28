@@ -94,6 +94,42 @@ test("Overview never returns a hidden schedule, hidden names, pending or revoked
   assert.deepEqual((await list(staff)).plans,[]);
 });
 
+test("status changes require a current owner, preserve work and survive normal plan edits",async t=>{
+  const {post,list,slug,db,send,plan}=await setup(t);
+  const current=async()=>(await list()).plans[0];
+  const read=async()=>db.prepare("SELECT document,active FROM projects").first();
+  const before=await read();
+  const {planRevision,status}=await current();
+  assert.equal(status,"Active");
+  const pause={slug,planRevision,status:"Paused"};
+  const set=(fields,email)=>post("setInitiativeStatus",fields,email);
+  assert.equal((await set(pause,staff)).status,403);
+  assert.equal((await set({...pause,status:"Completed"})).status,400);
+  assert.equal((await set({...pause,extra:1})).status,400);
+  assert.equal((await set(pause)).status,200);
+  assert.deepEqual(await read(),before);
+  assert.equal((await set(pause)).status,409);
+  const paused=await current();
+  assert.equal(paused.status,"Paused");
+  plan.name="Still paused";
+  assert.equal((await send("/workspace/plans/"+slug,owner,{revision:paused.planRevision,plan})).status,200);
+  const edited=await current();
+  assert.equal(edited.status,"Paused");
+  const change=status=>set({slug,planRevision:edited.planRevision,status});
+  const race=await Promise.all([change("Archived"),change("Archived")]);
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  const archived=await current();
+  assert.equal(archived.status,"Archived");
+  assert.equal((await set({slug,planRevision:archived.planRevision,status:"Automatic"})).status,200);
+  const restored=await current();
+  assert.equal(restored.status,"Active");
+  assert.deepEqual(restored.tasks,paused.tasks);
+  await db.prepare("UPDATE members SET enabled=0").run();
+  assert.equal((await set({...pause,planRevision:restored.planRevision})).status,409);
+  const events=await db.prepare("SELECT count(*) AS n FROM plan_activity WHERE details->>'$.lifecycle' IS NOT NULL").first();
+  assert.equal(events.n,3);
+});
+
 test("Units use independent revisions and never move, grant or overwrite an initiative",async t=>{
   const {post,list,slug,db}=await setup(t);
   const initial=await list();

@@ -12,16 +12,23 @@ The hosted application runs on Cloudflare. For an offline plan, open `index.html
 
 The [remote MCP guide](docs/remote-mcp.md) covers authenticated RUDI owner reads and edits, and a separate read-only staging pilot with synthetic data.
 
-For a separately configured 0.9.23 remote owner MCP, use
+For a separately configured 0.9.24 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
 Never substitute another organization on failure. The local CLI and stdio
 server keep their original folder boundaries and do not provide these tools.
 
-### Local tools in 0.9.23
+The hosted **RUDI Workspace Owner** connector lists the signed-in RUDI portfolio.
+Use `initiatives_list` with `status` set to `Current` (default, excludes archived),
+`Active`, `Completed`, `Paused`, `Archived` or `All`. Follow `nextOffset` until null,
+including empty pages. Check `writable` before an edit. Original projects,
+client-labeled RUDI plans and shared views are read-only in this connector.
+The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-The 0.9.23 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+### Local tools in 0.9.24
+
+The 0.9.24 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -142,6 +149,24 @@ Choose **Clients** in the account menu at the top right or use the **Workspace**
 Open the account menu at the top right of the workspace to view **My profile**, open **Workspace settings** or **Sign out**. Use **My profile** to save a private display name, job title and photo. Your sign-in and team roles stay separate. Save edits in other tabs first. Confirming sign-out ends your session across apps on RUDI’s Cloudflare Access account.
 
 **New** starts a separate browser draft. Choose **Save online** to review and add it to the workspace. Signing in alone leaves drafts and examples in the browser.
+
+### Manage initiative status in RUDI Workspace
+
+Select a status on **Overview → Organization** to open the matching Portfolio.
+Use **Status** alongside the initiative type, business unit and search field.
+**Current** shows everything except archived initiatives. **All statuses** includes them.
+
+An initiative starts **Active** and becomes **Completed** when all its saved tasks
+are Done. An empty initiative stays Active. Adding or reopening work makes it
+Active again. Operations count all saved weeks. If schedule access is missing,
+task-derived status is unavailable.
+
+In Portfolio the workspace owner can select **Paused** or **Archived** below an
+initiative name. Pausing keeps open work visible. Archiving removes it from
+default Portfolio and Overview totals. Neither action changes tasks, grants,
+or existing links. Filter by **Paused** or **Archived** and choose **Restore**
+to resume automatic status based on the current tasks. The activity log keeps
+a record of each change.
 
 ### Organize work by client
 

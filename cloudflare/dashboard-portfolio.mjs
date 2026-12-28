@@ -1,4 +1,53 @@
 const portfolioTabs={portfolio:"All Initiatives",projects:"Projects",campaigns:"Campaigns",operations:"Operations"};
+const initiativeStates=["Active","Completed","Paused","Archived"];
+
+function statusControl(parent,plan,creator,save){
+  if(plan.status===undefined)return;
+  const style="statusLabel "+(plan.status||"unavailable");
+  if(!creator||plan.role!=="owner"||!plan.planRevision){
+    node(parent,"span",plan.status||"Status unavailable",style);
+    return;
+  }
+  const pick=node(parent,"select",undefined,style);
+  pick.setAttribute("aria-label","Status for "+plan.name);
+  const automatic=plan.total&&plan.done===plan.total?"Completed":"Active";
+  const manual=plan.status==="Paused"||plan.status==="Archived";
+  pick.add(new Option(manual?"Restore · "+automatic:automatic,"Automatic"));
+  for(const state of ["Paused","Archived"])pick.add(new Option(state,state));
+  const previous=manual?plan.status:"Automatic";
+  pick.value=previous;
+  pick.title="Active and Completed follow task progress. Pause or archive without changing tasks.";
+  pick.onchange=async()=>{
+    const status=pick.value;
+    pick.disabled=true;
+    const {slug,planRevision}=plan;
+    try{
+      await save("setInitiativeStatus",{slug,planRevision,status},plan.name+" · "+(status==="Automatic"?automatic:status));
+      const row=Array.from(root.querySelectorAll(".planRow")).find(el=>el.dataset.slug===slug);
+      (row?.querySelector(".statusLabel")??root.querySelector(".statusFilter select"))?.focus();
+    }catch(error){
+      pick.value=previous;
+      pick.disabled=false;
+      message(error.message,true);
+      pick.focus();
+    }
+  };
+}
+
+function statusFilter(plans,state){
+  if(!plans.some(p=>p.status!==undefined))return;
+  const label=node(root,"label",undefined,"statusFilter");
+  node(label,"span","Status");
+  const select=node(label,"select");
+  select.setAttribute("aria-label","Filter by initiative status");
+  for(const value of ["Current",...initiativeStates,"All"])
+    select.add(new Option(value==="All"?"All statuses":value,value));
+  if(initiativeStates.includes(state)||state==="All")select.value=state;
+  const note=node(label,"span","","statusHint");
+  note.setAttribute("aria-live","polite");
+  return {select,note};
+}
+
 function unitSelect(parent,units,id,label,all=false){
   const pick=node(parent,"select",undefined,"unitPick");
   pick.setAttribute("aria-label",label);
@@ -62,7 +111,9 @@ function planProgress(row,p){
 function planRow(list,p,{kind,units,save,creator}){
   const row=node(list,"div",undefined,"planRow planGrid");
   row.dataset.slug=p.slug;
-  link(row,p.name,openPlanHref(p),"planName");
+  const title=node(row,"div",undefined,"planTitle");
+  link(title,p.name,openPlanHref(p),"planName");
+  statusControl(title,p,creator,save);
   const meta=node(row,"div",undefined,"planMeta");
   if(!kind)detail(meta,"Type",p.type==="role"?"Operation":p.type==="project"?"Project":"Campaign","planType");
   const finish=detail(meta,"Finish",p.scheduleVisible?dayLabel(p.finish):"—","finish");
@@ -99,7 +150,7 @@ function portfolioFilter(tools,units,unit){
   return pick;
 }
 
-function portfolio(plans,page,creator,units,canCombine,save){
+function portfolio(plans,page,creator,units,canCombine,save,selected){
   const kind=Object.keys(planKinds).find(key=>planKinds[key]===portfolioTabs[page]);
   const top=node(root,"div",undefined,"portfolioHeading");
   const types=node(top,"nav");
@@ -117,7 +168,7 @@ function portfolio(plans,page,creator,units,canCombine,save){
     if(page===name)a.setAttribute("aria-current","page");
     const count=node(a,"span",undefined,"typeCount");
     count.setAttribute("aria-hidden","true");
-    categories.push({title,count});
+    categories.push({title,count,a,name});
   }
   const search=node(tools,"input",undefined,"planSearch");
   search.type="search";
@@ -134,6 +185,7 @@ function portfolio(plans,page,creator,units,canCombine,save){
     node(gantt,"span"," →");
   }
   if(creator)creationMenu(top,kind);
+  const lifecycle=statusFilter(plans,state.status??selected);
   const active=filter?button(root,"",()=>{
     filter.selectedIndex=0;
     display();
@@ -154,23 +206,32 @@ function portfolio(plans,page,creator,units,canCombine,save){
         active.setAttribute("aria-label","Clear business unit filter: "+name);
       }
     }
-    const visible=plans.filter(p=>!unit||p.assignment!==undefined&&(p.unitId||"none")===unit);
-    for(const {title,count} of categories)
+    const chosen=lifecycle?.select.value??"Current";
+    const visible=plans.filter(p=>!unit||p.assignment!==undefined&&(p.unitId||"none")===unit)
+      .filter(p=>chosen==="All"||(chosen==="Current"?p.status!=="Archived":p.status===chosen));
+    const suffix=chosen==="Current"?"":"/"+chosen;
+    for(const {title,count,a,name} of categories){
+      a.href="#"+name+suffix;
       count.textContent=title==="All Initiatives"?visible.length:visible.filter(p=>planKinds[p.type]===title).length;
+    }
     rows.replaceChildren();
     const query=search.value.trim().toLowerCase();
     for(const p of visible)if((!kind||p.type===kind)&&p.name.toLowerCase().includes(query))planRow(rows,p,{kind,units,save,creator});
     head.hidden=!rows.childElementCount;
     status.hidden=!!rows.childElementCount;
-    status.textContent=kind&&!query&&!unit?"No "+planKinds[kind].toLowerCase()+" yet":plans.length?"No matching initiatives. ":"No initiatives yet.";
-    if(unit||query)button(status,"Clear filters",()=>{
+    if(lifecycle)lifecycle.note.textContent=countLabel(rows.childElementCount,"initiative")+
+      (chosen==="Current"?" · Excludes archived":"");
+    status.textContent=kind&&!query&&!unit&&chosen==="Current"?"No "+planKinds[kind].toLowerCase()+" yet":plans.length?"No matching initiatives. ":"No initiatives yet.";
+    if(unit||query||chosen!=="Current")button(status,"Clear filters",()=>{
       if(filter)filter.selectedIndex=0;
+      if(lifecycle)lifecycle.select.value="Current";
       search.value="";
       display();
       search.focus();
     });
-    history.replaceState({...history.state,portfolio:{query:search.value,unit}},"");
+    history.replaceState({...history.state,portfolio:{query:search.value,unit,status:chosen}},"","#"+page+suffix);
   }
+  if(lifecycle)lifecycle.select.onchange=display;
   if(filter)filter.onchange=display;
   search.oninput=display;
   display();

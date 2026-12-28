@@ -116,6 +116,10 @@ test("concurrent clients switch independently even with identical UUIDs and no a
   assert.equal(second.name,"Portal sample");
   assert.equal((await a.read("initiatives_list",{organization})).items.length,2);
   assert.equal((await b.read("initiatives_list",{organization:"rudi"})).items.length,1);
+  assert.ok((await b.call("initiatives_list",{organization,status:"Active"})).isError);
+  const plans=await b.read("initiatives_list",{organization:"rudi",status:"Active"});
+  assert.deepEqual(plans.items.map(p=>p.name),["Local sample"]);
+  assert.equal(plans.items[0].revision,first.revision);
   for(const name of ["tasks_list","teams_list","initiatives_report","workspace_my_work","documents_list"]){
     const data=await a.read(name,{organization,id});
     assert.doesNotMatch(JSON.stringify(data),/do-not-return/);

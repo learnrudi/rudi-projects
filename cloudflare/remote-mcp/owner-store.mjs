@@ -1,3 +1,5 @@
+import {readPortfolio} from "./portfolio.mjs";
+import {statusEvent} from "../initiative-status.mjs";
 import {proofGuard} from "./owner-identity.mjs";
 import {checksum,maxRow} from "../storage.mjs";
 import {appendEvents,editSummary} from "../activity.mjs";
@@ -7,7 +9,7 @@ import {projectView,readProject} from "./reads.mjs";
 import {mutations,prepareChange} from "./owner-changes.mjs";
 import {inbox} from "./owner-team.mjs";
 
-// Never cross to original plans, filed client records, disabled owners or guest roles.
+// Writes and replays retain their narrower scope, independent of Portfolio visibility.
 const scope=` FROM projects p JOIN plan_ids i ON i.project=p.slug
   JOIN members m ON m.project=p.slug AND m.email=? AND m.enabled=1 AND m.role='owner'
   LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email
@@ -38,21 +40,10 @@ export function ownerStore(env,actor){
   const proof=proofGuard(actor);
   const {email,sub}=actor;
   const primary=()=>env.DB.withSession("first-primary");
-  const get=id=>primary().prepare(one+" AND i.plan_uuid=?").bind(email,id).first();
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Owner's RUDI online initiatives only",writes:mutations.map(([name])=>name)};
-    if(name==="projects_list"){
-      const {limit=10,offset=0}=args;
-      const {results}=await primary().prepare(columns+`p.document->>'$.name' AS name,
-        p.document->>'$.type' AS type,p.document->>'$.month' AS month `+scope+
-        " ORDER BY p.edited_at DESC,i.plan_id LIMIT ? OFFSET ?").bind(email,limit+1,offset).all();
-      return {items:results.slice(0,limit).map(({id,name,type:kind,month,revision})=>
-        ({id,name,type:type(kind??"project"),month,revision})),nextOffset:results.length>limit?offset+limit:null};
-    }
-    const row=await get(args.id);
-    if(!row)return unavailable;
-    return projectResult(row,name,args);
+      scope:"RUDI portfolio with current tab access. Edits require writable=true.",writes:mutations.map(([name])=>name)};
+    return readPortfolio(primary(),email,name,args);
   }
 
   // A stable request key is scoped to this owner and this initiative. The immutable
@@ -85,7 +76,7 @@ export function ownerStore(env,actor){
     if(change.error)return change;
     const {document,taskId,memberName}=change;
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
-    const details=create?{kind:"create"}:editSummary(row.document,document,"owner");
+    const details=change.lifecycle?statusEvent(change.lifecycle):create?{kind:"create"}:editSummary(row.document,document,"owner");
     if(preview)return {preview:true,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
