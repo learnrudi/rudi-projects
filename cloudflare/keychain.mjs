@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
-const web=["--plan-web-staging","--setup-web-staging","--verify-web-staging"].includes(mode);
+const web=["--plan-stage-owners","--apply-stage-owners","--plan-web-staging","--setup-web-staging","--verify-web-staging"].includes(mode);
 const remote=["--plan-setup-owner","--migrate-setup-owner",
   "--plan-session-owner","--apply-session-owner","--diagnose-session-owner",
   "--plan-writer-owner","--update-writer-owner","--verify-writer-owner","--rollback-writer-owner",

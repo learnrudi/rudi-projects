@@ -16,7 +16,7 @@ owner sign-in. Its own localhost address points to the iPad.
 
 The Worker checks signed assertions in both environments. Localhost uses an
 ephemeral key and simulated key endpoint. Staging uses its own Access audience
-and the approved single-owner policy. Both map to a synthetic owner and start
+and a dedicated owner policy when a second sign-in is enabled. Both environments map to a synthetic owner and start
 with two sample initiatives. Keep real data and credentials out. Invitations,
 external integrations, access changes, public file links and scheduled work are
 disabled. Check the Local or Staging label before making sample edits.
@@ -64,6 +64,27 @@ and run the read-only verification. For an expired artifact rerun the main
 workflow after review. Schema changes require reviewed interactive staging setup.
 Installer changes require a separate reviewed replacement. Never edit a receipt
 to bypass a failed check.
+
+## Staging owner sign-ins
+
+The approved company address is the primary staging login. The original
+operator remains the fallback. Both see the same sample owner. The portal,
+production, MCP and shared owner policies are unchanged.
+
+1. Verify current main is staged. Check `node cloudflare/stage-install.mjs --check`
+   against the installed job. For a reviewed job change, use
+   `node cloudflare/stage-install.mjs --replace-job OLD_SHA256 NEW_SHA256` on
+   the release Mac. This verifies both digests and the unchanged LaunchAgent,
+   retains the previous file and replaces only the staging job.
+2. From clean primary main use `node cloudflare/keychain.mjs --plan-stage-owners`
+   with private JSON on stdin containing `primary` and `action` set to `link`.
+   The company sign-in must already be released on the main app. Check the
+   staging host, owner pair and current version. Supply the same input plus
+   the returned `proof` to `--apply-stage-owners` only with owner authorization.
+   Repeat the plan and run `--verify-web-staging`. Validate the company login
+   before approving production. A sign-in change invalidates older approvals.
+3. For an approved removal repeat with `unlink` and a fresh proof. This
+   restores the original sign-in. Never edit the shared rule or the receipt.
 
 ## Approve a production web build
 
