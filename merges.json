@@ -573,6 +573,12 @@
       "title": "Open the public demo on Workspace Overview and fit tabs on phones and iPads",
       "merged_at": "2026-12-28T03:23:27Z",
       "merge_commit_sha": "db307e13a3e61af96ef137f25ec3ab1559d00e0b"
+    },
+    {
+      "number": 96,
+      "title": "Wait for demo navigation before checking responsive tabs",
+      "merged_at": "2026-12-28T03:34:03Z",
+      "merge_commit_sha": "1d58b888ffa568f07b11bfb151356b1f5d04502c"
     }
   ]
 }
