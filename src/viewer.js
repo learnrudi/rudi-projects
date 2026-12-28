@@ -81,6 +81,10 @@ if(!viewKeys().length){
   section=viewKeys()[0];
   get("storageNote").textContent="View only · "+review.client+" · Updated "+review.updated;
   render();
+  if(document.body.dataset.libraryPortal&&location.hash.startsWith("#task-")){
+    const task=tasks.find(t=>"#task-"+encodeURIComponent(t.id)===location.hash);
+    if(task)showTask(task);
+  }
   const details=get("details");
   if(details)details.onclick=()=>{
     const open=details.getAttribute("aria-expanded")!=="true";

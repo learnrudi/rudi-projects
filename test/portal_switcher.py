@@ -29,7 +29,7 @@ try{
   await db.prepare("INSERT INTO members VALUES('training',?,'owner',1)").bind(owner.email).run();
   const second="/projects/training",pages={};
   const portfolio="/projects/portfolio/gantt";
-  for(const path of [editor,second,portfolio]){
+  for(const path of [editor,second,portfolio,"/projects/workspace/home"]){
     const response=await send(path);
     pages[path]={html:await response.text(),csp:response.headers.get("Content-Security-Policy")};
   }
@@ -115,6 +115,9 @@ with sync_playwright() as pw:
         expect(menu.get_by_role("searchbox")).to_have_count(0)
         page.keyboard.press("Escape")
         page.get_by_role("link", name="Portfolio", exact=True).click()
+        page.wait_for_url("**/projects/workspace/home#portfolio")
+        expect(page.locator(".planRow")).to_have_count(2)
+        page.locator(".ganttLink").click()
         page.wait_for_url("**"+data["portfolio"])
         assert not errors, errors
         expect(page.locator("#chart .group")).to_have_count(2)

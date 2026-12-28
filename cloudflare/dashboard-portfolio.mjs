@@ -51,7 +51,7 @@ function planRow(list,p,kind,units,save){
     node(progress,"span",p.done+" / "+p.total);
   }else node(progress,"span","No tasks");
   const dates=node(row,"div",undefined,"planDates");
-  detail(dates,"Finish",dayLabel(p.finish),"finish");
+  detail(dates,"Finish",p.scheduleVisible?dayLabel(p.finish):"—","finish");
   detail(dates,"Updated",updatedLabel(p.edited_at),"changed");
   node(row,"span","→","arrow").setAttribute("aria-hidden","true");
 }
@@ -75,7 +75,7 @@ function portfolio(plans,page,creator,units,canCombine,save){
     categories.push({title,count});
   }
   if(creator)creationMenu(top,kind);
-  if(!kind&&canCombine)link(tools,"Portfolio Gantt →",home+"/portfolio","ganttLink").title="All initiatives you own";
+  if(!kind&&canCombine)link(tools,"Portfolio Gantt →",canCombine===true?home+"/portfolio":canCombine,"ganttLink").title="All initiatives you own";
   const search=node(tools,"input",undefined,"planSearch");
   search.type="search";
   search.placeholder="Search";

@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {pdfAsset,pdfPolicy} from "../src/pdf-assets.mjs";
+import {workspaceAssets} from "./workspace-assets.mjs";
 import {page} from "../src/shell.mjs";
 import {portfolioAssets,pickerScript,pickerStyles} from "./portfolio-assets.mjs";
 
@@ -12,7 +13,9 @@ export async function portalBundle(){
   const extra=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs");
   if(/<\/script/i.test(extra))throw Error("Unsafe owner script");
   const theme="/* PORTAL_THEME */";
-  const viewer=page({hostedPDF:true,reviewed:{workspace:{}},theme,portal:true}).replace(/(id="schedule-data">)[^<]+/,"$1~REVIEWED_DATA~");
+  const workspace=workspaceAssets({reviewed:true});
+  const viewer=page({hostedPDF:true,reviewed:{workspace:{}},theme:theme+pickerStyles(),portal:true})
+    .replace('aria-label="Plan view">','$&<!-- WORKSPACE LINK -->').replace(/(id="schedule-data">)[^<]+/,"$1~REVIEWED_DATA~");
   const editor=page({hostedPDF:true,theme:theme+pickerStyles()}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
     '<script type="module">'+script+"\n"+extra+"</script>").replace("<body>",
     '<body data-project-host="cloudflare" data-client-portal="true" data-project-role="owner" data-permissions="~PORTAL_MODE~" data-activity="enabled" data-manager-id="~PLAN_NUMBER~"><!-- PORTAL PROJECTS -->');
@@ -24,6 +27,6 @@ export async function portalBundle(){
   const {html:portfolio,csp:portfolioCsp}=portfolioAssets({theme});
   const result=await build({entryPoints:[fileURLToPath(new URL("portal-worker.mjs",import.meta.url))],
     absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),bundle:true,write:false,platform:"browser",
-    format:"esm",target:"es2022",define:{PORTAL_TEMPLATES:JSON.stringify({editor,viewer,csp,portfolio,portfolioCsp,pdfAsset})}});
+    format:"esm",target:"es2022",define:{PORTAL_TEMPLATES:JSON.stringify({editor,viewer,csp,portfolio,portfolioCsp,pdfAsset,workspace})}});
   return result.outputFiles[0].text;
 }

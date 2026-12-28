@@ -1,0 +1,129 @@
+"""Run real portal pages offline with a reviewed viewer, a guest and the owner."""
+import json
+from pathlib import Path
+from subprocess import Popen, PIPE
+from urllib.parse import urlsplit
+from playwright.sync_api import expect, sync_playwright
+from browser import launch_chrome
+
+ROOT = Path(__file__).resolve().parents[1]
+BRIDGE = """
+import {createInterface} from "node:readline";
+import {portalFixture,owner,guest} from "./cloudflare/portal-fixture.mjs";
+const f=await portalFixture();
+try{
+  const {origin,view,shared,editor,viewers,db}=f;
+  const actors={owner,view:viewers[0],guest};
+  if(!(await f.grant({sendInvite:false})).ok)throw Error("Fixture grant failed");
+  console.log(JSON.stringify({origin,view,shared,editor}));
+  for await(const line of createInterface({input:process.stdin})){
+    const {path,role,accept,tabs}=JSON.parse(line);
+    if(tabs){
+      await db.prepare("UPDATE viewer_access SET tabs=? WHERE email=? AND project=?")
+        .bind(JSON.stringify(tabs),actors[role],f.slug).run();
+      console.log("true");
+      continue;
+    }
+    const res=await f.send(path,actors[role],undefined,role,origin,accept);
+    console.log(JSON.stringify({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()}));
+  }
+}finally{await f.dispose()}
+"""
+
+
+def exercise(browser, pipe):
+    site = json.loads(pipe.stdout.readline())
+    origin = site["origin"]
+    errors = []
+
+    def send(**msg):
+        print(json.dumps(msg), file=pipe.stdin, flush=True)
+        return json.loads(pipe.stdout.readline())
+
+    def visit(role, path, width):
+        page = browser.new_page(viewport={"width": width, "height": 840}, service_workers="block")
+        page.set_default_timeout(5000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+
+        def respond(route):
+            req = route.request
+            url = urlsplit(req.url)
+            if not req.url.startswith(origin + "/") or req.method != "GET" or url.query:
+                errors.append("Unexpected request")
+                return route.abort()
+            route.fulfill(**send(role=role, path=url.path, accept=req.headers.get("accept")))
+
+        page.route("**/*", respond)
+        page.goto(origin + path)
+        return page
+
+    def navigate(page, name):
+        nav = page.get_by_role("navigation", name="Workspace", exact=True)
+        expect(nav.locator("a")).to_have_text(["Overview", "Portfolio", "Team", "Settings"])
+        tab = nav.get_by_role("link", name=name, exact=True)
+        tab.press("Enter")
+        expect(tab).to_have_attribute("aria-current", "page")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert not errors, errors
+
+    for width in (1280, 768, 390, 320):
+        page = visit("view", site["view"], width)
+        page.locator(".portfolioLink").click()
+        page.wait_for_url(origin + site["view"] + "workspace#portfolio")
+        expect(page.locator(".planRow")).to_have_count(1)
+        expect(page.locator(".planRow")).to_contain_text("View only")
+        expect(page.locator(".ganttLink,.createActions,.projectPicker")).to_have_count(0)
+        expect(page.locator("#brandName")).to_have_text("Example Studio")
+        navigate(page, "Overview")
+        page.get_by_role("button", name="Open tasks").click()
+        page.locator("dialog[open] .workLine").click()
+        expect(page.locator("#panel")).to_be_visible()
+        page.go_back()
+        navigate(page, "Team")
+        page.locator(".openPerson").first.click()
+        expect(page.locator("#teamTab")).to_have_attribute("aria-pressed", "true")
+        page.go_back()
+        navigate(page, "Settings")
+        expect(page.locator(".accessRow")).to_contain_text("View only")
+        expect(page.locator(".accessLinks,main button")).to_have_count(0)
+        navigate(page, "Portfolio")
+        for kind in ("Projects", "Campaigns", "Operations", "All Initiatives"):
+            page.get_by_role("navigation", name="Initiative type").get_by_text(kind).first.click()
+            expect(page.locator(".planRow")).to_have_count(int(kind in ("Projects", "All Initiatives")))
+        page.reload()
+        page.locator(".planName").click()
+        expect(page.locator("#ganttTab")).to_have_attribute("aria-pressed", "true")
+        page.close()
+        print("PASS reviewed workspace, keyboard, deep links and layout at", width)
+
+    page = visit("owner", site["editor"], 390)
+    page.locator(".portfolioLink").click()
+    expect(page.locator(".planRow")).to_contain_text("Owner")
+    expect(page.locator(".ganttLink,.createActions")).to_have_count(0)
+    page.close()
+    page = visit("guest", site["shared"], 390)
+    page.locator(".portfolioLink").click()
+    page.wait_for_url(origin + site["shared"] + "workspace#portfolio")
+    expect(page.locator(".completion")).to_have_text("—")
+    navigate(page, "Team")
+    expect(page.locator(".openPerson")).to_have_count(10)
+    send(role="guest", tabs=["library"])
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator(".openPerson")).to_have_count(0)
+    expect(page.locator("main")).not_to_contain_text("Teammate")
+    send(role="guest", tabs=[])
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator("body")).to_contain_text("No access")
+    expect(page.locator("nav")).to_have_count(0)
+    assert not errors, errors
+    print("PASS single owner, guest isolation, permission refresh and revocation")
+
+
+with Popen(["node", "--eval", BRIDGE], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True) as bridge:
+    try:
+        with sync_playwright() as playwright:
+            chrome = launch_chrome(playwright)
+            exercise(chrome, bridge)
+            chrome.close()
+    finally:
+        bridge.stdin.close()

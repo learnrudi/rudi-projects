@@ -116,7 +116,7 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   assert.match(open,/PRIVATE second/);
   assert.doesNotMatch(open,/PRIVATE new work/);
   const choices=JSON.parse(open.split('id="portalProjects">')[1].split("</script>")[0]);
-  assert.deepEqual(choices.map(row=>row.slug),[slug,"second"]);
+  assert.deepEqual(choices.projects.map(row=>row.slug),[slug,"second"]);
   for(const path of [second,second+"/activity","/projects/task-manager/2"]){
     assert.equal((await send(path,b)).status,401);
     assert.equal((await send(path,await sign(reader,"owner"))).status,403);

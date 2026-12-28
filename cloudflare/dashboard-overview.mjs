@@ -9,7 +9,7 @@ const byDate=(a,b)=>(a.end||"~").localeCompare(b.end||"~");
 const workHref=t=>t.href+"#task-"+encodeURIComponent(t.id);
 const peopleOn=t=>(t.assignee||"").split(",").map(s=>s.trim()).filter(Boolean);
 const assigneeText=t=>t.assignee===undefined?"":(" · "+(t.assignee||"Unassigned"));
-const profileHref=m=>m.href+"#team/"+m.index+"/"+encodeURIComponent(m.planRevision);
+const profileHref=m=>m.href+(m.planRevision?"#team/"+m.index+"/"+encodeURIComponent(m.planRevision):"#team");
 
 const marks={
   plans:"M3 6h7l2 2h9v12H3z M3 6V4h7l2 2h7v2",

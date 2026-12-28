@@ -1,0 +1,57 @@
+import {contrast} from "../src/display.mjs";
+import {bounds} from "../src/plan.mjs";
+import {reviewedData} from "./portal-view.mjs";
+import {workspaceLinks} from "./portal-schedules.mjs";
+import {dashboardColumns,overviewFields} from "./workspace-summary.mjs";
+
+function summary(row,team,tabs,finish){
+  const {slug,name,type,role,edited_at,path}=row;
+  const scheduled=tabs.includes("gantt")||tabs.includes("tasks");
+  const fields=overviewFields(row,team,tabs,scheduled);
+  delete fields.linkVersion;
+  const {tasks}=fields;
+  const progress=scheduled?{finish,edited_at,total:tasks.length,done:tasks.filter(t=>t.status==="Done").length,
+    blocked:tasks.filter(t=>t.status==="Blocked").length}:{};
+  return {slug,name,type,role,path,team,...fields,...progress};
+}
+function workspace(config,plans){
+  const {name,logo,accent:color,header}=config.review.workspace.branding??{};
+  const accent=[color,header].find(value=>/^#[a-f0-9]{6}$/i.test(value)&&contrast(value,"#fbf8f1")>=4.5);
+  return {branding:{name,logo,accent},creator:false,plans,portfolio:plans.length>1?workspaceLinks.portfolio:false};
+}
+
+// Only the owner audience reaches this query. Bind the tenant and active membership
+// on every row, including the primary reviewed project that anchors the portal.
+export async function ownerDashboard(db,email,config){
+  const {results}=await db.prepare(`SELECT p.slug,p.edited_at,m.role,${dashboardColumns}
+    json_extract(p.document,'$.name') AS name,json_extract(p.document,'$.type') AS type,
+    json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
+    (SELECT json_group_array(json_object('name',t.value->>'$.name','type',t.value->>'$.type',
+      'role',t.value->>'$.role','teamGroup',t.value->>'$.teamGroup','supervisor',t.value->>'$.supervisor'))
+      FROM json_each(p.document,'$.team') t) AS team
+    FROM projects p JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
+    LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email
+    WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'
+    ORDER BY p.edited_at DESC,i.plan_id`).bind(config.client,email).all();
+  const rows=results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
+  if(!rows.some(row=>row.slug===config.slug))return;
+  return workspace(config,rows.map(row=>{
+    const type=row.type??"project";
+    const finish=type==="role"?null:bounds({month:row.month,endDate:row.endDate??undefined})[1];
+    return summary({...row,type,path:"/projects/"+row.slug},JSON.parse(row.team),["team","gantt","tasks"],finish);
+  }));
+}
+
+// A reviewer never queries owner summaries. Derive even dates and totals from
+// the same tab-filtered snapshot as their project. Never forward raw documents.
+export async function viewerDashboard(db,email,config,record,tabs,guest){
+  const {slug}=config;
+  const data=reviewedData(config,record,false,tabs,undefined,guest);
+  const team=(data.workspace.team??[]).map(({name,role,teamGroup})=>({name,role,teamGroup,type:"human"}));
+  const linkedMember=team.length?await db.prepare("SELECT member FROM project_signin_links WHERE project=? AND email=?")
+    .bind(slug,email).first("member"):null;
+  const tasks=data.rows.map(({id,title,end,kind,status})=>({id,name:title,end,kind,status}));
+  const row={slug,path:(guest?"/shared":"")+"/"+slug+"/",name:data.title,type:"project",role:"viewer",
+    scheduled:JSON.stringify(tasks),linkedMember,edited_at:data.updated};
+  return workspace(config,[summary(row,team,tabs,data.last)]);
+}

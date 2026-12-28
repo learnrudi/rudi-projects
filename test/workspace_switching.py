@@ -115,11 +115,16 @@ def exercise(browser, pipe):
             portals.get_by_role("link", name="Example Studio").click()
         else:
             studio_link.click()
+        page.wait_for_url(studio + "/projects/workspace/home")
+        expect(page.get_by_role("navigation", name="Workspace", exact=True)).to_be_visible()
+        page.get_by_role("link", name="Portfolio", exact=True).click()
+        expect(page.locator(".planRow")).to_have_count(2)
+        page.locator(".ganttLink").click()
         page.wait_for_url(studio + "/projects/portfolio/gantt")
         expect(page.get_by_role("link", name="Open Studio Launch Gantt")).to_be_visible()
         expect(page.get_by_role("link", name="Open Private training Gantt")).to_be_visible()
         assert visits[:3] == [(base, urlsplit(selected).path, 302),
-                              (studio, "/projects/workspace/home", 302),
+                              (studio, "/projects/workspace/home", 200),
                               (studio, "/projects/portfolio/gantt", 200)], visits
         assert not actions
         assert page.evaluate("window.opener === null && document.referrer === ''")
@@ -137,6 +142,10 @@ def exercise(browser, pipe):
             assert "Building RUDI Projects" not in page.content()
             page.go_back()
             page.wait_for_url(studio + "/projects/portfolio/gantt")
+        page.go_back()
+        page.wait_for_url(studio + "/projects/workspace/home#portfolio")
+        page.go_back()
+        page.wait_for_url(studio + "/projects/workspace/home")
         page.go_back()
         expect(page.get_by_role("heading", name="Clients", exact=True)).to_be_visible()
         expect(page.get_by_text("Unassigned", exact=True)).to_be_visible()

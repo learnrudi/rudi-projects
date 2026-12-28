@@ -64,10 +64,10 @@ export async function portalFixture({audience="guest",mail=true,shell}={}){
         .bind(slug,email,people[i].name,"link"+i).run();
     }
     const editor="/projects/"+slug,access=editor+"/permissions",view="/"+slug+"/",shared="/shared"+view;
-    async function send(path,email=owner,body,aud="owner",from=origin){
+    async function send(path,email=owner,body,aud="owner",from=origin,accept="text/html"){
       const token=await new SignJWT({type:"app",sub:email===owner?"owner-id":"viewer-id",email,iss:issuer,aud:[aud]})
         .setIssuedAt().setExpirationTime("10m").setProtectedHeader({alg:"RS256",kid:"test"}).sign(privateKey);
-      const headers={"Cf-Access-Jwt-Assertion":token,Origin:from,"Content-Type":"application/json"};
+      const headers={Accept:accept,"Cf-Access-Jwt-Assertion":token,Origin:from,"Content-Type":"application/json"};
       return mf.dispatchFetch(origin+path,{method:body?"POST":"GET",headers,body:JSON.stringify(body),redirect:"manual"});
     }
     const read=async()=>await (await send(access)).json();

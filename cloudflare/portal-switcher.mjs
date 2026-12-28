@@ -6,12 +6,21 @@ function mountProjectPicker(projects,links){
     render();
     if(links?.portfolio==="/workspace/portfolio")setExpansion(false);
   }
-  if(projects.length<2)return;
   const canLeave=()=>{
     if(!unsaved&&!failed)return true;
     notice("Finish saving before switching projects.",false);
     return false;
   };
+  if(projects.length<2){
+    if(links?.home&&document.body.dataset.clientPortal){
+      const strip=get("workspaceTabs");
+      const jump=add(strip,"a","portfolioLink","Portfolio");
+      jump.href=links.home+"#portfolio";
+      jump.onclick=event=>{if(!canLeave())event.preventDefault()};
+      strip.prepend(jump);
+    }
+    return;
+  }
   projectMenu(projects,{gantt:()=>section==="gantt",canLeave,edit:showProject,links});
 }
 

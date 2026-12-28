@@ -69,9 +69,10 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
   }
   const strip=get("workspaceTabs");
   const jump=add(strip,"a","portfolioLink","Portfolio");
-  jump.href=workspace?links.home+"#portfolio":portfolio;
-  jump.title=workspace?"All Initiatives":"Open portfolio Gantt";
-  if(!workspace&&location.pathname===portfolio)jump.setAttribute("aria-current","page");
+  const dashboard=links.home&&!links.sample;
+  jump.href=dashboard?links.home+"#portfolio":portfolio;
+  jump.title=dashboard?"All Initiatives":"Open portfolio Gantt";
+  if(!dashboard&&location.pathname===portfolio)jump.setAttribute("aria-current","page");
   jump.onclick=event=>{if(!canLeave())event.preventDefault()};
   const trigger=add(strip,"button","projectPicker");
   trigger.type="button";

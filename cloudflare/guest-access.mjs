@@ -27,7 +27,7 @@ export async function guestAccess(api,registration,issuer,request,portal){
   const rule=await api("/access/policies/"+policy);
   if(!id||!providers.some(p=>p.id===id&&p.type==="onetimepin"))throw Error("Missing guest email provider");
   verifyGuestRule(rule,policy,id);
-  const paths=portal?["/"+portal.target.slug+"/","/"+portal.target.slug,"/"+portal.target.slug+"/index.html",
+  const paths=portal?["/"+portal.target.slug+"/","/"+portal.target.slug,"/"+portal.target.slug+"/index.html","/"+portal.target.slug+"/workspace",
     ...Object.keys(portal.pdf)]:["/join/00000000-0000-0000-0000-000000000000","/api","/plans/w-"+"0".repeat(64)];
   for(const path of paths){
     const res=await operatorRequest("https://"+domain+path,{redirect:"manual"},request);

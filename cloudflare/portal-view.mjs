@@ -58,7 +58,7 @@ function restrict(data,tabs){
   }
 }
 
-export function renderView(config,record,preview,tabs,bits,guest=false){
+export function reviewedData(config,record,preview,tabs,bits,guest=false){
   const plan=JSON.parse(record.document);
   const data=publicPlan(config,plan,preview,guest);
   if(!preview||tabs)restrict(data,tabs??[]);
@@ -66,17 +66,26 @@ export function renderView(config,record,preview,tabs,bits,guest=false){
   Object.assign(data,reviewedRange(data,config.earlier));
   if(preview&&tabs)data.title=(bits?"Draft preview · ":"Saved preview · ")+data.title;
   if(record.edited_at)data.updated=record.edited_at.slice(0,10);
+  return data;
+}
+
+export function renderView(config,record,preview,tabs,bits,guest=false){
+  const data=reviewedData(config,record,preview,tabs,bits,guest);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");
-  return config.page.replace("~REVIEWED_DATA~",()=>encoded);
+  const home=(guest?"/shared":"")+"/"+config.slug+"/workspace";
+  const link=preview?"":'<a class="portfolioLink" href="'+home+'#portfolio" title="All Initiatives">Portfolio</a>';
+  return config.page.replace("<!-- WORKSPACE LINK -->",()=>link).replace("~REVIEWED_DATA~",()=>encoded);
 }
 
 export function route(url,{origin,slug,pdf,editorPath:editor}){
   if(url.origin!==origin||url.search)return;
   const path=url.pathname,view="/"+slug+"/";
   const views=[view,view.slice(0,-1),view+"index.html"];
+  if(path===view+"workspace")return {page:"dashboard"};
   if(views.includes(path))return {page:"view"};
   if(slug!=="shared"&&path.startsWith("/shared/")){
     const key=path.slice("/shared".length);
+    if(key===view+"workspace")return {page:"dashboard",guest:true};
     if(views.includes(key))return {page:"view",guest:true};
     if(Object.hasOwn(pdf,key))return {page:"pdf",guest:true,digest:pdf[key]};
     return;

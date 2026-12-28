@@ -1,7 +1,6 @@
 // Bundled only into the workspace. The server omits client data for other accounts.
 const clientHash=id=>"#clients"+(id?"/"+id:"");
 const clientRef=group=>group?{clientId:group.id,clientRevision:group.revision}:{};
-const planLabel=p=>p.clientName?p.clientName+" / "+p.name:p.name;
 const filingLabel=p=>p.name+" · "+p.type+(p.planId?" #"+p.planId:"")+(p.original?" · Private pilot":"");
 const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"});
 
