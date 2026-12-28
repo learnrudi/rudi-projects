@@ -41,12 +41,17 @@ The Worker fixture uses local synthetic records.
 python3 -IB tools/codex-progress/test_adapter.py
 node --test cloudflare/checks/remote-mcp*.mjs cloudflare/checks/codex-progress.mjs cloudflare/checks/workspace-channels.mjs
 python3 -B test/codex_progress.py
+python3 -B test/mcp_identity.py
 ```
 
 Confirm that a checkpoint leaves the hosted revision unchanged, a real edit
 changes it, and replaying either request produces no second change. Check that
 revoked membership blocks both paths. A reporting source needs a separate
 grant to edit status. The foreground relay only reports progress.
+
+For identity changes, verify primary and alternate sign-ins, revocation,
+identical IDs in separate stores, denied portal writes, and mobile and desktop
+linking. Keep portal enrollment and live verification separately scoped.
 
 For an owner MCP release, check the retained version and candidate digest,
 then exercise the [guarded update and recovery procedure](remote-mcp.md#save-and-verify).

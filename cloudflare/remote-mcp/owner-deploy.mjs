@@ -7,6 +7,7 @@ import {checksum} from "../storage.mjs";
 import {bundleMcp} from "./bundle.mjs";
 import {oauth,inventory} from "./staging.mjs";
 import {verifyWorker,attach,discovery} from "./publish.mjs";
+import {identitySchema,checkDedicated,attachIdentity,identityBindings} from "./identity-policy.mjs";
 import {releaseOwner} from "./owner-release.mjs";
 
 const target={host:"workspace-mcp.learnrudi.com",worker:"rudi-workspace-mcp-owner"};
@@ -29,15 +30,17 @@ export async function baseStorage({api,email},issuer,receipt){
 }
 const plain=vars=>Object.entries(vars).map(([name,text])=>({type:"plain_text",name,text}));
 
-export async function ownerDeployment(operator,policy,mode){
+export async function ownerDeployment(operator,policy,mode,pair,reader){
   const {api,email}=operator;
   const receipt=JSON.parse(readFileSync(new URL("private/cloudflare-rudi.local.json",primaryCheckout()),"utf8"));
-  const inspect=()=>inventory(operator,policy,{target,label});
+  const authorizePair=pair?(api,id,app)=>checkDedicated(api,id,app,pair):undefined;
+  const inspect=()=>inventory(operator,policy,{target,label,authorizePair});
   let state=await inspect();
   const {storage,audiences}=await baseStorage(operator,state.issuer,receipt);
   console.log("Verified RUDI owner, active Workspace storage, permissions schema and Access policy.",{
     app:!!state.app,worker:!!state.worker,hostname:!!state.domain});
-  if(["--plan-mcp-owner","--update-mcp-owner","--rollback-mcp-owner"].includes(mode)){
+  if(mode==="--update-mcp-owner"&&!pair)throw Error("Use the reviewed identity update with the approved pair.");
+  if(pair||["--plan-mcp-owner","--update-mcp-owner","--rollback-mcp-owner"].includes(mode)){
     if(mode==="--plan-mcp-owner"&&!state.worker)return;
     const recheck=async()=>{
       const end=await inspect();
@@ -51,7 +54,28 @@ export async function ownerDeployment(operator,policy,mode){
       throw Error("Existing dedicated owner deployment required.");
     const bindings=[...storage,...plain({MCP_OWNER:email,MCP_AUD:state.app.aud,ACCESS_ISSUER:state.issuer,
       MCP_SCOPE:"rudi-online-owner"})];
-    return releaseOwner({operator,target,bindings,recheck,mode});
+    if(mode==="--verify-mcp-owner"&&pair&&state.app.policies[0].id===policy)throw Error("Dedicated identity policy required.");
+    const additions=pair?await identityBindings(state.app,pair):[];
+    if(reader){
+      if(state.app.policies[0].id===policy||!await identitySchema(api,receipt.db))throw Error("Verify identity release first.");
+      const {configureReader}=await import("./reader-deploy.mjs");
+      const base={db:receipt.db,issuer:state.issuer,email,mcp:state.app.aud,audience:receipt.audience,workspace:receipt.workspaceAud,audiences};
+      return configureReader({operator,target,bindings:[...bindings,...additions],recheck,mode,base,reader});
+    }
+    const options={api,app:state.app,shared:policy,pair,inspect};
+    const prepare=async()=>{
+      if(state.app.policies[0].id!==policy)throw Error("Verify the original owner policy before upgrade.");
+      await identitySchema(api,receipt.db,true);
+    };
+    const restore=()=>attachIdentity({...options,restore:true});
+    if(pair)console.log("Identity table",await identitySchema(api,receipt.db)?"verified":"pending");
+    await releaseOwner({operator,target,bindings,recheck,mode,additions,prepare,restore});
+    if(!pair||mode!=="--update-mcp-owner")return;
+    if(!await identitySchema(api,receipt.db))throw Error("Missing identity schema.");
+    await attachIdentity(options);
+    const end=await inspect();
+    if(end.app.policies[0].id===policy||end.app.aud!==state.app.aud)throw Error("Dedicated identity policy required.");
+    return releaseOwner({operator,target,bindings,recheck,mode:"--verify-mcp-owner",additions});
   }
   const apply=mode==="--deploy-mcp-owner";
   const source=await bundleMcp("owner");

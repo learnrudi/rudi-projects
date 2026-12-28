@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {checkPair} from "./identity-policy.mjs";
 import {publish} from "./publish.mjs";
 import {connect} from "../account.mjs";
 import {inventory,ownerReceipt} from "./staging.mjs";
@@ -8,7 +10,11 @@ try{
   const policy=await ownerReceipt(operator);
   if(process.argv[2].endsWith("-owner")){
     const {ownerDeployment}=await import("./owner-deploy.mjs");
-    await ownerDeployment(operator,policy,process.argv[2]);
+    const mode=process.argv[2];
+    const info=mode.endsWith("-mcp-owner")?undefined:JSON.parse(readFileSync(0,"utf8"));
+    const reader=mode.endsWith("-reader-owner")?info:undefined;
+    const pair=info?checkPair(reader?info.pair:info,operator.email):undefined;
+    await ownerDeployment(operator,policy,mode.replace(/-(identity|reader)-/,"-mcp-"),pair,reader);
   }else{
     const state=await inventory(operator,policy);
     console.log("RUDI owner, zone and sign-in policy verified.",{app:!!state.app,worker:!!state.worker,domain:!!state.domain});

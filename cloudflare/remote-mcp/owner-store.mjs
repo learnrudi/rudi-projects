@@ -1,3 +1,4 @@
+import {proofGuard} from "./owner-identity.mjs";
 import {checksum,maxRow} from "../storage.mjs";
 import {appendEvents,editSummary} from "../activity.mjs";
 import {audit} from "../invitations.mjs";
@@ -20,7 +21,21 @@ const conflict={error:"Revision or request conflict. Read again and reconcile be
 const unavailable={error:"Initiative or view unavailable."};
 const type=value=>value==="role"?"operation":value;
 
+export function projectResult(row,name,args){
+  const view=projectView(row);
+  const data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
+  if(!data)return unavailable;
+  if(name==="projects_read"){
+    const plan=JSON.parse(row.document);
+    data.type=type(data.type);
+    data.capabilities=capabilitiesFor(plan);
+    data.domain=plan.domain??"";
+  }
+  return {...data,revision:row.revision};
+}
+
 export function ownerStore(env,actor){
+  const proof=proofGuard(actor);
   const {email,sub}=actor;
   const primary=()=>env.DB.withSession("first-primary");
   const get=id=>primary().prepare(one+" AND i.plan_uuid=?").bind(email,id).first();
@@ -37,16 +52,7 @@ export function ownerStore(env,actor){
     }
     const row=await get(args.id);
     if(!row)return unavailable;
-    const view=projectView(row);
-    const data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
-    if(!data)return unavailable;
-    if(name==="projects_read"){
-      const plan=JSON.parse(row.document);
-      data.type=type(data.type);
-      data.capabilities=capabilitiesFor(plan);
-      data.domain=plan.domain??"";
-    }
-    return {...data,revision:row.revision};
+    return projectResult(row,name,args);
   }
 
   // A stable request key is scoped to this owner and this initiative. The immutable
@@ -86,7 +92,7 @@ export function ownerStore(env,actor){
     const statements=[];
     if(create){
       statements.push(db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
-        VALUES(?,'rudi-online',?,?,1,?,?) ON CONFLICT(slug) DO NOTHING`).bind(slug,revision,document,sub,stamp),
+        SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${proof.sql} ON CONFLICT(slug) DO NOTHING`).bind(slug,revision,document,sub,stamp,...proof.values),
         db.prepare(`INSERT INTO members(project,email,role,enabled)
           SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND revision=? AND client='rudi-online'`)
           .bind(email,slug,revision),audit(db,slug,actor,"create",null));
@@ -97,8 +103,8 @@ export function ownerStore(env,actor){
         WHERE l.project=p.slug AND NOT EXISTS (SELECT 1 FROM json_each(p.document,'$.team') t
           WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=l.member))`:"";
       statements.push(db.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)")
-        .bind(document,revision,sub,stamp,args.revision,email,args.id));
+        WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)"+proof.sql)
+        .bind(document,revision,sub,stamp,args.revision,email,args.id,...proof.values));
     }
     const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source:"Workspace MCP",action:name,taskId,fingerprint}}]);
     statements.push(db.prepare(event.sql).bind(...event.params));
