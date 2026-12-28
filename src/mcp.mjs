@@ -24,7 +24,7 @@ function tool(action,description,fields,required=["id"]){
   return {name:"projects_"+action,description,inputSchema:object(fields,required),
     annotations:{readOnlyHint:["connections","documents","list","read","report","inbox","prerequisites","analytics","pipeline","prospects","sequences","deliverables"].includes(action),destructiveHint:false,openWorldHint:false}};
 }
-export const tools=[
+const legacy=[
   tool("prospects","List contacts. Filter by query, wave, stage or recordId. Pages default to 10 records.",{...page,wave:str,stage:str}),
   tool("prospect","Add a prospect with name and company or patch by prospect.id. Priority is a string from 0 to 100.",{...change,prospect:schemaFor("prospect")},["id","revision","prospect"]),
   tool("sequences","List draft sequences by query, recordId or prospectId.",{...page,prospectId:str}),
@@ -43,7 +43,7 @@ export const tools=[
   tool("list","List RUDI plan IDs and revisions in the configured directory.",{},[]),
   tool("read","Read the local brief, connection labels, team, tasks and revision. Use paginated tools for records.",{id:str}),
   tool("report","RUDI Task Manager. Check recorded project, campaign or operation progress, blockers, handoffs and human oversight once. Includes prerequisites in other projects. No edits or external checks.",{id:str}),
-  tool("create","Create a plan with one Project Manager, Campaign Manager or Operations Manager according to type. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Operations (stored as role) continue indefinitely. Optional connections are labels only.",{id:str,type:{type:"string",enum:[...planTypes,"operation"]},supervisor:str,...brief},["id","type","name","month"]),
+  tool("create","Create an initiative. New campaigns use Deliverables unless outreach is explicitly selected. Includes one Project Manager, Campaign Manager or Operations Manager according to type. Optional supervisor names a confirmed human and grants no access. Use a lowercase slug ID, YYYY-MM month and optional YYYY-MM-DD endDate. Operations (stored as role) continue indefinitely. Optional connections are labels only.",{id:str,type:{type:"string",enum:[...planTypes,"operation"]},supervisor:str,...brief},["id","type","name","month"]),
   tool("brief","Update the brief, dates, tools or connections with a current revision. Patch connectors or sources as labels. An empty string clears that field. No credentials.",{...change,...brief},["id","revision"]),
   tool("link","Save a private Overview link with title, url and optional description. Use link.id to patch, remove, or move to a zero-based position. No external access.",
     {...change,link:object({id:str,title:str,url:str,description:str}),operation:{type:"string",enum:["save","remove","move"]},
@@ -56,7 +56,48 @@ export const tools=[
   tool("prerequisites","Read what tasks wait for in other projects: status, owner, due date, source revision, read time and state (Complete, Waiting, Blocked, Overdue or Unavailable). Unavailable means it could not be verified, so the task stays on hold. Also lists tasks in readable projects that depend on this one. Optional taskId.",{id:str,taskId:str}),
   tool("inbox","Read a member profile and assigned tasks for an agent host or supervisor. A task with prerequisites in other projects adds their state and ready. Start it only when ready is true.",{id:str,name:str},["id","name"])
 ];
-export function execute(run,action,args){
+// Keep one schema and dispatcher for the public vocabulary and compatibility calls.
+export const vocabulary=new Map(Object.entries({
+  "list": "initiatives_list",
+  "read": "initiatives_read",
+  "report": "initiatives_report",
+  "create": "initiatives_create",
+  "brief": "initiatives_update",
+  "link": "initiatives_link",
+  "section": "initiatives_section",
+  "connections": "initiatives_connections",
+  "analytics": "initiatives_analytics",
+  "member": "teams_member_save",
+  "inbox": "teams_inbox",
+  "task": "tasks_save",
+  "prerequisites": "tasks_prerequisites",
+  "prerequisite": "tasks_prerequisite",
+  "task_document": "tasks_document",
+  "documents": "documents_list",
+  "document": "documents_save",
+  "deliverables": "deliverables_list",
+  "deliverable": "deliverables_save",
+  "prospects": "outreach_prospects",
+  "prospect": "outreach_prospect",
+  "sequences": "outreach_sequences",
+  "sequence": "outreach_sequence",
+  "pipeline": "outreach_pipeline",
+  "move": "outreach_move"
+}));
+const actions=new Map();
+const modern=legacy.map(spec=>{
+  const action=spec.name.slice("projects_".length);
+  const name=vocabulary.get(action);
+  if(!name||actions.has(name))throw Error("Missing or duplicate initiative verb.");
+  actions.set(name,action);
+  actions.set(spec.name,action);
+  return {...spec,name};
+});
+export const tools=[...modern,...legacy.map(spec=>({...spec,
+  description:"Compatibility alias for "+vocabulary.get(actions.get(spec.name))+". "+spec.description}))];
+export const actionFor=name=>actions.get(name)??name;
+export function execute(run,command,args){
+  const action=actionFor(command);
   const spec=tools.find(item=>item.name==="projects_"+action);
   if(!spec)throw Error("Unknown command.");
   function check(schema,value){
@@ -113,7 +154,7 @@ export async function stdio(run,reportId){
     else if(method==="ping")reply.result={};
     else if(method==="tools/list")reply.result={tools:exposed};
     else if(method==="tools/call"&&exposed.some(t=>t.name===params?.name)){
-      try{reply.result={content:content(execute(dispatch,params.name.slice(9),params.arguments??{}))}}
+      try{reply.result={content:content(execute(dispatch,params.name,params.arguments??{}))}}
       catch(e){reply.result={isError:true,content:content({error:e.message})}}
     }else reply.error={code:-32601,message:"Unknown method or tool"};
     console.log(JSON.stringify(reply));

@@ -6,11 +6,11 @@ authenticates the browser. Workers verify the actor, D1 memberships, tab
 permissions and revision. D1 holds plan records and private R2 holds uploaded
 files. The old managed editor is independent of this deployment.
 
-The local MCP package has no hosted endpoint. Keep hosted [Task Manager
+See [owner MCP setup](docs/remote-mcp.md#owner-connection) for real online initiatives. The local MCP package stays file-backed. Keep hosted [Task Manager
 updates](#task-manager), account permissions and activity history on their
-existing routes. The proposed read-only MCP Worker would require its own
-delegated authorization and approval before staging. No local label creates
-a provider grant.
+existing routes. The [remote MCP pilot](docs/remote-mcp.md) uses a separate Worker,
+owner-only Access application and managed OAuth. Its examples are synthetic.
+No local label creates a provider grant.
 
 Use format 5 for snapshots with initiative connection labels, including those
 with task links. Upgrade all readers, writers and plan finders to support it

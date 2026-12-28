@@ -58,7 +58,7 @@ Run from the application checkout with Node 24. The example uses a fresh tempora
 ```sh
 root="$(mktemp -d)"
 node scripts/projects.mjs create '{"id":"library-redesign","type":"project","name":"Library redesign","month":"2027-01"}' --workspace-tree --direct --dir "$root"
-node scripts/projects.mjs create '{"id":"spring-outreach","type":"campaign","name":"Spring outreach","month":"2027-01"}' --workspace-tree --direct --dir "$root"
+node scripts/projects.mjs create '{"id":"spring-outreach","type":"campaign","name":"Spring outreach","month":"2027-01","capabilities":["deliverables","outreach"]}' --workspace-tree --direct --dir "$root"
 node scripts/projects.mjs create '{"id":"weekly-support","type":"operation","name":"Weekly support","month":"2027-01"}' --workspace-tree --direct --dir "$root"
 node scripts/projects.mjs list --workspace-tree --direct --dir "$root"
 node scripts/projects.mjs read '{"id":"weekly-support"}' --workspace-tree --direct --dir "$root"

@@ -2,7 +2,7 @@
 
 ## Library and connection tools
 
-Use an authorized local plan with the 0.9.20 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.21 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-projects --help task_document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest
@@ -303,7 +303,7 @@ Standalone HTML remains browser-local. Choose **More → Export JSON** and place
 
 ## Working with records
 
-Campaigns have Prospects, Sequences, Pipeline and Analytics. Projects have Deliverables and Analytics. These records live in the shared plan and in its standalone snapshots. The campaign's source workbook stays unchanged. A draft does not count as outreach. Pipeline totals show current stages per contact, not historical conversions or CRM activity.
+New initiatives default to Deliverables. Enable Outreach explicitly for Prospects, Sequences and Pipeline. Existing campaigns without explicit capabilities retain Outreach. These records live in the shared plan and in its standalone snapshots. The campaign's source workbook stays unchanged. A draft does not count as outreach. Pipeline totals show current stages per contact, not historical conversions or CRM activity.
 
 The CLI uses the same operations as MCP. Prefix the names below with projects_ for MCP. In the examples rudi-projects requires --dir or RUDI_PROJECTS_DIR pointing to the authorized plan folder.
 

@@ -9,7 +9,9 @@ same release review. The application and catalog have independent Git histories.
 
 1. Check the app and registry worktrees for concurrent changes. Update the
    contract, both manifests, package version and affected skills. Match each
-   CLI verb to its `projects_*` tool, including error behavior and read-only hints.
+   CLI action to its preferred MCP name and its `projects_*` alias. Verify
+   identical validation, error behavior and read-only hints. The restricted
+   report-only session must expose only `projects_report`.
 2. Run `node src/tool-reference.mjs --write` in the app and in the registry’s
    `catalog/stacks/rudi-projects` folder. Review the rendered change. The
    command without flags checks the existing reference.
@@ -30,10 +32,30 @@ same release review. The application and catalog have independent Git histories.
    unknown IDs, duplicate links, owner scope and preservation of unrelated fields.
    Use disposable examples. Run the engineering debt scan on every changed JS file.
 
+## Remote MCP and progress checks
+
+Run these checks from the app root with the locked Cloudflare dependencies.
+The Worker fixture uses local synthetic records.
+
+```sh
+python3 -IB tools/codex-progress/test_adapter.py
+node --test cloudflare/checks/remote-mcp*.mjs cloudflare/checks/codex-progress.mjs cloudflare/checks/workspace-channels.mjs
+python3 -B test/codex_progress.py
+```
+
+Confirm that a checkpoint leaves the hosted revision unchanged, a real edit
+changes it, and replaying either request produces no second change. Check that
+revoked membership blocks both paths. A reporting source needs a separate
+grant to edit status. The foreground relay only reports progress.
+
+Verify the [owner MCP service](remote-mcp.md) and the
+[Codex connection](../tools/codex-progress/README.md) separately. Publishing
+the base app does not pair a plan or grant a reporting source.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions
-on each authorized machine separately. Check `rudi-projects --help documents`
+on each authorized machine separately. Check `rudi-projects --help initiatives create`, `rudi-projects --help documents`
 and the host’s MCP tool list after installation. Confirm the current plan finder
 recognizes formats 1 through 5 and that it rejects unknown formats. Confirm the
 four operator skills and any host-specific wrappers separately. Keep the

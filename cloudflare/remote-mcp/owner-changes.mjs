@@ -1,0 +1,91 @@
+import {z} from "zod";
+import {newPlan,editBrief,saveTask} from "../../src/initiative-actions.mjs";
+import {taskReport} from "../../src/task-manager.mjs";
+import {unmetPrerequisites} from "../../src/prerequisites.mjs";
+
+const text=z.string().max(600),name=z.string().trim().min(1).max(90);
+const brief={name:name.optional(),month:z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  endDate:z.iso.date().optional(),domain:z.string().max(80).optional(),objective:text.optional(),
+  strategy:text.optional(),target:text.optional(),
+  capabilities:z.array(z.enum(["deliverables","outreach"])).min(1).max(2).optional()};
+const request={requestId:z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/).describe("Unique key for this edit. Reuse unchanged on retry."),
+  preview:z.boolean().optional().describe("Set true to validate and preview without saving.")};
+const update={...request,id:z.uuid(),revision:z.string().min(1).max(100)};
+const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:name.optional(),
+  start:z.iso.date().optional(),end:z.iso.date().optional(),group:name.optional(),assignee:z.string().max(240).optional(),
+  status:z.enum(["Planned","In progress","Blocked","Done"]).optional(),notes:z.string().max(2000).optional()});
+
+export const mutations=[
+  ["initiatives_create","Create one private initiative with a manager profile. Outreach is optional and off by default. No invitations or agent execution.",
+    {...request,...brief,type:z.enum(["project","campaign","operation"]),name,month:z.string().regex(/^\d{4}-\d{2}$/),
+      supervisor:z.string().trim().min(1).max(100).optional()}],
+  ["initiatives_update","Patch selected brief fields with the latest revision. Preserve omitted fields. Enable outreach only when requested.",
+    {...update,...brief}],
+  ["tasks_save","Create with task.name and task.start or edit by task.id. Use the current initiative revision. Only assign existing teammates. No agent execution.",
+    {...update,task}]
+];
+
+function changedTasks(before,after){
+  // Keep all unknown fields and hidden records. Only the supplied task and
+  // model-calculated status changes of its parent can change on a task edit.
+  const old=new Map(before.tasks.map(t=>[t.id,t]));
+  for(const t of after.tasks){
+    const prior=old.get(t.id);
+    if(!prior||t.status===prior.status||!["Done","In progress"].includes(t.status))continue;
+    const report=taskReport(after).tasks.find(entry=>entry.id===t.id);
+    if(report.waitingFor.length||unmetPrerequisites(report.prerequisites))
+      throw Error("Waiting for prerequisites.");
+  }
+}
+
+function patchTask(plan,input){
+  if(input.id===undefined&&(!input.name||!input.start))throw Error("Missing new task fields.");
+  if(input.id!==undefined&&Object.keys(input).length===1)throw Error("Empty edit.");
+  const next=saveTask({...plan,library:undefined},input);
+  const ids=new Set(plan.tasks.map(t=>t.id));
+  const taskId=input.id??next.tasks.find(task=>!ids.has(task.id))?.id;
+  if(!taskId)throw Error("Task unavailable.");
+  const normalized=new Map(next.tasks.map(t=>[t.id,t]));
+  const tasks=plan.tasks.map(previous=>{
+    const current=normalized.get(previous.id);
+    if(!current)throw Error("Missing task.");
+    if(previous.id!==taskId&&previous.status===current.status&&previous.group===current.group)return previous;
+    const result={...previous,...current};
+    for(const key of ["lastOpen","completedOn","review","resumeStatus"]){
+      if(!(key in current))delete result[key];
+    }
+    return result;
+  });
+  if(!input.id)tasks.push(normalized.get(taskId));
+  const updated={...plan,tasks};
+  if(next.sections)updated.sections=next.sections;
+  changedTasks(plan,updated);
+  return {taskId,document:JSON.stringify(updated)};
+}
+
+function patchBrief(plan,args){
+  const keys=Object.keys(args).filter(k=>Object.hasOwn(brief,k));
+  if(!keys.length)throw Error("Empty edit.");
+  const validated=editBrief({...plan,library:undefined},args);
+  const updated={...plan};
+  if(args.capabilities)keys.push("tabs","prospects","sequences","deliverables");
+  for(const key of keys){
+    if(key in validated){
+      if(["prospects","sequences","deliverables"].includes(key)&&plan[key])continue;
+      updated[key]=validated[key];
+    }else if(Object.hasOwn(brief,key))delete updated[key];
+  }
+  return {document:JSON.stringify(updated)};
+}
+
+export function prepareChange(name,row,args){
+  try{
+    if(name==="initiatives_create")return {document:JSON.stringify(newPlan(args))};
+    const plan=JSON.parse(row.document);
+    if(name==="tasks_save")return patchTask(plan,args.task);
+    if(name==="initiatives_update")return patchBrief(plan,args);
+  }catch{
+    return {error:"Check the requested fields, date range, prerequisites, status and existing assignee. No change saved."};
+  }
+  return {error:"Unknown operation."};
+}

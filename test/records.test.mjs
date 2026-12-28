@@ -35,7 +35,7 @@ test("operators page, link, move and edit records using one revision stream",t=>
  t.after(()=>rmSync(root,{recursive:true,force:true}));
  const run=workspace(root);
  const call=(action,args)=>execute(run,action,{id:"demo",...args});
- const a=call("create",{name:"Demo",type:"campaign",month:"2027-01"});
+ const a=call("create",{name:"Demo",type:"campaign",month:"2027-01",capabilities:["outreach"]});
  const b=call("prospect",{revision:a.revision,prospect:{company:"Example",name:"Ada",wave:"First"}});
  const prospectId=b.record.id;
  const c=call("sequence",{revision:b.revision,sequence:{name:"Intro",prospectId,email:"Draft only"}});

@@ -134,3 +134,34 @@ test("categorized operation retains connections and linked documents across CLI 
   assert.deepEqual(command("connections").connections,labels);
   assert.equal(JSON.parse(readFileSync(join(dir,"operations",id,"initiative.rudi.json"),"utf8")).version,5);
 });
+
+test("initiative CLI and MCP aliases share one revision stream and require explicit outreach",t=>{
+  const {dir,command}=fixture(t);
+  const flags=["--direct","--dir",dir];
+  const run=(...args)=>{
+    const r=command([...args,...flags]);
+    assert.equal(r.status,0,r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  const social={type:"campaign",id:"social",name:"Social",month:"2027-02"};
+  const first=run("initiatives","create",JSON.stringify(social));
+  assert.deepEqual(first.plan.capabilities,["deliverables"]);
+  const sdk=(name,args)=>{
+    const reply=command(["mcp",...flags],JSON.stringify({id:1,jsonrpc:"2.0",method:"tools/call",
+      params:{name,arguments:{id:"social",...args}}})+"\n");
+    return JSON.parse(reply.stdout).result;
+  };
+  assert.ok(sdk("outreach_prospects",{}).isError);
+  const result=sdk("tasks_save",{revision:first.revision,task:{name:"Write brief",start:"2027-02-02"}});
+  assert.ok(!result.isError);
+  const {revision}=JSON.parse(result.content[0].text);
+  assert.ok(sdk("projects_brief",{revision:first.revision,name:"Stale"}).isError);
+  const updated=sdk("initiatives_update",{revision,capabilities:["deliverables","outreach"]});
+  assert.ok(!updated.isError);
+  assert.ok(!sdk("projects_prospects",{}).isError);
+  assert.equal(run("initiatives_read",'{"id":"social"}').plan.tasks.length,1);
+  assert.equal(run("initiatives","list").length,2);
+  const legacy=run("projects_create",JSON.stringify({...social,id:"another"}));
+  assert.deepEqual(legacy.plan.capabilities,["deliverables"]);
+  assert.equal(run("initiatives","create",JSON.stringify({...social,id:"weekly",type:"operation"})).plan.type,"role");
+});

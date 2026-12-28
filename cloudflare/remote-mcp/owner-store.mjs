@@ -1,0 +1,106 @@
+import {checksum,maxRow} from "../storage.mjs";
+import {appendEvents,editSummary} from "../activity.mjs";
+import {audit} from "../invitations.mjs";
+import {capabilitiesFor} from "../../src/plan.mjs";
+import {projectView,readProject} from "./reads.mjs";
+import {prepareChange} from "./owner-changes.mjs";
+
+// Never cross to original plans, filed client records, disabled owners or guest roles.
+const scope=` FROM projects p JOIN plan_ids i ON i.project=p.slug
+  JOIN members m ON m.project=p.slug AND m.email=? AND m.enabled=1 AND m.role='owner'
+  LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email
+  WHERE p.active=1 AND p.client='rudi-online'
+  AND NOT EXISTS (SELECT 1 FROM workspace_client_plans c WHERE c.project=p.slug AND c.client_id IS NOT NULL)`;
+const columns="SELECT i.plan_uuid AS id,p.slug,p.revision,m.role,s.member AS linkedMember,";
+const one=columns+"p.document"+scope;
+const encoder=new TextEncoder();
+const hash=value=>checksum(encoder.encode(JSON.stringify(value)));
+const conflict={error:"Revision or request conflict. Read again and reconcile before retrying."};
+const unavailable={error:"Initiative or view unavailable."};
+const type=value=>value==="role"?"operation":value;
+
+export function ownerStore(env,actor){
+  const {email,sub}=actor;
+  const primary=()=>env.DB.withSession("first-primary");
+  const get=id=>primary().prepare(one+" AND i.plan_uuid=?").bind(email,id).first();
+  async function read(name,args){
+    if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
+      scope:"Owner's RUDI online initiatives only",writes:["initiatives_create","initiatives_update","tasks_save"]};
+    if(name==="projects_list"){
+      const {limit=10,offset=0}=args;
+      const {results}=await primary().prepare(columns+`p.document->>'$.name' AS name,
+        p.document->>'$.type' AS type,p.document->>'$.month' AS month `+scope+
+        " ORDER BY p.edited_at DESC,i.plan_id LIMIT ? OFFSET ?").bind(email,limit+1,offset).all();
+      return {items:results.slice(0,limit).map(({id,name,type:kind,month,revision})=>
+        ({id,name,type:type(kind??"project"),month,revision})),nextOffset:results.length>limit?offset+limit:null};
+    }
+    const row=await get(args.id);
+    if(!row)return unavailable;
+    const data=readProject(projectView(row),name,args);
+    if(!data)return unavailable;
+    if(name==="projects_read"){
+      const plan=JSON.parse(row.document);
+      data.type=type(data.type);
+      data.capabilities=capabilitiesFor(plan);
+      data.domain=plan.domain??"";
+    }
+    return {...data,revision:row.revision};
+  }
+
+  // A stable request key is scoped to this owner and this initiative. The immutable
+  // activity receipt also binds the normalized arguments, including the original revision.
+  async function write(name,args){
+    const {requestId,preview,...changes}=args;
+    const create=name==="initiatives_create";
+    const key="mcp:"+await hash([email,requestId]);
+    const fingerprint=await hash([name,changes]);
+    const slug=create?"w-"+await hash(["mcp",email,requestId]):undefined;
+    const lookup=()=>primary().prepare(one+(create?" AND p.slug=?":" AND i.plan_uuid=?"))
+      .bind(email,create?slug:args.id).first();
+    const receipt=async row=>{
+      if(!row)return;
+      const event=await primary().prepare("SELECT details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+scope+")")
+        .bind(row.slug,key,email).first();
+      if(!event)return;
+      const details=JSON.parse(event.details);
+      if(details.fingerprint!==fingerprint)return conflict;
+      return {id:row.id,revision:row.revision,appliedRevision:event.applied,taskId:details.taskId,duplicate:true};
+    };
+    const row=await lookup();
+    if(row){
+      const prior=await receipt(row);
+      if(prior)return prior;
+    }
+    if(!create&&!row)return unavailable;
+    if(create?!!row:row.revision!==args.revision)return conflict;
+    const change=prepareChange(name,row,changes);
+    if(change.error)return change;
+    const {document,taskId}=change;
+    if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
+    const details=create?{kind:"create"}:editSummary(row.document,document,"owner");
+    if(preview)return {preview:true,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+      changes:details.changes,name:JSON.parse(document).name};
+    const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
+    const statements=[];
+    if(create){
+      statements.push(db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
+        VALUES(?,'rudi-online',?,?,1,?,?) ON CONFLICT(slug) DO NOTHING`).bind(slug,revision,document,sub,stamp),
+        db.prepare(`INSERT INTO members(project,email,role,enabled)
+          SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND revision=? AND client='rudi-online'`)
+          .bind(email,slug,revision),audit(db,slug,actor,"create",null));
+    }else{
+      statements.push(db.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
+        WHERE revision=? AND slug=(SELECT p.slug `+scope+" AND i.plan_uuid=?)")
+        .bind(document,revision,sub,stamp,args.revision,email,args.id));
+    }
+    const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source:"Workspace MCP",action:name,taskId,fingerprint}}]);
+    statements.push(db.prepare(event.sql).bind(...event.params));
+    await db.batch(statements);
+    const saved=await lookup();
+    if(!saved)return unavailable;
+    const confirmed=await receipt(saved);
+    if(!confirmed||confirmed.error)return conflict;
+    return {...confirmed,duplicate:confirmed.appliedRevision!==revision};
+  }
+  return {read,write};
+}

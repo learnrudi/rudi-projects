@@ -2,13 +2,32 @@
 
 **Where people and AI teammates get work done.** RUDI stands for Responsible Use of Digital Intelligence.
 
-RUDI Workspace brings Projects, Campaigns and Operations together in one workspace. Operations retain the saved type `role` for compatibility. The existing `rudi-projects` URLs, stack ID and `projects_*` tools remain unchanged.
+RUDI Workspace brings Projects, Campaigns and Operations together in one workspace. Operations retain the saved type `role` for compatibility. Existing URLs, the stack ID and compatibility calls remain supported.
 
 [Open the private workspace](https://workspace.learnrudi.com/) · [Try the public demo](https://demo.workspace.learnrudi.com/) · [Read the architecture and capability guide](docs/architecture.md)
 
 The hosted application runs on Cloudflare. For an offline plan, open `index.html` directly in a modern browser. This standalone editor needs no account or server. A hosted copy and a local draft have separate histories.
 
-## Workspace 0.9.20 tools
+## Workspace tools
+
+The [remote MCP guide](docs/remote-mcp.md) covers authenticated RUDI owner reads and edits, and a separate read-only staging pilot with synthetic data.
+
+### Local tools in 0.9.21
+
+The 0.9.21 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+`initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
+commands with `rudi-projects --help initiatives create`. Prefer MCP names
+`initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
+and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
+aliases for the same 25 operations. Use only one name per edit. The restricted
+report-only session still exposes only `projects_report`.
+
+Use `project`, `campaign` or `operation` when creating an initiative.
+An Operation is stored as `role`. New campaigns default to Deliverables.
+Select `"capabilities":["deliverables","outreach"]` to add Prospects, Sequences
+and Pipeline. Older campaign records without capabilities keep Outreach.
+Changing the displayed tools preserves existing records. Tool visibility
+does not change access. Local commands never select a hosted plan by name.
 
 Use the [CLI and MCP reference](docs/cli-mcp.md) for the shared local commands. Read initiative labels, edit a connector or source description, group teammates, search the Library and link existing documents to tasks. The [worked example](SHARING.md#library-and-connection-tools) shows how to verify each edit. Use `rudi-projects --help <command>` to inspect the exact input schema without opening a plan.
 
@@ -53,7 +72,8 @@ For an enrolled working directory, the [Codex connection](tools/codex-progress/R
 Workspace is the primary operator. Install companions with
 `rudi install stack:rudi-projects --with-related-skills`. Existing local
 `$rudi-project` and `$rudi-projects` shortcuts still route to Workspace.
-The CLI remains `rudi-projects` and MCP tools retain the `projects_*` prefix.
+Use the `rudi-projects` CLI or the initiative and task MCP tools. Existing
+`projects_*` calls still work through compatibility aliases.
 The agent host runs these skills within the user's existing permissions.
 
 ## Adaptive teams in RUDI Workspace
@@ -144,7 +164,7 @@ New projects start with the light RUDI header and the same navigation as Buildin
 
 In the brief, **Domain** describes the work and **Plan tools** controls the available views. A new campaign in the editor starts with Deliverables. Choose **Outreach** to use Prospects, Sequences and Pipeline, or combine both sets of tools. Operations keep Deliverables for recurring work. Turning tools off retains their records in the editable file. Anyone with that file can still read them.
 
-For a social campaign created through the CLI or MCP, pass `"type":"campaign","domain":"Marketing","capabilities":["deliverables"]`. The `create` and `brief` commands accept `deliverables`, `outreach` or both in the array. For compatibility, older campaign files and programmatic creation without explicit capabilities keep outreach. Open files that use these new fields in the updated editor.
+For a social campaign created through the CLI or MCP, pass `"type":"campaign","domain":"Marketing","capabilities":["deliverables"]`. The `create` and `brief` commands accept `deliverables`, `outreach` or both in the array. New campaigns start with Deliverables. Older campaign files without explicit capabilities keep outreach. Open files that use these new fields in the updated editor.
 
 Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. Analytics groups work by assignee, role, section or people and agents. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
 
