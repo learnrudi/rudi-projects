@@ -525,6 +525,12 @@
       "title": "Use the shared Workforce dashboard on reviewed portals",
       "merged_at": "2026-12-28T00:27:51Z",
       "merge_commit_sha": "60b51fe95cca24c30469048db94b6986a6eb9380"
+    },
+    {
+      "number": 88,
+      "title": "Release RUDI Workspace 0.9.17 with private profiles and protected workspace routing",
+      "merged_at": "2026-12-28T01:39:23Z",
+      "merge_commit_sha": "3925182eff9a9700bc5d472066538790e2d26f0c"
     }
   ]
 }
