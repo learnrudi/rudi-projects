@@ -1,4 +1,5 @@
 """Run real portal pages offline with a reviewed viewer, a guest and the owner."""
+import base64
 import json
 from pathlib import Path
 from subprocess import Popen, PIPE
@@ -11,15 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 BRIDGE = """
 import {createInterface} from "node:readline";
 import {portalFixture,owner,guest} from "./cloudflare/portal-fixture.mjs";
-const f=await portalFixture({companySubdomain:"example-studio"});
+const f=await portalFixture({companySubdomain:"example-studio",alternate:"viewer2@example.org"});
 try{
   const {origin,view,shared,editor,viewers,db}=f;
-  const actors={owner,view:viewers[0],guest};
+  const actors={owner,alternate:viewers[1],view:viewers[0],guest,unknown:"unknown@example.org"};
   if(!(await f.grant({sendInvite:false})).ok)throw Error("Fixture grant failed");
   await db.prepare("DELETE FROM project_signin_links WHERE member='Teammate 10'").run();
   console.log(JSON.stringify({origin,view,shared,editor}));
   for await(const line of createInterface({input:process.stdin})){
-    const {path,role,accept,tabs,body}=JSON.parse(line);
+    const {path,role,accept,tabs,body,aud}=JSON.parse(line);
     if(path==="second-fixture"){
       await db.prepare("INSERT INTO projects(slug,client,revision,document,active) SELECT 'second',client,'v2',json_set(document,'$.name','Second project','$.team[0].role','Coordinator'),1 FROM projects WHERE slug=?").bind(f.slug).run();
       await db.prepare("INSERT INTO members VALUES('second',?,'owner',1)").bind(owner).run();
@@ -33,7 +34,7 @@ try{
       console.log("true");
       continue;
     }
-    const res=await f.send(path,actors[role],body??undefined,role,origin,accept);
+    const res=await f.send(path,actors[role],body??undefined,aud??role,origin,accept);
     console.log(JSON.stringify({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()}));
   }
 }finally{await f.dispose()}
@@ -69,6 +70,64 @@ def exercise(browser, pipe):
         page.goto(origin + path)
         return page
 
+    def landing(role, width, expected, start="/"):
+        # Pause every hop in Chrome. The edge redirects only the three short
+        # addresses. Each protected destination gets its own synthetic token.
+        context = browser.new_context(viewport={"width": width, "height": 840}, service_workers="block")
+        context.set_offline(True)
+        page = context.new_page()
+        page.set_default_timeout(7500)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        network = context.new_cdp_session(page)
+        visits = []
+
+        def serve(event):
+            req = event["request"]
+            path = urlsplit(req["url"]).path
+            assert req["url"] == origin + path and req["method"] == "GET"
+            visits.append(path)
+            if path in ("/", "/workspace", "/workspace/"):
+                result = {"status": 302, "headers": {"location": origin + "/shared/"}, "body": ""}
+            else:
+                aud = "guest" if path.startswith("/shared/") else "owner" if path.startswith("/projects/") else "view"
+                headers = {k.lower(): v for k, v in req["headers"].items()}
+                result = send(path=path, role=role, aud=aud, accept=headers.get("accept"))
+            network.send("Fetch.fulfillRequest", dict(
+                requestId=event["requestId"], responseCode=result["status"],
+                responseHeaders=[dict(name=k, value=v) for k, v in result["headers"].items()],
+                body=base64.b64encode(result["body"].encode()).decode()))
+
+        network.on("Fetch.requestPaused", serve)
+        network.send("Fetch.enable", {"patterns": [{"urlPattern": "https://*"}]})
+        response = page.goto(origin + start)
+        assert not errors, errors
+        if expected is None:
+            assert response.status == 403
+            expect(page.locator("body")).to_contain_text("No access")
+            expect(page.locator("nav")).to_have_count(0)
+        else:
+            assert response.status == 200
+            selected = page.locator('nav[aria-label="Workspace"] [aria-current=page]')
+            expect(selected).to_have_text(expected)
+            assert urlsplit(page.url).path == "/workspace/"
+            assert "/shared/" in visits
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            if role in ("owner", "alternate"):
+                assert "/projects/" in visits
+                if expected == "Portfolio":
+                    expect(page.locator(".planRow")).to_have_count(2)
+            else:
+                assert not any(path.startswith("/projects/") for path in visits)
+                expect(page.locator("a[href*='#portfolio'],.portalTeam,.personalCard")).to_have_count(0)
+                expect(page.locator("body")).not_to_contain_text("Second project")
+            page.get_by_role("link", name="Team", exact=True).click()
+            expect(selected).to_have_text("Team")
+            assert page.url == origin + "/workspace/#team"
+            page.reload()
+            expect(selected).to_have_text("Team")
+        context.close()
+        assert not errors, errors
+
     def navigate(page, name, multiple=False):
         nav = page.get_by_role("navigation", name="Workspace", exact=True)
         expected = ["Overview", "Portfolio", "Team", "Settings"] if multiple else ["Overview", "Team", "Settings"]
@@ -79,6 +138,8 @@ def exercise(browser, pipe):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errors, errors
 
+    landing("owner", 390, "Overview")
+    landing("unknown", 1280, None)
     for role, path in (("owner", site["editor"]), ("view", site["view"])):
         page = visit(role, path, 820, touch=True)
         check_tablet_header(page, editor=role == "owner")
@@ -172,6 +233,15 @@ def exercise(browser, pipe):
     page.close()
     assert send(role="view", tabs=["team", "gantt"])
     assert send(path="second-fixture")
+    landing("guest", 390, None)
+    assert send(role="guest", tabs=["overview", "team", "tasks", "gantt", "library"])
+    for width in (390, 1280):
+        landing("owner", width, "Portfolio")
+        landing("alternate", width, "Portfolio", "/workspace/")
+        landing("view", width, "Overview", "/workspace")
+        landing("guest", width, "Overview")
+    landing("owner", 1280, "Overview", "/workspace/#overview")
+    print("PASS short address, owner pair, single and multiple initiatives, reviewer, guest, denial and reload")
     for width in (1280, 1180, 768, 390, 320):
         page = visit("owner", "/projects/workspace/home#team", width)
         navigate(page, "Team", multiple=True)

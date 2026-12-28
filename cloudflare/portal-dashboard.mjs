@@ -4,7 +4,8 @@ const guestPortal=home.startsWith("/shared/");
 const data=JSON.parse(document.getElementById("workspaceData").textContent);
 const brand=data.branding;
 const wordmark=document.querySelector(".workspaceLink img");
-wordmark.closest("a").href=home;
+const entry=["/","/projects/","/workspace/home","/shared/"].includes(home);
+wordmark.closest("a").href=entry?"/workspace/":home;
 document.querySelector("#accountMenu a").href="#settings";
 if(brand?.logo?.startsWith("data:image/")){
   wordmark.src=brand.logo;
@@ -37,5 +38,11 @@ async function request(action,fields={}){
 const role=labels[data.plans[0].role];
 accountMenu(role,false,guestPortal?"Project guest":role);
 if(data.manageSlug)enablePersonalCard();
+// Share one bookmark. Keep the original audience-specific endpoint in home
+// for refreshes so an API response can never follow a sign-in redirect.
+if(entry){
+  const tab=location.hash||(data.plans.length>1?"#portfolio":"");
+  history.replaceState(null,"","/workspace/"+tab);
+}
 dashboard(data,{examples:false,portal:true,teamLayout:data.manageSlug?portalTeam:null});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});
