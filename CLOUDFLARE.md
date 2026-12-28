@@ -369,6 +369,14 @@ D1 metadata is capped at 1.8 MB and the JSON request at 4.1 MB. Separate online 
 
 ## Task Manager
 
+### Codex progress
+
+The [working-directory connection](tools/codex-progress/README.md) uses the base Workspace owner Access audience and the existing Task Manager schema. Enable only with an approved per-plan source. The owner-only `/workspace/codex-progress` endpoint accepts screened events keyed by source, plan UUID, initiative type and stable event ID. GET checks live ownership and enabled source grants before returning up to 30 recent entries. The owner activity log retains checkpoint summaries even after the source is disabled. Background status changes use the revision-checked task writer with an additional status grant. The product never uses a client portal, shared guest, browser draft or standalone file as a delivery target.
+
+For rollout, verify a private test plan with readback, retry the identical event and confirm one receipt. Check revocation, conflict handling and recovery before enabling real progress. Disable the source to stop incoming updates. Existing history and the local journal stay intact. No new schema migration or worker schedule is needed.
+
+### Task Manager tables
+
 The [migration](cloudflare/manager.sql) adds two tables alongside the existing plan document, membership checks, edit receipts and activity log. Projects, campaigns and operations use the same API. A plan’s type comes from its saved document. Its approved sources are independent of that type.
 
 - `plan_ids` assigns a permanent number within this database and a UUID for cross-database references. Existing links and file keys keep using the slug. Numbers can repeat in another database. Always select the correct workspace first.

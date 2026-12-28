@@ -51,7 +51,7 @@ async function save(db,actor,project,keys,input,event){
     WHERE slug=(SELECT p.slug ${owner}${grant}) AND revision=? RETURNING revision`)
     .bind(document,revision,stamp,actor.sub,...keys,input.revision);
   const details={...editSummary(project.document,document,"Task Manager"),source:input.source,eventId:input.eventId,
-    taskId:input.taskId,fingerprint:event.fingerprint};
+    taskId:input.taskId,fingerprint:event.fingerprint,...(event.progress?{progress:event.progress}:{})};
   const append=appendEvents(project.slug,revision,[{key:event.key,details}]);
   const [saved]=await db.batch([update,db.prepare(append.sql).bind(...append.params)]);
   return saved.results.length?{status:200,data:{revision,duplicate:false}}:conflict;
@@ -59,7 +59,7 @@ async function save(db,actor,project,keys,input,event){
 
 // One explicitly matched, shareable observation per call. A producer supplies
 // a stable event ID across retries and across feeds reporting the same work.
-export async function managePlan(env,actor,planId,input){
+export async function managePlan(env,actor,planId,input,checkpoint){
   if(!env.WORKSPACE_OWNER||actor.email!==env.WORKSPACE_OWNER)return denied;
   const db=env.DB,keys=[planId,env.CLIENT,actor.email];
   if(input===undefined){
@@ -71,16 +71,17 @@ export async function managePlan(env,actor,planId,input){
       sources:JSON.parse(row.sources),...taskReport(JSON.parse(row.document))}};
   }
   if(!valid(input))return {status:400};
-  const eventKey="manager:"+input.eventId;
+  const eventKey=checkpoint?.key??"manager:"+input.eventId;
   keys.push(input.source,Number(input.status!==undefined));
-  const project=await db.prepare(`SELECT p.slug,p.document,p.revision,
+  const project=await db.prepare(`SELECT p.slug,p.document,p.revision,i.plan_uuid AS planUuid,
     (SELECT json_extract(details,'$.fingerprint') FROM plan_activity
      WHERE project=p.slug AND event_key=?) AS prior ${owner}${grant}`).bind(eventKey,...keys).first();
   if(!project)return denied;
+  if(checkpoint&&checkpoint.planUuid!==project.planUuid)return denied;
   const payload=JSON.stringify([input.taskId,input.summary.trim(),input.status]);
-  const fingerprint=await checksum(new TextEncoder().encode(payload));
+  const fingerprint=checkpoint?.fingerprint??await checksum(new TextEncoder().encode(payload));
   if(project.prior)return project.prior===fingerprint
     ?{status:200,data:{revision:project.revision,duplicate:true}}:conflict;
   if(input.revision!==project.revision)return conflict;
-  return save(db,actor,project,keys,input,{key:eventKey,fingerprint});
+  return save(db,actor,project,keys,input,checkpoint??{key:eventKey,fingerprint});
 }

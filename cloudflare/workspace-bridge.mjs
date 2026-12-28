@@ -16,6 +16,10 @@ for(const [slug,name] of [["building-rudi-projects","Building RUDI Projects"],["
 }
 await test.db.prepare("INSERT INTO plan_sources(plan_id,source) SELECT plan_id,'chat:pilot' FROM plan_ids WHERE project='building-rudi-projects'").run();
 if(process.argv.includes("--files"))await test.db.prepare("INSERT INTO library_delivery VALUES(1,'local')").run();
+if(process.argv.includes("--codex")){
+  for(const plan of examplePlans())await test.send("/workspace/api",owner,{action:"save",plan});
+  await test.db.prepare("INSERT INTO plan_sources SELECT plan_id,'codex:example',1 FROM plan_ids").run();
+}
 let portal;
 if(process.argv.includes("--switch")){
  const {portalFixture}=await import("./portal-fixture.mjs");
