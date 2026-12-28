@@ -14,14 +14,13 @@ function newPlanLink(el,kind){
 }
 function creationMenu(parent,kind){
   const actions=node(parent,"div",undefined,"createActions");
-  const upload=link(actions,"Import",home+"/import");
-  node(upload,"span"," plan","importSuffix");
-  upload.setAttribute("aria-label","Import plan");
-  if(kind)return newPlanLink(actions,kind);
+  link(actions,"Import plan",home+"/import");
+  if(kind)newPlanLink(actions,kind).className="quickCreate";
   const menu=node(actions,"details",undefined,"createMenu");
   node(menu,"summary","+ New");
   const options=node(menu,"div");
-  for(const type of Object.keys(planKinds))newPlanLink(options,type);
+  for(const type of kind?[kind]:Object.keys(planKinds))newPlanLink(options,type);
+  link(options,"Import plan",home+"/import","menuImport");
   menu.onkeydown=e=>{
     if(e.key==="Escape"){menu.open=false;menu.querySelector("summary").focus()}
   };
@@ -140,6 +139,16 @@ function teamDirectory(parent,plans,filter,value){
   pick.dispatchEvent(new Event("change"));
 }
 
+function planAccessLinks(row,p,creator){
+  if(!creator||p.role!=="owner")return;
+  const controls=node(row,"div",undefined,"accessLinks");
+  link(controls,"Branding",planHref(p)+"#branding");
+  if(!p.original){
+    link(controls,"Invite team",home+"/members/"+p.slug);
+    link(controls,"Permissions",planHref(p)+"#permissions");
+  }else node(controls,"span","Owner only");
+}
+
 function workspaceAccess(parent,plans,creator,examples){
   node(parent,"p","Signed in through Cloudflare Access. Each plan has its own permissions.");
   node(parent,"h2","Plan access","groupTitle");
@@ -151,15 +160,7 @@ function workspaceAccess(parent,plans,creator,examples){
     const row=node(parent,"div",undefined,"accessRow "+layout);
     link(row,planLabel(p),planHref(p));
     node(row,"span",labels[p.role]+(p.original?" · Private pilot":""));
-    if(creator&&p.role==="owner"){
-      const controls=node(row,"div",undefined,"accessLinks");
-      link(controls,"Branding",planHref(p)+"#branding");
-      if(!p.original){
-        link(controls,"Invite team",home+"/members/"+p.slug);
-        link(controls,"Permissions",planHref(p)+"#permissions");
-      }
-      else node(controls,"span","Owner only");
-    }
+    planAccessLinks(row,p,creator);
   }
   if(!examples)return;
   const footer=node(parent,"section",undefined,"actions");

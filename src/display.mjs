@@ -1,3 +1,9 @@
+// Keep saved plan types and links stable while presenting one name everywhere.
+export const initiativeName=type=>type==="role"?"operation":type;
+export function initiativeTitle(type){
+  const name=initiativeName(type);
+  return name[0].toUpperCase()+name.slice(1);
+}
 export const DAY = 86400000;
 export function prerequisiteStatus(start,due,status,today){
   if(status==="Done")return "Complete";

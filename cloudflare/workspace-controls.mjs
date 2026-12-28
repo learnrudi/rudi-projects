@@ -39,6 +39,10 @@ function accountMenu(email,creator,role){
   const toggle=menu.querySelector("summary");
   const dialog=document.querySelector("#profileDialog");
   account.textContent=email;
+  const identity=document.createElement("span");
+  identity.className="menuIdentity";
+  identity.textContent=email;
+  menu.querySelector(".accountOptions").prepend(identity);
   toggle.setAttribute("aria-label","Account menu for "+email);
   toggle.title=email;
   menu.hidden=false;

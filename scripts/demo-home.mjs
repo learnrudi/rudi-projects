@@ -1,9 +1,3 @@
-function demoType(type){return type==="role"?"operation":type}
-function demoTitle(type){
-  const label=demoType(type);
-  return label[0].toUpperCase()+label.slice(1);
-}
-
 // These views are shortcuts into the actual editors. Keep the existing sample URLs
 // and storage keys, including "role" for ongoing operations.
 const demoViews={

@@ -5,7 +5,8 @@ const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const join=names=>names.map(read).join("\n");
 export function workspacePage(name){
   const wordmark=Buffer.from(read("../assets/rudi-wordmark.svg")).toString("base64");
-  return read(name).replace("WORDMARK",wordmark).replace("<style>",()=>"<style>\n"+read("../src/controls.css"));
+  return read(name).replace("WORDMARK",wordmark).replace("<style>",()=>"<style>\n"+read("../src/controls.css"))
+    .replace("</style>",()=>"\n"+read("../src/select.css")+"</style>");
 }
 
 // Both hosts ship the same dashboard, account menu, tables and responsive styles.
@@ -18,7 +19,7 @@ export function workspaceAssets({reviewed=false}={}){
     join(["dashboard-people.mjs","dashboard-clients.mjs","workspace-switcher.mjs","share-panel.mjs","workspace-page.mjs"]);
   if(/<\/script/i.test(script))throw Error("Unsafe workspace script");
   const hash=createHash("sha256").update(script).digest("base64");
-  const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-people.css","dashboard-clients.css","workspace-switcher.css"]);
+  const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-portfolio.css","dashboard-people.css","dashboard-clients.css","workspace-switcher.css"]);
   const html=workspacePage("workspace-page.html").replace("DASHBOARD_CSS",()=>styles).replace("PORTAL_SCRIPT",()=>script);
   if(!reviewed)return {html,hash};
   const csp="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+

@@ -10,7 +10,7 @@ export const monday=date=>addDays(date,-((weekday(date)+6)%7));
 
 export function scheduleFields(item,type){
   if(item.cadence===undefined)return {};
-  if(type!=="role"||!cadences.has(item.cadence))throw Error("Choose a valid role schedule.");
+  if(type!=="role"||!cadences.has(item.cadence))throw Error("Choose a valid operation schedule.");
   const fields={cadence:item.cadence};
   if(item.repeatFrom!==undefined){
     if(typeof item.repeatFrom!=="string"||!/^\d{4}-\d\d-\d\d$/.test(item.repeatFrom)||!Number.isFinite(Date.parse(item.repeatFrom))||
@@ -98,14 +98,14 @@ export function scheduledWeek(plan,week){
 export function scheduleSeries(plan,key,id,cadence){
   if(!cadence)return plan;
   if(plan.type!=="role"||!cadences.has(cadence)||!["tasks","deliverables"].includes(key))
-    throw Error("Choose a valid role schedule.");
+    throw Error("Choose a valid operation schedule.");
   const rows=plan[key],source=rows.find(item=>item.id===id);
   if(!source||source.cadence)throw Error("This schedule already exists or the item is missing.");
   const task=key==="tasks";
   if(task&&(source.start!==source.end||source.parentId||source.needs.length||source.prerequisites||source.hiddenPrerequisites||rows.some(t=>t.parentId===id)))
     throw Error("Repeat a one-day task without dependencies or subtasks.");
   const [first,last]=workBounds(plan),start=task?source.start:source.due;
-  if(!start||start<first||start>last)throw Error("Choose a date within the role schedule.");
+  if(!start||start<first||start>last)throw Error("Choose a date within the operation schedule.");
   const seeded=rows.map(row=>row===source?{...row,cadence,repeatFrom:start}:row);
   // Pre-fill the initial schedule for existing consumers. Later weeks use the same rule.
   return {...plan,[key]:seriesCopies(seeded,task,start,bounds(plan)[1])};

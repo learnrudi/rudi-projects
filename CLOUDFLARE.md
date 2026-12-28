@@ -1,4 +1,20 @@
-# Private client projects on Cloudflare
+# RUDI Workspace on Cloudflare
+
+See [the architecture guide](docs/architecture.md) for ownership and [the
+local tool reference](docs/cli-mcp.md) for file-backed operations. Access
+authenticates the browser. Workers verify the actor, D1 memberships, tab
+permissions and revision. D1 holds plan records and private R2 holds uploaded
+files. The old managed editor is independent of this deployment.
+
+The local MCP package has no hosted endpoint. Keep hosted [Task Manager
+updates](#task-manager), account permissions and activity history on their
+existing routes. The proposed read-only MCP Worker would require its own
+delegated authorization and approval before staging. No local label creates
+a provider grant.
+
+Use format 5 for snapshots with initiative connection labels, including those
+with task links. Upgrade all readers, writers and plan finders to support it
+before saving labels. Keep earlier profile connector notes intact.
 
 ## Workspace branding in 0.9.18
 
@@ -25,13 +41,17 @@ For an approved company portal, use the exact verified company host and `/worksp
 
 ## RUDI online pilot
 
-The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI Workspace](https://workspace.learnrudi.com/) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.
+The [public gallery](https://demo.workspace.learnrudi.com/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI Workspace](https://workspace.learnrudi.com/) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.
 
-The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical draft submissions within the same client selection find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
+The [local workspace tree](docs/workspace-tree.md) is a filesystem layout. Hosted saves use the storage below. Supporting directories on disk are never uploaded automatically.
+
+The designated RUDI owner can save Projects, Campaigns and Operations. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical draft submissions within the same client selection find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
 
 ### Workspace dashboard
 
 The dashboard requests `list` with `dashboard: true`. Other callers keep the previous response. The Worker checks active membership and allowed tabs before returning task or team details. My work uses a confirmed sign-in link for each initiative. The base owner can link or unlink their own human profile using a current initiative revision. The workspace rechecks access when opening an initiative.
+
+On a phone, check **+ New → Import plan**, the account menu and **Portfolio → ⋯**. The compact list uses the same access and business unit controls as the wide table. Test search, filtering, clearing a filter and keyboard focus on both sides of the layout change.
 
 Apply the repeatable `cloudflare/workspace.sql` schema with the base release before activating the new dashboard. It adds `workspace_unit_settings`, `workspace_units` and `workspace_unit_plans`. Units start off. Enabling them in Settings seeds four editable names. Classifying an initiative leaves its document, owner, access and storage unchanged. A stale edit requires a refresh. The recovery checks include all three tables.
 
@@ -87,7 +107,7 @@ The Worker saves the profile, sign-in link, membership and tabs together. If the
 
 #### Create a link that requires acceptance
 
-On a saved online project, the owner can choose **Share project**. Campaigns and roles use **Invite team**. With guest sign-in enabled, anyone with an individual email address can be invited to a single plan. No client organization, Team profile or additional storage is needed. The original owner-only pilot projects stay private.
+On a saved online project, the owner can choose **Share project**. Campaigns and operations use **Invite team**. With guest sign-in enabled, anyone with an individual email address can be invited to a single plan. No client organization, Team profile or additional storage is needed. The original owner-only pilot projects stay private.
 
 1. Enter the email and choose **View only** or **Contributor**. A new outside viewer starts with Overview. A new outside contributor starts with Overview and Tasks. Select the tabs this person should see. Tasks or Gantt includes the full schedule and comments. Contributors can edit the shared schedule. Library includes all its files.
 2. Select **Create link**. Check the saved tabs, then use **Copy link** and deliver it directly to the intended recipient. **Create link** sends no email. Use **Manage tab access** to adjust or preview access before sharing. Returning guests keep their previous limits, including hidden tabs.
@@ -347,7 +367,7 @@ D1 metadata is capped at 1.8 MB and the JSON request at 4.1 MB. Separate online 
 
 ## Task Manager
 
-The [migration](cloudflare/manager.sql) adds two tables alongside the existing plan document, membership checks, edit receipts and activity log. Projects, campaigns and roles use the same API. A plan’s type comes from its saved document. Its approved sources are independent of that type.
+The [migration](cloudflare/manager.sql) adds two tables alongside the existing plan document, membership checks, edit receipts and activity log. Projects, campaigns and operations use the same API. A plan’s type comes from its saved document. Its approved sources are independent of that type.
 
 - `plan_ids` assigns a permanent number within this database and a UUID for cross-database references. Existing links and file keys keep using the slug. Numbers can repeat in another database. Always select the correct workspace first.
 - `plan_sources` binds an operator-approved source key to one plan. A row permits comments. Set `allow_status` to 1 only for a source authorized to change work status. A source key labels the input. It does not authenticate a producer or grant access to a chat, repository or service.
@@ -373,7 +393,7 @@ The designated workspace owner must have an active owner grant on the selected p
 | Online workspace | `/workspace/task-manager/<planId>` |
 | Original pilot | `/projects/task-manager/<planId>` |
 
-Use the matching Access audience for each route. GET returns the revision, saved task IDs, report and approved sources. The caller matches evidence to an existing task, including the exact saved occurrence for a recurring role. Leave uncertain matches for human review. POST one same-origin JSON object with the current revision. For example, the local campaign test grants `chat:review` to the selected plan.
+Use the matching Access audience for each route. GET returns the revision, saved task IDs, report and approved sources. The caller matches evidence to an existing task, including the exact saved occurrence for a recurring operation. Leave uncertain matches for human review. POST one same-origin JSON object with the current revision. For example, the local campaign test grants `chat:review` to the selected plan.
 
 ```json
 {
@@ -391,13 +411,13 @@ Optional `status` accepts `In progress`, `Blocked` or `Done` on open work items 
 
 ## Activity log and GitHub sync
 
-Open **More → Activity log** in any saved RUDI workspace Project, Campaign or Role. Only the workspace owner with active owner access to that plan can read the log. [Building RUDI Projects](https://rudi-projects.learnrudi.com/projects/building-rudi-projects#activity) keeps its original history and connection.
+Open **More → Activity log** in any saved RUDI workspace Project, Campaign or Operation. Only the workspace owner with active owner access to that plan can read the log. [Building RUDI Projects](https://rudi-projects.learnrudi.com/projects/building-rudi-projects#activity) keeps its original history and connection.
 
 New online plans record their creation. Each later save records its revision, time, role, changed fields and task changes. Older edit receipts retain the original times without invented details. Task Manager updates, repository connections, disconnections and imported merges appear in the same log. The database rejects edits and deletions of these entries. They have no expiry. Notes, file contents and member addresses are excluded from the summary. The log cannot restore a prior plan.
 
 ### Connect a project
 
-A Project can follow one existing public GitHub repository. This is optional. No new Git repository, GitHub account or personal access token is required. The plan owner chooses the repository. Trust its maintainers before connecting because their feed controls what the project imports. Campaigns and Roles have history without GitHub controls.
+A Project can follow one existing public GitHub repository. This is optional. No new Git repository, GitHub account or personal access token is required. The plan owner chooses the repository. Trust its maintainers before connecting because their feed controls what the project imports. Campaigns and Operations have history without GitHub controls.
 
 1. If the repository already publishes a RUDI feed, skip to step 3. Otherwise, have a maintainer review and add [the workflow](.github/workflows/merge-feed.yml) and [its publisher](scripts/publish-merge-feed.mjs) at those same paths in the public repository. For a default branch other than `main`, change the workflow’s push branch to match. The supplied workflow skips private repositories and forks.
 2. Merge those files to the default branch. Check **Actions → Publish merge feed**. The workflow uses its own short-lived token to read pull requests and write only the `merge-feed` branch. Reserve that branch for `merges.json`. The file exposes only public repository identity, default branch, PR numbers, titles, merge times and commit IDs. Check the [example feed](https://raw.githubusercontent.com/learnrudi/rudi-projects/refs/heads/merge-feed/merges.json) for the format.

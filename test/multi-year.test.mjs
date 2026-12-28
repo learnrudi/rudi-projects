@@ -99,9 +99,9 @@ test("dates that would exclude work are refused and leave the file alone",t=>{
 test("a role refuses a finish date instead of ignoring it",t=>{
   const {run}=folder(t);
   const role={id:"desk",name:"Front desk",type:"role",month:"2026-12"};
-  assert.throws(()=>run("create",{...role,endDate:"2029-02-28"}),/Roles continue/);
+  assert.throws(()=>run("create",{...role,endDate:"2029-02-28"}),/Operations continue/);
   const {revision}=run("create",role);
-  assert.throws(()=>run("brief",{id:"desk",revision,endDate:"2029-02-28"}),/Roles continue/);
+  assert.throws(()=>run("brief",{id:"desk",revision,endDate:"2029-02-28"}),/Operations continue/);
   assert.equal(run("read",{id:"desk"}).revision,revision);
 });
 

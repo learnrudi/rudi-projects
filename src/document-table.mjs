@@ -12,7 +12,7 @@ function documentKind(doc){
 function filingValue(doc){
   return doc.section?"s:"+doc.section:doc.folder?"f:"+doc.folder:"project";
 }
-const wholePlanLabel=()=>plan.type==="role"?"Role-wide":plan.type==="campaign"?"Campaign-wide":"Project-wide";
+const wholePlanLabel=()=>plan.type==="role"?"Operation-wide":plan.type==="campaign"?"Campaign-wide":"Project-wide";
 function filingOptions(menu,library,selected,filter=false){
   if(filter)add(menu,"option","","All locations").value="";
   add(menu,"option","",wholePlanLabel()).value="project";

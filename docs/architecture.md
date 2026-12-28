@@ -1,0 +1,77 @@
+# How RUDI Workspace fits together
+
+A team can plan a launch, run an outreach campaign or manage a recurring job.
+Choose where the authoritative record lives before assigning work or opening tools.
+
+| Where you work | Where changes go | Who controls access |
+| --- | --- | --- |
+| Standalone editor and [demo](https://demo.workspace.learnrudi.com/) | Browser storage for that origin, or an exported file | The person holding that browser profile or file |
+| Local editor, CLI and stdio MCP | The selected plan folder and its permitted registrations | The operating system, agent host and verified workspace scope |
+| [Hosted Workspace](https://workspace.learnrudi.com/) | Cloudflare Workers, D1 for plan data and permissions, private R2 for uploads | Cloudflare Access and current membership, role and tab grants checked by the Worker |
+| Reviewed timeline | A filtered snapshot | The approved export and its distribution |
+
+**Save online** creates a separate copy after confirmation. Edits in an older
+browser draft, another origin or an exported file do not follow the online plan.
+An assistant viewing a page inherits the signed-in browser’s capabilities.
+A local tool needs its own verified folder. Check scope again if the active
+organization, host, folder or selection changes. Never fall back to another copy.
+
+## Who does what
+
+The organization dashboard groups initiatives by business unit when enabled.
+Each initiative has its own Team, tasks, Library, decisions and permitted views.
+A visible name alone cannot identify a person across initiatives.
+
+| Initiative | Stored type | Manager | Work pattern |
+| --- | --- | --- | --- |
+| Project | `project` | Project Manager | Dated workstreams, dependencies and milestones |
+| Campaign | `campaign` | Campaign Manager | Deliverables and optional prospects, sequences and pipeline |
+| Operation | `role` | Operations Manager | Job responsibilities, weekly work and recurring deliverables |
+
+Use **New operation** in the standalone editor for an Operation. **Role** in a task
+row describes the responsibility. **Assigned to** identifies the contributor.
+A team group organizes profiles within one initiative. A business unit groups
+initiatives in a hosted organization.
+
+The Registry supplies four [operator skills](../README.md#agent-skills) and
+the `stack:rudi-projects` package. Codex or Claude Code can run authorized
+work with those skills. A manager reviews the verified Team during authorized
+implementation. One human supervises it. Existing assignments and evidence
+determine which specialists are Core or On demand. Setup remains pending
+until the supervisor is confirmed. Read-only questions cause no roster edits.
+
+The owner records service and source labels in initiative settings. An AI
+teammate has skills, selected context, declared limits and a supervisor.
+Team viewers can read the context. Older teammate connector notes stay
+separate. Check real provider authorization in the executing host. No label,
+assignment, repeated task or report starts an agent. An independently approved
+schedule such as a Compute job has its own scope, permissions and receipts.
+
+## Follow one handoff
+
+1. Confirm the organization, initiative and current revision. Inspect the
+   assigned task, prerequisites, human supervisor and permitted sources.
+2. A person or separately authorized host does the work. Stop on missing
+   access, a blocked dependency or a decision reserved for the supervisor.
+3. Record a deliverable or [link an existing Library item](../SHARING.md#library-and-connection-tools).
+   Verify the new revision and open the referenced evidence before accepting it.
+4. The reviewer records the outcome. A Done status alone proves neither
+   execution nor approval. The error rate uses only explicitly reviewed tasks.
+
+## Capability boundaries
+
+| Action | Editor or hosted service | Local CLI and MCP |
+| --- | --- | --- |
+| Create and edit work | Depends on role and visible tabs | Local plans, with revision checks for edits |
+| Review assigned work | Team and My work where available | `read`, `inbox`, `report` and `prerequisites` |
+| Describe initiative connections | Owner settings | `connections`, `create` and `brief` on authorized local copies |
+| Edit teammate badges and group | Team | `member` with string labels and `teamGroup` |
+| Search documents and link tasks | Library, Tasks and Gantt | `documents`, `document`, `task_document` for metadata and links |
+| Upload, download or remove files | Library with appropriate access | No file transfer or deletion tools |
+| Business units, grants, invitations and activity | Hosted workspace with appropriate authority | No local equivalent of hosted account actions |
+| Update a hosted task from an approved source | [Worker Task Manager](../CLOUDFLARE.md#task-manager) | Local report is read-only |
+
+The packaged server speaks stdio. Remote MCP with delegated sign-in is a
+separate integration. Do not treat a browser session, CLI install or local
+profile as authorization for hosted MCP. The [earlier managed editor](../MANAGED-TASKS.md)
+is retained for compatibility and is outside the current Cloudflare deployment.

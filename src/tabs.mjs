@@ -93,7 +93,7 @@ function customizeTabs(){
     list.children[pos].querySelector(".tabName").focus();
   },"textAction tabAdd");
   finish("Save tabs",()=>commit(validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]})),
-    "Hiding a tab keeps its records. Changes apply to this "+plan.type+" only.");
+    "Hiding a tab keeps its records. Changes apply to this "+initiativeName(plan.type)+" only.");
 }
 
 function saveTabItems(tab,items){

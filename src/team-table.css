@@ -60,7 +60,8 @@
 @media (max-width:680px){
   .directoryTools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .directoryTools input,.directoryTools select:last-child:nth-child(even) {grid-column:1/-1}
-  .directoryTools :is(input,select),.directorySort {width:100%;max-width:none;font-size:16px;height:44px}
+  .directoryTools :is(input,select),.directorySort {width:100%;max-width:none}
+  .directoryTools input {font-size:16px;height:44px}
   .directoryStatus {min-height:50px;gap:0 8px}
   .directorySort {display:block;margin-left:auto;width:auto;max-width:54%;padding-inline:4px;border-color:transparent;font-size:14px}
   .directoryStatus .directoryReset {order:3}

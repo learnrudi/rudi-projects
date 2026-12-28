@@ -25,7 +25,7 @@ export function pageStyles({editing=false,connected=false,theme=""}={}){
   return [read("layout.css"),read("controls.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
     editing||connected?read("insights.css"):"",read("design-system.css"),
-    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css")+"\n"+read("prerequisites.css"):"",read("phone.css"),!connected?read("overview.css"):"",read("file-preview.css"),read("library-grid.css"),editing?read("library-layout.css")+"\n"+read("task-documents.css"):"",read("team-table.css"),theme].join("\n");
+    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css")+"\n"+read("prerequisites.css"):"",read("phone.css"),!connected?read("overview.css"):"",read("file-preview.css"),read("library-grid.css"),editing?read("library-layout.css")+"\n"+read("task-documents.css"):"",read("team-table.css"),theme,read("select.css")].join("\n");
 }
 
 export function page({reviewed,theme="",connected=false,portal=false,hostedPDF=false,scheduleAdapter=""}={}){

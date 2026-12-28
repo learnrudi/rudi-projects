@@ -110,7 +110,7 @@ function outreach(){
     "Selected posting · Fictional messages · Review rules","Use sample data only. Never sign in to customer systems.");
   const qualify="Select hiring teams", invite="Prepare invitations", demo="Run the demo";
   const targets=[
-    ["avery","Avery Chen","Cedar Bay Supply","Support manager","Inbox Coordinator","Outlook, order system","Demo booked","Walk through the Role example",15],
+    ["avery","Avery Chen","Cedar Bay Supply","Support manager","Inbox Coordinator","Outlook, order system","Demo booked","Walk through the Operation example",15],
     ["drew","Drew Bell","Juniper Field Co.","Operations lead","Service Coordinator","Shared mailbox","Replied","Jordan to answer the workflow question",13],
     ["robin","Robin Ellis","Amber Row Studio","Office manager","Client Services Assistant","Gmail, Sheets","Qualified","Review the proposed invitation",14],
     ["sky","Sky Miller","Lake & Fern","Customer care lead","Support Associate","Help desk","Qualified","Confirm the approval process",14]
@@ -141,7 +141,7 @@ function outreach(){
       work(invite,"copy","Draft two tailored invitations",writer,7,8,"Done","Link each draft to its sample prospect.",{needs:["approve"]}),
       work(invite,"review","Review Robin’s invitation",lead,13,13,"In progress","Check the job description against the draft in Sequences.",{needs:["copy"]}),
       work(invite,"reply","Answer Drew’s question",rep,13,13,"Planned","Explain that the demo uses fictional records. Pause further outreach."),
-      work(demo,"setup","Build Avery’s inbox walkthrough",prep,12,14,"In progress","Open the Role example. Show how the refund request reaches a person.",{needs:["copy"]}),
+      work(demo,"setup","Build Avery’s inbox walkthrough",prep,12,14,"In progress","Open the Operation example. Show how the refund request reaches a person.",{needs:["copy"]}),
       work(demo,"meeting","Show the Inbox Coordinator role",rep,15,15,"Planned","Walk through triage, draft review and escalation in 20 minutes.",{kind:"meeting",needs:["setup"]}),
       work(demo,"pilot","Choose a pilot workflow",lead,18,18,"Planned","Compare feedback with the responsibilities in the posting.",{kind:"decision",needs:["meeting"]})
     ],

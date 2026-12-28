@@ -95,7 +95,7 @@ function validateTask(task,from,to,type) {
   const resume=task.resumeStatus;
   if(resume!==undefined && (!statuses.includes(resume) || resume==="Done"))throw Error("Invalid previous task status.");
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
-  if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require a role.");
+  if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require an operation.");
   const fields=scheduleFields(task,type);
   if(fields.cadence&&hasPrerequisites(task))throw Error("Repeating work can't wait for another project.");
   if(status==="Done"){

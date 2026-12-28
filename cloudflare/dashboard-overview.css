@@ -49,12 +49,6 @@
 .dashboard .meter progress{height:6px;width:clamp(48px,7vw,85px);min-width:30px;display:block;overflow:hidden;appearance:none;border:0;border-radius:8px;background:#e1e4dc;accent-color:var(--teal)}
 .event svg{align-self:flex-start;margin-top:2px}
 .workBlock>p{margin-top:14px;font-size:14px}
-.dashboard .portfolioHeading{flex-wrap:wrap}
-.portfolioHeading nav{flex:1;min-width:0;white-space:nowrap;overscroll-behavior-x:contain}
-.portfolioTools{margin:20px 0 14px;gap:16px;flex-wrap:wrap}
-.portfolioTools :is(input,select){height:var(--control-primary);font-size:14px;background:transparent}
-.portfolioTools input{margin-left:auto;flex:0 1 220px}
-.portfolioTools a{font-size:14px}
 .settingsArea{max-width:740px}
 .settingsArea .pageHeading p{font-size:14px}
 .unitToggle{appearance:none;flex:none;width:39px;height:23px;padding:3px;border:0;border-radius:14px;background:#757d80;cursor:pointer}
@@ -82,56 +76,26 @@
 .workspacePanel [role=alert]{color:#9d4520;margin:0}
 .workspacePanel form button{justify-self:end}
 .workspacePanel>p,.legacyFiling{display:block;margin-top:18px}
-.dashboard .planRow{position:relative}
-.dashboard .planName{overflow-wrap:anywhere;color:var(--ink);min-width:0}
-.planName::after{content:"";position:absolute;inset:0}
-.planRow:hover .planName{color:var(--teal);text-decoration:underline}
-.dashboard .planRow .unitPick{position:relative;z-index:1;width:100%;font-size:13px;height:34px}
-.planList .unitLabel{font-size:13px}
-.planList.typed .planGrid{grid-template-columns:minmax(0,1fr) 92px minmax(140px,17%) 100px 100px 18px}
-.planList.hasUnits .planGrid{grid-template-columns:minmax(0,1fr) 76px 80px minmax(122px,16%) minmax(114px,14%) 92px 92px 18px;gap:9px}
-.planList.hasUnits.typed .planGrid{grid-template-columns:minmax(0,1fr) 80px minmax(122px,16%) minmax(114px,14%) 92px 92px 18px}
 @media(max-width:930px){
  .overviewLayout{gap:26px}
  .dashboard .meter progress{width:50px}
- .dashboard .portfolioHeading nav{flex-basis:100%;gap:18px}
- .dashboard .portfolioHeading{gap:10px}
 }
 @media(max-width:800px){
  .overviewLayout{grid-template-columns:1fr;gap:0}
  .dashboard main{padding-top:17px}
- .portfolioTools{gap:12px;margin:12px 0}
- .portfolioTools :is(input,select){height:44px;font-size:16px;flex:1 1 40%}
- .portfolioTools input{min-width:125px}
  .metric{padding:13px 15px}
  .metric i{display:none}
  .metric strong{font-size:26px}
  .metric>span{font-size:13px}
  .dashboard .openPerson,.unitLine button{min-height:38px}
 }
-@media(max-width:800px),(min-width:801px) and (max-width:930px){
- .dashboard .planList.hasUnits .planGrid{
-   grid-template-columns:minmax(0,1fr) minmax(110px,36%);gap:6px 10px;align-items:center
- }
- .hasUnits .planName{grid-area:1/1}
- .hasUnits .planRow :is(.unitPick,.unitLabel){grid-area:1/2;min-width:0}
- .hasUnits .planGrid.listLabels{display:none}
- .hasUnits .planMeta,.hasUnits .planDates{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;font-size:12px}
- .hasUnits .planMeta{grid-area:2/1}
- .hasUnits .planDates{justify-content:space-between}
- .hasUnits .completion{grid-area:2/2;justify-content:flex-end;font-size:12px}
- .hasUnits .phoneLabel{position:static;width:auto;height:auto;clip-path:none}
- .hasUnits .arrow{display:none}
-}
-@media(min-width:650px) and (max-width:800px){
- .planList.typed .planGrid{grid-template-columns:1fr 1fr 146px}
-}
 @media(max-width:649px){
- .planList.typed .planGrid{grid-template-columns:minmax(0,1fr) clamp(88px,26vw,140px)}
- .overviewTop{flex-wrap:wrap;justify-content:space-between;gap:10px 4px}
- .switchView a{padding:0 10px;font-size:13px;min-height:38px}
- .todayLabel{margin-left:0;display:none}
- .dashboard .overviewTop .createActions{margin-left:auto}
+ .dashboard main{padding-top:12px}
+ .overviewTop{gap:12px}
+ .switchView{flex:1;min-width:0;padding:0;border-radius:6px}
+ .switchView a{flex:1 1 0;white-space:nowrap;min-height:44px;font-size:13px;padding:0 6px}
+ .switchView a[aria-current]{box-shadow:inset 0 0 0 1px #dcded6,0 1px 3px #14292212}
+ .todayLabel{display:none}
  .metrics{margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .metric{gap:4px;padding:12px 10px}
  .metric:nth-child(3):after{display:none}
@@ -139,19 +103,14 @@
  .workBlock{margin-top:18px}
  .dashboard nav{gap:clamp(12px,4vw,23px);justify-content:space-between}
  .dashboard nav a{font-size:13px}
- .portfolioTools .ganttLink{order:3}
  .workspacePanel{padding:16px}
  .workLine{gap:8px;padding-inline:0}
  .lineText>span{font-size:12px}
- .dashboard .planList.hasUnits .planRow .unitPick{height:40px;padding-inline:4px}
 }
 @media(max-width:380px){
- .portfolioTools :is(input,select){flex:1 1 100%;width:100%;min-width:0}
  .metric>span{gap:5px}
- .dashboard .planList.hasUnits .planGrid{grid-template-columns:minmax(0,1fr) 126px}
+ .dashboard nav{gap:8px}
 }
-
-.dashboard .importSuffix{margin-left:.25em}
-@media(any-pointer:coarse){
- .dashboard .planSearch,.dashboard .unitPick,.dashboard .planRow .unitPick{min-height:44px}
+@media(any-pointer:coarse) and (min-width:650px){
+ .switchView a{min-height:44px}
 }

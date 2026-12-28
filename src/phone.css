@@ -54,7 +54,7 @@
   .scheduleSheet h3 {font-size:13px;color:var(--sub);margin:12px 0 4px}
   .scheduleSheet .taskFilters {display:block}
   .scheduleSheet .taskFilters #filter {max-width:none;min-height:44px}
-  .compactTools .scheduleSheet .taskFilters select {height:44px;font-size:16px;max-width:none}
+  .compactTools .scheduleSheet .taskFilters select {max-width:none}
   .scheduleSheet :is(select,input,button),.scheduleSheet #filter,.scheduleSheet #foldActions button {
     height:44px;min-height:44px;font-size:16px;padding-inline:6px
   }

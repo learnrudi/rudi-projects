@@ -57,6 +57,7 @@ const roadmap={...plan,name:'Campus AI Fellowship · Eight-year plan',endDate:'2
 const examples=new Map([['/pilot',plan],['/roadmap',roadmap],['/projects',projectsExample()]]);
 const read=(name,format='utf8')=>readFileSync(new URL(name,import.meta.url),format);
 const launch=read('launch-preview.html')
+  .replace('</style>',()=>read('../src/select.css')+'</style>')
   .replace('__WORDMARK__',()=>read('../assets/rudi-wordmark.svg','base64'))
   .replace('__PREVIEW__',()=>read('launch-form.mjs'));
 const server=createServer((req,res)=>{

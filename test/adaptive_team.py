@@ -11,7 +11,9 @@ def check(browser, kind, width):
     page.set_default_timeout(5000)
     page.goto((Path(__file__).resolve().parents[1] / "index.html").as_uri())
     find = page.locator
-    find("#start"+kind).click()
+    start = find("#start" + ("Role" if kind == "Operation" else kind))
+    expect(start).to_have_text("New " + kind.lower())
+    start.click()
     title = page.get_by_label(kind+" name", exact=True)
     title.fill("Untitled project")
     find("#panel .saveEdit").click()
@@ -19,7 +21,7 @@ def check(browser, kind, width):
     title.fill("Sample "+kind)
     find("#panel .saveEdit").click()
     find("#teamTab").click()
-    expected = {"Project": "Project Manager", "Campaign": "Campaign Manager", "Role": "Operations Manager"}[kind]
+    expected = {"Project": "Project Manager", "Campaign": "Campaign Manager", "Operation": "Operations Manager"}[kind]
     manager = find("#team .member").filter(has_text=expected)
     expect(manager).to_have_count(1)
     expect(manager).to_contain_text("Setup required")
@@ -46,6 +48,6 @@ def check(browser, kind, width):
 with sync_playwright() as pw:
     browser = launch_chrome(pw)
     for width in (1280, 390):
-        for kind in ("Project", "Campaign", "Role"):
+        for kind in ("Project", "Campaign", "Operation"):
             check(browser, kind, width)
     browser.close()
