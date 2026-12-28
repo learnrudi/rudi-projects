@@ -675,6 +675,12 @@
       "title": "Keep Mac browser checks from taking over Google Chrome",
       "merged_at": "2026-12-28T22:56:35Z",
       "merge_commit_sha": "89bcfb31008cc7ca958e72577de4d9eec753bbaa"
+    },
+    {
+      "number": 113,
+      "title": "Route Operations intake and show each request’s tasks and results in Workspace",
+      "merged_at": "2026-12-28T23:06:15Z",
+      "merge_commit_sha": "8653fbd8eb47a54d347f520810db213453ebba33"
     }
   ]
 }
