@@ -2,35 +2,37 @@
 .portfolioHeading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}
 .portfolioHeading nav{min-width:0;white-space:nowrap;overscroll-behavior-x:contain}
 .portfolioHeading .createActions{grid-area:1/2}
-.portfolioHeading .shortType,.unitFilter svg,.activeUnit,.planPercent,.planInfo{display:none}
+.viewPicker,.findPlans,.cancelSearch,.planPercent,.planInfo{display:none}
 .portfolioTools{display:flex;align-items:center;gap:16px;grid-column:1/-1;min-width:0}
 .portfolioTools :is(input,select){font-size:14px;background:transparent}
 .portfolioTools input{flex:0 1 220px}
-.unitFilter{min-width:0;max-width:34%}
+.unitFilter{min-width:0;max-width:min(20%,205px)}
 .ganttLink{margin-left:auto;font-size:14px;white-space:nowrap;line-height:var(--control-primary)}
 .planRow{position:relative}
-.planTitle{display:grid;justify-items:start;min-width:0;gap:4px}
+.planTitle{display:grid;justify-items:start;min-width:0;gap:1px}
+.planContext{color:var(--muted);font-size:12px}
 .planTitle .planName{display:block;width:100%;overflow-wrap:anywhere}
 .statusSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .statusSummary a{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px;min-height:44px;border-radius:8px;background:var(--wash);color:var(--ink);font-size:14px}
 .statusSummary a:hover{box-shadow:inset 0 0 0 1px var(--teal)}
 .statusLabel{display:inline-flex;align-items:center;gap:7px;font-weight:550;font-size:13px;--tone:#50575c}
-.statusLabel.Active{--tone:#12675b;--tint:#e0f1ea}
-.statusLabel.Completed{--tone:#315582;--tint:#e5edf9}
-.statusLabel.Paused{--tone:#835012;--tint:#f9ebd4}
-.statusLabel.Archived{--tone:#50575c;--tint:#ecebe6}
+.statusLabel.Active{--tone:#12675b}
+.statusLabel.Completed{--tone:#315582}
+.statusLabel.Paused{--tone:#835012}
+.statusLabel.Archived{--tone:#50575c}
 .statusSummary .statusLabel::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
-.planTitle .statusLabel{position:relative;color:var(--tone);background-color:var(--tint,var(--wash));padding:3px 9px;border-radius:7px;width:auto;max-width:100%;font-size:12px;font-weight:600;line-height:1.4}
-.planTitle select.statusLabel{cursor:pointer;padding-right:26px;field-sizing:content}
-.statusFilter{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:14px 0 6px;font-size:14px}
-.statusFilter select{width:auto;font-size:14px;min-width:145px}
+/* Row controls share the text baseline. The native picker keeps its full hit area. */
+.planStatus{position:relative;min-width:0;min-height:var(--select-target);color:var(--tone);justify-self:start}
+.planStatus::before{content:"";position:absolute;left:0;width:7px;height:7px;background:currentColor;border-radius:50%;pointer-events:none}
+.planStatus>span{padding-left:14px}
+.planStatus select{--select-start:20px;--select-line:transparent;margin-left:-6px;max-width:calc(100% + 6px);field-sizing:content;cursor:pointer;font-weight:550}
+@media(forced-colors:active){.planStatus::before{display:none}}
+.statusFilter{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);flex:none}
+.statusFilter select{width:119px;color:var(--ink)}
 .statusHint{font-size:13px;color:var(--muted)}
 @media(max-width:680px){
  .statusSummary{grid-template-columns:repeat(2,1fr)}
- .statusFilter{gap:4px 10px}
- .statusHint{font-size:12px}
 }
-@media(max-width:480px){.statusHint{flex-basis:100%}}
 .planName{color:var(--ink);min-width:0}
 .planName::after{content:"";position:absolute;inset:0}
 .planRow:has(.planName:hover){background:#196f650a}
@@ -42,6 +44,10 @@
  .typed .planGrid{grid-template-columns:minmax(0,1fr) 92px minmax(140px,17%) 100px 100px 18px}
  .hasUnits .planGrid{grid-template-columns:minmax(0,1fr) 76px 80px minmax(122px,16%) minmax(114px,14%) 92px 92px 18px;gap:9px}
  .hasUnits.typed .planGrid{grid-template-columns:minmax(0,1fr) 80px minmax(122px,16%) minmax(114px,14%) 92px 92px 18px}
+ .hasStatus .planGrid{grid-template-columns:minmax(0,1fr) 126px minmax(124px,16%) 94px 94px 18px}
+ .hasStatus.hasUnits .planGrid{grid-template-columns:minmax(0,1fr) 122px minmax(138px,15%) minmax(115px,14%) 94px 94px 18px;gap:12px}
+ .hasStatus :is(.planType,.planAccess){display:none}
+ .planRow .unitPick{--select-line:transparent;--select-start:6px;margin-left:-6px;width:calc(100% + 6px);max-width:none;cursor:pointer}
  .planMeta,.planDetails{display:contents}
  .dashboard .planDetails .accessLinks,.planUnit span{display:none}
  .planUnit{min-width:0}
@@ -49,18 +55,35 @@
  .planDetails .changed{grid-area:1/-3}
 }
 @media(max-width:930px){
- .portfolioHeading{gap:12px}
- .portfolioHeading nav{grid-column:1/-1;justify-content:space-between;gap:10px}
- .portfolioTools{grid-column:1;gap:10px}
- .portfolioTools:last-child{grid-column:1/-1}
- .portfolioTools input{flex:1 1 120px}
- .portfolioTools input{height:44px;font-size:16px}
- .portfolioHeading .createActions{grid-area:2/2}
- .planList .listLabels,.planRow .arrow,.planMeta .unavailable{display:none}
+ .dashboard main:has(.portfolioHeading){padding-top:10px}
+ .portfolioHeading{display:flex;gap:8px;min-height:44px}
+ .dashboard .portfolioHeading nav,.portfolioHeading .portfolioTools,.dashboard .portfolioHeading .createActions>a,
+ .portfolioHeading.searching :is(.findPlans,.createActions){display:none}
+ .portfolioHeading .createMenu{display:block}
+ .portfolioHeading .createMenu .menuImport{display:flex}
+ .portfolioHeading .createMenu summary{min-height:44px}
+ .portfolioHeading .createMenu a{display:flex;align-items:center;min-height:44px}
+ .viewPicker,.findPlans,.cancelSearch{min-height:44px;min-width:44px;align-items:center;justify-content:center}
+ .viewPicker,.findPlans{display:flex;gap:8px;border-radius:7px}
+ .viewPicker{justify-content:start;min-width:0;margin-right:auto;color:var(--ink);font-size:16px}
+ .viewPicker:hover,.findPlans:hover{text-decoration:none;color:var(--teal)}
+ .viewPicker svg,.findPlans svg{width:21px;height:21px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:none}
+ .viewPicker svg,.viewPicker.filtered{color:var(--teal)}
+ .viewCaption{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .viewCount{color:var(--muted);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+ .viewPicker::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 0}
+ .portfolioHeading.searching .portfolioTools{display:flex;flex:1}
+ .portfolioHeading.searching .portfolioTools>:not(.planSearch),.searching .viewPicker :is(.viewCount,.viewCaption),.searching .viewPicker::after{display:none}
+ .searching .viewPicker{min-width:44px;justify-content:center;order:-1}
+ .searching .planSearch{width:100%;flex:1;font-size:16px}
+ .searching .cancelSearch{display:flex;font-size:14px}
+ .planContext{display:none}
+ .planList .listLabels,.planRow .arrow,.planMeta .finish.unavailable{display:none}
  .planRow{grid-template-columns:minmax(0,1fr) 33% 44px;gap:2px 14px;padding:12px 0}
  .planTitle{grid-area:1/1}
  .planName{font-size:15px;line-height:1.35}
  .planMeta{grid-area:2/1;display:flex;align-items:center;flex-wrap:wrap}
+ .planStatus{margin-right:8px}
  .planType+.finish:not(.unavailable)::before{content:"·";margin-inline:6px}
  .finish.dated>span:last-child::before{content:"Due "}
  .planInfo{grid-area:1/3/3;position:relative;display:block;min-height:44px;min-width:44px;border-radius:8px;font-size:21px;line-height:1;color:var(--muted)}
@@ -80,31 +103,35 @@
  .planInfo[aria-expanded=false]+.planDetails,.planDetails .unitLabel{display:none}
 }
 @media(max-width:649px){
- .portfolioHeading{gap:10px}
- .portfolioHeading .longType,.ganttLink span{display:none}
- .portfolioHeading .shortType{display:inline}
- .dashboard .portfolioHeading nav a{min-height:44px;min-width:44px;gap:4px}
- .dashboard .portfolioHeading nav a:last-child{justify-content:flex-end}
- .portfolioTools{gap:8px}
- /* Only the icon is drawn. Contain WebKit's intrinsic option width inside the touch target. */
- .unitFilter{position:relative;overflow:clip;flex:none;display:grid;place-items:center;width:44px;height:44px;box-shadow:inset 0 0 0 1px #cdcbc4;border-radius:6px;color:var(--teal)}
- .unitFilter:focus-within{outline:2px solid var(--teal);outline-offset:2px}
- .unitFilter svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
- .unitFilter select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
- .activeUnit{display:block;max-width:100%;min-height:44px;overflow-wrap:anywhere;padding:4px 12px;margin-top:8px;background:var(--soft);border-radius:8px;font-size:13px}
- .ganttLink{min-width:44px;text-align:center;font-size:13px}
  .planList{margin-top:8px}
  .planRow{grid-template-columns:minmax(0,1fr) 44px;column-gap:8px;padding:13px 0}
  .planInfo{grid-area:1/2/3}
+ .hasStatus .planInfo{grid-area:1/2;align-self:start;margin-block:-10px}
+ .hasStatus .planMeta{grid-column:1/-1}
+ .hasStatus .completion{margin-top:0}
  .completion{grid-area:3/1/auto/-1;margin-top:5px;font-size:12px}
  .planRow .planDetails{grid-template-columns:1fr 1.35fr;font-size:12px}
  .planDetails .planUnit{grid-column:1/-1}
 }
 @media(max-width:359px){
- .dashboard nav a:not([aria-current]) .typeCount{display:none}
- .dashboard .portfolioHeading nav{gap:4px}
- .portfolioHeading,.portfolioTools{column-gap:6px}
+ .viewPicker{font-size:15px;gap:6px}
+ .hasStatus .planMeta{font-size:12px}
+ .hasStatus .finish.dated>span:last-child::before{content:none}
+ .portfolioHeading{column-gap:6px}
 }
 @media(any-pointer:coarse){
  .dashboard .planSearch{min-height:44px}
+}
+
+.portfolioSheet{padding:18px 20px;width:390px}
+.portfolioSheet .blockTop{margin:0;padding:0;border:0}
+.portfolioSheet .blockTop button,.portfolioSheet .viewActions button{min-height:44px}
+.portfolioSheet form{margin:10px 0 0}
+.portfolioSheet label{font-weight:500;font-size:13px;color:var(--muted)}
+.portfolioSheet label select{display:block;margin-top:3px;font-weight:400;color:var(--ink)}
+.viewActions{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:6px}
+.viewActions .primary{background:var(--teal)}
+.sheetGantt{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;border-top:1px solid var(--rule);font-size:14px}
+@media(max-width:649px){
+ .portfolioSheet{margin:auto 0 0;width:100%;max-width:none;padding:16px 20px max(12px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
 }

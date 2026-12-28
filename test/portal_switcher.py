@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from portfolio_controls import open_gantt
 
 root = Path(__file__).resolve().parents[1]
 fixture = """
@@ -117,7 +118,7 @@ with sync_playwright() as pw:
         page.get_by_role("link", name="Portfolio", exact=True).click()
         page.wait_for_url("**/projects/workspace/home#portfolio")
         expect(page.locator(".planRow")).to_have_count(2)
-        page.locator(".ganttLink").click()
+        open_gantt(page)
         page.wait_for_url("**"+data["portfolio"])
         assert not errors, errors
         expect(page.locator("#chart .group")).to_have_count(2)

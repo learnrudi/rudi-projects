@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from portfolio_controls import choose_type, open_gantt, view_sheet
 from tablet_header import check_tablet_header
 
 root=Path(__file__).resolve().parents[1]
@@ -235,10 +236,9 @@ def exercise(browser,pipe,folder):
             expect(more).to_be_focused()
             assert first.locator(".planDetails").is_hidden()
         else:
-            meta=["My access"] if category else ["Type","My access"]
-            fields=[".planAccess"] if category else [".planType",".planAccess"]
-            columns(page,"planGrid",["Initiative"]+meta+["Tasks done","Finish","Updated"],
-                    [".planName"]+fields+[".completion",".finish",".changed"])
+            assert first.locator(".planContext").is_visible()
+            columns(page,"planGrid",["Initiative","Status","Tasks done","Finish","Updated"],
+                    [".planName",".planStatus",".completion",".finish",".changed"])
             assert first.locator(".changed").is_visible() and more.is_hidden()
     workspace=host+"/workspace"
     restricted=workspace+"?__cf_access_message=membership_restricted"
@@ -289,7 +289,7 @@ def exercise(browser,pipe,folder):
     assert home.locator(".metric strong").first.inner_text()=="2"
     home.get_by_role("link",name="Portfolio",exact=True).click()
     expect(home.locator(".planRow")).to_have_count(2)
-    home.locator(".ganttLink").click()
+    open_gantt(home)
     home.wait_for_url(alias+"/workspace/portfolio")
     expect(home.locator("button.fold[aria-expanded=false]")).to_have_count(2)
     expect(home.locator("header #onlineAction")).to_have_text("Workspace")
@@ -327,9 +327,12 @@ def exercise(browser,pipe,folder):
             home.keyboard.press("Escape")
             assert menu.is_hidden() and trigger.evaluate("e=>e===document.activeElement")
     def switch(tab,name):
-        if name in ("Projects","Campaigns","Operations") and not tab.locator(".portfolioHeading").count():
-            tab.locator("body > nav").get_by_role("link",name="Portfolio",exact=True).click()
-        tab.locator("nav").get_by_role("link",name=name,exact=True).click()
+        if name in ("Projects","Campaigns","Operations"):
+            if not tab.locator(".portfolioHeading").count():
+                tab.locator("body > nav").get_by_role("link",name="Portfolio",exact=True).click()
+            choose_type(tab,name)
+        else:
+            tab.locator("body > nav").get_by_role("link",name=name,exact=True).click()
         heading=tab.get_by_role("heading",name=name,exact=True)
         heading.wait_for()
         expect(heading).to_have_css("height","1px")
@@ -352,20 +355,30 @@ def exercise(browser,pipe,folder):
                         heights:[...document.querySelectorAll('.planSearch,.createActions>a,.createActions summary,.accessLinks a')]
                           .map(el=>[el.className,el.offsetHeight])})"""))
                 if title in ("Portfolio","Projects","Campaigns","Operations"):
-                    strip=page.get_by_role("navigation",name="Initiative type")
-                    expect(strip.locator("a[aria-current]")).to_be_in_viewport(ratio=0.99)
-                    assert strip.evaluate("""nav=>{
-                        const tabs=[...nav.children];
-                        return tabs.length===4 && tabs.every(a=>a.offsetTop===tabs[0].offsetTop)
-                          && nav.scrollWidth<=nav.clientWidth+1;
-                    }"""),(title,width)
+                    if width<=930:
+                        assert not page.locator(".portfolioHeading nav:visible,.portfolioTools:visible").count()
+                        sheet=view_sheet(page)
+                        current=sheet.get_by_label("Initiative type")
+                        expect(current).to_have_value(title.lower())
+                        assert current.locator("option").count()==4
+                        page.keyboard.press("Escape")
+                        expect(page.locator(".viewPicker")).to_be_focused()
+                    else:
+                        strip=page.get_by_role("navigation",name="Initiative type")
+                        expect(strip.locator("a[aria-current]")).to_be_in_viewport(ratio=0.99)
+                        assert strip.evaluate("""nav=>{
+                            const tabs=[...nav.children];
+                            return tabs.length===4 && tabs.every(a=>a.offsetTop===tabs[0].offsetTop)
+                              && nav.scrollWidth<=nav.clientWidth+1;
+                        }"""),(title,width)
                 if title in ("Team","Settings"):
                     continue
                 assert bool(page.locator(".createActions").count())==can_create
                 if page.locator(".planRow").count():
                     plan_columns(page,width,category=title!="Portfolio")
                     if not can_create and title!="Overview":
-                        assert page.locator(".planSearch").evaluate(
+                        control=".viewPicker" if width<=930 else ".planSearch"
+                        assert page.locator(control).evaluate(
                             "e=>e.getBoundingClientRect().bottom<=document.querySelector('.planList').getBoundingClientRect().top")
         if can_create:
             page.goto(host+"/projects/building-rudi-projects#gantt")
@@ -441,7 +454,7 @@ def exercise(browser,pipe,folder):
     exported=saved.value.path().read_text()
     assert "Launch verification" not in exported and 'id="portalProjects"' not in exported
     home.locator("a.portfolioLink").click()
-    home.locator(".ganttLink").click()
+    open_gantt(home)
     home.wait_for_url(host+"/workspace/portfolio")
     home.get_by_role("button",name="All tasks",exact=True).click()
     assert home.locator("#chart .group").count()==2
@@ -629,7 +642,8 @@ def exercise(browser,pipe,folder):
         check_tablet("friend@example.org",False)
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Projects")
-        assert viewer_home.get_by_label("Search projects").is_visible()
+        viewer_home.get_by_role("button",name="Open search").click()
+        expect(viewer_home.get_by_role("searchbox",name="Search projects")).to_be_focused()
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Settings")
         assert not viewer_home.locator(".accessLinks").count()

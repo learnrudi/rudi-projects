@@ -6,6 +6,7 @@ from subprocess import PIPE, Popen
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 from browser import launch_chrome
+from portfolio_controls import view_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "https://rudi-projects.learnrudi.com"
@@ -39,6 +40,13 @@ def exercise(browser, pipe):
     def click(name):
         page.get_by_role("link", name=name, exact=True).click()
 
+    def mobile_status(value, kind=None):
+        sheet = view_sheet(page)
+        sheet.get_by_label("Filter by initiative status").select_option(value)
+        if kind:
+            sheet.get_by_label("Initiative type").select_option(kind)
+        sheet.locator('[type="submit"]').click()
+
     def shot(name):
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         if len(sys.argv) > 1:
@@ -49,7 +57,7 @@ def exercise(browser, pipe):
     page.goto(HOME)
     expect(loc(".metric strong")).to_have_text(["2", "4", "4", "10"])
     shot("organization")
-    status_filter = page.get_by_label("Filter by initiative status")
+    status_filter = loc(".portfolioHeading").get_by_label("Filter by initiative status")
     state = page.get_by_label("Status for "+first, exact=True)
     expect(loc(".statusSummary strong")).to_have_text(["2", "0", "0", "0"])
     loc(".statusSummary a").filter(has_text="Active").click()
@@ -71,10 +79,10 @@ def exercise(browser, pipe):
     click("Portfolio")
     expect(status_filter).to_have_value("Current")
     expect(loc(".planName")).to_have_count(1)
-    status_filter.select_option("All")
+    mobile_status("All")
     expect(loc(".planName")).to_have_count(2)
-    status_filter.select_option("Archived")
-    click("Projects")
+    mobile_status("Archived", "projects")
+    expect(loc(".viewCaption")).to_have_text("Archived · Projects")
     expect(status_filter).to_have_value("Archived")
     expect(state).to_have_value("Archived")
     # An edit in another tab invalidates the pending action in this one.
@@ -89,10 +97,10 @@ def exercise(browser, pipe):
     expect(state).to_have_value("Archived")
     page.reload()
     expect(loc(".planName")).to_have_count(0)
-    status_filter.select_option("Paused")
+    mobile_status("Paused")
     state.select_option("Automatic")
     expect(loc("#message")).to_contain_text("Active")
-    status_filter.select_option("Completed")
+    mobile_status("Completed")
     expect(loc(".planName")).to_have_count(0)
     page.get_by_role("button", name="Clear filters").click()
     expect(loc(".planName")).to_have_count(2)
@@ -182,16 +190,33 @@ def exercise(browser, pipe):
         page.set_viewport_size(dict(width=width,height=820))
         assert loc(".portfolioHeading, .portfolioHeading nav, .portfolioTools, .planRow").evaluate_all(
             "all=>all.every(e=>e.scrollWidth<=e.clientWidth+1)"),width
-        if width<=649:
-            assert loc(".unitFilter select").bounding_box()["width"]>=44
-            assert loc(".unitFilter select,.ganttLink,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
+        # Native controls must stay clickable above the stretched link across the row.
+        assert state.evaluate("""el=>{
+            const r=el.getBoundingClientRect(), css=getComputedStyle(el)
+            const ctx=document.createElement('canvas').getContext('2d')
+            ctx.font=css.font
+            const text=ctx.measureText(el.selectedOptions[0].text).width
+            return r.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)>=text-1 &&
+                r.height >= (innerWidth<=930?44:32) &&
+                [r.left+2,r.right-2].every(x=>document.elementFromPoint(x,r.top+r.height/2)===el)
+        }"""),width
+        if width<=930:
+            assert loc(".portfolioHeading").bounding_box()["height"]<=46
+            assert loc(".planName").first.bounding_box()["y"]<205
+            assert loc(".planSearch,.portfolioHeading nav,.statusFilter,.ganttLink,.unitFilter").evaluate_all(
+                "els=>els.every(el=>!el.getClientRects().length)")
+            assert loc(".viewPicker,.findPlans,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
                 const box=el.getBoundingClientRect()
                 const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)
-                return el.contains(hit)
+                return box.height>=44 && box.width>=44 && el.contains(hit)
             })"""),width
-        if width<=930:
             expect(assignment).to_be_hidden()
-            field, action = [loc(q).bounding_box() for q in (".planSearch",".createMenu summary")]
+            assert state.evaluate("""el=>{
+                const box=el.getBoundingClientRect()
+                const type=el.closest('.planMeta').querySelector('.planType').getBoundingClientRect()
+                return type.left>box.right && type.top>=box.top && type.bottom<=box.bottom
+            }"""),width
+            field, action = [loc(q).bounding_box() for q in (".viewPicker",".createMenu summary")]
             assert abs(field["y"]+field["height"]/2-action["y"]-action["height"]/2)<1
             more.click()
             expect(assignment).to_be_visible()
@@ -207,11 +232,44 @@ def exercise(browser, pipe):
         else:
             expect(assignment).to_be_visible()
             expect(loc(".planInfo").first).to_be_hidden()
+            expect(loc(".planContext").first).to_have_text("Project · Owner")
+            assert loc(".planSearch,.unitFilter select,.statusFilter select,.ganttLink").evaluate_all("""
+                controls=>controls.every((el,i)=>{
+                    const box=el.getBoundingClientRect()
+                    const first=controls[0].getBoundingClientRect()
+                    return Math.abs(box.top+box.height/2-first.top-first.height/2)<1 &&
+                        (!i || controls[i-1].getBoundingClientRect().right+8<=box.left)
+                })"""),width
+            assert state.evaluate("""el=>{
+                const row=el.closest('.planRow')
+                const status=el.getBoundingClientRect()
+                return row.querySelector('.planName').getBoundingClientRect().right<status.left &&
+                    status.right<row.querySelector('.unitPick').getBoundingClientRect().left
+            }"""),width
     page.set_viewport_size(dict(width=390,height=820))
-    choice=page.get_by_label("Filter by business unit")
-    choice.select_option(label="Field work")
+    sheet=view_sheet(page)
+    sheet.get_by_label("Filter by business unit").select_option(label="Field work")
+    expect(sheet.locator('[type="submit"]')).to_have_text("Show 1 initiative")
+    page.keyboard.press("Escape")
+    expect(loc(".viewPicker")).to_be_focused()
+    expect(loc(".planName")).to_have_count(2)
+    sheet=view_sheet(page)
+    sheet.get_by_label("Filter by business unit").select_option(label="Field work")
+    sheet.locator('[type="submit"]').click()
     expect(loc(".planName")).to_have_count(1)
-    page.get_by_role("button",name="Clear business unit filter: Field work").click()
+    expect(loc(".viewCaption")).to_have_text("Field work")
+    sheet=view_sheet(page)
+    sheet.get_by_role("button",name="Reset").click()
+    sheet.locator('[type="submit"]').click()
+    expect(loc(".planName")).to_have_count(2)
+    page.get_by_role("button",name="Open search").click()
+    search=page.get_by_role("searchbox")
+    expect(search).to_be_focused()
+    search.fill("RUDI")
+    expect(loc(".planName")).to_have_count(1)
+    assert loc(".portfolioHeading").bounding_box()["height"]<=46
+    search.press("Escape")
+    expect(loc(".findPlans")).to_be_focused()
     expect(loc(".planName")).to_have_count(2)
     more.click()
     assignment.select_option(label="No business unit")

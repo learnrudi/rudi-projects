@@ -81,13 +81,18 @@ def check_dashboard(browser,files):
     expect(find(".metric strong").first).to_have_text("3")
     find("a[href='#portfolio']").first.click()
     expect(find(".planRow")).to_have_count(3)
+    page.get_by_role("button",name="Open search").click()
     page.get_by_label("Search initiatives").fill("not here")
     expect(find(".planList")).to_contain_text("No matching initiatives")
     page.get_by_role("button",name="Clear filters").click()
     for width in (320,375,390,768,820,1024,1180,1366):
         page.set_viewport_size({"width":width,"height":820})
-        for nav in ("body > nav","nav[aria-label='Initiative type']"):
-            assert find(nav).evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(width,nav)
+        assert find("body > nav").evaluate("e=>e.scrollWidth<=e.clientWidth+1"),width
+        if width<=930:
+            expect(find(".viewPicker")).to_be_visible()
+            expect(find(".portfolioHeading nav")).to_be_hidden()
+        else:
+            assert find(".portfolioHeading nav").evaluate("e=>e.scrollWidth<=e.clientWidth+1"),width
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
     for kind in ("projects","operations","campaigns"):
         find('a[href="#'+kind+'"]').click()

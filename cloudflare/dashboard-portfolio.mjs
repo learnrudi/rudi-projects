@@ -2,13 +2,12 @@ const portfolioTabs={portfolio:"All Initiatives",projects:"Projects",campaigns:"
 const initiativeStates=["Active","Completed","Paused","Archived"];
 
 function statusControl(parent,plan,creator,save){
-  if(plan.status===undefined)return;
-  const style="statusLabel "+(plan.status||"unavailable");
-  if(!creator||plan.role!=="owner"||!plan.planRevision){
-    node(parent,"span",plan.status||"Status unavailable",style);
+  const cell=node(parent,"div",undefined,"planStatus statusLabel "+(plan.status||"unavailable"));
+  if(!creator||plan.role!=="owner"||!plan.planRevision||!plan.status){
+    node(cell,"span",plan.status||"Status unavailable");
     return;
   }
-  const pick=node(parent,"select",undefined,style);
+  const pick=node(cell,"select");
   pick.setAttribute("aria-label","Status for "+plan.name);
   const automatic=plan.total&&plan.done===plan.total?"Completed":"Active";
   const manual=plan.status==="Paused"||plan.status==="Archived";
@@ -24,7 +23,9 @@ function statusControl(parent,plan,creator,save){
     try{
       await save("setInitiativeStatus",{slug,planRevision,status},plan.name+" · "+(status==="Automatic"?automatic:status));
       const row=Array.from(root.querySelectorAll(".planRow")).find(el=>el.dataset.slug===slug);
-      (row?.querySelector(".statusLabel")??root.querySelector(".statusFilter select"))?.focus();
+      const view=root.querySelector(".viewPicker");
+      const fallback=view.getClientRects().length?view:root.querySelector(".statusFilter select");
+      (row?.querySelector(".planStatus select")??fallback)?.focus();
     }catch(error){
       pick.value=previous;
       pick.disabled=false;
@@ -34,9 +35,9 @@ function statusControl(parent,plan,creator,save){
   };
 }
 
-function statusFilter(plans,state){
+function statusFilter(tools,plans,state){
   if(!plans.some(p=>p.status!==undefined))return;
-  const label=node(root,"label",undefined,"statusFilter");
+  const label=node(tools,"label",undefined,"statusFilter");
   node(label,"span","Status");
   const select=node(label,"select");
   select.setAttribute("aria-label","Filter by initiative status");
@@ -77,7 +78,8 @@ function assignUnit(row,plan,units,save){
       const next=Array.from(root.querySelectorAll(".planRow")).find(el=>el.dataset.slug===plan.slug);
       const picker=next?.querySelector(".unitPick");
       const focus=picker?.getClientRects().length?picker:next?.querySelector(".planInfo");
-      (focus||root.querySelector(".planSearch"))?.focus();
+      const search=root.querySelector(".planSearch");
+      (focus||(search.getClientRects().length?search:root.querySelector(".viewPicker")))?.focus();
     }catch(error){
       pick.disabled=false;
       pick.value=plan.unitId||"none";
@@ -108,14 +110,16 @@ function planProgress(row,p){
 }
 
 // Keep one assignment control across sizes, including while a save is pending.
-function planRow(list,p,{kind,units,save,creator}){
+function planRow(list,p,{kind,units,save,creator,lifecycle}){
   const row=node(list,"div",undefined,"planRow planGrid");
   row.dataset.slug=p.slug;
   const title=node(row,"div",undefined,"planTitle");
   link(title,p.name,openPlanHref(p),"planName");
-  statusControl(title,p,creator,save);
+  const type=p.type==="role"?"Operation":p.type==="project"?"Project":"Campaign";
+  if(lifecycle)node(title,"span",kind?labels[p.role]:type+" · "+labels[p.role],"planContext");
   const meta=node(row,"div",undefined,"planMeta");
-  if(!kind)detail(meta,"Type",p.type==="role"?"Operation":p.type==="project"?"Project":"Campaign","planType");
+  if(lifecycle)statusControl(meta,p,creator,save);
+  if(!kind)detail(meta,"Type",type,"planType");
   const finish=detail(meta,"Finish",p.scheduleVisible?dayLabel(p.finish):"—","finish");
   if(p.scheduleVisible&&p.finish)finish.classList.add("dated");
   if(!p.scheduleVisible)finish.classList.add("unavailable");
@@ -144,13 +148,104 @@ function planRow(list,p,{kind,units,save,creator}){
 function portfolioFilter(tools,units,unit){
   const control=node(tools,"div",undefined,"unitFilter");
   control.title="Filter by business unit";
-  mark(control,"filter");
   const pick=unitSelect(control,units,unit,control.title,true);
   if(pick.selectedIndex<0)pick.selectedIndex=0;
   return pick;
 }
 
-function portfolio(plans,page,creator,units,canCombine,save,selected){
+function portfolioMatches(plans,unit,chosen){
+  return plans.filter(p=>!unit||p.assignment!==undefined&&(p.unitId||"none")===unit)
+    .filter(p=>chosen==="All"||(chosen==="Current"?p.status!=="Archived":p.status===chosen));
+}
+
+// The sheet holds draft settings. Closing it or pressing Escape leaves the list alone.
+function portfolioSheet({plans,page,filter,lifecycle,search,gantt,apply}){
+  const dialog=panelFor("Portfolio view");
+  dialog.classList.add("portfolioSheet");
+  const form=node(dialog,"form");
+  function field(title,source){
+    const label=node(form,"label",title);
+    const select=source?source.cloneNode(true):document.createElement("select");
+    if(source)select.value=source.value;
+    label.append(select);
+    return select;
+  }
+  const type=field("Initiative type");
+  for(const [value,label] of Object.entries(portfolioTabs))type.add(new Option(label,value));
+  type.value=page;
+  const status=lifecycle&&field("Status",lifecycle.select);
+  if(status)status.options[0].text="Current (excludes archived)";
+  const unit=filter&&field("Business unit",filter);
+  const footer=node(form,"div",undefined,"viewActions");
+  const reset=node(footer,"button","Reset");
+  reset.type="button";
+  const show=node(footer,"button","","primary");
+  show.type="submit";
+  function update(){
+    const chosen=status?.value??"Current";
+    const matches=portfolioMatches(plans,unit?.value,chosen);
+    const query=search.value.trim().toLowerCase();
+    const results=matches.filter(p=>p.name.toLowerCase().includes(query));
+    for(const option of type.options){
+      const title=portfolioTabs[option.value];
+      const count=results.filter(p=>option.value==="portfolio"||planKinds[p.type]===title).length;
+      option.text=title+" ("+count+")";
+      if(option.selected)show.textContent="Show "+countLabel(count,"initiative");
+    }
+  }
+  reset.onclick=()=>{
+    type.value="portfolio";
+    if(status)status.value="Current";
+    if(unit)unit.value="";
+    update();
+  };
+  form.onchange=update;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    dialog.close();
+    apply(type.value,unit?.value,status?.value??"Current");
+  };
+  if(gantt)link(dialog,"Portfolio Gantt →",gantt.href,"sheetGantt");
+  update();
+}
+
+function compactPortfolio(top,search,open){
+  const view=node(top,"button",undefined,"viewPicker");
+  view.setAttribute("aria-haspopup","dialog");
+  mark(view,"filter");
+  const caption=node(view,"span",undefined,"viewCaption");
+  const count=node(view,"span",undefined,"viewCount");
+  view.onclick=open;
+  const find=node(top,"button",undefined,"findPlans");
+  find.setAttribute("aria-label","Open search");
+  mark(find,"search");
+  const cancel=node(top,"button","Cancel","cancelSearch");
+  find.onclick=()=>{
+    top.classList.add("searching");
+    search.focus();
+  };
+  cancel.onclick=()=>{
+    search.value="";
+    search.dispatchEvent(new Event("input"));
+    top.classList.remove("searching");
+    find.focus();
+  };
+  search.onkeydown=e=>{
+    if(e.key==="Escape"&&cancel.getClientRects().length){
+      e.preventDefault();
+      cancel.click();
+    }
+  };
+  return (title,total,filtered)=>{
+    caption.textContent=title;
+    count.textContent=total;
+    view.setAttribute("aria-label","Portfolio view and filters, "+title+", "+countLabel(total,"initiative"));
+    view.classList.toggle("filtered",filtered);
+    top.classList.toggle("searching",!!search.value||document.activeElement===search);
+  };
+}
+
+function portfolio(plans,page,creator,units,canCombine,save,selected,redraw){
   const kind=Object.keys(planKinds).find(key=>planKinds[key]===portfolioTabs[page]);
   const top=node(root,"div",undefined,"portfolioHeading");
   const types=node(top,"nav");
@@ -162,9 +257,7 @@ function portfolio(plans,page,creator,units,canCombine,save,selected){
   for(const [name,title] of Object.entries(portfolioTabs)){
     const a=link(types,"","#"+name);
     a.setAttribute("aria-label",title);
-    const compact={portfolio:"All",operations:"Ops"}[name];
-    node(a,"span",title,compact?"longType":"typeName");
-    if(compact)node(a,"span",compact,"shortType");
+    node(a,"span",title);
     if(page===name)a.setAttribute("aria-current","page");
     const count=node(a,"span",undefined,"typeCount");
     count.setAttribute("aria-hidden","true");
@@ -176,6 +269,7 @@ function portfolio(plans,page,creator,units,canCombine,save,selected){
   search.setAttribute("aria-label",kind?"Search "+planKinds[kind].toLowerCase():"Search initiatives");
   search.value=state.query||"";
   const filter=enabled?portfolioFilter(tools,units,state.unit):null;
+  const lifecycle=statusFilter(tools,plans,state.status??selected);
   if(!kind&&canCombine){
     const gantt=link(tools,"",canCombine===true?home+"/portfolio":canCombine,"ganttLink");
     gantt.title="All initiatives you own";
@@ -184,31 +278,33 @@ function portfolio(plans,page,creator,units,canCombine,save,selected){
     gantt.append("Gantt");
     node(gantt,"span"," →");
   }
+  const compact=compactPortfolio(top,search,()=>portfolioSheet({
+    plans,page,filter,lifecycle,search,gantt:tools.querySelector(".ganttLink"),
+    apply(next,unit,status){
+      if(next!==page){
+        const suffix=status==="Current"?"":"/"+status;
+        history.pushState({portfolio:{query:search.value,unit,status}},"","#"+next+suffix);
+        redraw();
+        root.querySelector(".viewPicker").focus();
+        return;
+      }
+      if(filter)filter.value=unit;
+      if(lifecycle)lifecycle.select.value=status;
+      display();
+    }
+  }));
   if(creator)creationMenu(top,kind);
-  const lifecycle=statusFilter(plans,state.status??selected);
-  const active=filter?button(root,"",()=>{
-    filter.selectedIndex=0;
-    display();
-    filter.focus();
-  },"activeUnit"):null;
   const list=node(root,"div",undefined,"planList"+(kind?" typed":"")+(enabled?" hasUnits":""));
-  const head=listHead(list,"planGrid",["Initiative",...(kind?[]:["Type"]),"My access",...(enabled?["Business unit"]:[]),"Tasks done","Finish","Updated"]);
+  if(lifecycle)list.classList.add("hasStatus");
+  const context=lifecycle?["Status"]:kind?["My access"]:["Type","My access"];
+  const head=listHead(list,"planGrid",["Initiative",...context,...(enabled?["Business unit"]:[]),"Tasks done","Finish","Updated"]);
   const rows=node(list,"div");
   const status=node(list,"p");
   status.setAttribute("role","status");
   function display(){
     const unit=filter?.value;
-    if(active){
-      active.hidden=!unit;
-      if(unit){
-        const name=filter.selectedOptions[0].text;
-        active.textContent=name+"  ×";
-        active.setAttribute("aria-label","Clear business unit filter: "+name);
-      }
-    }
     const chosen=lifecycle?.select.value??"Current";
-    const visible=plans.filter(p=>!unit||p.assignment!==undefined&&(p.unitId||"none")===unit)
-      .filter(p=>chosen==="All"||(chosen==="Current"?p.status!=="Archived":p.status===chosen));
+    const visible=portfolioMatches(plans,unit,chosen);
     const suffix=chosen==="Current"?"":"/"+chosen;
     for(const {title,count,a,name} of categories){
       a.href="#"+name+suffix;
@@ -216,7 +312,12 @@ function portfolio(plans,page,creator,units,canCombine,save,selected){
     }
     rows.replaceChildren();
     const query=search.value.trim().toLowerCase();
-    for(const p of visible)if((!kind||p.type===kind)&&p.name.toLowerCase().includes(query))planRow(rows,p,{kind,units,save,creator});
+    for(const p of visible)if((!kind||p.type===kind)&&p.name.toLowerCase().includes(query))planRow(rows,p,{kind,units,save,creator,lifecycle});
+    const criteria=[];
+    if(chosen!=="Current")criteria.push(chosen==="All"?"All statuses":chosen);
+    if(kind)criteria.push(planKinds[kind]);
+    if(unit)criteria.push(filter.selectedOptions[0].text);
+    compact(criteria.join(" · ")||"All initiatives",rows.childElementCount,criteria.length>0);
     head.hidden=!rows.childElementCount;
     status.hidden=!!rows.childElementCount;
     if(lifecycle)lifecycle.note.textContent=countLabel(rows.childElementCount,"initiative")+
@@ -227,7 +328,7 @@ function portfolio(plans,page,creator,units,canCombine,save,selected){
       if(lifecycle)lifecycle.select.value="Current";
       search.value="";
       display();
-      search.focus();
+      (search.getClientRects().length?search:top.querySelector(".viewPicker")).focus();
     });
     history.replaceState({...history.state,portfolio:{query:search.value,unit,status:chosen}},"","#"+page+suffix);
   }
