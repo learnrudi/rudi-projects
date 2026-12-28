@@ -82,7 +82,10 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   if(url.origin!==origin||url.search)return;
   const path=url.pathname,view="/"+slug+"/";
   const views=[view,view.slice(0,-1),view+"index.html"];
-  if(slug!=="workspace"&&["/workspace","/workspace/"].includes(path))return {page:"dashboard"};
+  if(path==="/")return {page:"dashboard",entry:true};
+  if(slug!=="shared"&&path==="/shared/")return {page:"dashboard",entry:true,guest:true};
+  if(path==="/projects/")return {page:"workspace",private:true};
+  if(slug!=="workspace"&&["/workspace","/workspace/","/workspace/home"].includes(path))return {page:"dashboard"};
   if(path==="/projects/workspace/profile")return {page:"profile",private:true};
   if(path===view+"workspace")return {page:"dashboard"};
   if(views.includes(path))return {page:"view"};
