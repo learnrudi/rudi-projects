@@ -639,6 +639,12 @@
       "title": "Workspace 0.9.28 — simplify Team, Overview and Settings",
       "merged_at": "2026-12-28T21:36:37Z",
       "merge_commit_sha": "a801dbbdcaa66f3e6ec96ccb0aaa8fb73ad261bd"
+    },
+    {
+      "number": 107,
+      "title": "Show Portfolio only across accessible initiatives and group portal Team assignments",
+      "merged_at": "2026-12-28T21:45:55Z",
+      "merge_commit_sha": "54290433d4e8bec024c608db044cdf072d8b89a9"
     }
   ]
 }
