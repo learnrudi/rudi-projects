@@ -22,10 +22,11 @@ def exercise(browser,pipe,folder):
         ctx.set_default_timeout(7000)
         def handle(route):
             req=route.request
-            if req.url.split("?")[0] in (demo+"/",branded_demo+"/") and req.method=="GET":
+            if req.url.split("?")[0] in (demo+"/",branded_demo+"/",demo+"/workspace",branded_demo+"/workspace") and req.method=="GET":
                 site_files=folder if req.url.startswith(demo+"/") else folder.parent/"branded"
                 headers=dict(row.strip().split(": ",1) for row in (site_files/"_headers").read_text().splitlines()[1:])
-                return route.fulfill(path=site_files/"index.html",headers=headers,content_type="text/html; charset=utf-8")
+                asset="workspace.html" if urlsplit(req.url).path=="/workspace" else "index.html"
+                return route.fulfill(path=site_files/asset,headers=headers,content_type="text/html; charset=utf-8")
             if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":
                 return route.fulfill(status=200,content_type="text/html",body="Simulated Access logout")
             if not req.url.startswith((alias+"/",host+"/workspace",host+"/projects/",host+"/shared/")):
@@ -278,8 +279,9 @@ def exercise(browser,pipe,folder):
     print("PASS sign-in instructions, clean retry after session expiry, verified return and tab restoration")
     start=owner.new_page()
     start.goto(demo+"/")
+    start.locator(".metrics").wait_for()
     screenshot(start,"sign-in")
-    with owner.expect_page() as popup:click(start,"Sign in")
+    with owner.expect_page() as popup:start.get_by_role("link",name="Sign in",exact=True).click()
     home=popup.value
     home.locator(".metrics").wait_for()
     assert home.url==alias+"/"
@@ -798,7 +800,7 @@ def exercise(browser,pipe,folder):
     switch(home,"Team")
     assert home.locator(".profile").count()>0
     team=home.get_by_role("table",name="Team assignments")
-    assert team.locator("th").all_text_contents()==["Name","Type","Role","Initiative","Supervisor"]
+    assert team.locator("th").all_text_contents()==["Name","Type","Role","Group","Initiative","Supervisor"]
     team.get_by_role("button",name="Initiative").click()
     assert team.locator("th.personPlan").get_attribute("aria-sort")=="ascending"
     home.get_by_label("Filter by team initiative").select_option(index=1)

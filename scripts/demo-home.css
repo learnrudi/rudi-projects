@@ -43,9 +43,6 @@
   .demoTaskName {display:flex;gap:12px;align-items:baseline}
   .demoTaskName small,.demoAssignee {color:var(--sub);overflow-wrap:anywhere}
   .demoArrow {color:var(--action);font-size:18px}
-  #exampleNav .demoLogin {margin-left:12px;font-weight:600;color:#a5eee5}
-  #exampleNav a {white-space:nowrap}
-  #exampleNav a:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
 }
 @media screen and (max-width:940px) {
   .exampleGrid {gap:10px}
@@ -62,16 +59,27 @@
   .demoTask {grid-template-columns:76px minmax(0,1fr) 14px;gap:3px 8px;padding:9px 0}
   .demoAssignee {grid-column:2;font-size:12px}
   .demoArrow {grid-column:3;grid-row:1/3}
-  #exampleNav {gap:0;justify-content:space-between;padding:0 6px}
-  #exampleNav a {min-height:44px;padding-inline:5px}
-  #exampleNav .demoLogin {margin-left:0}
-}
-@media screen and (max-width:480px) {
-  #exampleNav #backToExamples {font-size:0;margin-right:0;min-width:30px}
-  #exampleNav #backToExamples::before {content:"←";font-size:19px}
-  #exampleNav a {padding-inline:3px;font-size:11.5px}
 }
 @media screen and (max-width:374px) {
   #empty:has(#exampleGallery:not([hidden])) button {font-size:12px;padding-inline:4px;margin-inline:0}
   #empty:has(#exampleGallery:not([hidden])) h2 {font-size:26px}
+}
+
+@media screen {
+  .demoHome {display:flex;align-items:center;flex:none;min-height:var(--control);min-width:var(--control)}
+  .demoHome:focus-visible {outline:2px solid var(--action)}
+  .demoViews.commands {width:min(224px,calc(100vw - 16px))}
+  #workspaceTabs .demoOverflow {display:none}
+  header #workspaceTabs button.demoMore {display:inline-flex;align-items:center;gap:7px;color:var(--action);font-weight:600}
+  header #workspaceTabs button.demoMore[hidden] {display:none}
+  #workspaceTabs .demoMore::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px}
+  header #workspaceTabs button[id$=Tab] {overflow:hidden;text-overflow:ellipsis;max-width:max(88px,calc(100% - 210px))}
+  header .actions .demoLogin {display:inline-flex;align-items:center;justify-content:center;min-height:var(--control);padding-inline:8px;color:var(--action);font-size:var(--control-label);font-weight:600;text-decoration:none}
+}
+@media screen and (max-width:680px){
+  header #workspaceTabs:has(.demoMore) .projectPicker {display:none}
+  header #workspaceTabs:has(.demoMore) .portfolioLink {min-height:44px;padding:0 9px 0 4px;border-right:1px solid var(--line)}
+  header #workspaceTabs:has(.demoMore) button {padding-inline:8px;font-size:13px;min-width:44px}
+  header #workspaceTabs:has(.demoMore) button[id$=Tab] {max-width:calc(100% - 160px)}
+  header #workspaceTabs button.demoMore {margin-left:auto}
 }

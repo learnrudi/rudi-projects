@@ -4,11 +4,13 @@ import {exampleNav} from "./package.mjs";
 const brand=JSON.parse(readFileSync(new URL("./product-brand.json",import.meta.url)));
 const href="https://"+brand.subdomain+".learnrudi.com/";
 
+export const demoLogin='<a class="demoLogin" href="'+href+'" target="_blank" rel="noopener noreferrer">Sign in</a>';
+
 export function demoNav(){
   return exampleNav()
     .replace('id="backToExamples"','id="backToExamples" aria-label="All examples"')
     .replace(">Project<",">Projects<").replace(">Campaign<",">Campaigns<").replace(">Operation<",">Operations<")
-    .replace("</nav>",'<a class="demoLogin" href="'+href+'" target="_blank" rel="noopener noreferrer">Sign in</a></nav>');
+    .replace("</nav>",demoLogin+"</nav>");
 }
 
 export function demoGallery(html){

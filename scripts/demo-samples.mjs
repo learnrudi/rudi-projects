@@ -55,6 +55,8 @@ export function demoSamples(){
   return [project,campaign,operation].map(plan=>{
     const supervisor=plan.type==="role"?"Avery Chen":"Alex Rivera";
     const manager=createPlan(plan.name,plan.month,plan.type,supervisor).team.find(m=>m.type==="agent");
-    return validatePlan({...plan,team:[...plan.team,manager]});
+    const teamGroup={project:"Product",campaign:"Outreach",role:"Support"}[plan.type];
+    const team=[...plan.team,manager].map(member=>({...member,teamGroup}));
+    return validatePlan({...plan,team});
   });
 }

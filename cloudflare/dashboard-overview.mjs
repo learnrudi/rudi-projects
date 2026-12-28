@@ -47,13 +47,13 @@ function metric(parent,title,total,icon,open){
   node(el,"i","↗");
 }
 
-function workView(plans,mine){
+function workView(plans,mine,today=dayKey()){
   const visible=mine?plans.filter(p=>p.me):plans;
   const people=visible.flatMap(p=>p.members);
   const agents=people.filter(m=>m.type==="agent"&&(!mine||m.supervised));
   const tasks=visible.flatMap(p=>p.tasks).filter(t=>activeWork(t)&&(!mine||t.mine)).sort(byDate);
   return {agents,visible,open:tasks,direct:t=>t.mine==="direct",
-    humans:people.filter(m=>m.type==="human"),today:dayKey()};
+    humans:people.filter(m=>m.type==="human"),today};
 }
 function workLine(parent,t,tag,icon){
   const a=link(parent,"",workHref(t),"workLine");
@@ -161,15 +161,15 @@ function recent(parent,view,mine){
   }
   if(!updated.length)node(box,"p","No recorded updates yet.");
 }
-function overview(plans,mine,creator){
-  const view=workView(plans,mine);
+function overview(plans,mine,creator,local){
+  const view=workView(plans,mine,local?.today);
   const top=node(root,"div",undefined,"overviewTop");
   const toggle=node(top,"div",undefined,"switchView");
   for(const [title,tab] of [["Organization","overview"],["My work","my-work"]]){
     const a=link(toggle,title,"#"+tab);
     if((tab==="my-work")===mine)a.setAttribute("aria-current","page");
   }
-  node(top,"span",updatedLabel(new Date()),"todayLabel");
+  node(top,"span",updatedLabel(view.today+"T12:00"),"todayLabel");
   if(creator)creationMenu(top);
   if(!plans.length){
     node(root,"h2","No initiatives yet","groupTitle");
@@ -201,7 +201,7 @@ function overview(plans,mine,creator){
     metric(metrics,"Open tasks",view.open.length,"tasks",()=>workList("Open tasks",view.open));
   }
   const coverage=[];
-  if(!mine)coverage.push("Confirmed sign-ins count once. Unlinked profiles and AI teammate assignments count separately.");
+  if(!mine)coverage.push(local?.countNote??"Confirmed sign-ins count once. Unlinked profiles and AI teammate assignments count separately.");
   if(view.visible.some(p=>!p.scheduleVisible))coverage.push("Only visible schedules are included.");
   if(view.visible.some(p=>p.type==="role"&&p.scheduleVisible))coverage.push("Operations include saved work across all weeks.");
   if(coverage.length)node(root,"p",coverage.join(" "),"countNote");

@@ -8,6 +8,7 @@ import {decodePlan,encodePlan} from "../src/plan.mjs";
 const files=demoFiles();
 const home=files["index.html"];
 const portfolio=files["portfolio.html"];
+const dashboard=files["workspace.html"];
 const samples=JSON.parse(home.match(/id="exampleData">([^<]+)<\/script>/)[1]);
 
 test("the public gallery and portfolio ship the same editable examples with supervised teams",()=>{
@@ -29,18 +30,24 @@ test("the public gallery and portfolio ship the same editable examples with supe
   assert(!build().includes("demoQueue"));
 });
 
-test("the four-file demo has current sign-in links, isolated drafts and matching inline script hashes",()=>{
-  assert.deepEqual(Object.keys(files).sort(),["404.html","_headers","index.html","portfolio.html"]);
+test("the public dashboard, editor and Gantt have current sign-in links, isolated drafts and matching inline script hashes",()=>{
+  assert.deepEqual(Object.keys(files).sort(),["404.html","_headers","index.html","portfolio.html","workspace.html"]);
   assert.match(home,/id="baseline">null<\/script>/);
   assert.match(home,/New operation/);
   assert.match(home,/href="\?example=role">Operations</);
-  assert.match(portfolio,/href="\/\?example=role">Operations</);
-  for(const page of [home,portfolio]){
+  assert.deepEqual(JSON.parse(dashboard.match(/id="exampleData">([^<]+)<\/script>/)[1]),samples);
+  assert.match(home,/location.replace\("\/workspace"\+location.hash\)/);
+  assert.doesNotMatch(dashboard,/workspace\/api|\/cdn-cgi\/access\/login|fetch\(/);
+  assert(!dashboard.includes("Signed in through Cloudflare Access</p>"));
+  for(const page of [home,portfolio,dashboard]){
     assert(page.includes('class="demoLogin" href="https://workspace.learnrudi.com/" target="_blank" rel="noopener noreferrer"'));
     assert.doesNotMatch(page,/RUDI Workforce|RUDI Together|@learnrudi\.com|\/Users\//);
-    const script=page.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-    const hash=createHash("sha256").update(script).digest("base64");
-    assert(files._headers.includes("'sha256-"+hash+"'"));
+    const scripts=[...page.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)];
+    assert.equal(scripts.length,page===home?2:1);
+    for(const [,script] of scripts){
+      const hash=createHash("sha256").update(script).digest("base64");
+      assert(files._headers.includes("'sha256-"+hash+"'"));
+    }
   }
   assert(files._headers.includes("connect-src 'none'"));
 });
@@ -53,6 +60,7 @@ test("the branded static build isolates its save handoff and contains the same p
   assert(branded._headers.includes("connect-src 'none'"));
   assert.deepEqual(Object.keys(branded),Object.keys(files));
   assert.equal(branded["portfolio.html"],portfolio);
+  assert.equal(branded["workspace.html"],dashboard);
   assert.equal(branded["404.html"],files["404.html"]);
   assert(page.includes('location.origin==="https://demo.workspace.learnrudi.com"'));
   assert(page.includes('window.open(workspaceAPI+"/save/demo",'));
