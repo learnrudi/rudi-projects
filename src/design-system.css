@@ -1,10 +1,4 @@
 .sectionSearch{min-width:0;width:118px;max-width:100%;min-height:var(--control);padding:4px 7px;font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px}
-@media(min-width:681px) and (max-width:1000px){
-  .timeTools .taskFilters .sectionSearch{width:108px}
-  .timeTools .taskFilters .filterCaption{display:none}
-  .timeTools .taskFilters{gap:4px}
-  .timeTools .taskFilters select[aria-label="Filter by status"]{min-width:84px}
-}
 .scheduleSheet .sectionSearch{width:100%;min-height:44px;font-size:16px}
 :root:not(.branded) :is(.saveEdit,.primary,#startProject):not(:disabled){background:#17243a;color:white}
 :root:not(.branded) :is(.saveEdit,.primary,#startProject):hover:enabled{background:#273e60;color:white}

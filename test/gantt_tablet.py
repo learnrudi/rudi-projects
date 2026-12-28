@@ -1,4 +1,4 @@
-"""Touch Gantt regressions in the offline editor, including narrow iPad split views."""
+"""Gantt regressions for resizing desktop windows and narrow iPad split views."""
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -191,8 +191,56 @@ def wider_text(page):
     print("PASS single-line tablet toolbar with wider text")
 
 
+def desktop_toolbar(browser):
+    page = browser.new_page(viewport=dict(width=1600, height=900))
+    page.set_default_timeout(4000)
+    page.goto(starter + "?example=project")
+    page.locator("#ganttTab").click()
+    options = page.locator("#viewOptions")
+    status = page.get_by_label("Filter by status", exact=True)
+    status.select_option(label="Done")
+    sheet = page.get_by_role("dialog", name="View options")
+    for width in (1461, 1460, 1440, 1280, 1240, 1100, 1024, 960, 930, 768, 681, 680, 390, 320, 1280, 1600):
+        page.set_viewport_size(dict(width=width, height=850))
+        compact = width <= 1460
+        options.wait_for(state="visible" if compact else "hidden")
+        # View options stays visible across 680px as the timeline controls move.
+        page.locator(".timeTools>.timeOptions").wait_for(state="visible" if width > 680 else "detached")
+        assert status.is_visible() != compact
+        assert page.locator("#scheduleProgress").count() == 1
+        assert page.locator(".timeTools").evaluate("""bar=>{
+            const box=bar.getBoundingClientRect()
+            const controls=[...bar.querySelectorAll("button,select,input")].filter(el=>el.offsetWidth)
+            return box.height<=55 && bar.scrollWidth<=bar.clientWidth && controls.every(el=>{
+                const r=el.getBoundingClientRect()
+                return Math.abs(r.top+r.height/2-box.top-box.height/2)<1
+            })
+        }"""), width
+        if compact:
+            options.click()
+            assert sheet.evaluate("s=>s.scrollWidth<=s.clientWidth")
+        assert status.input_value() == "Done"
+        search = page.get_by_label("Search sections or tasks")
+        assert search.is_visible()
+        if compact and width > 680:
+            assert search.bounding_box()["y"] == page.locator("#filter").bounding_box()["y"]
+        if compact:
+            page.keyboard.press("Escape")
+    page.locator(".taskFilters button").click()
+    page.set_viewport_size(dict(width=1024, height=800))
+    options.wait_for()
+    page.get_by_label("Timeline range").select_option("custom")
+    assert sheet.get_by_label("Range start").is_visible()
+    page.set_viewport_size(dict(width=1600, height=900))
+    sheet.wait_for(state="hidden")
+    assert page.get_by_label("Range start").is_visible()
+    page.close()
+    print("PASS one desktop action row, preserved filters and custom dates across resizing")
+
+
 with sync_playwright() as pw:
     browser = launch_chrome(pw)
+    desktop_toolbar(browser)
     page = browser.new_page(has_touch=True, is_mobile=True)
     page.clock.set_fixed_time("2027-01-13T18:00:00Z")
     page.set_default_timeout(4000)

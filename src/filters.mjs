@@ -87,11 +87,11 @@ function scheduleOptions(tools,range){
     control.before(marker);
     return {marker,control,target:control.matches(".timeOptions,.timeCustom")?timeline:filters};
   });
-  // Keep one set of controls and a single live progress summary across rotations.
-  const compact=matchMedia("screen and (max-width:680px), screen and (any-pointer:coarse)");
+  // Editors need extra room for document filters and creation actions.
+  const compact=matchMedia(`screen and (max-width:${editing?1460:1240}px), screen and (any-pointer:coarse)`);
   const narrow=matchMedia("(max-width:680px)");
   const progress=get("scheduleProgress");
-  // A custom interval needs two date fields. Open them in View options on tablets.
+  // A custom interval needs two date fields. Open them in View options when the date controls are inline.
   range.addEventListener("change",()=>{
     if(range.value==="custom"&&compact.matches&&!narrow.matches){
       sheet.showModal();

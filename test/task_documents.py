@@ -510,6 +510,7 @@ def exercise(page, destination):
     # A child's link keeps its unlinked parent for context without counting it as a match.
     find(".parentTask .taskDocCount").click()
     find(".linkedDocuments[open] .taskDocRemove").click()
+    find("#viewOptions").click()
     documents = page.get_by_label("Filter by documents", exact=True)
     documents.select_option(label="Has documents")
     expect(find(".parentTask.contextOnly")).to_be_visible()
@@ -518,6 +519,7 @@ def exercise(page, destination):
     expect(find(".parentTask")).to_be_visible()
     expect(find(".subtask")).to_be_hidden()
     find(".taskFilters button").click()
+    find(".sheetTitle button").click()
     find("#undo").click()
     page.set_viewport_size(dict(width=320, height=740))
     for tab in ["#listTab", "#ganttTab"]:
@@ -687,7 +689,7 @@ with sync_playwright() as pw, TemporaryDirectory() as temp:
     browser = launch_chrome(pw)
     try:
         library_link_filters(browser.new_page(viewport=dict(width=1280, height=850)))
-        document_filters(browser.new_page(viewport=dict(width=1280, height=850)))
+        document_filters(browser.new_page(viewport=dict(width=1600, height=850)))
         direct_attachments(browser.new_page(viewport=dict(width=320, height=710), has_touch=True, is_mobile=True))
         exercise(browser.new_page(), Path(temp, "saved.html"))
     finally:

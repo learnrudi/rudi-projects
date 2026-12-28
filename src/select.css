@@ -49,6 +49,13 @@
   :is(.campaignState,.itemState) {--select-start:14px;--select-line:transparent}
   .taskDocumentFilter {--select-start:23px}
   .timeTools {--select-start:5px}
+  /* Slim only the inline schedule fields. Keep the full clickable height. */
+  .timeTools > :is(.taskFilters,.timeOptions,.weekPicker) {
+    --select-size:12px;
+    --select-inset:2px;
+    --select-line:#d8dad4;
+  }
+  .timeTools > .taskFilters input[type="search"] {font-size:var(--select-size)}
   :is(body,#panel,#records,#schedule) select:enabled:hover {--select-line:var(--action,var(--teal,#196f65))}
   :is(body,#panel,#records,#schedule) select:focus-visible {
     outline:2px solid var(--action,var(--teal,#196f65));
@@ -58,6 +65,9 @@
 @media screen and (max-width:480px) {
   /* The hit area already includes space above and below the painted field. */
   #panel.taskDrawer .taskEditor {row-gap:6px}
+}
+@media screen and (max-width:930px), screen and (any-pointer:coarse) {
+  .timeTools > :is(.taskFilters,.timeOptions,.weekPicker) {--select-size:13px;--select-inset:6px}
 }
 @media (forced-colors:active) {
   :is(body,#panel,#records,#schedule) select:not([multiple],[size]:not([size="1"]),.filingChoice select),

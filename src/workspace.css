@@ -4,6 +4,9 @@
   .timeTools :is(button,select) {padding-inline:7px}
   .filterCaption {font-weight:550;color:var(--sub);margin-right:3px}
   .taskFilters select {min-width:0;max-width:145px;text-overflow:ellipsis}
+  .timeTools>.taskFilters>:is(#filter,select) {max-width:128px}
+  .timeTools>.taskFilters select[aria-label="Filter by status"] {min-width:94px}
+  .timeTools>.taskFilters select[aria-label="Filter by assignee"] {min-width:100px}
   .taskFilters select:has(option:checked:not([value=""])) {background:var(--wash);color:var(--deep-teal);font-weight:550}
   .taskFilters button {margin:0;border:none;color:var(--deep-teal)}
   .matchCount {display:none;font-size:12px;color:var(--sub)}
@@ -26,6 +29,11 @@
   .taskEditor .editActions {flex-wrap:wrap}
   .taskEditor .dependencies {grid-column:span 1}
   .taskEditor .dependencies[open] {grid-column:1/-1}
+}
+/* Reserve room for the filter labels and period arrows near the inline breakpoint. */
+@media screen and (max-width:1600px) {
+  .timeTools>.taskFilters .filterCaption {display:none}
+  .timeTools>.taskFilters {gap:5px}
 }
 /* Use the same role and assignment columns in either view. */
 .job {cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -55,6 +63,7 @@
   #chart :is(.axislead,.job .lead)>* {min-width:0;padding-inline:8px 5px}
   #chart :is(.axislead,.job .lead)>span {align-self:center}
   #chart.listing .axis {min-height:47px}
+  #chart.listing .badge {white-space:normal;text-align:left}
 }
 @media screen and (min-width:891px) and (max-width:1150px) {
   #chart {--task-col:256px;--people:222px}
@@ -85,19 +94,13 @@
 }
 /* Labels and bars share the same sticky offsets. With the fold commands in
    the options sheet, the work column can give more room to the calendar. */
-@media screen and (min-width:681px) {
+@media screen and (min-width:681px) and (max-width:1240px), screen and (min-width:681px) and (any-pointer:coarse) {
   .compactTools~#chart:not(.listing) {--task-col:clamp(176px,25vw,245px);--people:clamp(174px,23vw,225px)}
   .compactTools~#chart:not(:has(.taskFold)) {--indent:12px}
   .compactTools~#chart :is(.axislead,.job .lead)>* {padding-inline:4px}
   .compactTools~#chart .job {min-height:48px}
-  #chart.listing .badge {white-space:normal;text-align:left}
   .compactTools~#chart:not(.listing) .job .lead {padding-block:2px}
   .compactTools~#chart:not(.listing) .axisname {font-size:12px}
-}
-/* Give the four filters their own line before the timeline controls crowd them. */
-@media screen and (max-width:1240px) {
-  #schedule:not(:has(.rolePlan)) .timeTools>.taskFilters {flex-basis:100%}
-  #schedule:has(.listing) .matchCount {display:flex;align-items:center;min-height:30px}
 }
 @media screen and (max-width:680px) {
   .filterCaption {display:none}

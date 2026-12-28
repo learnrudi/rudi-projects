@@ -85,7 +85,7 @@ def check_edges(browser, folder):
 
 
 def show_dates(page, start, finish):
-    if page.locator("#viewOptions").is_visible():
+    if not page.get_by_label("Timeline range").is_visible():
         page.locator("#viewOptions").click()
     page.get_by_label("Timeline range").select_option("custom")
     page.get_by_label("Range start").fill(start)

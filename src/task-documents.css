@@ -1,13 +1,3 @@
-/* Keep the document choice legible when the date controls share the toolbar. */
-@media screen and (max-width:1460px){
-  #schedule:not(:has(.listing,.rolePlan)) .timeTools>.taskFilters:has(.taskDocumentFilter:not([hidden])) {flex-basis:100%}
-}
-@media screen and (max-width:1000px){
-  .timeTools>.taskFilters:has(.taskDocumentFilter:not([hidden])) {flex-basis:100%}
-}
-@media screen and (max-width:760px){
-  .taskFilters:has(.taskDocumentFilter:not([hidden])) .filterCaption {display:none}
-}
 .taskDocumentFilter {display:block;position:relative;flex:none}
 .taskDocumentFilter svg {position:absolute;left:3px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--sub)}
 .taskFilters .taskDocumentFilter select {width:100%;max-width:none;padding-inline-start:22px}

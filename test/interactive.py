@@ -61,7 +61,7 @@ def check(page, pilot, roadmap):
         page.locator("#ganttTab").click()
     print("PASS stable subtask tree and scroll position across Gantt and Tasks")
     check_phone_rows(page)
-    page.set_viewport_size({"width": 1340, "height": 830})
+    page.set_viewport_size({"width": 1600, "height": 830})
     page.locator("#collapseAll").click()
     before=chart.bounding_box()["y"]
     page.get_by_label("Filter by assignee").select_option(label="Scout")
@@ -441,7 +441,7 @@ try:
     pilot,roadmap,projects,launch = [server.stdout.readline().strip() for _ in range(4)]
     with sync_playwright() as pw:
         browser = launch_chrome(pw)
-        check(browser.new_page(viewport={"width":1340,"height":650}), pilot, roadmap)
+        check(browser.new_page(viewport={"width":1600,"height":650}), pilot, roadmap)
         responsive(browser,projects)
         demo=browser.new_page(viewport={"width":820,"height":700})
         demo.goto(projects)
@@ -460,10 +460,12 @@ try:
         demo.keyboard.press("Escape")
         demo.locator("#libraryTab").click()
         demo.locator("#ganttTab").click()
+        demo.locator("#viewOptions").click()
         demo.locator("#expandAll").click()
         assert demo.locator("#title").inner_text()=="Building RUDI Projects"
         assert demo.locator(".agentName:visible").count()>=2
         demo.get_by_label("Filter by status").select_option(label="Blocked")
+        demo.locator(".sheetTitle button").click()
         assert demo.locator(".job:visible").count()==1
         assert "Confirm pilot scope and domain" in demo.locator(".job:visible").inner_text()
         print("PASS Building RUDI Projects roster, linked pull requests and blocked work")

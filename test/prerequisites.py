@@ -177,7 +177,9 @@ def marks(browser):
             expect(page.locator(f'.job[data-task="{ids["gate"]}"] .held')).to_be_visible()
             page.emulate_media(media="screen")
             # Opening a parent moves the sign to the row it belongs to. An inherited wait is not a second problem.
+            page.locator("#viewOptions").click()
             page.locator("#expandAll").click()
+            page.locator(".sheetTitle button").click()
             assert signs(page, ids["yard"]) == []
             assert signs(page, ids["gate"]) == ["Overdue Other project"]
             assert signs(page, ids["oil"]) == []
@@ -186,7 +188,9 @@ def marks(browser):
             picture(page, "marks-list-1280-open")
             page.locator("#ganttTab").click()
             picture(page, "marks-gantt-1280-open")
+            page.locator("#viewOptions").click()
             page.locator("#collapseAll").click()
+            page.locator(".sheetTitle button").click()
             expect(page.locator("#progress")).to_contain_text("4 on hold")
             page.locator(".fold").first.click()
             # A screen reader hears the state and the source. A pointer gets the same words.
@@ -784,7 +788,9 @@ def crowded(browser):
             task(folder, "harbor", id=ids["gate"], status="In progress")
             page.reload()
             page.locator("#listTab").click()
+            page.locator("#viewOptions").click()
             page.get_by_label("Filter by status").select_option("In progress")
+            page.locator(".sheetTitle button").click()
             expect(page.locator(f'.job[data-task="{ids["gate"]}"] .held')).to_have_text("Overdue Other project")
             assert signs(page, ids["yard"]) == ["Blocked Other project"], "An open parent answers only for itself"
             expect(page.locator(plain)).to_be_hidden()

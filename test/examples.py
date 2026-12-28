@@ -113,7 +113,9 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     find("#overviewTab").click()
     page.get_by_role("button", name="Resolve exceptions, ").click()
     assert find(".job:visible").count() == 2
+    find("#viewOptions").click()
     find("#filter").select_option("all")
+    find(".sheetTitle button").click()
     assert find(".job .sourceCell:visible").count() == 10
     snap("tasks")
     for width in [1000, 920, 768, 390, 320]:
