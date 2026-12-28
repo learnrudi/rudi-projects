@@ -6,7 +6,8 @@ import {fileURLToPath} from "node:url";
 import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
-const remote=["--plan-directory-owner","--migrate-directory-owner","--inspect-maintenance-owner","--plan-maintenance-owner","--update-maintenance-owner",
+const remote=["--plan-writer-owner","--update-writer-owner","--verify-writer-owner","--rollback-writer-owner",
+  "--plan-directory-owner","--migrate-directory-owner","--inspect-maintenance-owner","--plan-maintenance-owner","--update-maintenance-owner",
   "--verify-maintenance-owner","--rollback-maintenance-owner","--plan-callback-owner","--apply-callback-owner",
   "--plan-reader-owner","--update-reader-owner","--verify-reader-owner","--rollback-reader-owner",
   "--plan-identity-owner","--update-identity-owner","--verify-identity-owner","--rollback-identity-owner",

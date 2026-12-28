@@ -24,10 +24,10 @@ export function readerBindings(input,base,entry,row){
     {type:"plain_text",name:"MCP_PORTAL",text:JSON.stringify(route)}];
 }
 
-async function inspectReader(operator,base,input){
-  const clients=registeredClients();
+export async function inspectReader(operator,base,input,registration={registeredClients,journal}){
+  const clients=registration.registeredClients();
   if(!clients.includes(input?.client)||input.client===pilot.client)throw Error("Select one registered portal.");
-  const store=journal(input.client),data=store.read();
+  const store=registration.journal(input.client),data=store.read();
   selectPortal(input,clients,data);
   const [row]=await query(operator.api,base.db,`SELECT id,host,slug,name,portfolio FROM workspace_memberships
     WHERE issuer=? AND email=? AND role='owner' AND enabled=1 AND host=? AND name=?`,
@@ -35,16 +35,16 @@ async function inspectReader(operator,base,input){
   if(!row||row.slug!==input.slug)throw Error("No corresponding active owner directory entry.");
   const site=portalSite(store,data,await portalBundle());
   const entry=await prepareReviewed(operator,site,base.issuer,fetch);
-  return readerBindings(input,base,entry,row);
+  return {bindings:readerBindings(input,base,entry,row),entry};
 }
 
 export async function configureReader({operator,target,bindings,recheck,mode,base,reader}){
   const {from,portal}=reader;
   if(!validId(from))throw Error("Specify the accepted identity-only Worker version.");
-  const additions=await inspectReader(operator,base,portal);
+  const {bindings:additions}=await inspectReader(operator,base,portal);
   const verify=async()=>{
     await recheck();
-    if(!same(additions,await inspectReader(operator,base,portal)))throw Error("Portal scope changed.");
+    if(!same(additions,(await inspectReader(operator,base,portal)).bindings))throw Error("Portal scope changed.");
   };
   return releaseOwner({operator,target,bindings,recheck:verify,mode,additions,
     baseline:{id:from,digest:reviewedBuild}});
