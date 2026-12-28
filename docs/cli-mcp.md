@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.28. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.29. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-projects --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -27,18 +27,25 @@ For the hosted RUDI owner only, use `rudi-projects --help directory`. The explic
 | [`initiatives report`](#report) | `initiatives_report` | `report` / `projects_report` | Read |
 | [`initiatives section`](#section) | `initiatives_section` | `section` / `projects_section` | Write |
 | [`initiatives update`](#brief) | `initiatives_update` | `brief` / `projects_brief` | Write |
+| [`operations context`](#operations_context) | `operations_context` | `operations_context` / `projects_operations_context` | Read |
 | [`outreach move`](#move) | `outreach_move` | `move` / `projects_move` | Write |
 | [`outreach pipeline`](#pipeline) | `outreach_pipeline` | `pipeline` / `projects_pipeline` | Read |
 | [`outreach prospect`](#prospect) | `outreach_prospect` | `prospect` / `projects_prospect` | Write |
 | [`outreach prospects`](#prospects) | `outreach_prospects` | `prospects` / `projects_prospects` | Read |
 | [`outreach sequence`](#sequence) | `outreach_sequence` | `sequence` / `projects_sequence` | Write |
 | [`outreach sequences`](#sequences) | `outreach_sequences` | `sequences` / `projects_sequences` | Read |
+| [`runs list`](#runs_list) | `runs_list` | `runs_list` / `projects_runs_list` | Read |
+| [`runs read`](#runs_read) | `runs_read` | `runs_read` / `projects_runs_read` | Read |
+| [`runs start`](#runs_start) | `runs_start` | `runs_start` / `projects_runs_start` | Write |
+| [`runs update`](#runs_update) | `runs_update` | `runs_update` / `projects_runs_update` | Write |
 | [`tasks document`](#task_document) | `tasks_document` | `task_document` / `projects_task_document` | Write |
 | [`tasks prerequisite`](#prerequisite) | `tasks_prerequisite` | `prerequisite` / `projects_prerequisite` | Write |
 | [`tasks prerequisites`](#prerequisites) | `tasks_prerequisites` | `prerequisites` / `projects_prerequisites` | Read |
 | [`tasks save`](#task) | `tasks_save` | `task` / `projects_task` | Write |
 | [`teams inbox`](#inbox) | `teams_inbox` | `inbox` / `projects_inbox` | Read |
 | [`teams member_save`](#member) | `teams_member_save` | `member` / `projects_member` | Write |
+| [`workflows list`](#workflows_list) | `workflows_list` | `workflows_list` / `projects_workflows_list` | Read |
+| [`workflows save`](#workflows_save) | `workflows_save` | `workflows_save` / `projects_workflows_save` | Write |
 
 ## deliverables
 
@@ -206,6 +213,14 @@ Update the brief, dates, tools or connections with a current revision. Patch con
 | `domain` | optional | string |
 | `capabilities` | optional | array of `deliverables` or `outreach` |
 
+## operations_context
+
+Read the Operation, supervised manager, team instructions, capability requirements and host guidance. Verify actual access separately.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+
 ## move
 
 Record a stage change for a prospect. No outreach. Optional nextAction and followUp (YYYY-MM-DD).
@@ -304,6 +319,57 @@ List draft sequences by query, recordId or prospectId.
 | `limit` | optional | integer ≥ 1 and ≤ 50 |
 | `prospectId` | optional | string |
 
+## runs_list
+
+List independent runs and eligible step keys, newest first. Page by offset. Filter by workflowId or search input with query.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `workflowId` | optional | string |
+| `query` | optional | string |
+| `offset` | optional | integer ≥ 0 |
+
+## runs_read
+
+Get one run, exact steps, claims, results, human reviews and history. Check readiness again before executing.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `runId` | required | string |
+
+## runs_start
+
+Start one Operation run for the given input at the selected workflow version. Reuse requestId on retry. Read back and claim ready steps in this host.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `revision` | required | string |
+| `requestId` | required | string |
+| `workflowId` | required | string |
+| `version` | required | integer ≥ 1 |
+| `input` | required | string |
+
+## runs_update
+
+Use current run version. Claim an eligible step by stepKey only after verifying required skill and connector, naming both when required. Execute in this host. Submit claim and result or block with reason in result. Retry a blocked step. Pause or resume a run. Humans review in Workspace.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `revision` | required | string |
+| `requestId` | required | string |
+| `runId` | required | string |
+| `version` | required | integer ≥ 1 |
+| `action` | required | `claim` or `submit` or `block` or `retry` or `pause` or `resume` |
+| `stepKey` | optional | string |
+| `claim` | optional | string |
+| `result` | optional | string |
+| `skill` | optional | string |
+| `connector` | optional | string |
+
 ## task_document
 
 Link or unlink an existing task and document in this initiative. Repeating the same operation is safe. Unlinking keeps the document.
@@ -375,7 +441,7 @@ Read a member profile and assigned tasks for an agent host or supervisor. A task
 
 ## member
 
-Add a human or AI teammate with optional teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.
+Add a human or AI teammate with optional responsibilities and teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -385,6 +451,7 @@ Add a human or AI teammate with optional teamGroup. Use previous to patch by nam
 | `member.name` | required | string |
 | `member.type` | optional | `agent` or `human` |
 | `member.role` | optional | string |
+| `member.responsibilities` | optional | string |
 | `member.teamGroup` | optional | string |
 | `member.skills` | optional | string |
 | `member.context` | optional | string |
@@ -392,3 +459,39 @@ Add a human or AI teammate with optional teamGroup. Use previous to patch by nam
 | `member.supervisor` | optional | string |
 | `member.connectors` | optional | string |
 | `previous` | optional | string |
+
+## workflows_list
+
+List reusable Operation workflows and staffing gaps. Supply workflowId for one versioned definition including steps. Page by offset.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `workflowId` | optional | string |
+| `offset` | optional | integer ≥ 0 |
+
+## workflows_save
+
+Create a workflow or edit by workflowId and version. Steps have unique keys. needs references earlier keys. Decisions require a human. Never launches agents.
+
+| Field | Presence | Type or values |
+| --- | --- | --- |
+| `id` | required | string |
+| `revision` | required | string |
+| `requestId` | required | string |
+| `workflow` | required | object |
+| `workflow.name` | required | string |
+| `workflow.trigger` | required | string |
+| `workflow.inputLabel` | required | string |
+| `workflow.steps` | required | array of object |
+| `workflow.steps[].key` | required | string |
+| `workflow.steps[].name` | required | string |
+| `workflow.steps[].assignee` | required | string |
+| `workflow.steps[].instruction` | required | string |
+| `workflow.steps[].output` | required | string |
+| `workflow.steps[].needs` | optional | array of string |
+| `workflow.steps[].skill` | optional | string |
+| `workflow.steps[].connector` | optional | string |
+| `workflow.steps[].kind` | optional | `work` or `decision` |
+| `workflowId` | optional | string |
+| `version` | optional | integer ≥ 1 |

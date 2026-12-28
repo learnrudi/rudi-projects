@@ -1,3 +1,4 @@
+import {validFlowData} from "./workflows.mjs";
 import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
 export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
 import {scheduleFields,reviewStats,workBounds} from "./weekly.mjs";
@@ -278,6 +279,7 @@ export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
 // Older open tabs can save a plan after discarding fields they do not recognize.
 export function dropsSavedFields(before,input){
+  if(before.automation&&!input.plan?.automation)return true;
   if(before.connections&&input.supportsConnections!==true&&
       !input.plan?.connections?.connectors&&!input.plan?.connections?.sources)return true;
   return before.library?.taskLinks?.length&&!input.plan?.library?.taskLinks?.length&&input.supportsTaskLinks!==true;
@@ -362,6 +364,7 @@ function accessProfile(input){
 }
 export function validatePlan(plan,listed=listedFiles) {
   const result = emptyPlan(plan.name,plan.month,plan.type);
+  if(plan.automation!==undefined)result.automation=validFlowData(result.type,plan.automation);
   if(plan.domain!==undefined){
     const domain=clean(plan.domain,"domain",80,false);
     if(domain)result.domain=domain;
@@ -488,10 +491,11 @@ export function shiftDates(plan,task,mode,delta) {
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
 // with or without a finish. Version 4 protects task documents, including plans with prerequisites.
 // Version 5 protects initiative connection labels, with or without task documents.
-export const planVersions=[1,2,3,4,5];
+// Version 6 protects local Operation workflows and run evidence.
+export const planVersions=[1,2,3,4,5,6];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=valid.automation?6:valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -500,7 +504,8 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
-  if ((version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
+  if ((version===6)!==!!valid.automation)throw Error("Workflow data does not match the file version.");
+  if (version<6&&(version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
   if (version<5&&(version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
   if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
   return {edition,plan:valid};

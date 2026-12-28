@@ -5,6 +5,10 @@ const onlineHome=workspaceHost==="https://rudi-projects.learnrudi.com"?workspace
 const publicStarter=gallery&&location.origin==="https://rudi-projects-demo.pages.dev";
 let handoff,onlineCopy;
 function beginTransfer(){
+  if(plan.automation){
+    storageMessage("Workflow runs stay with this local copy. Create the hosted workflow in the destination Operation.",true);
+    return;
+  }
   const child=window.open(workspaceAPI+"/save","_blank");
   if(!child){
     storageMessage("Allow the sign-in window or use More → Export JSON and import it in your workspace.",true);

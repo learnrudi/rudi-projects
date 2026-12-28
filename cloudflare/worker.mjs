@@ -1,3 +1,4 @@
+import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {availableTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
@@ -201,6 +202,16 @@ async function serve(request,env){
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
   const portfolioOwner=!guest&&baseWorkspace(env)&&actor.email===env.WORKSPACE_OWNER;
+  const flow=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/workflows$/.exec(url.pathname);
+  if(flow){
+    if(!portfolioOwner||request.method!=="POST")return reply(403);
+    if(Number(request.headers.get("content-length"))>32768)return reply(413);
+    let input;
+    try{input=await changeBody(request)}catch{return reply(400)}
+    if(!input?.args||typeof input.name!=="string")return reply(400);
+    const data=await operationRequest(env,actor,input.name,input.args,flow[1]);
+    return reply(data.error?409:200,JSON.stringify(data),"application/json");
+  }
   if(url.pathname==="/workspace/portfolio"){
     if(request.method!=="GET")return reply(405);
     if(!portfolioOwner)return reply(403);

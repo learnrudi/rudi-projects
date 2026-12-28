@@ -6,7 +6,7 @@ const fixed=["workforce_profiles","workforce_members","mcp_identity_links","work
   "workspace_invites","workspace_memberships","workspace_unit_settings","workspace_units","workspace_unit_plans",
   "workspace_team_titles","workspace_team_choices","workspace_clients","workspace_client_plans","library_delivery",
   "viewer_access","portal_approvals","plan_ids","plan_sources","plan_github"];
-const history=["edits","workspace_activity","plan_activity","plan_sync"];
+const history=["operation_records","edits","workspace_activity","plan_activity","plan_sync"];
 const grants={
   members:{active:"enabled=1",disable:"enabled=0",where:"project=? AND email=?",args:r=>[r.project,r.email]},
   library_shares:{active:"revoked IS NULL",disable:"revoked=unixepoch()*1000",where:"id=?",args:r=>[r.id]},

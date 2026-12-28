@@ -6,7 +6,7 @@ import {pdfAsset,pdfDigest,pdfPolicy} from "./pdf-assets.mjs";
 const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
 const wordmark=()=>readFileSync(new URL("../assets/rudi-wordmark.svg",import.meta.url),"base64");
 const common=["display.mjs","visibility.mjs","document-table.mjs","library-grid.mjs","library-thumbnails.mjs","file-preview.mjs","preview-controls.mjs","pdf-engine.mjs","pdf-reader.mjs","pdf-search.mjs","office-preview.mjs","view-controls.mjs","team-table.mjs","surface.mjs","filters.mjs","timeline.mjs","cloud-calendar.mjs"];
-const editor=["task-documents.mjs","library-layout.mjs","weekly.mjs","prerequisites.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","member-badges.mjs","role.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
+const editor=["task-documents.mjs","library-layout.mjs","weekly.mjs","prerequisites.mjs","workflows.mjs","plan.mjs","tabs.mjs","links.mjs","settings.mjs","access.mjs","member-drawer.mjs","member-badges.mjs","role.mjs","workflow-panel.mjs","view.mjs","insights.mjs","records.mjs","campaign.mjs",
   "task-manager.mjs","prerequisite-picker.mjs","prerequisite-marks.mjs","manager-panel.mjs","overview-editor.mjs","overview.mjs","online.mjs","session.mjs"];
 
 const shared=["weekly.mjs","prerequisites.mjs","plan.mjs","task-manager.mjs"];
@@ -14,18 +14,18 @@ function moduleText(name){
   const source=read(name);
   // The standalone document already includes these modules in the same scope.
   if(shared.includes(name))
-    return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly|prerequisites)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
+    return source.replace(/^import \{[^}]+\} from "\.\/(?:display|weekly|prerequisites|workflows)\.mjs";\n|^export \{[^}]+\};\n/gm,"");
   return source;
 }
 // The demo portfolio validates the same browser drafts as the sample editors.
 export function planReader(){
-  return ["weekly.mjs","prerequisites.mjs","plan.mjs"].map(moduleText).join("\n");
+  return ["weekly.mjs","prerequisites.mjs","workflows.mjs","plan.mjs"].map(moduleText).join("\n");
 }
 export function pageStyles({editing=false,connected=false,theme=""}={}){
   return [read("layout.css"),read("controls.css"),read("branding.css"),read("cloud-calendar.css"),
     connected?read("task-interface.css"):"",read("workspace.css"),read("document-table.css"),
     editing||connected?read("insights.css"):"",read("design-system.css"),
-    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css")+"\n"+read("prerequisites.css"):"",read("phone.css"),!connected?read("overview.css"):"",read("file-preview.css"),read("library-grid.css"),editing?read("library-layout.css")+"\n"+read("task-documents.css"):"",read("team-table.css"),theme,read("select.css")].join("\n");
+    editing?read("campaign.css")+"\n"+read("role.css")+"\n"+read("workflow.css")+"\n"+read("member-drawer.css")+"\n"+read("manager.css")+"\n"+read("prerequisites.css"):"",read("phone.css"),!connected?read("overview.css"):"",read("file-preview.css"),read("library-grid.css"),editing?read("library-layout.css")+"\n"+read("task-documents.css"):"",read("team-table.css"),theme,read("select.css")].join("\n");
 }
 
 export function page({reviewed,theme="",connected=false,portal=false,hostedPDF=false,scheduleAdapter=""}={}){

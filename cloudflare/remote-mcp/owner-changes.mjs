@@ -23,7 +23,7 @@ export const mutations=[
   ["initiatives_create","Create one private initiative with a manager profile. Outreach is optional and off by default. No invitations or agent execution.",
     {...request,...brief,type:z.enum(["project","campaign","operation"]),name,month:z.string().regex(/^\d{4}-\d{2}$/),
       supervisor:z.string().trim().min(1).max(100).optional()}],
-  ["initiatives_update","Patch brief fields or set status alone on a writable initiative. Automatic follows task completion. Use the latest revision.",
+  ["initiatives_update","Patch brief fields or set status alone on a writable initiative. Automatic keeps Operations active and follows task completion elsewhere. Use the latest revision.",
     {...update,...brief,status:z.enum(["Paused","Archived","Automatic"]).optional()}],
   ["teams_member_save","First check directory_list. Reuse a human or supervised AI with profileId and exact member.name and type. Omit profileId for a new identity or a local edit with previous. No access, invitations, notifications or execution.",
     {...update,...memberFields}],

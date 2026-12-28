@@ -68,13 +68,26 @@ Verify the [owner MCP service](remote-mcp.md) and the
 [Codex connection](../tools/codex-progress/README.md) separately. Publishing
 the base app does not pair a plan or grant a reporting source.
 
+Run `python3 -B test/operation_mcp.py` against the application. Repeat with
+the registry stack’s `src/projects.mjs` path as its argument to exercise the
+packaged stdio server and CLI. The property records in this check are synthetic.
+Run `python3 -B test/operation_workflows.py` on the built editor and isolated
+Worker. Check desktop, tablet, split view and phone. Exercise five inputs,
+a competing claim, interrupted work, human review, replay, revoked membership
+and R2 recovery. Confirm that a Project, Campaign and report-only MCP session
+cannot start a run. Recheck the connected client tool inventory after release.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions
 on each authorized machine separately. Check `rudi-projects --help initiatives create`, `rudi-projects --help documents`
 and the host’s MCP tool list after installation. Confirm the current plan finder
-recognizes formats 1 through 5 and that it rejects unknown formats. Confirm the
-four operator skills and any host-specific wrappers separately. Keep the
+recognizes formats 1 through 6 and that it rejects unknown formats. Confirm the
+four operator skills and any host-specific wrappers separately. For a host
+finder limited to formats 1–5, review the [format 6 compatibility patch](../tools/plan-finder-format-6.patch)
+against that host's `locate.py` before installation. Verify a synthetic
+Operation with workflows and runs, an incompatible type and an unknown version.
+Retain all existing ownership and folder checks. Keep the
 original-workspace check, legacy aliases and private routing rules intact.
 
 For an authorized hosted release follow [Cloudflare deployment and recovery](../CLOUDFLARE.md).

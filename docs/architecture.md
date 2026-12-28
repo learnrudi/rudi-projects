@@ -33,12 +33,25 @@ A visible name alone cannot identify a person across initiatives.
 | --- | --- | --- | --- |
 | Project | `project` | Project Manager | Dated workstreams, dependencies and milestones |
 | Campaign | `campaign` | Campaign Manager | Deliverables and optional prospects, sequences and pipeline |
-| Operation | `role` | Operations Manager | Job responsibilities, weekly work and recurring deliverables |
+| Operation | `role` | Operations Manager | Job responsibilities, weekly work, recurring deliverables and optional workflows |
 
 Use **New operation** in the standalone editor for an Operation. **Role** in a task
 row describes the responsibility. **Assigned to** identifies the contributor.
 A team group organizes profiles within one initiative. A business unit groups
 initiatives in a hosted organization.
+
+For [Operation workflows](../SHARING.md#run-a-workflow-in-an-operation),
+`src/workflows.mjs` validates definitions and applies run transitions.
+`src/workflow-tools.mjs` supplies tool definitions for `src/mcp.mjs` and the
+owner Worker. Local files keep definitions and history in `automation` with
+format 6. Hosted Workspace and owner MCP share `cloudflare/operation-store.mjs`.
+It checks current owner membership, plan revision, workflow or run version
+and the active organization. D1 holds append-only revisions and retry receipts.
+R2 holds text results under the Operation and run ID. The Worker verifies each
+digest on read. Updating one run leaves the plan and sibling versions alone.
+The connected host coordinates actual work. Run steps are independent of
+weekly task counts and repeating calendar entries. Operations stay active
+between requests until paused or archived.
 
 The Registry supplies four [operator skills](../README.md#agent-skills) and
 the `stack:rudi-projects` package. Codex or Claude Code can run authorized

@@ -1,3 +1,4 @@
+export {localFlows} from "./workflows.mjs";
 import {createPlan,validatePlan,withCapabilities,updateTask} from "./plan.mjs";
 
 // Set defaults only at creation. Missing capabilities on saved campaigns mean legacy outreach.

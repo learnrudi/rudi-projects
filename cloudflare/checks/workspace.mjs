@@ -190,3 +190,43 @@ test("the dashboard lists a plan exactly when that person can open it",async t=>
     assert.deepEqual(listed,opened,"Shared tab: "+tab);
   }
 });
+
+test("Operations stay active after all scheduled tasks finish",async()=>{
+  const {initiativeStatus}=await import("../initiative-status.mjs");
+  const finished={total:3,done:3};
+  assert.equal(initiativeStatus(finished,"Automatic","role"),"Active");
+  assert.equal(initiativeStatus(finished,"Paused","role"),"Paused");
+  assert.equal(initiativeStatus(finished,"Archived","role"),"Archived");
+  assert.equal(initiativeStatus(finished,"Automatic","campaign"),"Completed");
+  assert.equal(initiativeStatus(null,"Automatic","role"),null);
+});
+
+test("workflow decisions require an owner sign-in linked to the named reviewer",async t=>{
+  const {send,db,dispose}=await fixture(null,{manager:true});
+  t.after(dispose);
+  const plan=createPlan("Requests","2027-01","role","Sam");
+  const {slug}=await (await send(api,owner,{action:"save",plan})).json();
+  const {revision}=await db.prepare("SELECT revision FROM projects WHERE slug=?").bind(slug).first();
+  const path=page(slug)+"/workflows";
+  const post=(name,args={})=>send(path,owner,{name,args:{revision,requestId:crypto.randomUUID(),...args}});
+  const workflow={name:"Decide",inputLabel:"Question",trigger:"New question",steps:[
+    {key:"review",name:"Check",assignee:"Sam",instruction:"Decide",output:"Decision",kind:"decision"}]};
+  const saved=await post("workflows_save",{workflow});
+  assert.equal(saved.status,200);
+  const workflowId=(await saved.json()).recordId;
+  const started=await post("runs_start",{workflowId,version:1,input:"Request A"});
+  const runId=(await started.json()).recordId;
+  const review={action:"review",stepKey:"review",result:"Accepted",runId,version:1};
+  assert.equal((await post("runs_update",{...review,action:"decline"})).status,409);
+  assert.equal((await post("runs_update",review)).status,409);
+  await db.prepare("INSERT INTO project_signin_links VALUES(?,?,?,?)").bind(slug,owner,"Sam","verified").run();
+  assert.equal((await post("runs_update",review)).status,200);
+  const args={runId};
+  const read={name:"runs_read",args};
+  const response=await send(path,owner,read);
+  assert.equal((await response.json()).run.steps[0].result,"Accepted");
+  assert.equal((await send(path,viewer,read)).status,403);
+  assert.equal((await send(path,owner,read,"https://other.example")).status,403);
+  assert.equal((await send(path,owner,read,origin,"pilot")).status,401);
+  assert.equal((await send(path,owner,{name:"runs_read",args:{runId,revision}})).status,409);
+});

@@ -2,7 +2,7 @@
   "id": "stack:rudi-projects",
   "kind": "stack",
   "name": "RUDI Workspace",
-  "version": "0.9.28",
+  "version": "0.9.29",
   "runtime": "node",
   "description": "Where people and AI teammates get work done. Manage projects, campaigns and operations with RUDI Workspace.",
   "command": [
@@ -37,6 +37,13 @@
       "documents_list",
       "documents_save",
       "tasks_document",
+      "operations_context",
+      "workflows_list",
+      "workflows_save",
+      "runs_list",
+      "runs_read",
+      "runs_start",
+      "runs_update",
       "projects_list",
       "projects_read",
       "projects_report",
@@ -61,7 +68,14 @@
       "projects_connections",
       "projects_documents",
       "projects_document",
-      "projects_task_document"
+      "projects_task_document",
+      "projects_operations_context",
+      "projects_workflows_list",
+      "projects_workflows_save",
+      "projects_runs_list",
+      "projects_runs_read",
+      "projects_runs_start",
+      "projects_runs_update"
     ]
   },
   "related": {

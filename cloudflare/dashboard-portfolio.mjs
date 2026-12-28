@@ -9,13 +9,13 @@ function statusControl(parent,plan,creator,save){
   }
   const pick=node(cell,"select");
   pick.setAttribute("aria-label","Status for "+plan.name);
-  const automatic=plan.total&&plan.done===plan.total?"Completed":"Active";
+  const automatic=plan.type!=="role"&&plan.total&&plan.done===plan.total?"Completed":"Active";
   const manual=plan.status==="Paused"||plan.status==="Archived";
   pick.add(new Option(manual?"Restore · "+automatic:automatic,"Automatic"));
   for(const state of ["Paused","Archived"])pick.add(new Option(state,state));
   const previous=manual?plan.status:"Automatic";
   pick.value=previous;
-  pick.title="Active and Completed follow task progress. Pause or archive without changing tasks.";
+  pick.title=plan.type==="role"?"An Operation stays active between requests. Pause or archive it here.":"Active and Completed follow task progress. Pause or archive without changing tasks.";
   pick.onchange=async()=>{
     const status=pick.value;
     pick.disabled=true;
