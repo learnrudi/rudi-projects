@@ -1,4 +1,6 @@
-import {deployedWorker} from "../provision.mjs";
+import {createHash} from "node:crypto";
+import {runMigration,directorySchema} from "../directory-migration.mjs";
+import {deployedWorker,query} from "../provision.mjs";
 import {inventory,codeCallback,checkApp} from "./staging.mjs";
 import {readFileSync} from "node:fs";
 import {isDeepStrictEqual as same} from "node:util";
@@ -7,8 +9,8 @@ import {baseStorage} from "./owner-deploy.mjs";
 import {identityBindings,identitySchema,checkPair,checkDedicated} from "./identity-policy.mjs";
 import {releaseOwner} from "./owner-release.mjs";
 
-const baseline={id:"ff4b533a-9fd5-43cc-8c96-482620577a30",
-  digest:"d8af23746f7fc7a5e8509aec4a6835b374649570bd1edb0f1ca1716b609080f3"};
+const baseline={id:"6add072d-a514-462e-b36a-aab5ae478f7b",
+  digest:"550d86d828bcd7046eb505bea2569ac685ffe5c6a43930e29aa1caba1faf798b"};
 
 const target={host:"workspace-mcp.learnrudi.com",worker:"rudi-workspace-mcp-owner"};
 const label="RUDI Workspace MCP owner";
@@ -38,6 +40,15 @@ export async function maintain(operator,policy,mode){
   const bindings=[...await storage(),...await identityBindings(state.app,pair)];
   for(const name of ["MCP_OWNER","MCP_AUD","ACCESS_ISSUER","MCP_SCOPE"])
     bindings.push({name,type:"plain_text",text:field(name)});
+  // Pin the complete opaque portal binding tuple. This update never opens
+  // portal data or changes the existing reader route.
+  const keep=live.bindings.filter(b=>["PORTAL_DB","PORTAL_FILES","MCP_PORTAL"].includes(b.name))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  const tuple=keep.map(t=>[t.name,t.type,t.text??t.id??t.bucket_name]);
+  if(createHash("sha256").update(JSON.stringify(tuple)).digest("hex")!==
+    "997fb8bc2bf7e8af771acf4425c101e9253d5a468cd05e6eb25d7bab044dd40c")
+    throw Error("Unexpected existing reader bindings.");
+  bindings.push(...keep);
   const recheck=async()=>{
     const end=await inspect();
     if(!same(end.app,state.app)||end.domain?.id!==state.domain.id||end.issuer!==state.issuer||
@@ -45,6 +56,14 @@ export async function maintain(operator,policy,mode){
     await storage();
   };
   const release=mode=>releaseOwner({operator,target,bindings,mode,recheck,baseline});
+  if(mode.endsWith("-directory-owner")){
+    await release("--plan-mcp-owner");
+    await recheck();
+    return runMigration(operator,receipt.db,mode);
+  }
+  if(["--update-maintenance-owner","--verify-maintenance-owner"].includes(mode)&&
+    !await directorySchema((sql,params)=>query(api,receipt.db,sql,params)))
+    throw Error("Check the RUDI directory migration first.");
   if(!mode.endsWith("-callback-owner"))return release(mode.replace("-maintenance-","-mcp-"));
   await release("--plan-mcp-owner");
   return callback({api,app:state.app,inspect,apply:mode==="--apply-callback-owner"});

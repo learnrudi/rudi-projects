@@ -11,5 +11,7 @@
 .peopleActions a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
 .peopleActions .primary{padding:0 16px;border-radius:7px}
 .accessPerson{border-top:1px solid #e6e4de;justify-content:space-between}
+.directoryTable [data-add-profile]{display:block;margin-top:5px;padding:3px 7px;border:1px solid var(--dir-rule);border-radius:6px;font-size:12px;font-weight:500;line-height:1.45}
+.directoryTable [data-add-profile]:hover{background:var(--active-wash);text-decoration:underline}
 .directoryTable .personPlan a{display:block}
 .directoryTable .personPlan a+a{margin-top:6px}

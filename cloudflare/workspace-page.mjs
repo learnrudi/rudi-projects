@@ -13,6 +13,7 @@ async function request(action,fields={}){
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);
+  if(body?.reason==="directoryChanged")throw Error("Check the role and supervisor. Reload Team if the initiative or profile changed.");
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
   if(body?.reason==="statusChanged")throw Error("This initiative changed. Reload and check its status before trying again.");
   if(body?.reason==="unitInput")throw Error("Use a valid business unit name or selection.");

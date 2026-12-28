@@ -12,7 +12,7 @@ function teamTable(root,people,{directory=false,profile,permissions,progress,gro
   const labelType={human:"Human",agent:"Agent",unlinked:"Guest",team:"Team"};
   const display=value=>value==="Human"?"Person":value==="Agent"?"AI teammate":value;
   const rows=people.map(person=>({
-    person,name:person.name,type:labelType[person.type]||"Team",role:person.role||"",
+    person,name:person.directoryName||person.name,type:labelType[person.type]||"Team",role:person.role||"",
     group:person.teamGroup||"",initiative:person.initiative
   }));
   const multipleTypes=new Set(rows.map(row=>row.type)).size>1;
@@ -99,7 +99,7 @@ function teamTable(root,people,{directory=false,profile,permissions,progress,gro
     tr.dataset.type=person.type;
     row.tr=tr;
     row.supervisor=person.supervisor||"";
-    row.search=sortable.map(([key])=>key==="type"?display(row[key]):row[key]).join(" ").toLowerCase();
+    row.search=[person.name,...sortable.map(([key])=>key==="type"?display(row[key]):row[key])].join(" ").toLowerCase();
     for(const [key,,cls] of columns){
       const cell=make(tr,"td",cls);
       if(key==="name"){

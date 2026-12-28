@@ -1,3 +1,4 @@
+import {assignProfile,directoryFields} from "./workspace-directory.mjs";
 import {personalProfile,groupSignins} from "./workspace-profile.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setInitiativeStatus} from "./initiative-status.mjs";
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
@@ -75,6 +76,9 @@ async function listPlans(env,actor,creator,dashboard){
   const ids=env.TASK_MANAGER==="1"&&creator;
   const directory=directoryOwner(env,actor);
   const units=dashboard&&directory;
+  // Preserve the existing dashboard while an additive rollout is pending.
+  const profiles=units&&ids&&!!await env.DB.prepare(
+    "SELECT 1 FROM sqlite_schema WHERE type='view' AND name='workforce_import'").first();
   const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
     CASE WHEN json_type(p.document,'$.tabs')='array' THEN
       (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
@@ -86,7 +90,7 @@ async function listPlans(env,actor,creator,dashboard){
     json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
     (SELECT json_group_array(json_patch(
-      json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'),
+      json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'${profiles?directoryFields:""}),
       json_object('teamGroup',t.value->>'$.teamGroup'${dashboard?",'supervisor',t.value->>'$.supervisor'":""})))
       FROM json_each(p.document,'$.team') t) AS team,
     (SELECT json_object('total',count(*),'done',count(*) FILTER(WHERE j.value->>'$.status'='Done'),
@@ -131,6 +135,7 @@ async function listPlans(env,actor,creator,dashboard){
     return [{...summary,...identity,slug,name,role,type,finish,edited_at,original,team,...work,...filing}];
   });
   const result={plans};
+  if(profiles)result.directory=true;
   if(groups)result.clients=groups.results;
   if(dashboard)result.portfolio=directory&&plans.filter(p=>p.role==="owner").length>1;
   if(units)result.units={enabled:!!settings?.enabled,version:settings?.version??null,items:settings?.enabled?catalog.results:[]};
@@ -139,6 +144,8 @@ async function listPlans(env,actor,creator,dashboard){
 
 export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
+  if(input?.action==="directoryAssign")return directoryOwner(env,actor)&&env.TASK_MANAGER==="1"?
+    assignProfile(env,actor,input):denied();
   if(input?.action==="setInitiativeStatus")return setInitiativeStatus(env,actor,input);
   if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();

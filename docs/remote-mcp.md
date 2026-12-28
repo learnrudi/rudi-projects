@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.25 owner Worker has eleven reads and four RUDI writes. First call
+The 0.9.27 owner Worker has twelve reads and four RUDI writes. First call
 `workspace_organizations`, then `workspace_switch` with the exact requested
 `organization` ID. A directory listing does not prove access. Require
 `synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
@@ -33,6 +33,7 @@ organization. A local folder switch is separate from remote MCP selection.
 
 | Read | What to check |
 | --- | --- |
+| `directory_list` | RUDI owner profiles with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
 | `workspace_context` | Current environment, restrictions and allowed writes |
@@ -165,6 +166,56 @@ activity receipt in the write batch, and checks recovery markers in R2.
 There are no file transfers, invitations, access changes, deletes, external
 communications or agent execution tools. The dedicated browser Access grant
 is separate from the three-tool desktop review.
+
+### Directory and business units
+
+Each initiative has its own responsible Team. During authorized hosted Team
+maintenance, the initiative manager checks the destination Team first. Before
+adding a specialist, search the RUDI directory for a suitable existing agent by
+name or role. Confirm the exact ID and fit, even when names match. If no agent
+fits, create an ad hoc agent with a verified local human supervisor. A business
+unit can contain initiatives with different Teams. Its membership is never a
+staffing rule. Keep local-only sessions and narrower bindings in their scope.
+
+RUDI owners can reuse people and AI teammates from **Team → Add to initiative**.
+Business units filter the directory by initiative. Membership in a unit never grants access.
+In Claude and Codex, select RUDI and page through `directory_list` to choose the exact
+profile ID. Pass `profileId`, the existing name and type, and a destination role to
+`teams_member_save`. An agent needs a human supervisor already on the destination Team.
+Review the fresh initiative revision first. Do not infer identity from names or copy
+private context between initiatives. Check the new membership and the returned revision.
+
+For the online CLI run `rudi-projects --help directory`. The separate `--owner` commands
+`directory list`, `directory target` and `directory assign` use the hosted owner connection.
+They require an authenticated host bridge or a short-lived owner token and never use
+local folders, local plan copies or report-only sessions.
+
+Use `rudi-projects directory list '{"query":"Scout"}' --owner` and
+`rudi-projects directory target '{"id":"<initiative UUID>"}' --owner`.
+Check the writable destination. Use `directory assign` with the same options
+and JSON containing `id`, `revision`, a unique `requestId`, `profileId` and
+`member` with `name`, `type`, `role` and, for agents, `supervisor`. Start with
+`preview:true`. Read the destination and directory again after saving.
+
+For direct HTTP use only a secret-injected short-lived `RUDI_WORKSPACE_OWNER_TOKEN`.
+For native owner clients append `--bridge` and pass the JSON argument on the
+command line. A foreground host reads one JSON line with `id`, `name` and
+`arguments`, calls that exact connected tool and returns `{id,result}` on a
+private pipe. The result is the structured tool response. Handle the scope
+check and the requested action, then read one final JSON result. Never log
+private payloads or forward an unexpected tool, organization or destination.
+
+Before the first rollout, inspect the paired owner deployment. Review the
+active owned roster sorted by plan UUID and local name. Supply the SHA-256
+of its JSON array of [UUID, name, type] tuples as `digest`, and only authorized
+`matches` with exact `aliases`, canonical `name`, `type`, placement `count` and
+optional `personal:true` for the owner's own confirmed human profile. Send this
+private JSON on stdin to `node cloudflare/keychain.mjs --plan-directory-owner`.
+After approval run `--migrate-directory-owner` with identical input and verify
+counts and links. Rerun the plan before new placements. Schema is additive.
+The import leaves plans, access, files and revisions intact. If interrupted,
+recheck the exact roster and schema before continuing. Keep the tables on a
+Worker rollback. Never delete a profile, infer a match or restore a grant.
 
 ### Maintain an already paired owner Worker
 

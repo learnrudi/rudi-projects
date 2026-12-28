@@ -12,7 +12,28 @@ The hosted application runs on Cloudflare. For an offline plan, open `index.html
 
 The [remote MCP guide](docs/remote-mcp.md) covers authenticated RUDI owner reads and edits, and a separate read-only staging pilot with synthetic data.
 
-For a separately configured 0.9.25 remote owner MCP, use
+Each initiative has its own responsible Team. During authorized hosted Team
+maintenance, the initiative manager checks the destination Team first. Before
+adding a specialist, search the RUDI directory for a suitable existing agent by
+name or role. Confirm the exact ID and fit, even when names match. If no agent
+fits, create an ad hoc agent with a verified local human supervisor. A business
+unit can contain initiatives with different Teams. Its membership is never a
+staffing rule. Keep local-only sessions and narrower bindings in their scope.
+
+RUDI owners can reuse people and AI teammates from **Team → Add to initiative**.
+Business units filter the directory by initiative. Membership in a unit never grants access.
+In Claude and Codex, select RUDI and page through `directory_list` to choose the exact
+profile ID. Pass `profileId`, the existing name and type, and a destination role to
+`teams_member_save`. An agent needs a human supervisor already on the destination Team.
+Review the fresh initiative revision first. Do not infer identity from names or copy
+private context between initiatives. Check the new membership and the returned revision.
+
+For the online CLI run `rudi-projects --help directory`. The separate `--owner` commands
+`directory list`, `directory target` and `directory assign` use the hosted owner connection.
+They require an authenticated host bridge or a short-lived owner token and never use
+local folders, local plan copies or report-only sessions.
+
+For a separately configured 0.9.27 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
@@ -31,9 +52,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-### Local tools in 0.9.26
+### Local tools in 0.9.27
 
-The 0.9.26 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.27 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
