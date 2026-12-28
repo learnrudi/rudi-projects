@@ -126,6 +126,9 @@ def check(page, grant):
     row("Test the lights").locator("button.name").click()
     expect(page.locator(".dateConflict")).to_have_text("Due after this task starts.")
     page.keyboard.press("Escape")
+    # The dialog close event restores row focus asynchronously. Wait for it
+    # before using Enter on a different task, even without a screenshot.
+    expect(row("Test the lights")).to_be_focused()
     shot(page, "overview")
     row("Permit granted").locator("button.name").press("Enter")
     drawer = page.locator("#panel")

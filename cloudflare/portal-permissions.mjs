@@ -6,7 +6,7 @@ function valid(tabs,allowed){
   return Array.isArray(tabs)&&tabs.length<=allowed.length&&new Set(tabs).size===tabs.length&&
     tabs.every(key=>allowed.includes(key));
 }
-function selected(row,allowed){
+export function selected(row,allowed){
   if(!row)return [];
   // Existing approved reviewers keep the reviewed set until individually configured.
   if(row.tabs===null)return allowed;
