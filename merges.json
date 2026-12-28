@@ -543,6 +543,12 @@
       "title": "Release RUDI Workspace 0.9.18 with branded Cloudflare sign-in, invitations and public demo",
       "merged_at": "2026-12-28T02:19:26Z",
       "merge_commit_sha": "55279678021ae50b5ba33a41a2946e4e5b34b219"
+    },
+    {
+      "number": 92,
+      "title": "Prevent Cloudflare analytics injection on the branded Workspace demo",
+      "merged_at": "2026-12-28T02:31:16Z",
+      "merge_commit_sha": "37b621bb8b03fc284663dd0dad156207a73e8b1c"
     }
   ]
 }
