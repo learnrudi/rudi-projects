@@ -12,15 +12,21 @@ The hosted application runs on Cloudflare. For an offline plan, open `index.html
 
 The [remote MCP guide](docs/remote-mcp.md) covers authenticated RUDI owner reads and edits, and a separate read-only staging pilot with synthetic data.
 
-### Local tools in 0.9.21
+### Local tools in 0.9.22
 
-The 0.9.21 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.22 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
 and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
 aliases for the same 25 operations. Use only one name per edit. The restricted
 report-only session still exposes only `projects_report`.
+
+Use `teams_member_save` (CLI `member`) for profiles and `teams_inbox` (CLI
+`inbox`) for direct assignments. Set `task.assignee` in `tasks_save` to the
+full list of exact Team names separated by commas. Omit it to keep the list
+or send an empty string to clear it. Confirm a human supervisor before
+assigning an AI teammate. Assignments never launch agents or grant access.
 
 Use `project`, `campaign` or `operation` when creating an initiative.
 An Operation is stored as `role`. New campaigns default to Deliverables.

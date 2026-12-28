@@ -3,7 +3,8 @@ import {appendEvents,editSummary} from "../activity.mjs";
 import {audit} from "../invitations.mjs";
 import {capabilitiesFor} from "../../src/plan.mjs";
 import {projectView,readProject} from "./reads.mjs";
-import {prepareChange} from "./owner-changes.mjs";
+import {mutations,prepareChange} from "./owner-changes.mjs";
+import {inbox} from "./owner-team.mjs";
 
 // Never cross to original plans, filed client records, disabled owners or guest roles.
 const scope=` FROM projects p JOIN plan_ids i ON i.project=p.slug
@@ -25,7 +26,7 @@ export function ownerStore(env,actor){
   const get=id=>primary().prepare(one+" AND i.plan_uuid=?").bind(email,id).first();
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Owner's RUDI online initiatives only",writes:["initiatives_create","initiatives_update","tasks_save"]};
+      scope:"Owner's RUDI online initiatives only",writes:mutations.map(([name])=>name)};
     if(name==="projects_list"){
       const {limit=10,offset=0}=args;
       const {results}=await primary().prepare(columns+`p.document->>'$.name' AS name,
@@ -36,7 +37,8 @@ export function ownerStore(env,actor){
     }
     const row=await get(args.id);
     if(!row)return unavailable;
-    const data=readProject(projectView(row),name,args);
+    const view=projectView(row);
+    const data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
     if(!data)return unavailable;
     if(name==="projects_read"){
       const plan=JSON.parse(row.document);
@@ -75,11 +77,11 @@ export function ownerStore(env,actor){
     if(create?!!row:row.revision!==args.revision)return conflict;
     const change=prepareChange(name,row,changes);
     if(change.error)return change;
-    const {document,taskId}=change;
+    const {document,taskId,memberName}=change;
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
     const details=create?{kind:"create"}:editSummary(row.document,document,"owner");
     if(preview)return {preview:true,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
-      changes:details.changes,name:JSON.parse(document).name};
+      changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
     const statements=[];
     if(create){
@@ -89,8 +91,13 @@ export function ownerStore(env,actor){
           SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND revision=? AND client='rudi-online'`)
           .bind(email,slug,revision),audit(db,slug,actor,"create",null));
     }else{
+      // A Team write must never activate or invalidate a dangling sign-in
+      // link, even if the link changed after the primary read.
+      const guard=memberName?` AND NOT EXISTS (SELECT 1 FROM project_signin_links l
+        WHERE l.project=p.slug AND NOT EXISTS (SELECT 1 FROM json_each(p.document,'$.team') t
+          WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=l.member))`:"";
       statements.push(db.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+scope+" AND i.plan_uuid=?)")
+        WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)")
         .bind(document,revision,sub,stamp,args.revision,email,args.id));
     }
     const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source:"Workspace MCP",action:name,taskId,fingerprint}}]);

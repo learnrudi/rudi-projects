@@ -2,6 +2,7 @@ import {z} from "zod";
 import {newPlan,editBrief,saveTask} from "../../src/initiative-actions.mjs";
 import {taskReport} from "../../src/task-manager.mjs";
 import {unmetPrerequisites} from "../../src/prerequisites.mjs";
+import {memberFields,patchMember,checkAssignment} from "./owner-team.mjs";
 
 const text=z.string().max(600),name=z.string().trim().min(1).max(90);
 const brief={name:name.optional(),month:z.string().regex(/^\d{4}-\d{2}$/).optional(),
@@ -12,7 +13,8 @@ const request={requestId:z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/).describe("Uni
   preview:z.boolean().optional().describe("Set true to validate and preview without saving.")};
 const update={...request,id:z.uuid(),revision:z.string().min(1).max(100)};
 const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:name.optional(),
-  start:z.iso.date().optional(),end:z.iso.date().optional(),group:name.optional(),assignee:z.string().max(240).optional(),
+  start:z.iso.date().optional(),end:z.iso.date().optional(),group:name.optional(),
+  assignee:z.string().max(120).optional().describe("Replace all assignees with exact comma-separated Team names. Empty string clears. Omit to preserve."),
   status:z.enum(["Planned","In progress","Blocked","Done"]).optional(),notes:z.string().max(2000).optional()});
 
 export const mutations=[
@@ -21,7 +23,9 @@ export const mutations=[
       supervisor:z.string().trim().min(1).max(100).optional()}],
   ["initiatives_update","Patch selected brief fields with the latest revision. Preserve omitted fields. Enable outreach only when requested.",
     {...update,...brief}],
-  ["tasks_save","Create with task.name and task.start or edit by task.id. Use the current initiative revision. Only assign existing teammates. No agent execution.",
+  ["teams_member_save","Add a human or supervised AI agent to Team, or patch with previous and unchanged member.name. No access, invitations, notifications or execution.",
+    {...update,...memberFields}],
+  ["tasks_save","Create with task.name and task.start or edit by task.id. Assign, reassign or share via task.assignee using exact human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
     {...update,task}]
 ];
 
@@ -41,6 +45,7 @@ function changedTasks(before,after){
 function patchTask(plan,input){
   if(input.id===undefined&&(!input.name||!input.start))throw Error("Missing new task fields.");
   if(input.id!==undefined&&Object.keys(input).length===1)throw Error("Empty edit.");
+  checkAssignment(plan.team,input.assignee);
   const next=saveTask({...plan,library:undefined},input);
   const ids=new Set(plan.tasks.map(t=>t.id));
   const taskId=input.id??next.tasks.find(task=>!ids.has(task.id))?.id;
@@ -50,9 +55,13 @@ function patchTask(plan,input){
     const current=normalized.get(previous.id);
     if(!current)throw Error("Missing task.");
     if(previous.id!==taskId&&previous.status===current.status&&previous.group===current.group)return previous;
-    const result={...previous,...current};
+    const result={...previous};
+    for(const key of ["name","start","end","assignee","notes","group","status"]){
+      if((taskId===previous.id&&key in input)||key==="group"||key==="status")result[key]=current[key];
+    }
     for(const key of ["lastOpen","completedOn","review","resumeStatus"]){
-      if(!(key in current))delete result[key];
+      if(key in current)result[key]=current[key];
+      else delete result[key];
     }
     return result;
   });
@@ -82,10 +91,12 @@ export function prepareChange(name,row,args){
   try{
     if(name==="initiatives_create")return {document:JSON.stringify(newPlan(args))};
     const plan=JSON.parse(row.document);
+    if(name==="teams_member_save")return patchMember(plan,args);
     if(name==="tasks_save")return patchTask(plan,args.task);
     if(name==="initiatives_update")return patchBrief(plan,args);
   }catch{
-    return {error:"Check the requested fields, date range, prerequisites, status and existing assignee. No change saved."};
+    if(name==="teams_member_save")return {error:"Use a unique name and type for creation. For edits keep the exact name and type. Agents need an existing human supervisor. Check fields and supply a change."};
+    return {error:"Check the fields, dates, prerequisites and status. Assign each exact Team name once. AI assignees need a human supervisor. No change saved."};
   }
   return {error:"Unknown operation."};
 }
