@@ -161,7 +161,7 @@ function recent(parent,view,mine){
   }
   if(!updated.length)node(box,"p","No recorded updates yet.");
 }
-function overview(plans,mine,creator,local){
+function overview(plans,mine,creator,local,allPlans){
   const view=workView(plans,mine,local?.today);
   const top=node(root,"div",undefined,"overviewTop");
   const toggle=node(top,"div",undefined,"switchView");
@@ -171,7 +171,7 @@ function overview(plans,mine,creator,local){
   }
   node(top,"span",updatedLabel(view.today+"T12:00"),"todayLabel");
   if(creator)creationMenu(top);
-  if(!plans.length){
+  if(!allPlans.length){
     node(root,"h2","No initiatives yet","groupTitle");
     node(root,"p",creator?"Create or import your first initiative.":"Initiatives appear after you accept an invitation.");
     return;
@@ -200,7 +200,17 @@ function overview(plans,mine,creator,local){
     metric(metrics,"AI teammates",view.agents.length,"agent",()=>location.assign("#team/type/Agent"));
     metric(metrics,"Open tasks",view.open.length,"tasks",()=>workList("Open tasks",view.open));
   }
+  if(!mine&&allPlans.some(p=>p.status!==undefined)){
+    const strip=node(root,"div",undefined,"statusSummary");
+    for(const status of initiativeStates){
+      const count=allPlans.filter(p=>p.status===status).length;
+      const a=link(strip,"","#portfolio/"+status);
+      node(a,"span",status,"statusLabel "+status);
+      node(a,"strong",String(count));
+    }
+  }
   const coverage=[];
+  if(!mine&&plans.length!==allPlans.length)coverage.push("Overview totals exclude archived initiatives.");
   if(!mine)coverage.push(local?.countNote??"Confirmed sign-ins count once. Unlinked profiles and AI teammate assignments count separately.");
   if(view.visible.some(p=>!p.scheduleVisible))coverage.push("Only visible schedules are included.");
   if(view.visible.some(p=>p.type==="role"&&p.scheduleVisible))coverage.push("Operations include saved work across all weeks.");

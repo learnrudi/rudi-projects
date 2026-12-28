@@ -21,8 +21,8 @@ export const mutations=[
   ["initiatives_create","Create one private initiative with a manager profile. Outreach is optional and off by default. No invitations or agent execution.",
     {...request,...brief,type:z.enum(["project","campaign","operation"]),name,month:z.string().regex(/^\d{4}-\d{2}$/),
       supervisor:z.string().trim().min(1).max(100).optional()}],
-  ["initiatives_update","Patch selected brief fields with the latest revision. Preserve omitted fields. Enable outreach only when requested.",
-    {...update,...brief}],
+  ["initiatives_update","Patch brief fields or set status alone on a writable initiative. Automatic follows task completion. Use the latest revision.",
+    {...update,...brief,status:z.enum(["Paused","Archived","Automatic"]).optional()}],
   ["teams_member_save","Add a human or supervised AI agent to Team, or patch with previous and unchanged member.name. No access, invitations, notifications or execution.",
     {...update,...memberFields}],
   ["tasks_save","Create with task.name and task.start or edit by task.id. Assign, reassign or share via task.assignee using exact human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
@@ -93,6 +93,10 @@ export function prepareChange(name,row,args){
     const plan=JSON.parse(row.document);
     if(name==="teams_member_save")return patchMember(plan,args);
     if(name==="tasks_save")return patchTask(plan,args.task);
+    if(name==="initiatives_update"&&args.status){
+      if(Object.keys(args).some(k=>Object.hasOwn(brief,k)))return {error:"Change status separately from brief fields."};
+      return {document:row.document,lifecycle:args.status};
+    }
     if(name==="initiatives_update")return patchBrief(plan,args);
   }catch{
     if(name==="teams_member_save")return {error:"Use a unique name and type for creation. For edits keep the exact name and type. Agents need an existing human supervisor. Check fields and supply a change."};

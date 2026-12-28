@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {fixture,owner,viewer} from "../mcp-fixture.mjs";
 import {synthetic} from "../remote-mcp/synthetic.mjs";
+import {workspaceAction} from "../workspace.mjs";
 import {holdKey} from "../recovery-gate.mjs";
 
 test("pilot rejects wrong identities, audiences, origins, paths and oversized bodies",async t=>{
@@ -172,32 +173,133 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await db.prepare("SELECT count(*) AS n FROM workspace_invites").first()).n,0);
 });
 
-test("owner MCP excludes client filings and revoked memberships even on replay, and honors recovery",async t=>{
+test("owner MCP enforces live tab access and keeps new reads outside write and replay scope",async t=>{
   const {db,call,read,mf,send,token}=await ownerFixture(t);
   const {id,revision}=await read("initiatives_create",firstPlan);
-  const deny=async()=>{
-    assert.equal((await read("initiatives_list")).items.length,0);
-    assert.ok((await call("initiatives_read",{id})).isError);
-    assert.ok((await call("teams_inbox",{id,name:"Sam"})).isError);
+  const readOnly=async visible=>{
+    const list=await read("initiatives_list");
+    assert.equal(list.items.length,Number(visible));
+    if(visible){
+      assert.equal(list.items[0].writable,false);
+      assert.equal((await read("initiatives_read",{id})).writable,false);
+    }else assert.ok((await call("initiatives_read",{id})).isError);
     assert.ok((await call("teams_member_save",{id,revision,requestId:"test-member",member:{name:"Pat",type:"human"}})).isError);
-    assert.ok((await call("initiatives_update",{id,revision,name:"Forbidden",requestId:"test-denied"})).isError);
+    assert.ok((await call("initiatives_update",{id,revision,status:"Archived",requestId:"test-denied"})).isError);
     assert.ok((await call("initiatives_create",firstPlan)).isError);
   };
   await db.prepare("UPDATE members SET enabled=0").run();
-  await deny();
+  await readOnly(false);
   await db.prepare("UPDATE members SET role='viewer',enabled=1").run();
-  await deny();
+  await db.prepare("INSERT INTO project_tab_access(project,email,tabs,revision,changed_by,changed_at) SELECT slug,?,'[]',1,'test','now' FROM projects").bind(owner).run();
+  await readOnly(false);
+  await db.prepare("UPDATE project_tab_access SET tabs='[\"team\"]'").run();
+  await readOnly(true);
+  const hidden=await read("initiatives_read",{id});
+  assert.equal(hidden.status,null);
+  for(const k of ["openTasks","domain","capabilities","objective","endDate"])assert.equal(hidden[k],undefined);
+  for(const name of ["initiatives_report","tasks_list","documents_list","workspace_my_work"])
+    assert.ok((await call(name,{id})).isError);
+  assert.ok((await call("teams_inbox",{id,name:"Sam"})).isError);
+  assert.deepEqual((await read("initiatives_list",{status:"Active"})).items,[]);
+  await db.prepare("UPDATE members SET role='contributor'").run();
+  await db.prepare("UPDATE project_tab_access SET tabs='[\"tasks\"]'").run();
+  await readOnly(true);
+  assert.equal((await read("initiatives_report",{id})).total,0);
+  assert.ok((await call("teams_list",{id})).isError);
   await db.prepare("UPDATE members SET role='owner'").run();
   await db.prepare("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)").bind(owner).run();
   await db.prepare("INSERT INTO workspace_client_plans SELECT ?,slug,'fixture',1 FROM projects").bind(owner).run();
-  await deny();
-  await db.prepare("UPDATE workspace_client_plans SET client_id=NULL").run();
-  await db.prepare("UPDATE projects SET client='rudi'").run();
-  await deny();
+  await readOnly(true);
+  await db.prepare("UPDATE projects SET active=0").run();
+  await readOnly(false);
+  await db.prepare("UPDATE projects SET active=1,client='another'").run();
+  await readOnly(false);
   assert.equal((await db.prepare("SELECT revision FROM projects").first()).revision,revision);
   const bucket=await mf.getR2Bucket("FILES");
   await bucket.put(holdKey,crypto.randomUUID());
   assert.equal((await send(await token())).status,503);
+});
+
+test("RUDI portfolio returns the same ten initiatives across pages, including originals and client labels",async t=>{
+  const {db,read,call}=await ownerFixture(t);
+  const run=(sql,...params)=>db.prepare(sql).bind(...params).run();
+  await run("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)",owner);
+  for(let n=0;n<12;n++){
+    const pilot=n<2||n===10,slug=pilot?"pilot-"+n:"w-"+String(n).padStart(64,"0");
+    const plan={name:"Sample "+n,month:"2027-01",tasks:[{id:"t",name:"Check",status:n<4?"Done":"Planned"}],team:[]};
+    await run("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,?, ?,1)",
+      slug,n===11?"external":pilot?"rudi":"rudi-online","rev",JSON.stringify(plan));
+    await run("INSERT INTO members VALUES(?,?,?,1)",slug,owner,n===10?"viewer":"owner");
+    if(n===2)await run("INSERT INTO workspace_client_plans VALUES(?,?,'fixture',1)",owner,slug);
+  }
+  const collect=async status=>{
+    let offset=0;
+    const rows=[];
+    do{
+      const page=await read("initiatives_list",{offset,limit:3,status});
+      rows.push(...page.items);
+      offset=page.nextOffset;
+    }while(offset!==null);
+    return rows;
+  };
+  const env={DB:db,WORKSPACE_OWNER:owner,CLIENT:"rudi",TASK_MANAGER:"1",
+    HOST:"rudi-projects.learnrudi.com",ACCESS_AUD:"pilot",WORKSPACE_AUD:"base"};
+  const web=input=>workspaceAction(env,{email:owner,sub:"test"},input);
+  const dashboard=async()=>(await web({action:"list",dashboard:true})).data.plans;
+  const plans=await dashboard();
+  const all=await collect("All");
+  assert.deepEqual(all.map(p=>[p.id,p.name,p.status,p.openTasks,p.revision]),
+    plans.map(p=>[p.planUuid,p.name,p.status,p.total-p.done,p.planRevision]));
+  assert.deepEqual(all.map(p=>p.name).sort(),Array.from({length:10},(_,n)=>"Sample "+n));
+  assert.equal(all.filter(p=>p.writable).length,7);
+  assert.equal((await collect("Active")).length,6);
+  assert.equal((await collect("Completed")).length,4);
+  assert.ok((await call("initiatives_list",{status:"Done"})).isError);
+  for(const {id,status,writable} of all.filter(p=>!p.writable)){
+    assert.equal(writable,false);
+    assert.equal((await read("initiatives_read",{id})).status,status);
+    assert.equal((await read("initiatives_report",{id})).counts.Done,1);
+    assert.equal((await read("tasks_list",{id})).total,1);
+    assert.ok((await call("initiatives_update",{id,revision:"rev",requestId:"deny-edit",name:"No"})).isError);
+  }
+  const {slug,planRevision,planUuid}=plans.find(p=>p.name==="Sample 2");
+  assert.equal((await web({action:"setInitiativeStatus",slug,planRevision,status:"Paused"})).status,200);
+  assert.equal((await collect("Paused"))[0].id,planUuid);
+  const {id,revision}=all.find(p=>p.writable);
+  await read("initiatives_update",{id,revision,status:"Archived",requestId:"cross-check"});
+  const latest=await dashboard();
+  assert.equal(latest.find(p=>p.planUuid===id).status,"Archived");
+  assert.deepEqual((await collect("Current")).map(p=>p.id),latest.filter(p=>p.status!=="Archived").map(p=>p.planUuid));
+});
+
+test("MCP status follows tasks, respects overrides, preserves content and supports restore",async t=>{
+  const {db,call,read}=await ownerFixture(t);
+  const {id,revision}=await read("initiatives_create",firstPlan);
+  const state=async()=>read("initiatives_read",{id});
+  assert.equal((await state()).status,"Active");
+  const created=await read("tasks_save",{id,revision,requestId:"make-task",task:{name:"Check",start:"2027-01-05",status:"Done"}});
+  assert.equal((await state()).status,"Completed");
+  const pause={id,revision:created.revision,requestId:"pause-plan",status:"Paused"};
+  assert.ok((await call("initiatives_update",{...pause,name:"Do not change"})).isError);
+  assert.ok((await call("initiatives_update",{...pause,status:"Active"})).isError);
+  assert.ok((await read("initiatives_update",{...pause,preview:true})).preview);
+  assert.equal((await state()).status,"Completed");
+  const paused=await read("initiatives_update",pause);
+  assert.equal((await read("initiatives_update",pause)).duplicate,true);
+  const task={id:created.taskId,status:"Planned"};
+  const updated=await read("tasks_save",{id,revision:paused.revision,requestId:"open-task",task});
+  assert.equal((await state()).status,"Paused");
+  assert.equal((await read("initiatives_list",{status:"Paused"})).items.length,1);
+  const archive={...pause,requestId:"archive-plan",status:"Archived"};
+  assert.ok((await call("initiatives_update",archive)).isError);
+  const before=await db.prepare("SELECT document FROM projects").first();
+  const archived=await read("initiatives_update",{...archive,revision:updated.revision});
+  assert.equal((await read("initiatives_list")).items.length,0);
+  for(const status of ["Archived","All"])assert.equal((await read("initiatives_list",{status})).items[0].status,"Archived");
+  assert.equal((await read("initiatives_report",{id})).status,"Archived");
+  await read("initiatives_update",{id,revision:archived.revision,requestId:"restore-plan",status:"Automatic"});
+  assert.equal((await state()).status,"Active");
+  assert.deepEqual(await db.prepare("SELECT document FROM projects").first(),before);
 });
 
 test("owner MCP retains Library digests and unrelated fields, rejects failed receipts and stale concurrent writes",async t=>{

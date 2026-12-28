@@ -2,7 +2,14 @@
 
 ## Library and connection tools
 
-Use an authorized local plan with the 0.9.23 tools. Confirm the organization,
+The hosted **RUDI Workspace Owner** connector lists the signed-in RUDI portfolio.
+Use `initiatives_list` with `status` set to `Current` (default, excludes archived),
+`Active`, `Completed`, `Paused`, `Archived` or `All`. Follow `nextOffset` until null,
+including empty pages. Check `writable` before an edit. Original projects,
+client-labeled RUDI plans and shared views are read-only in this connector.
+The local CLI and stdio MCP keep their folder scope and existing arguments.
+
+Use an authorized local plan with the 0.9.24 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-projects --help task_document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest

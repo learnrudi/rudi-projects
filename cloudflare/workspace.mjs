@@ -1,4 +1,5 @@
 import {personalProfile,groupSignins} from "./workspace-profile.mjs";
+import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setInitiativeStatus} from "./initiative-status.mjs";
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
 import {unitAction,unitQueries} from "./workspace-units.mjs";
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
@@ -78,7 +79,7 @@ async function listPlans(env,actor,creator,dashboard){
     CASE WHEN json_type(p.document,'$.tabs')='array' THEN
       (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
        FROM json_each(p.document,'$.tabs')) END AS layout,p.document->'$.capabilities' AS capabilities,
-    ${dashboard?dashboardColumns:""}
+    ${dashboard?dashboardColumns+lifecycleColumn+",":""}
     ${units?"u.unit_id AS unitId,u.revision AS assignment,":""}
     ${directory?"f.client_id AS clientId,f.revision AS filingRevision,":""}
     ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
@@ -100,17 +101,15 @@ async function listPlans(env,actor,creator,dashboard){
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     LEFT JOIN original_tab_layouts l ON l.project=p.slug
     ${ids?"JOIN plan_ids i ON i.project=p.slug":""}
-    WHERE p.active=1 AND m.email=? AND m.enabled=1 AND
-      (p.client=? OR (?=1 AND p.client='rudi' AND m.role='owner'))
-    ORDER BY p.edited_at DESC,p.slug`).bind(actor.email,client,Number(includeOriginals));
+    WHERE ${portfolioScope}
+    ORDER BY p.edited_at DESC,p.slug`).bind(actor.email,Number(includeOriginals));
   const [rows,groups,configuration,catalog]=directory?
     await env.DB.batch([query,clientsQuery(env.DB,actor),...(units?unitQueries(env.DB,actor.email):[])]):[await query.all()];
   const settings=configuration?.results[0];
   const keys=new Map();
   const plans=rows.results.flatMap(row=>{
     const original=row.client==="rudi";
-    const valid=original?/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/:/^w-[a-f0-9]{64}$/;
-    if(!valid.test(row.slug))return [];
+    if(!validPortfolioSlug(row))return [];
     const {slug,name,role,type,month,endDate,edited_at}=row;
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
@@ -124,6 +123,7 @@ async function listPlans(env,actor,creator,dashboard){
       {clientId:row.clientId,filingRevision:row.filingRevision}:{};
     if(dashboard&&team.length)groupSignins(team,row,keys);
     const summary=dashboard?overviewFields(row,team,tabs,hasSchedule(tabs)):{};
+    if(dashboard)summary.status=initiativeStatus(summary.scheduleVisible?work:null,row.lifecycle);
     if(units&&role==="owner"&&settings?.enabled){
       summary.unitId=row.unitId;
       summary.assignment=row.assignment??0;
@@ -139,6 +139,7 @@ async function listPlans(env,actor,creator,dashboard){
 
 export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
+  if(input?.action==="setInitiativeStatus")return setInitiativeStatus(env,actor,input);
   if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();
   if(input?.action==="identity"||input?.action==="list"){

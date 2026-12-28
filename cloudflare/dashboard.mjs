@@ -265,13 +265,14 @@ function dashboard(data,{examples=true,local,progress}={}){
       return workspaceAccess(root,plans,creator,examples);
     }
     if(tab==="portfolio"){
-      typeNav=portfolio(plans,page,creator,units,canCombine,save);
+      typeNav=portfolio(plans,page,creator,units,canCombine,save,id);
       typeNav.scrollLeft=offset;
       tabSizes.observe(typeNav);
       return;
     }
-    overview(plans,page==="my-work",creator,local);
-    if(page!=="my-work"&&plans.length)stopProgress=progress?.(plans,reloadSummary);
+    const current=plans.filter(p=>p.status!=="Archived");
+    overview(current,page==="my-work",creator,local,plans);
+    if(page!=="my-work"&&current.length)stopProgress=progress?.(current,reloadSummary);
   }
   draw();
   window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0)});

@@ -14,6 +14,7 @@ async function request(action,fields={}){
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
   const body=await res.json().catch(()=>null);
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
+  if(body?.reason==="statusChanged")throw Error("This initiative changed. Reload and check its status before trying again.");
   if(body?.reason==="unitInput")throw Error("Use a valid business unit name or selection.");
   if(body?.reason==="duplicateUnit")throw Error("This business unit already exists.");
   if(body?.reason==="invalidProfile")throw Error("Check your name, title and profile photo.");

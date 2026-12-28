@@ -39,6 +39,7 @@ async function readPortal(env,p,key,args){
     WHERE p.active=1 AND p.client=? AND EXISTS (${root})`;
   const values=[p.owner,p.client,...anchor];
   if(key==="projects_list"){
+    if(args.status)return {error:"Initiative status filters are available in RUDI only."};
     const {limit=10,offset=0}=args;
     const {results}=await db.prepare(`SELECT i.plan_uuid AS id,p.revision,p.document->>'$.name' AS name,
       p.document->>'$.month' AS month,p.document->>'$.type' AS type`+scope+
