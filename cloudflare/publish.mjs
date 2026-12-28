@@ -1,3 +1,4 @@
+import {requireProduction} from "./production-approval.mjs";
 import {isDeepStrictEqual as same} from "node:util";
 import {readFileSync} from "node:fs";
 import {checkpoint,pilot} from "./account.mjs";
@@ -180,7 +181,7 @@ async function verifyRegistry(api,clients,reviewed){
   }
 }
 
-export async function rollout(operator,{apply=false,clients,store,anchor,verify,request=fetch,source,reviewed=[],baseOnly=false,enableInvites=false}){
+export async function rollout(operator,{apply=false,clients,store,anchor,verify,request=fetch,source,reviewed=[],baseOnly=false,enableInvites=false,approve=requireProduction}){
   if(enableInvites&&!baseOnly)throw Error("Enable invitation email only during a base release");
   if(clients[0]!==pilot.client||new Set(clients).size!==clients.length)throw Error("Expected RUDI first and unique deployments");
   const {access}=await verify(operator);
@@ -193,6 +194,7 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
     entries.push(await prepareEntry(entry,source));
   }
   if(!baseOnly)for(const site of reviewed)entries.push(await prepareReviewed(operator,site,access.issuer,request));
+  if(apply&&entries[0].change)await approve(operator,source);
   const results=[];
   for(const entry of entries){
     const {target,change}=entry;

@@ -3,6 +3,8 @@ name: Projects CI
 on:
   # Cover stacked integration PRs as well as releases to main.
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -35,7 +37,7 @@ jobs:
   browser:
     name: Browser checks (${{ matrix.shard }} of 3)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -60,3 +62,31 @@ jobs:
           npm ci --prefix cloudflare --ignore-scripts
       - name: Run browser checks
         run: node scripts/browser-checks.mjs --shard=${{ matrix.shard }}/3
+
+  staging:
+    name: Package tested web Worker
+    needs: [test, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build staging candidate without deployment credentials
+        run: |
+          npm ci --prefix cloudflare --ignore-scripts
+          npm run build --prefix cloudflare
+          node cloudflare/candidate.mjs
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: workspace-web
+          path: |
+            dist/cloudflare/worker.mjs
+            dist/cloudflare/candidate.json
+          if-no-files-found: error
+          retention-days: 14

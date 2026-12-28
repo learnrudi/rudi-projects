@@ -14,7 +14,7 @@ function allowed(path,method){
   const plan=/^\/workspace\/plans\/w-[0-9a-f]{64}(\/.*)?$/.exec(path);
   if(!plan)return false;
   if(!plan[1])return true;
-  return method==="POST"?plan[1]==="/uploads":/^\/(activity|files|permissions)(\/[\w-]+)?$/.test(plan[1]);
+  return method==="POST"?["/uploads","/workflows"].includes(plan[1]):/^\/(activity|files|permissions)(\/[\w-]+)?$/.test(plan[1]);
 }
 
 // Build a fresh environment. No mail, integrations, public delivery, automation or production bindings.

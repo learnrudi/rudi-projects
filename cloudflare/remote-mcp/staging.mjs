@@ -64,7 +64,7 @@ export async function inventory({api,email,account},policy,destination=staging){
   if(app&&selected!==policy&&destination.authorizePair){
     await destination.authorizePair(api,selected,app);
     checkApp(app,selected,destination);
-  }else if(app)checkApp(app,policy,destination);
+  }else if(app)(destination.check??checkApp)(app,policy,destination);
   const routes=await api("/zones/"+zone+"/workers/routes");
   if(routes.some(r=>coversHost({domain:r.pattern},target.host)||r.script===target.worker))
     throw Error("Unexpected Worker route.");

@@ -1,7 +1,6 @@
 import {inviteBindings,registeredSender} from "./invite-sender.mjs";
 import {operatorRequest} from "./operator-request.mjs";
 import {pilot} from "./account.mjs";
-import {workerBundle} from "./bundle.mjs";
 import {checksum} from "./storage.mjs";
 import {query} from "./provision.mjs";
 
@@ -62,10 +61,12 @@ export async function updatePilotEditor(connection,receipt,access,workspace){
   await publishWorker(connection,receipt,access,true,workspace);
 }
 
-async function publishWorker({api,target=pilot},{state,save},access,approvedPilotUpdate,workspace){
+async function publishWorker(operator,{state,save},access,approvedPilotUpdate,workspace){
+  const {api,target=pilot}=operator;
   const root="/workers/scripts/"+target.worker;
   if(!state.seeded||!state.db||!state.bucketCreated)throw Error("Storage verification required");
   if(!access&&(state.domain||state.live||state.configured))throw Error("Cannot stage over an activated Worker");
+  const {workerBundle}=await import("./bundle.mjs");
   const source=await workerBundle();
   const config=metadata(state.db,access,target,workspace);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
@@ -73,6 +74,10 @@ async function publishWorker({api,target=pilot},{state,save},access,approvedPilo
     if(state.domain&&!approvedPilotUpdate)throw Error("An attached Worker requires separate update approval");
     const current=(await api("/workers/scripts")).find(w=>w.id===target.worker);
     if(current?.etag!==state.workerTag||Boolean(current)!==Boolean(state.workerTag))throw Error("Worker changed during activation");
+    if(approvedPilotUpdate){
+      const {requireProduction}=await import("./production-approval.mjs");
+      await requireProduction(operator,source);
+    }
     const body=workerBody(config,source);
     const deployed=await api(root,{method:"PUT",body});
     if(!deployed.etag||deployed.id!==target.worker)throw Error("Unexpected Worker receipt");
