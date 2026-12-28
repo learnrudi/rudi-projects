@@ -597,6 +597,12 @@
       "title": "Release Workspace 0.9.22 with owner MCP Team management and assignment",
       "merged_at": "2026-12-28T05:00:53Z",
       "merge_commit_sha": "a014989c997641812d16d383da415e61f157c140"
+    },
+    {
+      "number": 100,
+      "title": "Workspace 0.9.23 · Verify owner sign-ins and isolate MCP organization selection",
+      "merged_at": "2026-12-28T15:25:19Z",
+      "merge_commit_sha": "05d7f2b6ea736c51ec994e90fc3964a164ef482d"
     }
   ]
 }
