@@ -663,6 +663,12 @@
       "title": "Enable explicitly reviewed portal writes on the Owner MCP",
       "merged_at": "2026-12-28T22:54:48Z",
       "merge_commit_sha": "ca7413fa6d8f34ee32ec29ea9e6d08bc6157946e"
+    },
+    {
+      "number": 112,
+      "title": "Keep Mac browser checks from taking over Google Chrome",
+      "merged_at": "2026-12-28T22:56:35Z",
+      "merge_commit_sha": "89bcfb31008cc7ca958e72577de4d9eec753bbaa"
     }
   ]
 }
