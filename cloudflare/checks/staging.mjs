@@ -34,6 +34,35 @@ test("sandbox requires its own origin, signed owner and audience, blocks externa
   assert.equal((await mixed.mf.dispatchFetch(sampleOrigin)).status,503);
 });
 
+test("both verified staging emails share one sample owner and reject everyone else",async t=>{
+  const email="example@learnrudi.com";
+  const link={app:"app",aud:"aud",domain:target.host,alternate:email,owner:sampleOwner,
+    policy:"pair",original:"single"};
+  const state={db:"demo",app:"app",aud:"aud",issuer:"issuer",webOwner:link};
+  const config=configuration(state,sampleOwner,sha);
+  const values=Object.fromEntries(config.bindings.map(b=>[b.name,b.text]));
+  assert.equal(values.STAGE_OWNER,email);
+  assert.equal(values.STAGE_FALLBACK,sampleOwner);
+  for(const patch of [{app:"other"},{aud:"wrong"},{domain:"other.invalid"},{owner:"changed"},
+      {alternate:"other@example.org"},{policy:"single"}])
+    assert.throws(()=>configuration({...state,webOwner:{...link,...patch}},sampleOwner,sha),/registration/);
+  const {mf,token}=await simulator(null,{STAGE_OWNER:email,STAGE_FALLBACK:sampleOwner});
+  t.after(()=>mf.dispose());
+  async function request(login,aud){
+    return mf.dispatchFetch(sampleOrigin+"/workspace/api",{method:"POST",body:JSON.stringify({action:"list"}),
+      headers:{Origin:sampleOrigin,"Content-Type":"application/json","Cf-Access-Jwt-Assertion":await token(login,aud)}});
+  }
+  for(const login of [email,sampleOwner]){
+    const res=await request(login);
+    assert.equal(res.status,200);
+    const list=await res.json();
+    assert.equal(list.email,sampleOwner);
+    assert.equal(list.plans.length,2);
+    assert.equal((await request(login,"other")).status,401);
+  }
+  assert.equal((await request("unlisted@learnrudi.com")).status,403);
+});
+
 test("localhost rejects cross-site posts and unexpected host names",async t=>{
   const server=await localServer();
   t.after(()=>server.close());

@@ -201,7 +201,7 @@ async function serve(request,env){
   const actor=identity&&!guest&&baseWorkspace(env)?webPrincipal(env,identity,audience):identity;
   if(!actor)return workspaceHome?reply(401,alias?WORKSPACE_SIGN_IN.replace('href="/workspace"','href="/"'):WORKSPACE_SIGN_IN,"text/html"):reply(401);
   if(env.sample){
-    if(actor.email!==env.login)return reply(403);
+    if(actor.email!==env.login&&(!env.fallback||actor.email!==env.fallback))return reply(403);
     actor.email=env.WORKSPACE_OWNER;
     actor.sub="sample-owner";
   }

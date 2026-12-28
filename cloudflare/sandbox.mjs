@@ -24,7 +24,7 @@ export async function sandbox(request,env,serve){
   if(Object.keys(env).some(key=>!key.startsWith("STAGE_"))||!env.STAGE_DB||!env.STAGE_FILES||
     !env.STAGE_OWNER||!env.STAGE_AUD||!env.STAGE_ISSUER||!(/^(local|[a-f0-9]{40})$/).test(env.STAGE_BUILD))
     return new Response(null,{status:503});
-  const sample={sample:true,login:env.STAGE_OWNER,DB:env.STAGE_DB,FILES:env.STAGE_FILES,
+  const sample={sample:true,login:env.STAGE_OWNER,fallback:env.STAGE_FALLBACK,DB:env.STAGE_DB,FILES:env.STAGE_FILES,
     HOST:"rudi-projects.learnrudi.com",CLIENT:"rudi",TASK_MANAGER:"1",
     WORKSPACE_OWNER:sampleOwner,WORKSPACE_DOMAIN:"example.org",
     ACCESS_AUD:"unused",WORKSPACE_AUD:env.STAGE_AUD,ACCESS_ISSUER:env.STAGE_ISSUER};

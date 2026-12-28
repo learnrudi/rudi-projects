@@ -1,3 +1,5 @@
+import {stageOwners} from "./stage-owners.mjs";
+import {verifyWebOwner} from "./web-owner-policy.mjs";
 import {connect} from "./account.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 import {ownerReceipt,inventory} from "./remote-mcp/staging.mjs";
@@ -16,16 +18,25 @@ function check(app,policy){
     app.self_hosted_domains?.some(name=>name!==target.host))throw Error("Staging Access configuration changed");
 }
 
-async function prepare(operator,apply,verify){
+async function prepare(operator,apply,verify,owners){
   const {api,email}=operator;
   const policy=await ownerReceipt(operator);
   const {state,save}=receipt(operator,apply);
-  const inspect=()=>inventory(operator,policy,{target,label,check});
+  const inspect=async()=>{
+    const live=await inventory(operator,policy,{target,label,check:(app,id)=>check(app,state.webOwner?.policy??id)});
+    if(state.webOwner)await verifyWebOwner(api,live.app,policy,email,state.webOwner);
+    return live;
+  };
   let live=await inspect();
   await storage(api,state);
   if(live.app?.id!==state.app||live.domain?.id!==state.domain||!!live.worker!==!!state.workerTag||
     state.app&&(live.app.aud!==state.aud||state.issuer!==live.issuer))throw Error("Unexpected staging resources");
   console.log("RUDI staging owner, account and zone verified.",{access:!!live.app,storage:!!state.db,worker:!!live.worker,host:!!live.domain});
+  if(owners){
+    const result=await stageOwners(operator,{state,save},policy,apply);
+    console.log(JSON.stringify(result));
+    return;
+  }
   if(!apply&&!verify)return;
   if(apply&&!state.app){
     const app=await api("/access/apps",{method:"POST",body:{name:label,type:"self_hosted",domain:target.host,
@@ -69,15 +80,16 @@ async function prepare(operator,apply,verify){
 
 try{
   const mode=process.argv[2];
-  const apply=mode==="--setup-web-staging";
-  if(!process.env.PROJECTS_ACCESS_TOKEN||!["--plan-web-staging","--verify-web-staging","--setup-web-staging"].includes(mode))
+  const owners=["--plan-stage-owners","--apply-stage-owners"].includes(mode);
+  const apply=mode==="--setup-web-staging"||mode==="--apply-stage-owners";
+  if(!process.env.PROJECTS_ACCESS_TOKEN||!owners&&!["--plan-web-staging","--verify-web-staging","--setup-web-staging"].includes(mode))
     throw Error("Use the interactive staging provisioner");
-  if(apply){
+  if(apply||owners){
     const git=(...args)=>execFileSync("git",args,{cwd:primaryCheckout(),encoding:"utf8"}).trim();
     if(primaryCheckout().href!==new URL("../",import.meta.url).href||git("branch","--show-current")!=="main"||
       git("status","--porcelain")||git("rev-parse","HEAD")!==mainHead())throw Error("Use clean accepted main for staging");
   }
-  await prepare(connect(),apply,mode==="--verify-web-staging");
+  await prepare(connect(),apply,mode==="--verify-web-staging",owners);
 }catch(error){
   console.error("Staging paused.",error instanceof SyntaxError?"Invalid configuration":error.message);
   process.exitCode=1;

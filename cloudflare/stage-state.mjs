@@ -33,6 +33,15 @@ export function receipt(operator,write=false){
 export function configuration(state,email,sha){
   if(!state.db||!state.aud||!state.issuer||!sha||!email)throw Error("Incomplete staging configuration");
   const values={STAGE_BUILD:sha,STAGE_OWNER:email,STAGE_ISSUER:state.issuer,STAGE_AUD:state.aud};
+  const link=state.webOwner;
+  if(link){
+    if(!state.app||link.app!==state.app||link.domain!==target.host||link.aud!==state.aud||
+       link.owner!==email||!link.policy||link.original===link.policy||
+       typeof link.alternate!=="string"||!/^[a-z0-9._+-]+@learnrudi\.com$/.test(link.alternate)||link.alternate===email)
+      throw Error("Check staging owner registration");
+    values.STAGE_OWNER=link.alternate;
+    values.STAGE_FALLBACK=email;
+  }
   return {main_module:"worker.mjs",compatibility_date:"2026-08-01",bindings:[
     {type:"d1",name:"STAGE_DB",id:state.db},{type:"r2_bucket",name:"STAGE_FILES",bucket_name:target.bucket},
     ...Object.entries(values).map(([name,text])=>({type:"plain_text",name,text}))]};

@@ -3,7 +3,7 @@ import {execFileSync} from "node:child_process";
 import {homedir} from "node:os";
 import {join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {existsSync,mkdirSync,writeFileSync,readFileSync} from "node:fs";
+import {existsSync,mkdirSync,writeFileSync,readFileSync,lstatSync,renameSync,linkSync} from "node:fs";
 import {primaryCheckout} from "./portal-home.mjs";
 import {directory,service,receipt} from "./stage-state.mjs";
 import {mainHead,hash} from "./stage-candidate.mjs";
@@ -19,7 +19,8 @@ if(source.includes("import.meta.url")||source.includes("__require("))throw Error
 if(process.argv[2]==="--check"){
   console.log("Pinned staging job",hash(source),source.length);
 }else{
-  if(process.argv.length!==2||process.platform!=="darwin"||new URL("../",import.meta.url).href!==root.href||
+  const replace=process.argv[2]==="--replace-job"&&process.argv.length===5;
+  if((!replace&&process.argv.length!==2)||process.platform!=="darwin"||new URL("../",import.meta.url).href!==root.href||
     git("branch","--show-current")!=="main"||git("status","--porcelain")||git("rev-parse","HEAD")!==mainHead())
     throw Error("Install on RUDI Mac from clean accepted main");
   const operator=connect();
@@ -36,6 +37,24 @@ if(process.argv[2]==="--check"){
     EnvironmentVariables:{PATH:path,HOME:homedir(),GH_PROMPT_DISABLED:"1",GH_NO_UPDATE_NOTIFIER:"1"},
     WorkingDirectory:directory,RunAtLoad:true,StartInterval:300,StandardOutPath:log,StandardErrorPath:log};
   const xml=execFileSync("/usr/bin/plutil",["-convert","xml1","-o","-","-"],{input:JSON.stringify(settings)});
+  if(replace){
+    const prior=process.argv[3],next=process.argv[4];
+    const current=()=>{
+      const stat=lstatSync(file);
+      if(!stat.isFile()||stat.uid!==process.getuid()||stat.mode&0o077||
+        !readFileSync(plist).equals(xml)||hash(readFileSync(file))!==prior||
+        hash(source)!==next||prior===next)throw Error("Verify installed and reviewed staging job digests");
+    };
+    current();
+    const temp=file+"."+crypto.randomUUID();
+    writeFileSync(temp,source,{flag:"wx",mode:0o600});
+    linkSync(file,file+"."+prior+"."+crypto.randomUUID()+".previous");
+    current();
+    renameSync(temp,file);
+    if(hash(readFileSync(file))!==next)throw Error("Check staging job installation");
+    console.log("Replaced staging job",next);
+    process.exit(0);
+  }
   for(const [name,data] of [[file,source],[plist,xml]]){
     if(existsSync(name)){
       if(!readFileSync(name).equals(Buffer.from(data)))throw Error("Existing staging job differs. Review before replacing it.");
