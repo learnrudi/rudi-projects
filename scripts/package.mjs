@@ -23,14 +23,18 @@ export function build(options) {
 export const exampleNav=()=>readFileSync(new URL("src/example-nav.html",root),"utf8").trim();
 export const exampleStyles=()=>readFileSync(new URL("src/examples.css",root),"utf8");
 
-export function galleryPage({styles="",script="",portfolio=false}={}){
-  const examples=JSON.stringify(examplePlans()).replaceAll("<","\\u003c");
-  let gallery=readFileSync(new URL("src/examples.html",root),"utf8").replace("__EXAMPLE_DATA__",()=>examples);
+export function galleryPage({styles="",script="",portfolio=false,samples=examplePlans(),prepareGallery,prepareEditor}={}){
+  const examples=JSON.stringify(samples).replaceAll("<","\\u003c");
+  let gallery=readFileSync(new URL("src/examples.html",root),"utf8");
+  if(prepareGallery)gallery=prepareGallery(gallery);
+  gallery=gallery.replace("__EXAMPLE_DATA__",()=>examples);
   gallery=gallery.replace("<!-- EXAMPLE NAV -->",exampleNav);
   const theme=exampleStyles();
   if(portfolio)gallery=gallery.replace("<span>Editable samples</span>",
     '<a class="demoPortfolio" href="/portfolio">Portfolio Gantt <span aria-hidden="true">→</span></a>');
-  let html=page({theme:theme+styles}).replace("<!-- EXAMPLES -->",()=>gallery);
+  let html=page({theme:theme+styles});
+  if(prepareEditor)html=prepareEditor(html);
+  html=html.replace("<!-- EXAMPLES -->",()=>gallery);
   if(script){
     if(/<\/script/i.test(script))throw Error("Unsafe gallery script");
     html=html.replace(/(<script type="module">[\s\S]*?)<\/script>/,(_,start)=>start+"\n"+script+"</script>");
