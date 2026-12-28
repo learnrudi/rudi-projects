@@ -21,6 +21,10 @@ export const oauth={
   }
 };
 
+// The owner connector has its own grant lifetime. Browser Access and
+// staging retain their independent sessions.
+export const ownerOAuth={...oauth,grant:{...oauth.grant,session_duration:"336h"}};
+
 // Match the original approved RUDI account without opening a plan or changing the journal.
 export async function ownerReceipt({account,email}){
   const file=new URL("private/cloudflare-rudi.local.json",primaryCheckout());

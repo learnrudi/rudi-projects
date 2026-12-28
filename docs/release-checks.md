@@ -85,6 +85,13 @@ a competing claim, interrupted work, human review, replay, revoked membership
 and R2 recovery. Confirm that a Project, Campaign and report-only MCP session
 cannot start a run. Recheck the connected client tool inventory after release.
 
+Run `node --test cloudflare/checks/remote-mcp-workforce.mjs` and
+`python3 -B test/workforce_setup.py` for synthetic owner isolation, stale
+versions, interrupted transactions, scope changes, active runs, shared Team
+identities and reopening the receipt links in the web app. Repeat from
+Codex to Claude and in reverse on an approved, provisioned sample before
+claiming client adoption. SDK fixture names alone cannot verify installed hosts.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions

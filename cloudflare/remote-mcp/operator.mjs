@@ -8,7 +8,7 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN||process.env.RUDI_RELEASE_SERVICE)throw Error("Use the interactive Projects provisioner.");
   const operator=connect();
   const policy=await ownerReceipt(operator);
-  if(/-(maintenance|callback|directory|writer)-owner$/.test(process.argv[2])){
+  if(/-(maintenance|callback|directory|writer|session|setup)-owner$/.test(process.argv[2])){
     const {maintain}=await import("./owner-maintenance.mjs");
     await maintain(operator,policy,process.argv[2]);
   }else if(process.argv[2].endsWith("-owner")){

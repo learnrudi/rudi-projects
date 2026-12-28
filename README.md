@@ -33,17 +33,26 @@ For the online CLI run `rudi-projects --help directory`. The separate `--owner` 
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
 
-For a separately configured 0.9.30 remote owner MCP, use
+For a separately configured 0.9.31 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
 Never substitute another organization on failure. The local CLI and stdio
 server keep their original folder boundaries and do not provide these tools.
 
+If the Owner MCP advertises `business_units_list`, match the requested RUDI
+unit by name and pass its `businessUnitId` when creating or updating a private
+initiative. For updates, copy the current assignment revision from
+`initiatives_read`. See [Choose a business unit](docs/remote-mcp.md#choose-a-business-unit)
+for previews, clearing and conflict handling.
+
 For writable RUDI initiatives, page through `tasks_list` to check dependencies.
-Pass the exact `taskId` for notes and comment history. For approved work use
-`tasks_save` with the latest revision and `task.appendNote` to preserve prior
-evidence. Read back the saved item. Browser refresh is optional for review.
+Pass the exact `taskId` for notes and comment history. On supporting
+Owner MCP versions, use `tasks_save` with `task.parentId` when creating
+a subtask or `task.comment` to post directly in the thread. Use
+`task.appendNote` to append evidence to existing notes. Check the latest
+revision and read back the saved task. See the [task examples](docs/remote-mcp.md#create-a-subtask-or-post-a-comment)
+and [Owner MCP coverage](docs/owner-mcp-coverage.md).
 
 The hosted **RUDI Workspace Owner** connector lists the signed-in RUDI portfolio.
 Use `initiatives_list` with `status` set to `Current` (default, excludes archived),
@@ -51,6 +60,14 @@ Use `initiatives_list` with `status` set to `Current` (default, excludes archive
 including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
+
+### Set up a workforce from a conversation
+
+With the [Owner MCP setup tools](docs/remote-mcp.md#review-a-workforce-setup-in-codex-or-claude),
+an authorized owner can review multiple Operations, setup Projects, shared
+specialists, tasks, Library links and workflows in Codex or Claude. Revise
+the selection in chat and confirm the exact preview before saving. No run,
+invitation, schedule or provider connection starts from setup.
 
 ### Reuse a team for each new request
 
@@ -91,9 +108,9 @@ parcel research and require both finance and zoning before the final brief.
 Add a specialist once to Team and update the workflow for new requests.
 Use a separate Project when a request needs its own timeline and membership.
 
-### Local tools in 0.9.30
+### Local tools in 0.9.31
 
-The 0.9.30 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.31 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`

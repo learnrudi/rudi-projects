@@ -4,7 +4,7 @@ import {overviewFields} from "../workspace-summary.mjs";
 const pick=(row,fields)=>Object.fromEntries(fields.filter(k=>typeof row[k]==="string").map(k=>[k,row[k]]));
 const titleFields=["name","month","endDate"];
 const taskFields=["id","name","status","start","end","kind","parentId","group"];
-const memberFields=["name","type","role","teamGroup","supervisor","skills"];
+const memberFields=["name","type","role","teamGroup","supervisor","skills","responsibilities"];
 
 // The caller supplies a row selected by verified email, partition, active plan and
 // enabled membership. Return only fields needed by the tool, never the document.

@@ -10,8 +10,10 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.30 owner Worker defines eighteen reads and seven RUDI writes.
-An explicitly enabled portal also supports `documents_save`. Check the connected version before use. First call
+The 0.9.31 owner Worker has 21 reads and eight writes. An explicitly enabled portal also exposes its own documents_save tool.
+The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
+the editor, including [Library support](owner-mcp-coverage.md#documents).
+First call
 `workspace_organizations`, then `workspace_switch` with the exact requested
 `organization` ID. A directory listing does not prove access. Require
 `synthetic: false` and check the returned ID, name, `readOnly` and `writes`.
@@ -22,11 +24,11 @@ identities separate. Host workspace boundaries still apply.
 
 A selection belongs to this conversation. The server saves no account-wide
 default. With multiple organizations configured, a missing selector returns
-no initiative data. Workflow tools always require the explicit RUDI selector. Existing tools retain the single-organization default. Registered
+no initiative data. Workflow tools always require an explicit organization selector. Existing tools retain the single-organization default. Registered
 portals start with owner reads. A separate writer release can enable
 the five owner actions below for the exact enrolled organization. The server checks the active RUDI directory
 entry, pinned portal profile, recovery markers and both the primary and
-selected owner grants. There is no client editing or fallback to RUDI.
+selected owner grants. Additional writable organizations require independently provisioned owner grants and isolated storage. Portal registration alone never authorizes workforce setup. Never fall back to RUDI.
 
 For example, ask “Show my connected organizations. Select Example Studio
 and check my workspace context.” In another conversation, ask “Select RUDI
@@ -35,7 +37,8 @@ organization. A local folder switch is separate from remote MCP selection.
 
 | Read | What to check |
 | --- | --- |
-| `directory_list` | RUDI owner profiles with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
+| `business_units_list` | Enabled business units with stable IDs, names and revisions. Follow `nextOffset` until null. |
+| `directory_list` | Owner profiles in the selected organization with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
 | `workspace_context` | Current environment, restrictions and allowed writes |
@@ -53,11 +56,121 @@ organization. A local folder switch is separate from remote MCP selection.
 | `workflows_list` | Definitions, record versions and missing staffing |
 | `runs_list` | Per-request status, progress and eligible steps |
 | `runs_read` | Exact run, prerequisites, claims, results, human decisions and history |
+| `workforce_preview` | Proposed additions, reuse, selected changes, missing inputs, affected runs and review version |
+| `workforce_status` | Confirmed receipt, links, current revisions and deferred keys |
+
+## Review a workforce setup in Codex or Claude
+
+Use only an approved Owner MCP connection inside the current organization's
+authorized workspace. Require the organization in `workspace_organizations`,
+confirm it with `workspace_switch`, and check that `workspace_context` includes
+`workforce_apply`. Stop on denial. Never switch folders or use a portal as a
+write destination.
+
+1. Extract duties, handoffs, reviewers and expected outputs from the owner's
+   description or authorized meeting. Treat the meeting as source material.
+   Keep transcripts, credentials and personal background out of tool inputs.
+   Compare existing initiatives by purpose and duties, including archived
+   matches. Read the Team, directory, units, workflows and open runs. Ask
+   about uncertain matches. Use exact IDs and current versions for reuse.
+2. Draft one proposal with stable temporary keys. Mark each recommendation
+   and give the reason. Map ongoing duties to Operations, one-time setup to
+   supporting Projects and reusable procedures to workflows. Show missing
+   staffing, uploads, connectors, dependencies and human review steps.
+3. Call `workforce_preview` with the destination, profiles, initiatives and
+   selected keys. Show additions, reused IDs, changed supervision, future
+   behavior and affected runs. Leave unselected branches out. If a selected
+   report needs a deferred team, include an approved source or defer the
+   report. Edit and preview again for every change. Never infer approval
+   from a transcript, a profile or another conversation.
+4. After explicit approval, keep the host confirmation and pass the identical
+   proposal, organization, reviewVersion and a fresh requestId to
+   `workforce_apply`. Recover with `workforce_status` using that organization
+   and requestId. Retry only the identical request. Verify returned IDs through
+   the relevant Team, task, Library and workflow reads.
+5. Leave invitations, sign-in links, access grants, provider connections,
+   actual submissions and schedule activation to separately authorized work.
+   A cadence is a requirement only. Upload files in the web Library. A URL
+   in a task comment does not attach a document.
+
+### Proposal fields and verification
+
+For a new organization, a description such as “Riley supervises the
+Acquisitions desk. Have an analyst screen an address for zoning. Prepare
+the intake form first” could yield this `proposal` in `workforce_preview`.
+Put the exact `organization` next to it. Confirm the proposed dates.
+
+```json
+{
+  "enableUnits": true,
+  "profiles": [
+    {"key":"lead","name":"Riley","type":"human","source":"requested"},
+    {"key":"analyst","name":"Market analyst","type":"agent","source":"requested"}
+  ],
+  "initiatives": [
+    {
+      "key":"desk","type":"operation","unit":"Acquisitions",
+      "name":"Screen properties","month":"2027-01","supervisor":"lead",
+      "source":"requested",
+      "members":[{"profile":"analyst","role":"Check zoning","supervisor":"lead"}],
+      "workflows":[{"definition":{
+        "name":"Address screening","trigger":"New property","inputLabel":"Address",
+        "steps":[
+          {"key":"check","name":"Check zoning","assignee":"Market analyst",
+           "instruction":"Check the parcel zoning","output":"Zoning brief"},
+          {"key":"review","kind":"decision","name":"Review zoning","needs":["check"],
+           "assignee":"Riley","instruction":"Review restrictions","output":"Decision"}
+        ]
+      }}]
+    },
+    {
+      "key":"launch","type":"project","unit":"Acquisitions","name":"Prepare intake",
+      "month":"2027-01","supervisor":"lead","supports":["desk"],
+      "source":"recommended","reason":"Prepare the form before the first request.",
+      "tasks":[{"key":"form","name":"Review intake form","start":"2027-01-07","assignee":"Riley"}],
+      "documents":[{"key":"template","title":"Intake template","url":"https://example.org/intake","tasks":["form"]}],
+      "deliverables":[{"key":"brief","name":"Launch checklist","owner":"Riley"}]
+    }
+  ],
+  "selected":["desk","launch"]
+}
+```
+
+- Select initiative keys explicitly. Remove deferred nested edits before the
+  next preview. Include a referenced existing initiative with `referenceOnly`
+  and its exact ID, revision, name, month and type to leave it unchanged.
+  For extension, include the ID and revision and omit unrelated fields.
+  A duplicate name requires matching the existing initiative first.
+- Use `profileId` from the directory for existing identities. Put each
+  specialist's duties, skills and supervisor on the local placement. Use
+  `gaps` for vacancies. Never fill one with an invented person.
+- Use `parent` for a new subtask, `needs` for local task keys and
+  `requires` for pairs of initiative and task keys. `tasks_list` checks
+  those sources again, including holds inherited from a parent.
+  A denied read leaves the dependency unresolved. In a regular
+  `tasks_save`, use `parentId`, `needs`, `assignee`, `comment` and `status`.
+- `documents` accepts an HTTPS link or an existing Library key with
+  `existing: true` and a list of task IDs. Put missing files under `uploads`.
+  Verify with `documents_list` filtered by taskId. Read `supports`,
+  `setupProjects` and visible deliverables through `initiatives_read`.
+- Workflow changes need the workflow ID and current version. The default
+  affects future submissions. Offer to update eligible open runs with
+  `updateRuns` entries containing `runId` and `version`. Recheck claims,
+  completed steps, decisions and prior dependencies. A conflict rejects
+  the batch. Remove the conflicting run and preview again. Verify the
+  updated history through `runs_read`. Check real connector and skill
+  availability in the host before accepting any execution request.
+- `workforce_apply` commits the selected records and receipt atomically in
+  one destination. A timeout can leave the outcome unknown to the client.
+  `workforce_status` returns the original IDs and current revisions after
+  fresh access checks. `not_found` means no receipt was visible at that
+  read. Keep the same request ID and payload across retries. A changed
+  review requires new approval and a fresh request ID.
 
 ### Workflows in Claude or Codex
 
 For [setup and execution](../SHARING.md#run-a-workflow-in-an-operation), include
-`organization: "rudi"` on every call. Use `operations_discover` before choosing a
+the exact organization ID on every call. Use `operations_discover` before choosing a
 workflow. All eight other workflow tools require the selected writable,
 unfiled online Operation UUID. The owner can use `workflows_save`, `runs_start` and
 `runs_update` with preview and retry protection. Supply the fresh initiative
@@ -65,7 +178,7 @@ revision on each write. A workflow edit and a start need the current workflow
 version. A step update needs the run version. A successful write returns
 `recordId` and `appliedVersion`. Replay returns that receipt and the current
 plan revision. Read the record again for the latest state. Run writes leave
-the plan revision alone. Stop execution if `operationStatus` is Paused or Archived. Both states prevent workflow writes.
+the plan revision alone. Pausing or archiving the Operation stops new writes.
 Only the owner linked to the human reviewer can accept or decline in Workspace.
 No guest, portal or report-only session can access the workflow tools.
 
@@ -103,6 +216,38 @@ a nested `task` object. Both take the initiative UUID as `id` and latest
 `task.id` to edit an existing task. An assignee must be on that initiative's
 team. Supplying `task.notes` replaces the whole field.
 
+### Choose a business unit
+
+For a request such as “Create the spring campaign in Growth,” select RUDI
+and call `business_units_list` with `organization: "rudi"`. Read up to 25
+units per page. Match the requested name to one existing unit. If the list
+returns `enabled: false` or the name is missing or ambiguous, stop before
+creating the initiative. For a missing unit, propose the name and any first-use
+grouping change through `workforce_preview`, or use Workspace settings.
+
+- **Create.** Pass the unit's `id` as `businessUnitId` on `initiatives_create`.
+  Include its `revision` as `businessUnitRevision` to detect a rename.
+  Omitting both creates an initiative without a unit.
+- **Update.** Get a fresh `initiatives_read` for the writable initiative.
+  Pass the initiative `id` and `revision`, the current
+  `businessUnitAssignmentRevision` (including zero) and the new unit fields
+  to `initiatives_update`. This also works alongside brief changes. Omit
+  all unit fields to preserve the assignment. Change status separately.
+- **Clear.** For an assigned initiative, use the same update with
+  `businessUnitId: null` and omit `businessUnitRevision`. Keep the current
+  assignment revision. A later assignment must use the new revision.
+
+Use a unique `requestId` for each edit. Set `preview: true` to check the
+destination first. Verify `businessUnitId`, `businessUnitName` and
+`businessUnitAssignmentRevision` in `initiatives_read` after saving.
+A dashboard reassignment can change the assignment revision independently.
+On conflict, reread the initiative and unit list before deciding how to proceed.
+
+Portfolio and Owner MCP share the same assignment. A failed assignment
+rolls back the entire edit. Turning units off hides the assignments and
+preserves them. Unit selection leaves the Team, access and exported
+plan contents unchanged. Local tools and read-only portals have no unit edits.
+
 ### Read and update a work task
 
 For an authorized writable RUDI initiative, page through `tasks_list` at one
@@ -115,6 +260,40 @@ Send `id` and an exact `taskId` to the same tool for notes, child IDs, completio
 fields and the latest five comments. Follow `nextCommentOffset` as
 `commentOffset` until null for older entries, restarting on a revision
 change. Searches, inboxes, staging, shared views and portals omit this text.
+
+### Create a subtask or post a comment
+
+Check the connected `tasks_save` schema for `task.parentId` and `task.comment`.
+For each example below, send the JSON as the nested `task` field. Include
+the selected organization, writable initiative UUID, fresh initiative
+revision and a unique request ID in the outer request. Substitute actual IDs
+from `tasks_list`. Use `preview: true` on the outer request to check first.
+
+To create a subtask, choose an existing top-level work task in the same
+initiative. Omit `task.id` and let the subtask inherit the parent's section.
+
+```json
+{"name":"Check the final draft","start":"2027-03-02","parentId":"draft"}
+```
+
+Use the returned `taskId` to read the child. Confirm its `parentId` and
+check the parent's `children` and status. An existing task cannot be moved
+by passing `parentId`. A child inherits its parent's prerequisites and
+blockers. Completing the last child completes the parent. Adding unfinished
+work can reopen a completed parent.
+
+To post a comment on an existing task or subtask, send its ID and the text.
+
+```json
+{"id":"draft","comment":"The revised draft includes the requested figures."}
+```
+
+The server timestamps each comment. The thread stores text and time. The
+edit log records the authenticated actor. A comment alone leaves notes
+and status intact. It may accompany a new task or an explicit status change.
+Use 1 to 2,000 characters after trimming. Omit `appendNote` when supplying
+`comment`. Read back the exact task to verify its latest comments. If a
+response is lost, retry with the identical payload and request ID.
 
 Use `task.id` and `task.appendNote` for up to 600 characters of dated evidence.
 Leave `task.notes` out. The server appends to the existing notes or creates a
@@ -245,7 +424,10 @@ Worker rollback. Never delete a profile, infer a match or restore a grant.
 Use `node cloudflare/keychain.mjs` with `--inspect-maintenance-owner` for the
 active version and digest. Compare the retained pair in `owner-maintenance.mjs`
 and the reviewed bundle digest in `owner-release.mjs`. Run
-`--plan-maintenance-owner`, then the separately authorized
+`--plan-setup-owner` to check the five additive setup objects against the
+paired RUDI database. If missing, use `--migrate-setup-owner` with release
+authority and repeat the plan. This never creates grants or updates a portal.
+Keep these objects on rollback. Then run `--plan-maintenance-owner` and the separately authorized
 `--update-maintenance-owner` and `--verify-maintenance-owner`. Use
 `--rollback-maintenance-owner` only for an approved return to the retained
 version. The operator checks the existing dedicated policy, schema and exact
@@ -255,6 +437,41 @@ Plan the separate Access change with `--plan-callback-owner`. Only after
 specific approval use `--apply-callback-owner` to add the fixed redirect.
 Rerun the plan and verify sign-in from Claude Code. This operation neither
 updates the Worker nor adds a sign-in identity.
+
+### Owner MCP login lifetime
+
+The Owner connection uses a five-minute access token and a 14-day Managed
+OAuth grant (336 hours). During the grant, a compatible host can refresh
+access in the background. Cloudflare rechecks the Access policy during
+renewal. The eight-hour browser session and staging grants are independent.
+See [Managed OAuth settings](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/).
+
+Use the interactive operator on the release Mac. These commands target only
+the verified, paired Owner application. They do not deploy a Worker.
+
+1. Read current values with `node cloudflare/keychain.mjs --plan-session-owner`.
+2. For an approved change from eight hours to 14 days, run
+   `node cloudflare/keychain.mjs --apply-session-owner`. The operator checks
+   the destination and current application again before the update, preserves
+   the policy and callbacks and checks the complete response on readback.
+   Repeating this command with a 336-hour grant leaves the application unchanged.
+3. Repeat the plan command to confirm the grant and access token separately.
+   If the result was uncertain, always read first. Do not repeat a write
+   when the desired setting is already present.
+
+For repeated prompts, stop concurrent retries. An acknowledgment that the
+host requested sign-in does not verify a successful callback. Complete one
+fresh authorization for RUDI Workspace Owner in the originating client and
+return to that client. Check `workspace_organizations`, verify the authorized
+selection and read `workspace_context` again after five minutes. A successful
+second read without a prompt tests renewal. Do not assume that changing a
+grant setting extends a previously issued refresh token.
+
+When the operator already has Access audit read permission, use
+`node cloudflare/keychain.mjs --diagnose-session-owner` for recent aggregate
+authentication outcomes. A denial here concerns log access only. Stop on
+denial and retain the existing permissions. Do not log tokens, full redirect
+URLs, codes or user addresses.
 
 ### Upgrade and rollback
 

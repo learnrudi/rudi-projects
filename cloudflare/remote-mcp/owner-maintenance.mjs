@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
+import {setupSchema} from "./setup-migration.mjs";
 import {runMigration,directorySchema} from "../directory-migration.mjs";
 import {deployedWorker,query} from "../provision.mjs";
-import {inventory,codeCallback,checkApp} from "./staging.mjs";
+import {inventory,codeCallback,checkApp,ownerOAuth} from "./staging.mjs";
 import {readFileSync} from "node:fs";
 import {isDeepStrictEqual as same} from "node:util";
 import {primaryCheckout} from "../portal-home.mjs";
@@ -9,8 +10,8 @@ import {baseStorage} from "./owner-deploy.mjs";
 import {identityBindings,identitySchema,checkPair,checkDedicated} from "./identity-policy.mjs";
 import {releaseOwner} from "./owner-release.mjs";
 
-const baseline={id:"46b9a4ed-511b-424d-b7ba-13e2c6ae5b27",
-  digest:"f8dfbef249945e0eedaae01c7e025dd6b87b71d78bc2d3409317d27cd6e2b6a6"};
+const baseline={id:"7196718a-04ee-49f0-9465-f807b70b7671",
+  digest:"ab23ba1439cf25ae9f40bfa8d17060464cedd6dfb84825bda522f9c313b305de"};
 
 const target={host:"workspace-mcp.learnrudi.com",worker:"rudi-workspace-mcp-owner"};
 const label="RUDI Workspace MCP owner";
@@ -26,6 +27,17 @@ export async function maintain(operator,policy,mode){
   if(!state.worker||!state.domain?.id||!state.app?.aud||state.app.policies[0].id===policy||
      state.app.aud!==field("MCP_AUD")||state.issuer!==field("ACCESS_ISSUER")||
      field("MCP_SCOPE")!=="rudi-online-owner")throw Error("Expected the paired owner release.");
+  if(mode.endsWith("-session-owner")){
+    const verified=async()=>{
+      const end=await inspect();
+      if(end.domain?.id!==state.domain.id||end.zone!==state.zone||end.issuer!==state.issuer||
+        end.app?.aud!==state.app.aud||end.app?.id!==state.app.id||end.app?.policies?.[0]?.id!==state.app.policies[0].id)
+        throw Error("Owner destination changed.");
+      return end;
+    };
+    if(mode==="--diagnose-session-owner")return sessionEvents(api,state.app);
+    return ownerSession({api,app:state.app,inspect:verified,apply:mode==="--apply-session-owner"});
+  }
   if(mode==="--inspect-maintenance-owner"){
     console.log("Paired owner MCP version.",{id:live.id,digest:field("MCP_BUILD"),bindings:live.bindings.map(b=>b.name)});
     return;
@@ -67,6 +79,16 @@ export async function maintain(operator,policy,mode){
     if(mode==="--rollback-maintenance-owner")throw Error("Use the scoped writer rollback.");
   }
   const release=mode=>releaseOwner({operator,target,bindings,mode,recheck,baseline});
+  const run=(sql,params)=>query(api,receipt.db,sql,params);
+  if(mode.endsWith("-setup-owner")){
+    await release("--plan-mcp-owner");
+    await recheck();
+    const ready=await setupSchema(run,mode==="--migrate-setup-owner");
+    console.log(ready?"Verified owner setup schema.":"Owner setup schema migration required.");
+    return;
+  }
+  if(["--update-maintenance-owner","--verify-maintenance-owner"].includes(mode)&&!await setupSchema(run))
+    throw Error("Check the owner setup migration first.");
   if(mode.endsWith("-directory-owner")){
     await release("--plan-mcp-owner");
     await recheck();
@@ -109,4 +131,42 @@ export async function callback({api,app,inspect,apply}){
   const next=(await inspect()).app;
   if(!same(comparable(next),comparable(expected)))throw Error("Recheck owner application before continuing.");
   console.log("Verified one added Claude Code callback and unchanged owner settings.");
+}
+
+// Access configuration only. No Worker publish, policy edit or token exchange.
+export async function ownerSession({api,app,inspect,apply}){
+  const policy=app.policies[0].id;
+  checkApp(app,policy,{target,label});
+  const desired=ownerOAuth.grant.session_duration;
+  const grant=app.oauth_configuration.grant;
+  if(!grant?.session_duration||!grant.access_token_lifetime)throw Error("Unknown OAuth grant settings.");
+  console.log("Verified owner durations",{accessToken:grant.access_token_lifetime,
+    refreshGrant:grant.session_duration,browser:app.session_duration,requestedGrant:desired});
+  if(!apply||grant.session_duration===desired)return;
+  if(grant.session_duration!=="8h")throw Error("Unexpected prior OAuth grant duration.");
+  const expected=structuredClone(app);
+  expected.oauth_configuration.grant.session_duration=desired;
+  const body={...expected,policies:[{id:policy,precedence:1}]};
+  for(const key of ["id","aud","created_at","updated_at","uid","account_id"])delete body[key];
+  if(!same((await inspect()).app,app))throw Error("Owner application changed. Recheck before applying.");
+  await api("/access/apps/"+app.id,{method:"PUT",body});
+  const saved=(await inspect()).app;
+  if(!same(comparable(saved),comparable(expected)))throw Error("Recheck owner application after the session update.");
+  console.log("Verified 14-day owner OAuth grant and unchanged remaining settings.");
+}
+
+// Aggregate only this application's recent authentication outcomes. Avoid
+// fetching addresses, client IPs, identifiers for individuals or credentials.
+export async function sessionEvents(api,app){
+  checkApp(app,app.policies[0].id,{target,label});
+  const since=new Date(Date.now()-24*60*60*1000).toISOString();
+  const query=new URLSearchParams({app_uid:app.id,app_uidOp:"eq",since,per_page:"100",
+    fields:"app_uid,allowed,created_at,action"});
+  const rows=await api("/access/logs/access_requests?"+query);
+  const events=rows.filter(r=>r.app_uid===app.id);
+  if(rows.length&&!events.length)throw Error("No verified owner events in result.");
+  const times=events.map(e=>Date.parse(e.created_at)).filter(Number.isFinite).sort((a,b)=>b-a);
+  console.log("Owner authentication events over 24 hours",{allowed:events.filter(r=>r.allowed===true).length,
+    denied:events.filter(r=>r.allowed===false).length,last:times.length?new Date(times[0]).toISOString():null,
+    recentIntervalsMinutes:times.slice(1,10).map((at,i)=>Math.round((times[i]-at)/60000))});
 }

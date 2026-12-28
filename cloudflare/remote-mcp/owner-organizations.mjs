@@ -1,4 +1,5 @@
 import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
+import {workforce} from "./workforce.mjs";
 import {workflowTool} from "../../src/workflow-tools.mjs";
 import {operationRequest} from "../operation-store.mjs";
 import {writerPin,portalWrites,writePortal,root} from "./portal-writer.mjs";
@@ -86,12 +87,21 @@ async function portalGuard(env,p,user,actor){
   };
 }
 
-export function organizationRouter(env,user,actor){
-  const store=ownerStore(env,actor);
-  const multiple=Boolean(env.MCP_PORTAL_WRITER||env.MCP_PORTAL||env.PORTAL_DB||env.PORTAL_FILES);
+async function authorized(target,identity,key,args,write){
+  if(key==="documents_save")return denied;
+  if(key.startsWith("workforce_"))return workforce(target,identity,key,args);
+  if(workflowTool(key))return operationRequest(target,identity,key,args);
+  const store=ownerStore(target,identity);
+  return (write?store.write:store.read)(key,args);
+}
+
+export function organizationRouter(env,user,actor,extra=[]){
+  const multiple=Boolean(extra.length||env.MCP_PORTAL_WRITER||env.MCP_PORTAL||env.PORTAL_DB||env.PORTAL_FILES);
   const directory=async()=>{
-    const p=await registered(env,actor.email);
-    return {organizations:p?[base,{id:p.id,name:p.name,readOnly:!p.writer}]:[base],explicitSelection:multiple};
+    const p=actor&&await registered(env,actor.email);
+    const organizations=actor?[base]:[];
+    if(p)organizations.push({id:p.id,name:p.name,readOnly:!p.writer});
+    return {organizations:[...organizations,...extra.map(d=>d.info)],explicitSelection:multiple};
   };
   async function route(key,{organization,...args},write=false){
     if(key==="workspace_organizations")return directory();
@@ -99,15 +109,15 @@ export function organizationRouter(env,user,actor){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
-    if(workflowTool(key)){
-      if(organization!==base.id)return denied;
-      return {...await operationRequest(env,actor,key,args),organization:base.id};
+    const selected=extra.find(d=>d.info.id===organization);
+    if(selected){
+      const result=await selected.run((target,identity)=>authorized(target,identity,key,args,write));
+      return {...result,organization,...(key==="workspace_context"?{workspace:selected.info.name}:{})};
     }
-    if(!organization||organization===base.id){
-      if(key==="documents_save")return denied;
-      const result=await (write?store.write:store.read)(key,args);
-      return {...result,organization:base.id};
-    }
+    if(!actor)return denied;
+    if(!organization||organization===base.id)
+      return {...await authorized(env,actor,key,args,write),organization:base.id};
+    if(workflowTool(key)||key.startsWith("workforce_")||["directory_list","business_units_list"].includes(key))return denied;
     const p=await registered(env,actor.email);
     if(!p||p.id!==organization)return denied;
     if(write&&(!p.writer||!portalWrites.includes(key)))return denied;
@@ -118,8 +128,8 @@ export function organizationRouter(env,user,actor){
   }
   return async(key,args,write)=>{
     const result=await route(key,args,write);
-    if(actor.proof&&(await principal(env,user))?.proof?.attempt!==actor.proof.attempt)return denied;
-    if(key==="workspace_context"&&!result.error)return {...result,identity:await identityStatus(env,actor)};
+    if(actor?.proof&&(await principal(env,user))?.proof?.attempt!==actor.proof.attempt)return denied;
+    if(actor&&key==="workspace_context"&&!result.error&&!extra.some(d=>d.info.id===args.organization))return {...result,identity:await identityStatus(env,actor)};
     return result;
   };
 }

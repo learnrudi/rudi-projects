@@ -5,7 +5,7 @@ import {deployedWorker,query} from "../provision.mjs";
 import {workerBody,verifyBindings} from "../deploy.mjs";
 import {checksum} from "../storage.mjs";
 import {bundleMcp} from "./bundle.mjs";
-import {oauth,inventory} from "./staging.mjs";
+import {ownerOAuth,inventory} from "./staging.mjs";
 import {verifyWorker,attach,discovery} from "./publish.mjs";
 import {identitySchema,checkDedicated,attachIdentity,identityBindings} from "./identity-policy.mjs";
 import {releaseOwner} from "./owner-release.mjs";
@@ -82,7 +82,7 @@ export async function ownerDeployment(operator,policy,mode,pair,reader){
   const digest=await checksum(new TextEncoder().encode(source));
   if(apply&&!state.app){
     const app=await api("/access/apps",{method:"POST",body:{type:"self_hosted",domain:target.host,
-      name:label,session_duration:"8h",app_launcher_visible:false,policies:[{id:policy,precedence:1}],oauth_configuration:oauth}});
+      name:label,session_duration:"8h",app_launcher_visible:false,policies:[{id:policy,precedence:1}],oauth_configuration:ownerOAuth}});
     state=await inspect();
     if(!app.id||app.id!==state.app?.id)throw Error("Owner Access creation not confirmed.");
   }

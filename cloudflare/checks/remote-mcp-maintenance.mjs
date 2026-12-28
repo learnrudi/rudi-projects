@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {callback} from "../remote-mcp/owner-maintenance.mjs";
+import {callback,ownerSession,sessionEvents} from "../remote-mcp/owner-maintenance.mjs";
 import {oauth,codeCallback,checkApp,target,label} from "../remote-mcp/staging.mjs";
 
 const fixture=()=>({type:"self_hosted",domain:"workspace-mcp.learnrudi.com",id:"app",aud:"owner",
@@ -43,4 +43,55 @@ test("owner callback rejects wildcard, another port, changed policy or unexpecte
   }
   await assert.rejects(run({...app,policies:[{id:"other"}]}),/changed/);
   await assert.rejects(callback({api:async()=>{},app,inspect,apply:true}),/Recheck/);
+});
+
+test("the owner grant alone changes to two weeks, with dry run, readback and idempotent retry",async()=>{
+  let app={...fixture(),session_duration:"8h",updated_at:"before"},calls=0;
+  app.oauth_configuration.dynamic_client_registration.allowed_uris.push(codeCallback);
+  const before=structuredClone(app);
+  const inspect=async()=>({app});
+  const api=async(path,{method,body})=>{
+    assert.equal(path,"/access/apps/app");
+    assert.equal(method,"PUT");
+    assert.ok(!("id" in body||"aud" in body||"updated_at" in body));
+    app={...app,...body,updated_at:"after"};
+    calls++;
+  };
+  await ownerSession({api,inspect,app,apply:false});
+  assert.equal(calls,0);
+  await ownerSession({api,inspect,app,apply:true});
+  await ownerSession({api,inspect,app,apply:true});
+  assert.equal(calls,1);
+  before.updated_at="after";
+  before.oauth_configuration.grant.session_duration="336h";
+  assert.deepEqual(app,before);
+  assert.deepEqual(oauth.grant,{access_token_lifetime:"5m",session_duration:"8h"});
+});
+
+test("a foreign target, unexpected prior duration or concurrent change blocks the session write",async()=>{
+  const app=fixture(),api=async()=>assert.fail("unexpected write");
+  const run=other=>ownerSession({api,app:other,apply:true,inspect:async()=>({app:{...app,aud:"changed"}})});
+  await assert.rejects(run({...app,domain:target.host}),/configuration/);
+  await assert.rejects(run(app),/changed/);
+  app.oauth_configuration.grant.session_duration="672h";
+  await assert.rejects(run(app),/prior/);
+  delete app.oauth_configuration.grant;
+  await assert.rejects(run(app),/Unknown/);
+});
+
+test("session updates require independent verification of the exact result",async()=>{
+  const app=fixture(),inspect=async()=>({app});
+  await assert.rejects(ownerSession({api:async()=>{},app,inspect,apply:true}),/Recheck/);
+});
+
+test("owner diagnostics request only scoped event fields and reject unverified results",async()=>{
+  const app=fixture();
+  const api=async path=>{
+    const url=new URL(path,"https://example.invalid");
+    assert.equal(url.pathname,"/access/logs/access_requests");
+    assert.equal(url.searchParams.get("app_uid"),app.id);
+    assert.equal(url.searchParams.get("fields"),"app_uid,allowed,created_at,action");
+    return [{app_uid:"different",allowed:true}];
+  };
+  await assert.rejects(sessionEvents(api,app),/verified owner/);
 });
