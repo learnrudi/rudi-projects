@@ -83,6 +83,23 @@ class Progress(TestCase):
         self.assertEqual(options.kwargs["max_redirects"], 0)
         self.assertEqual(options.kwargs["headers"]["Origin"], relay.ORIGIN)
 
+    def test_manual_login_waits_for_dashboard_and_rechecks_origin(self):
+        page = Mock(url="https://login.example.org/")
+        def signed_in(expected, **options):
+            self.assertEqual(options["wait_until"], "domcontentloaded")
+            self.assertFalse(expected.fullmatch(page.url))
+            self.assertFalse(expected.fullmatch(relay.ORIGIN + ".example.org/"))
+            self.assertFalse(expected.fullmatch(relay.ORIGIN + "/workspace/import"))
+            page.url = relay.ORIGIN + "/#overview"
+            self.assertTrue(expected.fullmatch(page.url))
+        page.wait_for_url.side_effect = signed_in
+        relay.wait_for_dashboard(page)
+        page.wait_for_url.assert_called_once()
+        page.wait_for_url.side_effect = None
+        page.url = "https://login.example.org/"
+        with self.assertRaises(ValueError):
+            relay.wait_for_dashboard(page)
+
 
 if __name__ == "__main__":
     main()
