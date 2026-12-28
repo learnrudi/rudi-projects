@@ -66,3 +66,14 @@ for(const type of ["project","campaign","role"]){
       assert.throws(()=>app.validatePlan({...base,connections:setup}));
   });
 }
+
+test("initiative responsibilities stay with the assignment through later edits and exports",()=>{
+  const plan=app.createPlan("Product","2027-01");
+  const details="Review the brief.\nApprove the launch date.";
+  const member={...human,responsibilities:details};
+  const edited=app.putMember({...plan,team:[member,agent]},{...member,role:"Reviewer"},member.name);
+  const restored=app.decodePlan(app.encodePlan(edited,"round-trip")).plan;
+  assert.equal(restored.team[0].responsibilities,details);
+  assert.equal(restored.team[1].responsibilities,undefined);
+  assert.throws(()=>app.putMember(edited,{...member,responsibilities:"x".repeat(601)},member.name),/600/);
+});

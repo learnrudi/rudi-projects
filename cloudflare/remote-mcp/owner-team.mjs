@@ -37,8 +37,11 @@ export function checkAssignment(team,assignee){
   }
 }
 
+// Assignment details can be supplied by the authenticated dashboard. The MCP
+// tool schema stays narrow and existing responsibilities survive partial edits.
+const assignmentFields=memberFields.member.extend({responsibilities:z.string().max(600).optional()});
 export function patchMember(plan,{previous,member:input}){
-  const member=memberFields.member.parse(input);
+  const member=assignmentFields.parse(input);
   const old=plan.team.find(m=>m.name===previous);
   if(previous!==undefined&&(!old||member.name!==previous||member.type&&member.type!==old.type))
     throw Error("Identity change.");

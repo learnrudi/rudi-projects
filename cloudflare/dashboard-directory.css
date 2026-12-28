@@ -1,0 +1,98 @@
+/* Keep the shared Team table and select sizing. The owner can edit one
+   assignment at a time and expand a directory row to reach each placement. */
+/* WebKit can include a long selected option in page scroll width even when
+   the picker itself fits its column. Keep overflow inside the native field. */
+:is(.teamTools,.teamRoster,.teamForm) select{overflow:hidden}
+.teamTools input{flex:1.55 1 0}
+.teamTools select:last-of-type{flex:1.25 1 0}
+.teamTools .teamAdd,.teamStatus button,.teamUndo button,.teamForm :is(a,button){min-height:var(--control);font-size:13px;font-weight:550}
+.teamTools .teamAdd{flex:none;white-space:nowrap;padding-inline:4px}
+.teamAdd::before{content:"+";margin-right:4px;font-size:17px;font-weight:400}
+.teamStatus,.teamUndo{font-size:13px;gap:0 14px}
+.teamStatus{overflow-wrap:anywhere}
+.teamUndo{display:flex;align-items:center;color:var(--teal);min-height:var(--control);margin-bottom:8px;overflow-wrap:anywhere}
+.teamUndo button{text-decoration:underline}
+.teamUndo:empty,.teamForm p:empty,.teamRoster .mobileLabel{display:none}
+.teamRoster{font-variant-numeric:tabular-nums}
+.teamRoster th{padding-inline:9px}
+.teamRoster td{padding:4px 9px;height:42px}
+.teamRoster th.personName{width:21%}
+.teamRoster th.memberType{width:11%}
+.teamRoster.directoryTable th.memberRole{width:17%}
+.teamRoster th.memberGroup{width:16%}
+.teamRoster th.personPlan{width:19%}
+.teamRoster th.supervisor{width:16%}
+.teamRoster.scoped th.personName{width:24%}
+.teamRoster.scoped th.memberType{width:15%}
+.teamRoster.scoped th.memberRole{width:22%}
+.teamRoster.scoped th.memberGroup{width:19%}
+.teamRoster.scoped th.supervisor{width:20%}
+.teamRoster tbody tr:has(button){cursor:default}
+.teamRoster tbody tr:is(.assignment,.expanded){background:color-mix(in srgb,var(--teal) 4%,#fbf8f1)}
+.teamRoster .assignment .personName{box-shadow:inset 2px 0 #cdd1cb}
+.teamRoster .personPlan a{display:inline-flex;padding-block:0}
+.teamRoster .assignment a{font-weight:500}
+.teamRoster :is(.teamName,.teamCount,a,.assignmentEdit){display:inline-flex;align-items:center;min-height:var(--control);font-size:14px;font-weight:550;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.teamRoster .teamName{color:var(--ink)}
+.teamRoster .teamCount{gap:6px}
+.teamCount::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 1px}
+.teamCount[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+.teamRoster .assignmentEdit{justify-content:center;width:var(--control);color:var(--muted)}
+.teamRoster :is(.teamName,.assignmentEdit):hover{color:var(--teal)}
+.assignmentEdit svg{width:var(--control-icon);height:var(--control-icon);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.teamRoster .cellPick{--select-line:transparent;--select-start:6px;display:block;margin-left:-6px;width:calc(100% + 6px);max-width:calc(100% + 6px);cursor:pointer}
+.teamForm{display:block;margin:0;max-width:690px;overflow-wrap:anywhere}
+.teamFormHead,.teamActions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.teamFormHead{border-bottom:1px solid var(--rule);padding-bottom:12px;gap:8px 16px}
+.teamFormHead>div{margin-right:auto}
+.teamFormHead :is(a,button){display:inline-flex;align-items:center;color:var(--teal);flex:none}
+.teamFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:16px}
+.teamFields label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;font-weight:550}
+.teamFields :is(input,textarea,select){font:inherit;font-weight:400;width:100%;min-width:0;background-color:var(--paper)}
+.teamFields input{height:var(--select-target)}
+.teamFields textarea{border:1px solid #cdd1cb;border-radius:var(--control-radius);padding:8px;resize:vertical;color:inherit}
+.teamFields p,.teamNotes{grid-column:1/-1}
+.teamForm p{color:var(--muted);font-size:13px;margin:5px 0 0}
+.teamForm [role=alert]{color:#9d4520}
+.teamActions{justify-content:end;margin-top:16px}
+.teamActions .primary{min-height:var(--control-primary)}
+@media(hover:hover){
+ .teamRoster tbody tr:hover{background:color-mix(in srgb,var(--teal) 6%,#fbf8f1)}
+}
+@media(any-pointer:coarse),(max-width:680px){
+ .teamTools input,.teamFields :is(input,textarea){font-size:16px}
+ .teamTools button,.teamRoster :is(a,button),.teamForm :is(a,button),.teamUndo button{min-width:44px}
+ .dashboard :is(.teamForm,.teamRoster) a.openPerson{min-height:44px}
+}
+@media(max-width:930px){
+ .teamTools{gap:8px}
+ .teamTools input{flex:1.25 1 0}
+ .teamTools select{flex:.85 1 0}
+ .teamTools select:last-of-type{flex:1.15 1 0}
+ .teamRoster :is(th,td){padding-inline:5px}
+ .teamRoster th.memberType{width:10%}
+ .teamRoster th.personName,.teamRoster th.personPlan{width:20%}
+ .teamRoster th.memberGroup{width:17%}
+}
+@media(max-width:680px){
+ .teamTools{gap:4px 8px}
+ .teamTools input{grid-column:1}
+ .teamTools .teamAdd{grid-area:1/2;justify-self:end}
+ .teamTools select:last-of-type{grid-column:1/-1}
+ .teamStatus{min-height:48px;justify-content:space-between;gap:0 8px}
+ .teamStatus .directorySort{--select-line:transparent;--select-start:0px;margin:0;max-width:43%}
+ .teamStatus .directoryReset{order:0}
+ .teamRoster tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:0 10px;padding:6px 2px}
+ .teamRoster tbody td{min-width:0;height:auto}
+ .teamRoster .personName{grid-area:1/1}
+ .teamRoster .personPlan{grid-area:3/1}
+
+ .teamRoster .assignment .personName{box-shadow:none;grid-area:1/2;text-align:right}
+ .teamRoster .assignment .personPlan{grid-area:1/1}
+ .teamRoster tbody .supervisor:has(.mobileLabel){display:block;grid-area:3/2;text-align:right}
+ .teamRoster tbody tr.assignment .supervisor:has(.mobileLabel),
+ .teamRoster.scoped tbody .supervisor:has(.mobileLabel){display:flex;align-items:center;gap:8px;grid-column:1/-1}
+ .teamRoster .mobileLabel{display:block;flex:none;font-size:12px;color:var(--muted)}
+ .teamRoster :is(.memberGroup,.supervisor) .cellPick{text-align:right}
+ .teamFields{grid-template-columns:minmax(0,1fr)}
+}

@@ -52,7 +52,7 @@ function initiative(p){
   const href=planHref(p);
   const shared={href,initiative:p.name,slug:p.slug};
   const members=p.team.map((m,index)=>({...m,...shared,index,planRevision:p.planRevision,
-    identity:m.identity||m.profileId,
+    identity:m.identity??m.profileId,
     supervised:!!p.me&&m.supervisor===p.me}));
   const tasks=p.tasks.map(t=>({...t,...shared}));
   return {...p,members,tasks};
@@ -117,7 +117,9 @@ function linkedPeople(rows){
   return extra;
 }
 function humanCount(humans){
-  return new Set(humans.map(m=>m.displayGroup||m.identity||m)).size;
+  const identities=new Map();
+  for(const m of humans)if(m.profileId&&typeof m.identity==="number")identities.set(m.profileId,m.identity);
+  return new Set(humans.map(m=>m.displayGroup??identities.get(m.profileId)??m.identity??m.profileId??m)).size;
 }
 function teamDirectory(parent,plans,filter,value,layout){
   const people=plans.flatMap(p=>p.members);
@@ -182,7 +184,8 @@ function workspaceAccess(parent,plans,creator,examples){
 function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={}){
   const {email,creator,manageSlug}=data;
   const canManagePeople=examples?creator:!!manageSlug;
-  let snapshot,plans,clients,units,canCombine;
+  const hosted=examples&&!local;
+  let snapshot,plans,clients,units,canCombine,teamSettings;
   function apply(current){
     snapshot=JSON.stringify(current);
     clients=current.clients;
@@ -190,9 +193,11 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={
     canCombine=current.portfolio;
     plans=current.plans.map(initiative);
     teamLayout?.prepare(plans);
+    teamSettings=hosted&&current.directory?teamCatalog(current.teamChoices):null;
   }
   apply(data);
   document.body.classList.add("dashboard");
+  if(hosted)document.body.classList.add("workspaceHome");
   const tabs={overview:"Overview",portfolio:"Portfolio",team:"Team",settings:"Settings"};
   // A portal receives only active memberships. Keep the main workspace creation
   // and archive routes independent of the reviewed portal's project count.
@@ -230,15 +235,16 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={
     message(notice);
   }
   async function save(action,fields,notice){
-    await request(action,fields);
+    const receipt=await request(action,fields);
     try{await refresh(undefined,notice)}
-    catch{location.reload()}
+    catch{location.reload();return}
+    return receipt;
   }
-  let stopProgress;
+  let stopProgress,viewVersion=0;
   async function reloadSummary(){
-    const prior=plans;
+    const prior=viewVersion;
     const latest=await request("list",{dashboard:true});
-    if(prior!==plans||!root.querySelector(".codexFeed")||document.querySelector("dialog[open],details[open]"))return false;
+    if(prior!==viewVersion||document.querySelector("dialog[open],details[open]"))return false;
     if(latest.email!==email||latest.creator!==creator){location.reload();return true}
     if(snapshot===JSON.stringify(latest))return false;
     apply(latest);
@@ -246,6 +252,7 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={
     return true;
   }
   function draw(highlight){
+    viewVersion++;
     stopProgress?.();
     stopProgress=undefined;
     for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
@@ -270,13 +277,13 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={
     }
     node(root,"h1",title,"tabTitle");
     if(tab==="team"){
+      if(teamSettings)return directoryTools(root,plans,units,save,teamSettings,id,value);
       if(canManagePeople)link(root,"People & permissions","#settings","legacyFiling");
-      if(data.directory&&typeof directoryTools==="function")
-        return directoryTools(root,plans,units,save,(area,rows)=>teamDirectory(area,rows,id,value));
       return teamDirectory(root,plans,id,value,teamLayout);
     }
     if(tab==="settings"){
       if(local)return local.settings(root,plans);
+      if(hosted)return settingsSections(root,{plans,units,teamSettings,clients,creator,save,id,value,email});
       if(canManagePeople)peopleSettings(root,plans,manageSlug);
       if(units)businessSettings(root,plans,units,save);
       profileLinks(root,plans,canManagePeople,save);
@@ -284,13 +291,13 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={
       return workspaceAccess(root,plans,creator,examples);
     }
     if(tab==="portfolio"){
-      typeNav=portfolio(plans,page,creator,units,canCombine,save,id,draw);
+      typeNav=portfolio(plans,page,creator,units,canCombine,save,id,draw,id==="unit"?value:undefined);
       typeNav.scrollLeft=offset;
       tabSizes.observe(typeNav);
       return;
     }
     const current=plans.filter(p=>p.status!=="Archived");
-    overview(current,page==="my-work",creator,local,plans,{single,countNote:teamLayout?.countNote});
+    overview(current,page==="my-work",creator,local,plans,{directory:!!teamSettings,units,single,countNote:teamLayout?.countNote});
     if(page!=="my-work"&&current.length)stopProgress=progress?.(current,reloadSummary);
   }
   draw();

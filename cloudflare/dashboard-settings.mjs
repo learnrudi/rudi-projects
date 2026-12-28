@@ -20,7 +20,7 @@ function businessSettings(parent,plans,units,save){
   const label=node(row,"div");
   node(label,"h2","Business units");
   node(label,"p","Show a business unit column and filter in Portfolio.");
-  const toggle=node(row,"input",undefined,"unitToggle");
+  const toggle=node(node(row,"label",undefined,"unitTarget"),"input",undefined,"unitToggle");
   toggle.type="checkbox";
   toggle.setAttribute("role","switch");
   toggle.setAttribute("aria-label","Business units");
@@ -56,15 +56,15 @@ function businessSettings(parent,plans,units,save){
   for(const unit of units.items){
     const line=node(group,"div",undefined,"unitLine");
     node(line,"strong",unit.name);
-    node(line,"span",countLabel(plans.filter(p=>p.unitId===unit.id).length,"initiative"));
+    link(line,countLabel(plans.filter(p=>p.unitId===unit.id).length,"initiative")+" →","#portfolio/unit/"+unit.id);
     button(line,"Rename",()=>edit(unit)).title="Rename "+unit.name;
   }
   button(group,"+ New business unit",()=>edit(),"newUnit");
 }
-function profileLinks(parent,plans,creator,save){
+function profileLinks(parent,plans,creator,save,embedded=false){
   const visible=plans.filter(p=>p.teamVisible);
   if(!visible.length)return;
-  const section=surface(parent,"My profile links","#my-work","My work →");
+  const section=embedded?parent:surface(parent,"My profile links","#my-work","My work →");
   node(section,"p","A confirmed team profile connects assignments to your sign-in. Linking does not change access.");
   for(const p of visible){
     const line=node(section,"div",undefined,"unitLine");

@@ -55,6 +55,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends fonts-ibm-plex
           python3 -m venv "$RUNNER_TEMP/browser"
           "$RUNNER_TEMP/browser/bin/pip" install --quiet -r test/requirements.txt
+          "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps webkit
           echo "$RUNNER_TEMP/browser/bin" >> "$GITHUB_PATH"
           npm ci --prefix cloudflare --ignore-scripts
       - name: Run browser checks

@@ -5,6 +5,10 @@ The app owns the portable model, editor and CLI/MCP contract. The
 distributes the local stack. Keep schema changes and package updates in the
 same release review. The application and catalog have independent Git histories.
 
+For interface changes, compare the affected screens with the
+[design guidelines](design-system.md) and include the interaction and
+viewport checks in the review.
+
 ## Before integration
 
 1. Check the app and registry worktrees for concurrent changes. Update the

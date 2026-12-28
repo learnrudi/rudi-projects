@@ -107,6 +107,8 @@ def exercise(browser, pipe):
         page.goto(origin + "/workspace/#portfolio")
         expect(page.locator(".planRow,.ganttLink,a[href*='#portfolio']")).to_have_count(0)
         expect(page.locator("nav [aria-current=page]")).to_have_text("Overview")
+        expect(page.get_by_role("heading", name="Portfolio", exact=True)).to_have_count(0)
+        expect(page.get_by_role("link", name="Open initiative")).to_have_count(1)
         page.locator("button.metric").filter(has_text="Initiatives").click()
         expect(page.locator("#ganttTab")).to_have_attribute("aria-pressed", "true")
         page.close()
@@ -170,7 +172,7 @@ def exercise(browser, pipe):
     page.close()
     assert send(role="view", tabs=["team", "gantt"])
     assert send(path="second-fixture")
-    for width in (1280, 390, 320):
+    for width in (1280, 1180, 768, 390, 320):
         page = visit("owner", "/projects/workspace/home#team", width)
         navigate(page, "Team", multiple=True)
         table = page.locator(".portalTeam")

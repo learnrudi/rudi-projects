@@ -9,7 +9,7 @@ export const dashboardColumns=`
     p.revision AS planRevision,s.member AS linkedMember,s.link_id AS linkVersion,
     (SELECT json_group_array(json_object('id',t.value->>'$.id','name',t.value->>'$.name',
        'end',t.value->>'$.end','kind',t.value->>'$.kind','status',t.value->>'$.status',
-       'assignee',t.value->>'$.assignee')) FROM json_each(p.document,'$.tasks') t) AS scheduled,`;
+       'completedOn',t.value->>'$.completedOn','assignee',t.value->>'$.assignee')) FROM json_each(p.document,'$.tasks') t) AS scheduled,`;
 
 export function overviewFields(row,team,tabs,scheduled){
   const visibleTeam=tabs.includes("team");
@@ -17,6 +17,7 @@ export function overviewFields(row,team,tabs,scheduled){
   const linked=visibleTeam&&team.some(m=>m.type==="human"&&m.name===row.linkedMember);
   const supervised=new Set(linked?team.filter(m=>m.type==="agent"&&m.supervisor===row.linkedMember).map(m=>m.name):[]);
   for(const t of tasks){
+    if(!t.completedOn)delete t.completedOn;
     if(!visibleTeam){delete t.assignee;continue}
     if(!linked)continue;
     const names=(t.assignee||"").split(",").map(n=>n.trim());

@@ -52,9 +52,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-### Local tools in 0.9.27
+### Local tools in 0.9.28
 
-The 0.9.27 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.28 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -106,7 +106,7 @@ The release settings live in `scripts/product-brand.json`. To propose a differen
 
 ## Agent skills
 
-For an enrolled working directory, the [Codex connection](tools/codex-progress/README.md) links authorized work to a Project, Campaign or Operation. With an approved web pairing, follow **Overview → Organization → Codex activity** for recent updates and linked tasks. The owner feed refreshes every ten seconds while visible. A tool activity update records a past observation. Manager verification and separate permission are required to mirror a task status.
+For an enrolled working directory, the [Codex connection](tools/codex-progress/README.md) links authorized work to a Project, Campaign or Operation. The owner dashboard checks for changes in the background while Organization is visible. The activity feed stays off Overview. A checkpoint records an observation. Manager verification and separate permission are required to mirror a task status.
 
 | Example in Codex | What the agent does |
 | --- | --- |
@@ -163,10 +163,10 @@ The examples use fictional teams and illustrative dates and statuses. The Projec
 
 Choose **Sign in** in the demo header, or **More → Sign in** while working on a draft. Cloudflare Access takes you to the [private workspace](https://workspace.learnrudi.com/). The workspace has four tabs.
 
-- **Overview** opens on **Organization**. See work that needs attention, upcoming dates, active teams and each initiative’s last update. People with the same confirmed sign-in count once. Separate profiles with matching names and AI teammate assignments count separately. Select a task or milestone to reveal it in Tasks or Gantt. Operations include saved work across all weeks. Choose **My work** for your assignments, decisions and the AI teammates you supervise. A task shared by two of your AI teammates appears once.
+- **Overview** opens on **Organization**. Review Needs attention, Active teams, Milestones and Portfolio. Switch between upcoming and recently completed milestones. A confirmed sign-in or shared directory ID can group assignments. Matching names alone never establish identity. Select a task or milestone to reveal it in Tasks or Gantt. Operations include saved work across all weeks. Choose **My work** for your assignments, decisions and the AI teammates you supervise. A task shared by two of your AI teammates appears once.
 - **Portfolio** groups **All Initiatives**, **Projects**, **Campaigns** and **Operations**. Search by name or filter by business unit when enabled. Select an initiative to open its schedule where available. The owner can open **Portfolio Gantt** from **All Initiatives** with two or more eligible plans. Both timelines open collapsed. Use the arrows to expand the work.
-- **Team** lists People and AI teammates. Select a person with several assignments to choose an initiative. If the team has changed, choose the person again from the current list.
-- **Settings** shows your access and profile links. Choose **People & permissions** to review access and use the available invitation controls for an initiative. Owners can link their sign-in to their own team profile separately in each initiative. Linking affects **My work** and leaves permissions unchanged. The workspace owner can enable, create and rename business units. Assign or clear a unit directly in Portfolio. Switching units off preserves those choices.
+- **Team** lists People and AI teammates. In the owner directory, expand an initiative count or filter to one initiative. Select a role, group or eligible human supervisor for that assignment. Use **Undo** to reverse a quick change, or edit details to record longer responsibilities. **Add to initiative** reuses a profile. It leaves invitations and sign-in permissions unchanged. If the team has changed, refresh before editing.
+- **Settings** groups business units, your profile and access in one list. In **Roles & groups**, owners can add reusable labels to the Team menus. Labels describe work and confer no permissions. Choose **People & permissions** to review access and use the available invitation controls for an initiative. Owners can link their sign-in to their own team profile separately in each initiative. Linking affects **My work** and leaves permissions unchanged. The workspace owner can enable, create and rename business units. Assign or clear a unit directly in Portfolio. Switching units off preserves those choices.
 
 On phones, **+ New** also contains **Import plan**. The menu at the top right holds your account details. On compact Portfolio rows, select **⋯** for access, last update and available business unit controls. Use the filters button beside Search to choose a unit. Wider screens show details in the table.
 
@@ -515,6 +515,8 @@ The source code and documentation are available under the [MIT License](LICENSE)
 
 ## Development
 
+For UI work, follow the [Workspace design guidelines](docs/design-system.md) and check the corresponding desktop, tablet and phone workflows with synthetic plans.
+
 The local product repository owns the reusable interface. Keep project-specific data, exports and client conversations in the owning workspace. Use the standalone editor or a separate private plan folder.
 
 Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inlines the wordmark, styles, schedule model and view into one `index.html`. The view shares the model's module scope in this file. No package installation, network connection or build service is required.
@@ -535,6 +537,6 @@ Run `python3 -B test/multi_year.py` for schedules from three months to eight yea
 
 For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a fresh output path. The folder contains only the sample dashboard, editor with examples, Portfolio Gantt, response headers and a 404 page. Keep private exports, access settings and launch files out of this folder. Run `python3 -B test/public_demo.py` to exercise the packaged demo locally or append `https://rudi-projects-demo.pages.dev` to test the published version in fresh browser sessions.
 
-Pull requests run the Node tests, rebuild the standalone editor and check hosted permissions and releases against simulated organizations. They also run every standalone browser check in Chrome. To repeat those locally, install `test/requirements.txt` and the locked `cloudflare` packages, then run `node scripts/browser-checks.mjs`. The runner finds new `test/*.py` checks itself and skips the two suites that need a Cloud checkout. Open Chrome in a new check with `launch_chrome` from `test/browser.py`, so its updater cannot hold a finished check open on a Mac. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
+Pull requests run the Node tests, rebuild the standalone editor and check hosted permissions and releases against simulated organizations. They also run every standalone browser check in Chrome. The Team, Overview and Settings journeys repeat in touch-enabled WebKit for tablet coverage. To repeat those locally, install `test/requirements.txt` and the locked `cloudflare` packages, run `python3 -m playwright install webkit` (include `--with-deps` on Linux), then run `node scripts/browser-checks.mjs`. The runner finds new `test/*.py` checks itself and skips the two suites that need a Cloud checkout. Open Chrome in a new check with `launch_chrome` from `test/browser.py`, so its updater cannot hold a finished check open on a Mac. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 
 Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.

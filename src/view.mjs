@@ -629,11 +629,14 @@ function showMember(member,type){
   const {form,field,finish}=editor();
   const inputs={};
   inputs.name=field("Name","text",member?.name??"",{required:true,max:100});
-  inputs.role=field("Role","text",member?.role??"",{max:120});
+  inputs.role=field("Role","text",member?.role??"",{max:120,
+    suggestions:[...new Set(["Owner","Project lead","Contributor","Reviewer","Approver",...plan.team.map(m=>m.role).filter(Boolean)])]});
   inputs.teamGroup=field("Team group","text",member?.teamGroup??"",{
     max:80,wide:true,suggestions:plan.team.map(m=>m.teamGroup).filter(Boolean)
   });
   inputs.teamGroup.placeholder="Optional · Choose a group or enter a new one";
+  inputs.responsibilities=field("Responsibilities","textarea",member?.responsibilities??"",{wide:true,max:600});
+  inputs.responsibilities.placeholder="Optional details for this initiative";
   if(viewerPermissions&&member&&!agent){
     const note=add(content,"div","editInfo");
     inputs.name.oninput=()=>{note.textContent=inputs.name.value.trim()!==member.name?
