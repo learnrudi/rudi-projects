@@ -31,9 +31,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-### Local tools in 0.9.25
+### Local tools in 0.9.26
 
-The 0.9.25 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.26 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -223,7 +223,7 @@ Open **Project brief** for the objective, exact dates, scope and success measure
 
 Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent shows **In progress** when some subtasks are done and **Done** when all are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
 
-On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. On phones, select **Show detailed rows** there to see roles, repeat schedules and sources. In narrower views, the Gantt range and scale controls also move into this panel. In an operation’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
+When the window narrows or you use a touchscreen, open **View options** beside the dates or task count to search, filter work or expand and collapse sections. On phones, the same panel includes range and scale controls and **Show detailed rows** for roles, repeat schedules and sources. In an operation’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
 
 Each section in Gantt and Tasks shows how many tasks are done, even when collapsed. The count includes subtasks, follows the selected week in an operation and stays the same when you filter rows. A check appears when every task in a nonempty section is done.
 
@@ -367,7 +367,7 @@ The seven project tab names follow the v1 authorization contract. A hosted front
 
 Open a task and choose **Add subtask**. For a task with children, you can also choose **+ Add subtask** below its expanded rows. It starts with the parent's dates and assignee. Dates, assignments and dependencies remain independent. A planned parent moves to **In progress** after the first completed subtask and **Done** after the last. Reopening a completed parent through a subtask resumes work. If you marked the parent **Blocked**, it stays blocked until all subtasks are done and returns to **Blocked** if you reopen one. A decision milestone always requires its own decision. Moving a parent to another section moves its subtasks with it. Use **Parent task** on a subtask to change its parent in that section or promote it to the top level. Empty sections remain available. Rename one from its heading.
 
-In **Gantt** and **Tasks**, each section starts open and subtasks start collapsed. A parent’s count shows how many subtasks are done. Use its chevron to open one task. Choose a section in **All sections** to focus on it. **Expand all** and **Collapse all** affect only the visible sections and their subtasks. Both tabs share these choices until reload. These controls do not change saved work.
+In **Gantt** and **Tasks**, each section starts open and subtasks start collapsed. A parent’s count shows how many subtasks are done. Use its chevron to open one task. Choose a section in **All sections** to focus on it. On smaller screens or touch devices, open **View options** for filters and section controls. **Expand all** and **Collapse all** affect only the visible sections and their subtasks. Both tabs share these choices until reload. These controls do not change saved work.
 
 Open a work item in **Gantt** or **Tasks** to see its details on the right. On phones the panel uses the full width. Close it with **Escape** or the close button to return to your row. Editors keep their task controls and Notes. Reviewed exports show the approved schedule and dependency links without editing controls.
 

@@ -182,13 +182,15 @@ with sync_playwright() as pw:
         expect(page.locator(".grip, #saveCopy, #addTask")).to_have_count(0)
         if environ.get("PORTFOLIO_SCREENSHOTS"):
             page.screenshot(path=f"output/tasks-{width}.png")
-        options()
+        if not page.get_by_label("Timeline scale").is_visible():
+            options()
         page.locator('[aria-label="Timeline scale"]').select_option("day")
         close_options()
         assert chart.evaluate("el => el.scrollWidth > el.clientWidth")
         mode("Milestones")
         expect(page.locator('[aria-label="Timeline scale"]')).to_have_value("day")
-        options()
+        if not page.get_by_label("Timeline scale").is_visible():
+            options()
         page.get_by_role("button", name="Fit portfolio", exact=True).click()
         close_options()
         assert chart.get_attribute("data-range-start") == start

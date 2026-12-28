@@ -275,10 +275,12 @@ def exercise(browser, pipe):
     click(guest, "Tasks")
     clip = guest.locator('[data-task="draft"] .taskDocCount')
     assert clip.inner_text() == "3"
+    guest.locator("#viewOptions").click()
     documents = guest.get_by_label("Filter by documents", exact=True)
     documents.select_option(label="No documents")
     assert clip.is_hidden()
     documents.select_option(label="Has documents")
+    guest.locator(".sheetTitle button").click()
     assert clip.is_visible()
     clip.click()
     quick = guest.locator(".linkedDocuments[open]")

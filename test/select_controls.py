@@ -12,11 +12,16 @@ def check_controls(page, tab, target, visible):
             const height = el.getBoundingClientRect().height
             return [el.id || el.getAttribute('aria-label'), height,
                 height - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth),
-                css.backgroundImage.includes("gradient")]
+                css.backgroundImage.includes("gradient"),
+                !!el.closest(".timeTools") && !el.closest("dialog"), parseFloat(css.fontSize)]
         })""")
     assert controls, tab
-    for name, hit, box, arrow in controls:
-        assert (hit, box, arrow) == (target, visible, True), (tab, name, hit, box, arrow)
+    for name, hit, box, arrow, inline, font in controls:
+        expected = visible
+        if inline:
+            expected = 32 if target == 44 else 28
+            assert font == (13 if target == 44 else 12)
+        assert (hit, box, arrow) == (target, expected, True), (tab, name, hit, box, arrow)
 
 
 def exercise(browser, width, height, touch, visible):
@@ -27,6 +32,12 @@ def exercise(browser, width, height, touch, visible):
     target = 44 if touch else 32
     for tab in ("team", "library", "deliverables", "analytics", "gantt"):
         page.locator("#" + tab + "Tab").click()
+        if tab == "gantt" and width > 680:
+            check_controls(page, tab, target, visible)
+            assert page.get_by_label("Timeline range").evaluate("""el=>{
+                const r=el.getBoundingClientRect()
+                return [r.top+1,r.bottom-1].every(y=>document.elementFromPoint(r.left+r.width/2,y)===el)
+            }""")
         for panel in ("#viewOptions", ".libraryFilterToggle"):
             if page.locator(panel).is_visible():
                 page.locator(panel).click()
@@ -51,6 +62,6 @@ def exercise(browser, width, height, touch, visible):
 with sync_playwright() as pw:
     browser = launch_chrome(pw)
     for size in [(320, 730, True, 34), (390, 844, True, 34), (768, 1024, True, 36),
-                 (1180, 820, True, 36), (1366, 900, False, 32)]:
+                 (1180, 820, True, 36), (1366, 900, False, 32), (1600, 900, False, 32)]:
         exercise(browser, *size)
     browser.close()

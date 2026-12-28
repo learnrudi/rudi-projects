@@ -61,9 +61,14 @@ def check_columns(pane, key, width):
                 assert when["x"]+when["width"] <= status["x"]
                 assert title["y"]+title["height"] <= min(who["y"],status["y"])+1
         else:
+            compact = pane.locator("#viewOptions").is_visible()
+            if compact:
+                pane.locator("#viewOptions").click()
             assert pane.locator(".taskFilters #filter").is_visible()
             widths = pane.locator(".taskFilters select").evaluate_all("items=>items.map(el=>el.clientWidth)")
             assert all(w >= minimum for w,minimum in zip(widths,[82,65,94,80])), (key,width,widths)
+            if compact:
+                pane.locator(".sheetTitle button").click()
             labels(".axis #workLabel,.axislead span,.axis .listOnly",
                    ["Work item","Role","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
             aligned(".axis", ".job", [(".axislead span:first-child",".roleLabel"),(".axislead span:last-child",".assigneeLabel")])
@@ -187,7 +192,9 @@ def check_phone(page, url):
     status.select_option(label="Done")
     page.set_viewport_size({"width":768,"height":780})
     find(".scheduleSheet").wait_for(state="hidden")
+    find("#viewOptions").click()
     assert status.is_visible() and status.input_value()=="Done"
+    find(".sheetTitle button").click()
     page.set_viewport_size({"width":390,"height":780})
     find("#viewOptions").click()
     assert status.input_value()=="Done"
@@ -230,7 +237,7 @@ try:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         find = page.locator
-        for width in (1280, 1440, 1024, 890, 768, 681, 568, 511, 390, 320):
+        for width in (1600, 1280, 1440, 1024, 890, 768, 681, 568, 511, 390, 320):
             page.set_viewport_size({"width":width,"height":810})
             nav = find("#workspaceTabs").bounding_box()
             for key in ("overview","team","library","custom-decisions","deliverables","analytics","gantt","list"):

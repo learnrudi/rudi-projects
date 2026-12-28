@@ -117,15 +117,16 @@ def check_tree(page):
     assert counts.first.inner_text() == "1/5 done"
     assert page.locator(".parentTask .childCount").first.inner_text()=="1 / 2"
     assert parent.text_content()=="In progress"
-    for width in [1440,1024,768,390,320]:
+    for width in [1600,1440,1024,768,390,320]:
         page.set_viewport_size({"width":width,"height":720})
         for key in ("gantt","list"):
             page.locator("#"+key+"Tab").click()
-            if width<=680:
+            compact = page.locator("#viewOptions").is_visible()
+            if compact:
                 page.locator("#viewOptions").click()
             assert expand.is_visible() and collapse.is_visible() and picker.is_visible()
             assert picker.bounding_box()["width"] >= 72
-            if width>680:
+            if not compact:
                 assert picker.bounding_box()["y"] < page.locator("#rows").bounding_box()["y"]
             else:
                 assert picker.evaluate("e=>e.closest('dialog').open")
@@ -133,7 +134,7 @@ def check_tree(page):
             collapse.click()
             assert not visible.count()
             expand.click()
-            if width<=680:
+            if compact:
                 page.locator(".sheetTitle button").click()
             assert page.locator("#chart button:visible").first.is_enabled()
             assert page.locator(".subtask:visible").count()==4
@@ -226,7 +227,7 @@ with TemporaryDirectory() as folder,sync_playwright() as pw:
     for kind in ("project","campaign"):
         path=Path(folder)/(kind+".html")
         path.write_bytes(fixture(kind))
-        context=browser.new_context(viewport={"width":1280,"height":800})
+        context=browser.new_context(viewport={"width":1600,"height":800})
         requests=[]
         errors=[]
 
