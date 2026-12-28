@@ -4,14 +4,19 @@ import {checksum} from "./storage.mjs";
 import {portalTabs,profileKey} from "./portal-profile.mjs";
 
 export const alternate="second@example.org",host="https://workspace-mcp.learnrudi.com";
-export async function identityFixture(t){
+export async function identityFixture(t,writer=false){
   const portal={host:"demo.learnrudi.com",client:"example",slug:"demo-plan"};
   const document={version:1,...portal,meetings:[],pdf:{},review:{workspace:{documents:[]},
     tabs:Object.fromEntries(portalTabs.map(tab=>[tab,"view"]))}};
   const bytes=new TextEncoder().encode(JSON.stringify(document));
   const digest=await checksum(bytes);
   const route={...portal,id:crypto.randomUUID(),digest,owner,issuer,name:"Example Studio"};
-  const setup=await fixture(t,"owner",{MCP_ALTERNATE:alternate,MCP_GENERATION:crypto.randomUUID(),MCP_PORTAL:JSON.stringify(route)});
+  const extra={MCP_ALTERNATE:alternate,MCP_GENERATION:crypto.randomUUID(),MCP_PORTAL:JSON.stringify(route)};
+  if(writer){
+    const {writerPin}=await import("./remote-mcp/portal-writer.mjs");
+    extra.MCP_PORTAL_WRITER=await writerPin({...extra,MCP_AUD:"remote"});
+  }
+  const setup=await fixture(t,"owner",extra);
   const db=await setup.mf.getD1Database("DB"),peer=await setup.mf.getD1Database("PORTAL_DB");
   for(const [store,files] of [[db,["schema","workspace","manager","activity","remote-mcp/identity"]],[peer,["schema"]]]){
     for(const file of files){

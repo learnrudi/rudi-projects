@@ -8,7 +8,7 @@ Choose where the authoritative record lives before assigning work or opening too
 | Standalone editor and [demo](https://demo.workspace.learnrudi.com/) | Browser storage for that origin, or an exported file | The person holding that browser profile or file |
 | Local editor, CLI and stdio MCP | The selected plan folder and its permitted registrations | The operating system, agent host and verified workspace scope |
 | [Hosted Workspace](https://workspace.learnrudi.com/) | Cloudflare Workers, D1 for plan data and permissions, private R2 for uploads | Cloudflare Access and current membership, role and tab grants checked by the Worker |
-| [Owner MCP](remote-mcp.md#owner-connection) | RUDI portfolio reads, private online edits and separately enrolled read-only organizations | Verified sign-in pair, explicit organization, current owner grants and revisions |
+| [Owner MCP](remote-mcp.md#owner-connection) | RUDI portfolio reads, private online edits and separately enrolled portals with optional owner edits | Verified sign-in pair, explicit organization, current owner grants and revisions |
 | [Remote MCP pilot](remote-mcp.md) | Read-only synthetic staging data | Dedicated Cloudflare Access application and verified owner |
 | Reviewed timeline | A filtered snapshot | The approved export and its distribution |
 
