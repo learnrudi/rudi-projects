@@ -659,6 +659,12 @@
       "merge_commit_sha": "d535c2658565b2c46ae06e9c7b2b351564d9a5da"
     },
     {
+      "number": 110,
+      "title": "Add automatic isolated web staging and exact production approval for 0.9.29",
+      "merged_at": "2026-12-28T23:03:32Z",
+      "merge_commit_sha": "9c3164d0b172eb36d3595e289af45c9ebbab1ece"
+    },
+    {
       "number": 111,
       "title": "Enable explicitly reviewed portal writes on the Owner MCP",
       "merged_at": "2026-12-28T22:54:48Z",
