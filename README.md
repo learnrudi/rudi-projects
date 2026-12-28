@@ -113,7 +113,7 @@ Open **Project brief** for the objective, exact dates, scope and success measure
 
 Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent shows **In progress** when some subtasks are done and **Done** when all are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
 
-On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. In narrower views, the Gantt range and scale controls also move into this panel. In a role’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
+On touchscreens, open **View options** beside the dates or task count to filter work or expand and collapse sections. On phones, select **Show detailed rows** there to see roles, repeat schedules and sources. In narrower views, the Gantt range and scale controls also move into this panel. In a role’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
 
 Each section in Gantt and Tasks shows how many tasks are done, even when collapsed. The count includes subtasks, follows the selected week in a role and stays the same when you filter rows. A check appears when every task in a nonempty section is done.
 
@@ -197,7 +197,25 @@ The [managed integration guide](MANAGED-TASKS.md) describes the local server ada
 
 ## Workspace branding and Library
 
-Choose **List view** for document details or **Grid view** for cards and previews. In the initiative editor, folders start collapsed. Select a folder to show its files and links. Switching layouts keeps open folders expanded. Search and filters include items inside collapsed folders. Clearing them restores the folder view. The editor starts in List view and the reviewed online portal starts in Grid view. Each remembers its layout separately in this browser when storage is available. On phones, use **Filters** beside search to show folder and type choices.
+In **Tasks** and **Gantt**, a paperclip beside a task name shows how many Library files and links are attached to that task. Select the paperclip to see the linked documents, preview a file or open a link. Select the title to open the full task. Subtasks have their own counts.
+
+Use the paperclip filter in **Tasks** or **Gantt** to choose **Has documents**, **No documents**, or **All tasks**. On mobile, open **View options** to find it. The selection carries across both views and updates as you link or unlink documents.
+
+With edit access to both the current view and the Library, choose **+ Add documents** from the list. For a task with no documents, select the unnumbered paperclip to open the picker directly. On desktop, hover over the row or focus it with the keyboard to see this control. Choose **Link selected**, or use **Upload file** or **Add link** and choose **Add to task**. This saves the changes immediately. The task stays closed.
+
+To remove a link in **Tasks** or **Gantt**, select the numbered paperclip and choose **Unlink** beside the document. The document stays in the Library and on any other tasks. The count updates immediately. Choose **Undo** to restore the link.
+
+Open a task or subtask and choose **Documents → + Add**. Search the initiative’s Library, select one or more items and choose **Link selected**. You can also choose **Upload file** or **Add link** to create a Library item directly from the task. Save the task to keep both the document and its link. Cancel discards the draft.
+
+In **Library**, use the paperclip filter to choose **Linked to tasks**, **Not linked to tasks**, or **All documents**. Each document appears once, even when several tasks use it. The filter is available when you can see Tasks or Gantt.
+
+In **Library**, open a file or link’s three-dot menu and choose **Assign to tasks**. Search by task, section or assignee. Current assignments appear first. Check or uncheck tasks, then choose **Save changes**. Clearing every checkbox leaves the item in the Library.
+
+Open linked files in the task drawer. In Library List or Grid view, choose a related task to open it. Both tabs must be visible to see the relationship and both must be editable to change it. A document can belong to several tasks. Unlinking or deleting a task keeps the document in the Library. Removing the document clears all its task links. New GitHub merge imports link each pull request to its corresponding task.
+
+Plans with task links use file format 4. Update all editors, hosted workspaces and CLI installations to 0.9.16 or later before linking documents. Existing files have no inferred links. Plans without links keep their existing format.
+
+Choose **List view** for document details or **Grid view** for cards and previews. In the initiative editor, folders start collapsed. Select a folder to show its files and links. Switching layouts keeps open folders expanded. Search and filters include items inside collapsed folders. Clearing them restores the folder view. The editor starts in List view and the reviewed online portal starts in Grid view. Each remembers its layout separately in this browser when storage is available. On phones, use **Filters** beside search to show folder, type and task link choices.
 
 The grid loads visible PDFs, PNGs and JPEGs through the same access checks as the viewer. Your browser draws the first page or image without saving thumbnail files. External links show the provider and open only when selected.
 

@@ -190,7 +190,7 @@ def marks(browser):
             expect(page.locator("#progress")).to_contain_text("4 on hold")
             page.locator(".fold").first.click()
             # A screen reader hears the state and the source. A pointer gets the same words.
-            label = lambda name: page.locator(f'.job[data-task="{ids[name]}"] .name').get_attribute("aria-label")
+            label = lambda name: page.locator(f'.job[data-task="{ids[name]}"] button.taskTitle').get_attribute("aria-label")
             assert "on hold, Waiting: Grant the permit in Permits desk, due " in label("dock"), label("dock")
             assert "on hold, Overdue inside: Hang the gate" in label("yard"), label("yard")
             assert "on hold, Unavailable: a requirement in another project can’t be checked" in label("timber"), label("timber")
@@ -771,7 +771,7 @@ def crowded(browser):
                 page.locator("#chart").evaluate("chart=>{chart.scrollLeft=0}")
                 wrong = page.evaluate("""()=>[...document.querySelectorAll('.job:has(.held)')].filter(row=>row.offsetParent).flatMap(row=>{
                   const cell=row.querySelector('.name').getBoundingClientRect(),box=el=>el.getBoundingClientRect();
-                  const others=[...row.querySelectorAll('.clash:not([hidden]),.linked,.childCount,.statusMark')].filter(el=>el.offsetParent).map(box);
+                  const others=[...row.querySelectorAll('.clash:not([hidden]),.linked,.childCount,.statusMark,.taskDocAttach,.taskDocCount')].filter(el=>el.offsetParent).map(box);
                   return [...row.querySelectorAll('.held')].filter(sign=>{
                     const r=box(sign);
                     return r.width<40||r.right>cell.right+1||r.bottom>cell.bottom+1||sign.scrollWidth>sign.clientWidth+1||

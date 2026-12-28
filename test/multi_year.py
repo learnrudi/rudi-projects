@@ -111,7 +111,7 @@ def check_links(browser, folder):
     assert linked(page,"leap")==[],"This row already says it is later"
     names="Later: Leap day review · Feb 29, 2028"
     assert job(page,"release").locator(".linked").get_attribute("title")==names
-    assert job(page,"release").locator(".name").get_attribute("aria-description")==names
+    assert job(page,"release").locator("button.taskTitle").get_attribute("aria-description")==names
     show_dates(page,"2027-12-01","2028-11-30")
     assert linked(page,"leap")==["‹ 1 linked"]
     assert linked(page,"sites")==["1 linked ›"]

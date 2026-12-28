@@ -78,7 +78,10 @@ function action(parent,label,fn,cls="textAction"){
 function renderSchedule() {
   paintBrand();
   tasks=plan.tasks;
-  if(editing)tasks=editorWindow().tasks;
+  if(editing){
+    tasks=editorWindow().tasks;
+    indexTaskDocuments();
+  }
   rows.clear();
   branches.clear();
   phaseRows.clear();
@@ -185,6 +188,7 @@ function selectSection(name,rendering=false){
   records.hidden=start||["overview","team","gantt","list"].includes(name);
   if(!records.hidden){
     records.setAttribute("aria-label",get(name+"Tab").textContent);
+    if(switching&&name==="library")libraryState.expandedFolders.clear();
     recordView(name);
     if(switching)records.scrollTop=0;
   }
@@ -379,7 +383,7 @@ function recordView(key){
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
-const libraryState={folder:"",query:"",type:""};
+const libraryState={folder:"",query:"",type:"",linkStatus:"",expandedFolders:new Set()};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function onlineFileURL(item){
   const base=location.pathname.split("/preview/")[0];
@@ -394,17 +398,26 @@ function drawLibrary(root,top,lib=currentLibrary()){
   search.placeholder="Search library";
   search.setAttribute("aria-label",search.placeholder);
   search.value=libraryState.query;
-  const folder=add(filters,"select");
+  const choices=editing?add(filters,"div","libraryChoices"):filters;
+  const folder=add(choices,"select");
   folder.setAttribute("aria-label","Filter by folder or section");
   filingOptions(folder,lib,libraryState.folder,true);
   folder.hidden=hosted&&!lib.items.some(doc=>doc.folder||doc.section);
   const types=[...new Set(lib.items.map(documentKind))].sort();
-  const kind=timeSelect(filters,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
+  const kind=timeSelect(choices,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
   if(types.includes(libraryState.type))kind.value=libraryState.type;
-  const updateFilters=libraryFilterToggle(filters,folder,kind);
+  const links=editing&&taskDocumentsVisible()?documentLinkFilter(choices,"Filter by task links",[
+    ["","All documents"],["linked","Linked to tasks"],["unlinked","Not linked to tasks"]
+  ]):null;
+  if(links){
+    links.value=libraryState.linkStatus;
+    links.onchange=display;
+  }
+  const updateFilters=libraryFilterToggle(filters,folder,kind,links);
   librarySwitch(filters,display);
   if(editing)libraryToolbar(top,filters,writable);
-  const expandedFolders=new Set();
+  const sources=editing?librarySources():null;
+  const {expandedFolders}=libraryState;
   const list=add(root,"div","libraryList");
   let showCards;
   function display(){
@@ -415,19 +428,21 @@ function drawLibrary(root,top,lib=currentLibrary()){
     updateFilters();
     libraryState.folder=folder.value;
     libraryState.type=kind.value;
+    libraryState.linkStatus=links?.value??"";
     libraryState.query=search.value;
     const query=search.value.trim().toLowerCase();
     list.replaceChildren();
     const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
       (!kind.value||kind.value===documentKind(doc))&&
+      (!links?.value||sources.has(doc.id)===(links.value==="linked"))&&
       [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
     const groups=editing?libraryGroups(list,lib,matches,expandedFolders,display):
       matches.length?[{root:list,items:matches}]:[];
     if(groups.length){
       if(libraryView==="grid"){
-        showCards??=documentGrid(writable?lib:null);
+        showCards??=documentGrid(writable?lib:null,sources);
         showCards(groups);
-      }else if(editing)libraryRowGroups(groups,writable?lib:null);
+      }else if(editing)libraryRowGroups(groups,writable?lib:null,sources);
       else if(document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
       else documentTable(list,matches,null);
     }

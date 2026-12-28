@@ -48,6 +48,7 @@ export function visibleDocument(document,tabs){
   if(!hasSchedule(tabs)){
     plan.tasks=[];
     delete plan.sections;
+    if(plan.library)delete plan.library.taskLinks;
     for(const item of plan.library?.items??[])delete item.section;
   }
   // Any plan type can hold either tool. A turned-off tool keeps its records and

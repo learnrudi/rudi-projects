@@ -1865,6 +1865,10 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 }
 @media print{.weekPicker{display:none}}
 
+@media screen and (max-width:680px) {
+  #chart.compactRows .job .repeatHint,
+  #chart.compactRows.listing.rolePlan .job .sourceCell {display:none}
+}
 .listing .listOnly.sourceCell {display:none}
 #schedule:has(.rolePlan) :is(.timeOptions,.timeCustom,.periodNav) {display:none}
 #chart.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
@@ -2160,6 +2164,34 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 @media screen and (max-width:680px) and (max-height:500px) {
   .page:not(:has(#details)) #chart.listing .axis {min-height:40px}
   #schedule .timeTools {padding:0}
+}
+
+/* Keep the common actions inline. View options restores the full schedule. */
+.phoneRowDetails {display:none}
+@media screen and (max-width:680px) {
+  .scheduleSheet .phoneRowDetails {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+  .scheduleSheet .phoneRowDetails input {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--action)}
+  #chart.compactRows .fold .completion {display:flex}
+  #chart.compactRows .fold :is(.completionPercent,progress),
+  #chart.compactRows .job .roleLabel {display:none}
+  #chart.compactRows .taskLine+.taskLine {box-shadow:inset 0 1px var(--line)}
+  #chart.compactRows .job .assigneeLabel::before {content:none}
+  #chart.compactRows .job .lead .assigneeLabel {padding-inline:0}
+  #chart.compactRows .job .name {font-size:14px;line-height:1.35}
+  #chart.compactRows .taskDocCount+.childCount {margin-left:6px}
+
+  .page:not(:has(#details)) #chart.compactRows.listing .axis {display:none}
+  #chart.compactRows.listing .taskLine .job {
+    grid-template-columns:fit-content(41%) minmax(0,1fr) auto;
+    grid-template-rows:auto auto;gap:0 6px;padding:4px 0 1px
+  }
+  #chart.compactRows.listing .job .name {grid-column:1/-1;min-height:28px;padding-right:8px;padding-top:5px}
+  #chart.compactRows.listing .taskLine .job .lead {grid-area:2/1;padding-right:0}
+  #chart.compactRows.listing .job .lead button {min-height:44px}
+  #chart.compactRows.listing .taskLine .job .compactRange {grid-area:2/2;align-self:center;margin:0;padding:0}
+  #chart.compactRows.listing .compactRange::before {content:"·";margin-right:6px}
+  #chart.compactRows.listing .job .statusCell {grid-row:2;align-self:center}
+  #chart.compactRows.listing .job button.badge {padding-bottom:0;margin-bottom:0}
 }
 
 .projectOverview {
@@ -2551,7 +2583,9 @@ body.readOnly:has(#records:not([hidden]) .libraryList) {--page:#fff;--paper:#fff
     background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%2350575C' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.75'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E") no-repeat 3px center;
     flex:1 1 150px;min-width:0;padding-left:27px
   }
+  .libraryChoices {display:contents}
   #records .libraryFilters select {width:auto;max-width:23%;flex:0 1 auto}
+  #records .libraryFilters .taskDocumentFilter select {width:100%;max-width:none;padding-inline-start:22px}
   #records .librarySwitch {
     color:var(--sub);gap:2px;padding:0;background:var(--wash);border-radius:7px;
     box-shadow:inset 0 0 0 1px var(--line)
@@ -2657,6 +2691,12 @@ a .librarySymbol {color:#815b30;background:#f4ebdb}
 .documentCard .placeKind {display:inline}
 .documentCard .placeKind::after {content:" · "}
 .documentCard .libraryTasks {grid-row:2;margin-inline:14px;padding-block:7px;border-top:1px solid var(--line)}
+/* Keep search and Library actions together above the filters on narrow screens. */
+@media screen and (max-width:1050px){
+  #records .libraryFilters {flex-wrap:wrap;row-gap:4px}
+  .libraryChoices {display:flex;align-items:center;order:1;flex:1 1 100%;gap:inherit}
+  #records .libraryChoices>select {flex:1;max-width:none}
+}
 @media screen and (max-width:850px){
   #records .libraryShare span, #records .librarySwitch button span {display:none}
   #records .librarySwitch button {padding:0 7px}
@@ -2666,11 +2706,14 @@ a .librarySymbol {color:#815b30;background:#f4ebdb}
 }
 @media screen and (max-width:680px){
   #records:has(.libraryFilters) {padding-top:5px}
-  #records .libraryFilters {flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  #records .libraryFilters {gap:4px;margin-bottom:6px}
+  .libraryChoices {flex-wrap:wrap}
+  #records .libraryFilters:not(.showFilters) .libraryChoices {display:none}
   #records .libraryFilters input {flex:1 1 0;width:0;padding-left:21px;background-position:left center}
   #records .libraryFilters select {flex:1 1 40%;max-width:100%;width:0}
   #records .libraryAdd {min-width:44px;padding-inline:9px}
   #records .libraryFilterToggle {width:var(--control)}
+  #records .libraryFilters .taskDocumentFilter {order:1;flex-basis:100%}
   #records .libraryFilters:has(.libraryShare) .libraryAdd {font-size:0;gap:0;padding:0}
   #records .libraryFilters:has(.libraryShare) input {background:none;padding-left:2px}
   #records .libraryTable thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -2733,6 +2776,97 @@ a .librarySymbol {color:#815b30;background:#f4ebdb}
 @media(max-width:680px){
   #records .folderToggle {padding-inline:10px;gap:8px}
   .libraryFolder .folderItems {margin-left:0;padding-left:0;border-left:none}
+}
+
+/* Keep the document choice legible when the date controls share the toolbar. */
+@media screen and (max-width:1460px){
+  #schedule:not(:has(.listing,.rolePlan)) .timeTools>.taskFilters:has(.taskDocumentFilter:not([hidden])) {flex-basis:100%}
+}
+@media screen and (max-width:1000px){
+  .timeTools>.taskFilters:has(.taskDocumentFilter:not([hidden])) {flex-basis:100%}
+}
+@media screen and (max-width:760px){
+  .taskFilters:has(.taskDocumentFilter:not([hidden])) .filterCaption {display:none}
+}
+.taskDocumentFilter {display:block;position:relative;flex:none}
+.taskDocumentFilter svg {position:absolute;left:3px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--sub)}
+.taskFilters .taskDocumentFilter select {width:100%;max-width:none;padding-inline-start:22px}
+.name button.taskTitle {align-self:stretch;text-align:left}
+/* Keep titles readable alongside the clip and the reserved offscreen dependency indicator. */
+#chart.scrolls:not(.listing) .name.hasLinks:has(button.taskTitle) {flex-wrap:wrap;align-content:center}
+#chart.scrolls:not(.listing) .hasLinks button.taskTitle {flex:1 1 80px}
+#chart.scrolls:not(.listing) .hasLinks:has(button.taskTitle) .linked,
+#chart.scrolls:not(.listing) .hasLinks:has(button.taskTitle)::after {min-height:16px}
+.taskDocCount {
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;
+  min-width:var(--control-compact);min-height:var(--control-compact);padding:0 4px;margin-inline-start:3px;
+  color:var(--action);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
+  border-radius:var(--control-radius)
+}
+.taskDocAttach {
+  display:inline-grid;place-items:center;flex:none;align-self:stretch;margin-left:auto;
+  min-width:var(--control-compact);min-height:24px;color:var(--sub);border-radius:var(--control-radius)
+}
+#chart.viewOnly .taskDocAttach {display:none}
+@media screen and (hover:hover) and (pointer:fine) and (min-width:681px){
+  .job:not(:hover,:focus-within) .taskDocAttach {opacity:0}
+}
+:is(.taskDocCount,.taskDocAttach):is(:hover,:focus-visible) {background:var(--active-wash);color:var(--action)}
+:is(.taskDocCount,.taskDocAttach,.taskDocumentFilter) svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.parentTask .taskDocCount {margin-inline-start:0}
+@media print {.taskDocCount,.taskDocAttach {display:none}}
+dialog.linkedDocuments {width:min(410px,calc(100vw - 24px));border-radius:14px;padding:0 18px 12px;box-shadow:0 14px 60px #151b1a26}
+.linkedDocumentsHead {display:flex;align-items:center;gap:12px;padding:12px 0 8px;position:sticky;top:0;z-index:1;background:var(--paper)}
+.linkedDocumentsHead h2 {flex:1;margin:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.linkedDocumentsHead button {flex:none;width:var(--control);height:var(--control);font-size:22px;border-radius:var(--control-radius)}
+.linkedDocumentsHead button:hover,.linkedDocuments .taskDocOpen:hover {background:var(--wash)}
+.linkedDocuments .taskDocuments {border-bottom:0;padding:0}
+.linkedDocuments .taskDocHeading {color:var(--sub);min-height:32px}
+.linkedDocuments .taskDocOpen {min-height:54px;font-size:14px}
+.linkedDocuments .taskDocRemove {width:auto;min-width:44px;padding-inline:8px;font-size:13px;font-weight:550}
+.linkedDocuments p.taskDocHint {margin-top:6px;border-top:1px solid var(--line);padding-top:10px}
+@media screen and (max-width:680px){
+  #chart.compactRows .taskDocAttach {min-width:30px;order:1}
+  #chart.compactRows .job .name:has(.taskDocAttach,.taskDocCount) {align-items:center;padding-block:0}
+  #chart.compactRows:not(.listing) .taskLine .job:has(.taskDocAttach) {padding-top:1px}
+  dialog.linkedDocuments {width:100%;max-width:none;margin:auto auto 0;border-radius:16px 16px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+}
+.taskDocuments {grid-column:1/-1;min-width:0;font-size:13px;padding:6px 0;border-block:1px solid var(--line)}
+.taskDocHeading,.taskDocRow,.taskDocOpen,.taskDocCreate,.taskDocChoices label {display:flex;align-items:center;gap:10px}
+.taskDocHeading {justify-content:space-between;font-size:12px;min-height:var(--control)}
+.taskDocHeading strong {font-weight:600}
+.taskDocAdd,.taskDocRemove {color:var(--action);min-height:var(--control);border-radius:var(--control-radius)}
+.taskDocAdd {padding-inline:8px;font-size:13px;font-weight:600}
+.taskDocOpen {flex:1;min-width:0;min-height:48px;padding:6px 0;text-align:left;line-height:1.35;
+  font-size:13px;font-weight:550;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;white-space:normal}
+.taskDocOpen:is(:hover,:focus-visible) .libraryTitle {color:var(--action);text-decoration:underline;text-underline-offset:3px}
+.taskDocOpen .librarySymbol svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.taskDocRemove {flex:none;width:var(--control);color:var(--sub);font-size:19px;font-weight:400;padding:0}
+.taskDocHint {color:var(--sub);font-size:12px;line-height:1.4}
+.taskDocHint:not(:empty) {padding:3px 0}
+.taskDocRow+.taskDocRow,.taskDocChoices label+label {border-top:1px solid var(--line)}
+.taskDocAdd:hover,.taskDocRemove:hover,.taskDocChoices label:hover {background:var(--wash)}
+dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10px;padding:18px;box-shadow:0 14px 60px #151b1a26}
+.taskDocumentPicker h2 {font-size:18px;line-height:1.3;margin:0 0 14px}
+.taskDocBody {font-size:14px}
+.taskDocSubject {font-size:14px;line-height:1.4;margin:-6px 0 14px;overflow-wrap:anywhere;color:var(--sub)}
+.taskDocBody .taskDocHint:not(:empty) {padding:0 0 10px}
+.taskDocBody .editor {margin:0;padding:0}
+.taskDocCreate {margin-bottom:14px}
+.taskDocCreate button {flex:1;border:1px solid var(--line);padding:0 6px}
+.taskDocSearch {width:100%;min-height:var(--control-primary);padding:7px 10px;border:1px solid var(--line);
+  border-radius:var(--control-radius);color:var(--ink);background:var(--paper);font:inherit}
+.taskDocChoices {margin:8px 0;max-height:44dvh;overflow:auto;overscroll-behavior:contain}
+.taskDocChoices label {cursor:pointer;line-height:1.4;overflow-wrap:anywhere;padding:9px 6px;font-weight:550}
+.taskDocChoices label:has(:checked) {background:var(--active-wash)}
+.taskDocChoices input {flex:none;margin:0;accent-color:var(--action);width:16px;height:16px}
+.taskDocChoices p {font-size:13px;color:var(--sub);line-height:1.5}
+.taskDocBody .editActions {border-top:1px solid var(--line);padding:12px 0 0}
+.taskDocBody button:disabled {opacity:.5;cursor:default}
+.taskDocuments :is(a,button):focus-visible,.taskDocBody :is(input,button):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+@media(max-width:680px){
+  .taskDocSearch {font-size:16px}
+  dialog.taskDocumentPicker {padding:14px}
 }
 
 /* One directory for plan rosters and the workspace. Keep the navigation
@@ -3059,7 +3193,7 @@ a .librarySymbol {color:#815b30;background:#f4ebdb}
     <a href="?example=role">Role</a>
   </nav>
   <script type="application/json" id="exampleOutputs">[["file-0","revoke"],["file-1","drawer"],["merge-14","drawer"],["merge-16","package"]]</script>
-  <script type="application/json" id="exampleData">[{"name":"Build RUDI Workforce","month":"2027-01","type":"project","objective":"Give people and AI agents a shared plan where every task has an owner and every decision has a human reviewer.","strategy":"Build one editor for Tasks and Gantt. Let the team inspect an agent’s assignment, change dates and check who can edit. Test the connected version separately from the offline file.","target":"A reviewer can follow a task from assignment to approval, verify both views agree and confirm that a viewer cannot edit it.","team":[{"name":"Alex Rivera","type":"human","role":"Product lead"},{"name":"Sam Lee","type":"human","role":"Engineer"},{"name":"Build Agent","type":"agent","role":"Implementation","skills":"Implement the task drawer and reuse the same task data in both views.","connectors":"Local Git checkout","context":"Editor source, accessibility checklist, sample plans","permissions":"Prepare a local change for Sam. No publishing or merging.","supervisor":"Sam Lee"},{"name":"Test Agent","type":"agent","role":"Quality assurance","skills":"Reproduce layout problems, check permissions and compare saved dates.","connectors":"Playwright, Node.js","context":"Synthetic team, browser fixtures, acceptance checklist","permissions":"Use disposable test data only. Report failures to Sam.","supervisor":"Sam Lee"}],"tasks":[{"id":"spec","kind":"work","start":"2027-01-04","end":"2027-01-04","status":"Done","needs":[],"notes":"Agree on the supervisor, review step and evidence required for each task.","name":"Define the human and agent handoff","group":"Build the shared editor","assignee":"Alex Rivera","lead":"Product lead"},{"id":"drawer","kind":"work","start":"2027-01-05","end":"2027-01-07","status":"Done","needs":["spec"],"notes":"Reuse the drawer across the task list and timeline.","name":"Build the task details drawer","group":"Build the shared editor","assignee":"Build Agent","lead":"Implementation"},{"id":"dates","kind":"work","start":"2027-01-08","end":"2027-01-11","status":"Done","needs":["drawer"],"notes":"Open a task after moving its bar. Check the start and finish dates.","name":"Sync dates across both views","group":"Build the shared editor","assignee":"Sam Lee","lead":"Engineer"},{"id":"read","kind":"work","start":"2027-01-12","end":"2027-01-12","status":"Done","needs":["dates"],"notes":"Try editing dates as a viewer in the isolated Cloud test workspace.","name":"Test read-only access","group":"Check team permissions","assignee":"Test Agent","lead":"Quality assurance"},{"id":"revoke","kind":"work","start":"2027-01-13","end":"2027-01-14","status":"In progress","needs":["read"],"notes":"Verify that a save from a stale tab is rejected after access changes.","name":"Check a revoked editor’s access","group":"Check team permissions","assignee":"Test Agent","lead":"Quality assurance"},{"id":"review","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","needs":["revoke"],"notes":"Inspect the test report and resolve any unexpected writes.","name":"Review the permission tests","group":"Check team permissions","assignee":"Sam Lee","lead":"Engineer"},{"id":"package","kind":"work","start":"2027-01-18","end":"2027-01-19","status":"Planned","needs":["review"],"notes":"Generate one HTML file and open it offline.","name":"Package the standalone editor","group":"Review the release","assignee":"Build Agent","lead":"Implementation"},{"id":"walk","kind":"meeting","start":"2027-01-20","end":"2027-01-20","status":"Planned","needs":["package"],"notes":"Ask a teammate to find the flagged request and identify the reviewer.","name":"Walk through the inbox example","group":"Review the release","assignee":"Alex Rivera","lead":"Product lead"},{"id":"decision","kind":"decision","start":"2027-01-21","end":"2027-01-21","status":"Planned","needs":["walk"],"notes":"Review the evidence before making a release decision.","name":"Approve the release candidate","group":"Review the release","assignee":"Alex Rivera","lead":"Product lead"}],"deliverables":[{"id":"drawer","name":"Task drawer for Tasks and Gantt","owner":"Sam Lee","due":"2027-01-11","status":"Accepted","criteria":"Both views open the same task.","link":"","notes":"The reviewer can see dates, notes, owner and dependencies."},{"id":"report","name":"Permission test report","owner":"Test Agent","due":"2027-01-14","status":"In progress","criteria":"Include a denied save after revocation.","link":"","notes":"Viewer check complete. Stale editor check pending."},{"id":"bundle","name":"Offline release candidate","owner":"Build Agent","due":"2027-01-19","status":"Planned","criteria":"One self-contained HTML file passes the checklist.","link":"","notes":"Alex makes the release decision."}],"library":{"folders":["GitHub"],"items":[{"id":"file-0","title":"Release acceptance checklist","section":"Review the release","folder":"","filename":"acceptance.txt","data":"T3BlbiBhIHRhc2sgZnJvbSBib3RoIFRhc2tzIGFuZCBHYW50dC4gQ2hhbmdlIHRoZSBkYXRlcyBvbmNlIGFuZCBjb21wYXJlIGJvdGggdmlld3MuClZlcmlmeSBhIHZpZXdlciBjYW5ub3Qgc2F2ZSBhIGNoYW5nZS4gUmV2b2tlIGFuIGVkaXRvcuKAmXMgYWNjZXNzIGFuZCByZXBlYXQgdGhlIHNhdmUuClJlb3BlbiB0aGUgb2ZmbGluZSBmaWxlIHdpdGggbmV0d29ya2luZyBkaXNhYmxlZC4gVGhlIGVkaXRlZCB0YXNrIHNob3VsZCBzdGlsbCBiZSB0aGVyZS4="},{"id":"file-1","title":"Task handoff example","section":"Build the shared editor","folder":"","filename":"handoff.txt","data":"QnVpbGQgQWdlbnQgcHJlcGFyZXMgdGhlIGRyYXdlci4gU2FtIHJldmlld3MgdGhlIGNoYW5nZS4gVGVzdCBBZ2VudCBjaGVja3MgYm90aCB2aWV3cy4gQWxleCBhcHByb3ZlcyB0aGUgcmVsZWFzZS4="},{"id":"merge-1","title":"#1 · Editable plans and reviewed exports","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/1"},{"id":"merge-2","title":"#2 · Stable header and tabs","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/2"},{"id":"merge-3","title":"#3 · Compact schedule rows","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/3"},{"id":"merge-4","title":"#4 · Simpler schedule layout","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/4"},{"id":"merge-5","title":"#5 · Scoped project discovery and MCP","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/5"},{"id":"merge-6","title":"#6 · Custom tabs and lists","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/6"},{"id":"merge-7","title":"#7 · Section colors and quick add","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/7"},{"id":"merge-8","title":"#8 · Sections, subtasks and scrolling","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/8"},{"id":"merge-9","title":"#9 · Project links and parent completion","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/9"},{"id":"merge-10","title":"#10 · Branding and document library","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/10"},{"id":"merge-11","title":"#11 · Shared editor and viewer layout","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/11"},{"id":"merge-12","title":"#12 · Gantt resize boundary fix","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/12"},{"id":"merge-13","title":"#13 · Compact tasks and section filters","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/13"},{"id":"merge-14","title":"#14 · Task details sidebar","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/14"},{"id":"merge-15","title":"#15 · Connected tasks and team permissions","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/15"},{"id":"merge-16","title":"#16 · Internal Cloud editor package","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/16"},{"id":"merge-17","title":"#17 · Multi-year Gantt and date dragging","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/17"}]}},{"name":"Reach hiring teams","month":"2027-01","type":"campaign","objective":"Book two RUDI Workforce demos with teams hiring for shared inbox work.","strategy":"Start with job descriptions that mention sorting mail, drafting replies and escalating exceptions. Show each manager what their posting looks like as a role shared by people and AI agents.","target":"Book two 20-minute demos and agree on one workflow to test with a hiring team.","team":[{"name":"Alex Rivera","type":"human","role":"Campaign lead"},{"name":"Jordan Park","type":"human","role":"Demo host"},{"name":"Research Agent","type":"agent","role":"Job research","skills":"Identify repeated responsibilities and quote the relevant line in the opening.","connectors":"Job board export","context":"Sample job descriptions and qualification criteria","permissions":"Read only. Flag uncertain software matches.","supervisor":"Alex Rivera"},{"name":"Outreach Agent","type":"agent","role":"Message drafting","skills":"Draft a short invitation around one responsibility.","connectors":"CRM, email drafts","context":"Qualified openings, approved wording and prior replies","permissions":"Draft only. Stop on a reply or opt-out. Alex reviews every invitation.","supervisor":"Alex Rivera"},{"name":"Demo Agent","type":"agent","role":"Demo preparation","skills":"Turn the posting into a role, sample inbox and human review queue.","connectors":"RUDI Workforce","context":"Selected posting, fictional messages and review rules","permissions":"Use sample data only. Never sign in to customer systems.","supervisor":"Jordan Park"}],"tasks":[{"id":"roles","kind":"work","start":"2027-01-04","end":"2027-01-05","status":"Done","needs":[],"notes":"Look for repeatable tasks with a clear human decision.","name":"Find openings with daily inbox work","group":"Select hiring teams","assignee":"Research Agent","lead":"Job research"},{"id":"approve","kind":"decision","start":"2027-01-06","end":"2027-01-06","status":"Done","needs":["roles"],"notes":"Review job evidence and exclude anyone who opted out.","name":"Select four hiring teams","group":"Select hiring teams","assignee":"Alex Rivera","lead":"Campaign lead"},{"id":"copy","kind":"work","start":"2027-01-07","end":"2027-01-08","status":"Done","needs":["approve"],"notes":"Link each draft to its sample prospect.","name":"Draft two tailored invitations","group":"Prepare invitations","assignee":"Outreach Agent","lead":"Message drafting"},{"id":"review","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"In progress","needs":["copy"],"notes":"Check the job description against the draft in Sequences.","name":"Review Robin’s invitation","group":"Prepare invitations","assignee":"Alex Rivera","lead":"Campaign lead"},{"id":"reply","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Planned","needs":[],"notes":"Explain that the demo uses fictional records. Pause further outreach.","name":"Answer Drew’s question","group":"Prepare invitations","assignee":"Jordan Park","lead":"Demo host"},{"id":"setup","kind":"work","start":"2027-01-12","end":"2027-01-14","status":"In progress","needs":["copy"],"notes":"Open the Role example. Show how the refund request reaches a person.","name":"Build Avery’s inbox walkthrough","group":"Run the demo","assignee":"Demo Agent","lead":"Demo preparation"},{"id":"meeting","kind":"meeting","start":"2027-01-15","end":"2027-01-15","status":"Planned","needs":["setup"],"notes":"Walk through triage, draft review and escalation in 20 minutes.","name":"Show the Inbox Coordinator role","group":"Run the demo","assignee":"Jordan Park","lead":"Demo host"},{"id":"pilot","kind":"decision","start":"2027-01-18","end":"2027-01-18","status":"Planned","needs":["meeting"],"notes":"Compare feedback with the responsibilities in the posting.","name":"Choose a pilot workflow","group":"Run the demo","assignee":"Alex Rivera","lead":"Campaign lead"}],"prospects":[{"id":"avery","name":"Avery Chen","company":"Cedar Bay Supply","role":"Support manager","opening":"Inbox Coordinator","tools":"Outlook, order system","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Demo booked","nextAction":"Walk through the Role example","followUp":"2027-01-15","owner":"Jordan Park","history":[]},{"id":"drew","name":"Drew Bell","company":"Juniper Field Co.","role":"Operations lead","opening":"Service Coordinator","tools":"Shared mailbox","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Replied","nextAction":"Jordan to answer the workflow question","followUp":"2027-01-13","owner":"Jordan Park","history":[]},{"id":"robin","name":"Robin Ellis","company":"Amber Row Studio","role":"Office manager","opening":"Client Services Assistant","tools":"Gmail, Sheets","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Qualified","nextAction":"Review the proposed invitation","followUp":"2027-01-14","owner":"Jordan Park","history":[]},{"id":"sky","name":"Sky Miller","company":"Lake & Fern","role":"Customer care lead","opening":"Support Associate","tools":"Help desk","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Qualified","nextAction":"Confirm the approval process","followUp":"2027-01-14","owner":"Jordan Park","history":[]}],"sequences":[{"id":"cedar","name":"Inbox triage walkthrough","prospectId":"avery","connection":"Avery, your Inbox Coordinator opening mentions routing requests and drafting replies. Could we show you that workflow in RUDI Workforce using a sample inbox?","followup":"In 20 minutes we can show a routine reply and a refund request that needs your approval. We’ll use fictional messages.","subject":"","email":"","notes":"Example of the original invitation. A demo is booked. Stop follow-ups."},{"id":"amber","name":"Client requests and follow-up","prospectId":"robin","connection":"","followup":"","subject":"A walkthrough for your client services team","email":"Hi Robin, your posting mentions tracking client requests in a shared sheet. Could we show how an agent could draft the daily follow-up list for your review? We can use sample requests and leave your accounts untouched.","notes":"Awaiting human review. No message sent."}],"library":{"folders":[],"items":[{"id":"file-0","title":"Hiring team selection criteria","section":"Select hiring teams","folder":"","filename":"criteria.txt","data":"TG9vayBmb3IgZGFpbHkgdm9sdW1lLCBuYW1lZCB0b29scyBhbmQgYW4gZXhwbGljaXQgaGFuZG9mZiB0byBhIHN1cGVydmlzb3IuIFVzZSBhIGZpY3Rpb25hbCBvcGVuaW5nIGFuZCBmaWN0aW9uYWwgY29udGFjdHMgZm9yIHByYWN0aWNlLg=="},{"id":"file-1","title":"20-minute demo agenda","section":"Run the demo","folder":"","filename":"agenda.txt","data":"NSBtaW4gwrcgUmVhZCB0aGUgam9iIGRlc2NyaXB0aW9uLgoxMCBtaW4gwrcgRm9sbG93IGEgbWVzc2FnZSBmcm9tIHRoZSBzYW1wbGUgaW5ib3ggdG8gaHVtYW4gcmV2aWV3Lgo1IG1pbiDCtyBJZGVudGlmeSBhIHdvcmtmbG93IHRvIHRlc3Qu"}]}},{"name":"Inbox Coordinator","month":"2027-01","type":"role","objective":"Give every customer request an owner by noon. Keep replies and refund decisions with the support team.","strategy":"Manage Cedar Bay Supply’s shared customer inbox every weekday. Match messages to orders, draft replies to routine questions and route refunds to the support manager. Keep a record of unresolved requests and prepare a Friday summary.","target":"Review every weekday queue by noon, send only approved replies and give each unresolved request a named owner before close.","team":[{"name":"Avery Chen","type":"human","role":"Support manager"},{"name":"Jamie Brooks","type":"human","role":"Coordinator"},{"name":"Triage Agent","type":"agent","role":"Inbox triage","skills":"Match orders, classify requests and flag refunds or missing records.","connectors":"Outlook, order system (simulated)","context":"Shared inbox, order log and routing guide","permissions":"Read only. Route refunds to Avery and unmatched orders to Jamie.","supervisor":"Jamie Brooks"},{"name":"Reply Agent","type":"agent","role":"Drafting","skills":"Draft a reply using confirmed order information and approved language.","connectors":"Outlook drafts (simulated)","context":"Matched orders, reply guide and open requests","permissions":"Draft only. Jamie reviews every reply. Never promise a refund or send a message.","supervisor":"Jamie Brooks"}],"tasks":[{"id":"triage-0","kind":"work","start":"2027-01-11","end":"2027-01-11","status":"Done","cadence":"weekly","repeatFrom":"2027-01-11","review":"correct","completedOn":"2027-01-11","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1","kind":"work","start":"2027-01-12","end":"2027-01-12","status":"Done","cadence":"weekly","repeatFrom":"2027-01-12","review":"correct","completedOn":"2027-01-12","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Done","cadence":"weekly","repeatFrom":"2027-01-13","review":"correct","completedOn":"2027-01-13","sources":"Shared inbox, order log","needs":[],"notes":"Four messages. Two routine requests, one refund for Avery and one missing order for Jamie. See Wednesday inbox in Library.","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3","kind":"work","start":"2027-01-14","end":"2027-01-14","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-14","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-15","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"draft","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Done","review":"correct","completedOn":"2027-01-13","sources":"Order log, reply guide","needs":[],"notes":"T-41 is due January 14. T-42 has a receipt on file. Draft both for Jamie.","name":"Wed · Draft two routine replies","group":"Prepare and review replies","assignee":"Reply Agent","lead":"Drafting"},{"id":"review","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"In progress","sources":"Drafts, order log","needs":[],"notes":"Read the two drafts in Deliverables. Confirm the delivery estimate and receipt before approving each reply.","name":"Wed · Review replies before sending","group":"Prepare and review replies","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"refund","kind":"decision","start":"2027-01-13","end":"2027-01-13","status":"Planned","sources":"T-43, order 1843","needs":[],"notes":"The customer asks for a refund on order 1843. The order was delivered. Review eligibility and record the decision. No credit has been issued.","name":"Decide refund request T-43","group":"Resolve exceptions","assignee":"Avery Chen","lead":"Support manager"},{"id":"lookup","kind":"work","start":"2027-01-13","end":"2027-01-14","status":"Blocked","sources":"T-44, order log","needs":[],"notes":"Tracking request has no order number. Waiting for the customer to provide it. Do not guess a match.","name":"Find the order for T-44","group":"Resolve exceptions","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-15","sources":"Triage log, approvals","needs":[],"notes":"List open tickets, next actions and owners. Include the refund outcome or mark it pending.","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"triage-0-on-2027-01-18","kind":"work","start":"2027-01-18","end":"2027-01-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-01-25","kind":"work","start":"2027-01-25","end":"2027-01-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-01","kind":"work","start":"2027-02-01","end":"2027-02-01","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-08","kind":"work","start":"2027-02-08","end":"2027-02-08","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-15","kind":"work","start":"2027-02-15","end":"2027-02-15","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-22","kind":"work","start":"2027-02-22","end":"2027-02-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-01","kind":"work","start":"2027-03-01","end":"2027-03-01","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-08","kind":"work","start":"2027-03-08","end":"2027-03-08","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-15","kind":"work","start":"2027-03-15","end":"2027-03-15","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-22","kind":"work","start":"2027-03-22","end":"2027-03-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-29","kind":"work","start":"2027-03-29","end":"2027-03-29","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-01-19","kind":"work","start":"2027-01-19","end":"2027-01-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-01-26","kind":"work","start":"2027-01-26","end":"2027-01-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-02","kind":"work","start":"2027-02-02","end":"2027-02-02","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-09","kind":"work","start":"2027-02-09","end":"2027-02-09","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-16","kind":"work","start":"2027-02-16","end":"2027-02-16","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-23","kind":"work","start":"2027-02-23","end":"2027-02-23","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-02","kind":"work","start":"2027-03-02","end":"2027-03-02","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-09","kind":"work","start":"2027-03-09","end":"2027-03-09","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-16","kind":"work","start":"2027-03-16","end":"2027-03-16","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-23","kind":"work","start":"2027-03-23","end":"2027-03-23","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-30","kind":"work","start":"2027-03-30","end":"2027-03-30","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-01-20","kind":"work","start":"2027-01-20","end":"2027-01-20","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-01-27","kind":"work","start":"2027-01-27","end":"2027-01-27","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-03","kind":"work","start":"2027-02-03","end":"2027-02-03","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-10","kind":"work","start":"2027-02-10","end":"2027-02-10","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-17","kind":"work","start":"2027-02-17","end":"2027-02-17","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-24","kind":"work","start":"2027-02-24","end":"2027-02-24","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-03","kind":"work","start":"2027-03-03","end":"2027-03-03","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-10","kind":"work","start":"2027-03-10","end":"2027-03-10","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-17","kind":"work","start":"2027-03-17","end":"2027-03-17","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-24","kind":"work","start":"2027-03-24","end":"2027-03-24","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-31","kind":"work","start":"2027-03-31","end":"2027-03-31","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-01-21","kind":"work","start":"2027-01-21","end":"2027-01-21","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-01-28","kind":"work","start":"2027-01-28","end":"2027-01-28","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-04","kind":"work","start":"2027-02-04","end":"2027-02-04","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-11","kind":"work","start":"2027-02-11","end":"2027-02-11","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-18","kind":"work","start":"2027-02-18","end":"2027-02-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-25","kind":"work","start":"2027-02-25","end":"2027-02-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-04","kind":"work","start":"2027-03-04","end":"2027-03-04","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-11","kind":"work","start":"2027-03-11","end":"2027-03-11","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-18","kind":"work","start":"2027-03-18","end":"2027-03-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-25","kind":"work","start":"2027-03-25","end":"2027-03-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-01-22","kind":"work","start":"2027-01-22","end":"2027-01-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-01-29","kind":"work","start":"2027-01-29","end":"2027-01-29","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-05","kind":"work","start":"2027-02-05","end":"2027-02-05","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-12","kind":"work","start":"2027-02-12","end":"2027-02-12","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-19","kind":"work","start":"2027-02-19","end":"2027-02-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-26","kind":"work","start":"2027-02-26","end":"2027-02-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-05","kind":"work","start":"2027-03-05","end":"2027-03-05","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-12","kind":"work","start":"2027-03-12","end":"2027-03-12","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-19","kind":"work","start":"2027-03-19","end":"2027-03-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-26","kind":"work","start":"2027-03-26","end":"2027-03-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"summary-on-2027-01-22","kind":"work","start":"2027-01-22","end":"2027-01-22","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-01-29","kind":"work","start":"2027-01-29","end":"2027-01-29","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-05","kind":"work","start":"2027-02-05","end":"2027-02-05","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-12","kind":"work","start":"2027-02-12","end":"2027-02-12","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-19","kind":"work","start":"2027-02-19","end":"2027-02-19","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-26","kind":"work","start":"2027-02-26","end":"2027-02-26","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-05","kind":"work","start":"2027-03-05","end":"2027-03-05","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-12","kind":"work","start":"2027-03-12","end":"2027-03-12","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-19","kind":"work","start":"2027-03-19","end":"2027-03-19","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-26","kind":"work","start":"2027-03-26","end":"2027-03-26","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"}],"deliverables":[{"id":"log","name":"Wednesday triage log","owner":"Triage Agent","due":"2027-01-13","status":"Accepted","criteria":"Each request has a route and owner.","link":"","notes":"T-41 and T-42 to Jamie for review. T-43 to Avery for a refund decision. T-44 to Jamie for the missing order number."},{"id":"reply","name":"Two replies for Jamie to review","owner":"Reply Agent","due":"2027-01-13","status":"In review","criteria":"Check the order details before sending.","link":"","notes":"T-41 · Your order has shipped and is expected on January 14.\n\nT-42 · We located your receipt for order 1842. We can send a copy to the address on file."},{"id":"hold","name":"T-44 tracking response","owner":"Jamie Brooks","due":"2027-01-14","status":"Blocked","criteria":"Match the request to a confirmed order number.","link":"","notes":"Waiting for order details. Do not disclose another customer’s information."},{"id":"weekly","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-15","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"Carry unresolved requests into Monday’s queue.","cadence":"weekly","repeatFrom":"2027-01-15"},{"id":"weekly-on-2027-01-22","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-22","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-01-29","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-29","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-05","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-05","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-12","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-12","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-19","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-19","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-26","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-26","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-05","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-05","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-12","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-12","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-19","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-19","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-26","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-26","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"}],"library":{"folders":[],"items":[{"id":"file-0","title":"Inbox Coordinator job description","folder":"","filename":"role.txt","data":"TWFuYWdlIENlZGFyIEJheSBTdXBwbHnigJlzIHNoYXJlZCBjdXN0b21lciBpbmJveCBldmVyeSB3ZWVrZGF5LiBNYXRjaCBtZXNzYWdlcyB0byBvcmRlcnMsIGRyYWZ0IHJlcGxpZXMgdG8gcm91dGluZSBxdWVzdGlvbnMgYW5kIHJvdXRlIHJlZnVuZHMgdG8gdGhlIHN1cHBvcnQgbWFuYWdlci4gS2VlcCBhIHJlY29yZCBvZiB1bnJlc29sdmVkIHJlcXVlc3RzIGFuZCBwcmVwYXJlIGEgRnJpZGF5IHN1bW1hcnku"},{"id":"file-1","title":"Wednesday inbox","section":"Triage the inbox","folder":"","filename":"inbox.csv","data":"VGlja2V0LFJlcXVlc3QsT3JkZXIsUm91dGUKVC00MSxXaGVyZSBpcyBteSBvcmRlcj8sMTg0MSxEcmFmdApULTQyLFBsZWFzZSBzZW5kIGEgcmVjZWlwdCwxODQyLERyYWZ0ClQtNDMsQ2FuIEkgZ2V0IGEgcmVmdW5kPywxODQzLE1hbmFnZXIKVC00NCxUcmFja2luZyByZXF1ZXN0LFVua25vd24sQ29vcmRpbmF0b3I="},{"id":"file-2","title":"Order log","section":"Triage the inbox","folder":"","filename":"orders.csv","data":"T3JkZXIsU3RhdHVzLERldGFpbHMKMTg0MSxTaGlwcGVkLEV4cGVjdGVkIEphbnVhcnkgMTQKMTg0MixEZWxpdmVyZWQsUmVjZWlwdCBhdmFpbGFibGUKMTg0MyxEZWxpdmVyZWQsUmVmdW5kIHJlcXVlc3RlZA=="},{"id":"file-3","title":"Routing and reply guide","section":"Prepare and review replies","folder":"","filename":"guide.txt","data":"TWF0Y2ggdGhlIG9yZGVyIGJlZm9yZSBkcmFmdGluZy4gSmFtaWUgcmV2aWV3cyBldmVyeSByZXBseSBiZWZvcmUgc2VuZGluZy4gQXNrIEphbWllIGZvciBtaXNzaW5nIG9yZGVyIGRldGFpbHMuIE9ubHkgQXZlcnkgY2FuIGRlY2lkZSBhIHJlZnVuZC4gUmVjb3JkIHRoZSBvdXRjb21lIGluIHRoZSBoYW5kb2ZmLg=="}]}}]</script>
+  <script type="application/json" id="exampleData">[{"name":"Build RUDI Workforce","month":"2027-01","type":"project","objective":"Give people and AI agents a shared plan where every task has an owner and every decision has a human reviewer.","strategy":"Build one editor for Tasks and Gantt. Let the team inspect an agent’s assignment, change dates and check who can edit. Test the connected version separately from the offline file.","target":"A reviewer can follow a task from assignment to approval, verify both views agree and confirm that a viewer cannot edit it.","team":[{"name":"Alex Rivera","type":"human","role":"Product lead"},{"name":"Sam Lee","type":"human","role":"Engineer"},{"name":"Build Agent","type":"agent","role":"Implementation","skills":"Implement the task drawer and reuse the same task data in both views.","connectors":"Local Git checkout","context":"Editor source, accessibility checklist, sample plans","permissions":"Prepare a local change for Sam. No publishing or merging.","supervisor":"Sam Lee"},{"name":"Test Agent","type":"agent","role":"Quality assurance","skills":"Reproduce layout problems, check permissions and compare saved dates.","connectors":"Playwright, Node.js","context":"Synthetic team, browser fixtures, acceptance checklist","permissions":"Use disposable test data only. Report failures to Sam.","supervisor":"Sam Lee"}],"tasks":[{"id":"spec","kind":"work","start":"2027-01-04","end":"2027-01-04","status":"Done","needs":[],"notes":"Agree on the supervisor, review step and evidence required for each task.","name":"Define the human and agent handoff","group":"Build the shared editor","assignee":"Alex Rivera","lead":"Product lead"},{"id":"drawer","kind":"work","start":"2027-01-05","end":"2027-01-07","status":"Done","needs":["spec"],"notes":"Reuse the drawer across the task list and timeline.","name":"Build the task details drawer","group":"Build the shared editor","assignee":"Build Agent","lead":"Implementation"},{"id":"dates","kind":"work","start":"2027-01-08","end":"2027-01-11","status":"Done","needs":["drawer"],"notes":"Open a task after moving its bar. Check the start and finish dates.","name":"Sync dates across both views","group":"Build the shared editor","assignee":"Sam Lee","lead":"Engineer"},{"id":"read","kind":"work","start":"2027-01-12","end":"2027-01-12","status":"Done","needs":["dates"],"notes":"Try editing dates as a viewer in the isolated Cloud test workspace.","name":"Test read-only access","group":"Check team permissions","assignee":"Test Agent","lead":"Quality assurance"},{"id":"revoke","kind":"work","start":"2027-01-13","end":"2027-01-14","status":"In progress","needs":["read"],"notes":"Verify that a save from a stale tab is rejected after access changes.","name":"Check a revoked editor’s access","group":"Check team permissions","assignee":"Test Agent","lead":"Quality assurance"},{"id":"review","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","needs":["revoke"],"notes":"Inspect the test report and resolve any unexpected writes.","name":"Review the permission tests","group":"Check team permissions","assignee":"Sam Lee","lead":"Engineer"},{"id":"package","kind":"work","start":"2027-01-18","end":"2027-01-19","status":"Planned","needs":["review"],"notes":"Generate one HTML file and open it offline.","name":"Package the standalone editor","group":"Review the release","assignee":"Build Agent","lead":"Implementation"},{"id":"walk","kind":"meeting","start":"2027-01-20","end":"2027-01-20","status":"Planned","needs":["package"],"notes":"Ask a teammate to find the flagged request and identify the reviewer.","name":"Walk through the inbox example","group":"Review the release","assignee":"Alex Rivera","lead":"Product lead"},{"id":"decision","kind":"decision","start":"2027-01-21","end":"2027-01-21","status":"Planned","needs":["walk"],"notes":"Review the evidence before making a release decision.","name":"Approve the release candidate","group":"Review the release","assignee":"Alex Rivera","lead":"Product lead"}],"deliverables":[{"id":"drawer","name":"Task drawer for Tasks and Gantt","owner":"Sam Lee","due":"2027-01-11","status":"Accepted","criteria":"Both views open the same task.","link":"","notes":"The reviewer can see dates, notes, owner and dependencies."},{"id":"report","name":"Permission test report","owner":"Test Agent","due":"2027-01-14","status":"In progress","criteria":"Include a denied save after revocation.","link":"","notes":"Viewer check complete. Stale editor check pending."},{"id":"bundle","name":"Offline release candidate","owner":"Build Agent","due":"2027-01-19","status":"Planned","criteria":"One self-contained HTML file passes the checklist.","link":"","notes":"Alex makes the release decision."}],"library":{"folders":["GitHub"],"items":[{"id":"file-0","title":"Release acceptance checklist","section":"Review the release","folder":"","filename":"acceptance.txt","data":"T3BlbiBhIHRhc2sgZnJvbSBib3RoIFRhc2tzIGFuZCBHYW50dC4gQ2hhbmdlIHRoZSBkYXRlcyBvbmNlIGFuZCBjb21wYXJlIGJvdGggdmlld3MuClZlcmlmeSBhIHZpZXdlciBjYW5ub3Qgc2F2ZSBhIGNoYW5nZS4gUmV2b2tlIGFuIGVkaXRvcuKAmXMgYWNjZXNzIGFuZCByZXBlYXQgdGhlIHNhdmUuClJlb3BlbiB0aGUgb2ZmbGluZSBmaWxlIHdpdGggbmV0d29ya2luZyBkaXNhYmxlZC4gVGhlIGVkaXRlZCB0YXNrIHNob3VsZCBzdGlsbCBiZSB0aGVyZS4="},{"id":"file-1","title":"Task handoff example","section":"Build the shared editor","folder":"","filename":"handoff.txt","data":"QnVpbGQgQWdlbnQgcHJlcGFyZXMgdGhlIGRyYXdlci4gU2FtIHJldmlld3MgdGhlIGNoYW5nZS4gVGVzdCBBZ2VudCBjaGVja3MgYm90aCB2aWV3cy4gQWxleCBhcHByb3ZlcyB0aGUgcmVsZWFzZS4="},{"id":"merge-1","title":"#1 · Editable plans and reviewed exports","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/1"},{"id":"merge-2","title":"#2 · Stable header and tabs","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/2"},{"id":"merge-3","title":"#3 · Compact schedule rows","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/3"},{"id":"merge-4","title":"#4 · Simpler schedule layout","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/4"},{"id":"merge-5","title":"#5 · Scoped project discovery and MCP","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/5"},{"id":"merge-6","title":"#6 · Custom tabs and lists","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/6"},{"id":"merge-7","title":"#7 · Section colors and quick add","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/7"},{"id":"merge-8","title":"#8 · Sections, subtasks and scrolling","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/8"},{"id":"merge-9","title":"#9 · Project links and parent completion","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/9"},{"id":"merge-10","title":"#10 · Branding and document library","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/10"},{"id":"merge-11","title":"#11 · Shared editor and viewer layout","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/11"},{"id":"merge-12","title":"#12 · Gantt resize boundary fix","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/12"},{"id":"merge-13","title":"#13 · Compact tasks and section filters","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/13"},{"id":"merge-14","title":"#14 · Task details sidebar","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/14"},{"id":"merge-15","title":"#15 · Connected tasks and team permissions","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/15"},{"id":"merge-16","title":"#16 · Internal Cloud editor package","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/16"},{"id":"merge-17","title":"#17 · Multi-year Gantt and date dragging","folder":"GitHub","type":"Pull request","url":"https://github.com/learnrudi/rudi-projects/pull/17"}],"taskLinks":[{"taskId":"revoke","documentId":"file-0"},{"taskId":"drawer","documentId":"file-1"},{"taskId":"drawer","documentId":"merge-14"},{"taskId":"package","documentId":"merge-16"}]}},{"name":"Reach hiring teams","month":"2027-01","type":"campaign","objective":"Book two RUDI Workforce demos with teams hiring for shared inbox work.","strategy":"Start with job descriptions that mention sorting mail, drafting replies and escalating exceptions. Show each manager what their posting looks like as a role shared by people and AI agents.","target":"Book two 20-minute demos and agree on one workflow to test with a hiring team.","team":[{"name":"Alex Rivera","type":"human","role":"Campaign lead"},{"name":"Jordan Park","type":"human","role":"Demo host"},{"name":"Research Agent","type":"agent","role":"Job research","skills":"Identify repeated responsibilities and quote the relevant line in the opening.","connectors":"Job board export","context":"Sample job descriptions and qualification criteria","permissions":"Read only. Flag uncertain software matches.","supervisor":"Alex Rivera"},{"name":"Outreach Agent","type":"agent","role":"Message drafting","skills":"Draft a short invitation around one responsibility.","connectors":"CRM, email drafts","context":"Qualified openings, approved wording and prior replies","permissions":"Draft only. Stop on a reply or opt-out. Alex reviews every invitation.","supervisor":"Alex Rivera"},{"name":"Demo Agent","type":"agent","role":"Demo preparation","skills":"Turn the posting into a role, sample inbox and human review queue.","connectors":"RUDI Workforce","context":"Selected posting, fictional messages and review rules","permissions":"Use sample data only. Never sign in to customer systems.","supervisor":"Jordan Park"}],"tasks":[{"id":"roles","kind":"work","start":"2027-01-04","end":"2027-01-05","status":"Done","needs":[],"notes":"Look for repeatable tasks with a clear human decision.","name":"Find openings with daily inbox work","group":"Select hiring teams","assignee":"Research Agent","lead":"Job research"},{"id":"approve","kind":"decision","start":"2027-01-06","end":"2027-01-06","status":"Done","needs":["roles"],"notes":"Review job evidence and exclude anyone who opted out.","name":"Select four hiring teams","group":"Select hiring teams","assignee":"Alex Rivera","lead":"Campaign lead"},{"id":"copy","kind":"work","start":"2027-01-07","end":"2027-01-08","status":"Done","needs":["approve"],"notes":"Link each draft to its sample prospect.","name":"Draft two tailored invitations","group":"Prepare invitations","assignee":"Outreach Agent","lead":"Message drafting"},{"id":"review","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"In progress","needs":["copy"],"notes":"Check the job description against the draft in Sequences.","name":"Review Robin’s invitation","group":"Prepare invitations","assignee":"Alex Rivera","lead":"Campaign lead"},{"id":"reply","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Planned","needs":[],"notes":"Explain that the demo uses fictional records. Pause further outreach.","name":"Answer Drew’s question","group":"Prepare invitations","assignee":"Jordan Park","lead":"Demo host"},{"id":"setup","kind":"work","start":"2027-01-12","end":"2027-01-14","status":"In progress","needs":["copy"],"notes":"Open the Role example. Show how the refund request reaches a person.","name":"Build Avery’s inbox walkthrough","group":"Run the demo","assignee":"Demo Agent","lead":"Demo preparation"},{"id":"meeting","kind":"meeting","start":"2027-01-15","end":"2027-01-15","status":"Planned","needs":["setup"],"notes":"Walk through triage, draft review and escalation in 20 minutes.","name":"Show the Inbox Coordinator role","group":"Run the demo","assignee":"Jordan Park","lead":"Demo host"},{"id":"pilot","kind":"decision","start":"2027-01-18","end":"2027-01-18","status":"Planned","needs":["meeting"],"notes":"Compare feedback with the responsibilities in the posting.","name":"Choose a pilot workflow","group":"Run the demo","assignee":"Alex Rivera","lead":"Campaign lead"}],"prospects":[{"id":"avery","name":"Avery Chen","company":"Cedar Bay Supply","role":"Support manager","opening":"Inbox Coordinator","tools":"Outlook, order system","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Demo booked","nextAction":"Walk through the Role example","followUp":"2027-01-15","owner":"Jordan Park","history":[]},{"id":"drew","name":"Drew Bell","company":"Juniper Field Co.","role":"Operations lead","opening":"Service Coordinator","tools":"Shared mailbox","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Replied","nextAction":"Jordan to answer the workflow question","followUp":"2027-01-13","owner":"Jordan Park","history":[]},{"id":"robin","name":"Robin Ellis","company":"Amber Row Studio","role":"Office manager","opening":"Client Services Assistant","tools":"Gmail, Sheets","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Qualified","nextAction":"Review the proposed invitation","followUp":"2027-01-14","owner":"Jordan Park","history":[]},{"id":"sky","name":"Sky Miller","company":"Lake & Fern","role":"Customer care lead","opening":"Support Associate","tools":"Help desk","wave":"Inbox teams","priority":"","profile":"","jobUrl":"","email":"","notes":"","stage":"Qualified","nextAction":"Confirm the approval process","followUp":"2027-01-14","owner":"Jordan Park","history":[]}],"sequences":[{"id":"cedar","name":"Inbox triage walkthrough","prospectId":"avery","connection":"Avery, your Inbox Coordinator opening mentions routing requests and drafting replies. Could we show you that workflow in RUDI Workforce using a sample inbox?","followup":"In 20 minutes we can show a routine reply and a refund request that needs your approval. We’ll use fictional messages.","subject":"","email":"","notes":"Example of the original invitation. A demo is booked. Stop follow-ups."},{"id":"amber","name":"Client requests and follow-up","prospectId":"robin","connection":"","followup":"","subject":"A walkthrough for your client services team","email":"Hi Robin, your posting mentions tracking client requests in a shared sheet. Could we show how an agent could draft the daily follow-up list for your review? We can use sample requests and leave your accounts untouched.","notes":"Awaiting human review. No message sent."}],"library":{"folders":[],"items":[{"id":"file-0","title":"Hiring team selection criteria","section":"Select hiring teams","folder":"","filename":"criteria.txt","data":"TG9vayBmb3IgZGFpbHkgdm9sdW1lLCBuYW1lZCB0b29scyBhbmQgYW4gZXhwbGljaXQgaGFuZG9mZiB0byBhIHN1cGVydmlzb3IuIFVzZSBhIGZpY3Rpb25hbCBvcGVuaW5nIGFuZCBmaWN0aW9uYWwgY29udGFjdHMgZm9yIHByYWN0aWNlLg=="},{"id":"file-1","title":"20-minute demo agenda","section":"Run the demo","folder":"","filename":"agenda.txt","data":"NSBtaW4gwrcgUmVhZCB0aGUgam9iIGRlc2NyaXB0aW9uLgoxMCBtaW4gwrcgRm9sbG93IGEgbWVzc2FnZSBmcm9tIHRoZSBzYW1wbGUgaW5ib3ggdG8gaHVtYW4gcmV2aWV3Lgo1IG1pbiDCtyBJZGVudGlmeSBhIHdvcmtmbG93IHRvIHRlc3Qu"}]}},{"name":"Inbox Coordinator","month":"2027-01","type":"role","objective":"Give every customer request an owner by noon. Keep replies and refund decisions with the support team.","strategy":"Manage Cedar Bay Supply’s shared customer inbox every weekday. Match messages to orders, draft replies to routine questions and route refunds to the support manager. Keep a record of unresolved requests and prepare a Friday summary.","target":"Review every weekday queue by noon, send only approved replies and give each unresolved request a named owner before close.","team":[{"name":"Avery Chen","type":"human","role":"Support manager"},{"name":"Jamie Brooks","type":"human","role":"Coordinator"},{"name":"Triage Agent","type":"agent","role":"Inbox triage","skills":"Match orders, classify requests and flag refunds or missing records.","connectors":"Outlook, order system (simulated)","context":"Shared inbox, order log and routing guide","permissions":"Read only. Route refunds to Avery and unmatched orders to Jamie.","supervisor":"Jamie Brooks"},{"name":"Reply Agent","type":"agent","role":"Drafting","skills":"Draft a reply using confirmed order information and approved language.","connectors":"Outlook drafts (simulated)","context":"Matched orders, reply guide and open requests","permissions":"Draft only. Jamie reviews every reply. Never promise a refund or send a message.","supervisor":"Jamie Brooks"}],"tasks":[{"id":"triage-0","kind":"work","start":"2027-01-11","end":"2027-01-11","status":"Done","cadence":"weekly","repeatFrom":"2027-01-11","review":"correct","completedOn":"2027-01-11","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1","kind":"work","start":"2027-01-12","end":"2027-01-12","status":"Done","cadence":"weekly","repeatFrom":"2027-01-12","review":"correct","completedOn":"2027-01-12","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Done","cadence":"weekly","repeatFrom":"2027-01-13","review":"correct","completedOn":"2027-01-13","sources":"Shared inbox, order log","needs":[],"notes":"Four messages. Two routine requests, one refund for Avery and one missing order for Jamie. See Wednesday inbox in Library.","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3","kind":"work","start":"2027-01-14","end":"2027-01-14","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-14","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-15","sources":"Shared inbox, order log","needs":[],"notes":"Check new messages at 9 AM. Match order numbers and route exceptions before noon.","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"draft","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"Done","review":"correct","completedOn":"2027-01-13","sources":"Order log, reply guide","needs":[],"notes":"T-41 is due January 14. T-42 has a receipt on file. Draft both for Jamie.","name":"Wed · Draft two routine replies","group":"Prepare and review replies","assignee":"Reply Agent","lead":"Drafting"},{"id":"review","kind":"work","start":"2027-01-13","end":"2027-01-13","status":"In progress","sources":"Drafts, order log","needs":[],"notes":"Read the two drafts in Deliverables. Confirm the delivery estimate and receipt before approving each reply.","name":"Wed · Review replies before sending","group":"Prepare and review replies","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"refund","kind":"decision","start":"2027-01-13","end":"2027-01-13","status":"Planned","sources":"T-43, order 1843","needs":[],"notes":"The customer asks for a refund on order 1843. The order was delivered. Review eligibility and record the decision. No credit has been issued.","name":"Decide refund request T-43","group":"Resolve exceptions","assignee":"Avery Chen","lead":"Support manager"},{"id":"lookup","kind":"work","start":"2027-01-13","end":"2027-01-14","status":"Blocked","sources":"T-44, order log","needs":[],"notes":"Tracking request has no order number. Waiting for the customer to provide it. Do not guess a match.","name":"Find the order for T-44","group":"Resolve exceptions","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary","kind":"work","start":"2027-01-15","end":"2027-01-15","status":"Planned","cadence":"weekly","repeatFrom":"2027-01-15","sources":"Triage log, approvals","needs":[],"notes":"List open tickets, next actions and owners. Include the refund outcome or mark it pending.","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"triage-0-on-2027-01-18","kind":"work","start":"2027-01-18","end":"2027-01-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-01-25","kind":"work","start":"2027-01-25","end":"2027-01-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-01","kind":"work","start":"2027-02-01","end":"2027-02-01","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-08","kind":"work","start":"2027-02-08","end":"2027-02-08","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-15","kind":"work","start":"2027-02-15","end":"2027-02-15","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-02-22","kind":"work","start":"2027-02-22","end":"2027-02-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-01","kind":"work","start":"2027-03-01","end":"2027-03-01","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-08","kind":"work","start":"2027-03-08","end":"2027-03-08","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-15","kind":"work","start":"2027-03-15","end":"2027-03-15","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-22","kind":"work","start":"2027-03-22","end":"2027-03-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-0-on-2027-03-29","kind":"work","start":"2027-03-29","end":"2027-03-29","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Mon · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-01-19","kind":"work","start":"2027-01-19","end":"2027-01-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-01-26","kind":"work","start":"2027-01-26","end":"2027-01-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-02","kind":"work","start":"2027-02-02","end":"2027-02-02","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-09","kind":"work","start":"2027-02-09","end":"2027-02-09","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-16","kind":"work","start":"2027-02-16","end":"2027-02-16","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-02-23","kind":"work","start":"2027-02-23","end":"2027-02-23","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-02","kind":"work","start":"2027-03-02","end":"2027-03-02","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-09","kind":"work","start":"2027-03-09","end":"2027-03-09","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-16","kind":"work","start":"2027-03-16","end":"2027-03-16","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-23","kind":"work","start":"2027-03-23","end":"2027-03-23","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-1-on-2027-03-30","kind":"work","start":"2027-03-30","end":"2027-03-30","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Tue · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-01-20","kind":"work","start":"2027-01-20","end":"2027-01-20","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-01-27","kind":"work","start":"2027-01-27","end":"2027-01-27","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-03","kind":"work","start":"2027-02-03","end":"2027-02-03","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-10","kind":"work","start":"2027-02-10","end":"2027-02-10","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-17","kind":"work","start":"2027-02-17","end":"2027-02-17","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-02-24","kind":"work","start":"2027-02-24","end":"2027-02-24","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-03","kind":"work","start":"2027-03-03","end":"2027-03-03","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-10","kind":"work","start":"2027-03-10","end":"2027-03-10","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-17","kind":"work","start":"2027-03-17","end":"2027-03-17","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-24","kind":"work","start":"2027-03-24","end":"2027-03-24","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-2-on-2027-03-31","kind":"work","start":"2027-03-31","end":"2027-03-31","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Wed · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-01-21","kind":"work","start":"2027-01-21","end":"2027-01-21","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-01-28","kind":"work","start":"2027-01-28","end":"2027-01-28","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-04","kind":"work","start":"2027-02-04","end":"2027-02-04","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-11","kind":"work","start":"2027-02-11","end":"2027-02-11","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-18","kind":"work","start":"2027-02-18","end":"2027-02-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-02-25","kind":"work","start":"2027-02-25","end":"2027-02-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-04","kind":"work","start":"2027-03-04","end":"2027-03-04","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-11","kind":"work","start":"2027-03-11","end":"2027-03-11","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-18","kind":"work","start":"2027-03-18","end":"2027-03-18","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-3-on-2027-03-25","kind":"work","start":"2027-03-25","end":"2027-03-25","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Thu · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-01-22","kind":"work","start":"2027-01-22","end":"2027-01-22","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-01-29","kind":"work","start":"2027-01-29","end":"2027-01-29","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-05","kind":"work","start":"2027-02-05","end":"2027-02-05","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-12","kind":"work","start":"2027-02-12","end":"2027-02-12","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-19","kind":"work","start":"2027-02-19","end":"2027-02-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-02-26","kind":"work","start":"2027-02-26","end":"2027-02-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-05","kind":"work","start":"2027-03-05","end":"2027-03-05","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-12","kind":"work","start":"2027-03-12","end":"2027-03-12","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-19","kind":"work","start":"2027-03-19","end":"2027-03-19","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"triage-4-on-2027-03-26","kind":"work","start":"2027-03-26","end":"2027-03-26","status":"Planned","cadence":"weekly","sources":"Shared inbox, order log","needs":[],"notes":"","name":"Fri · Sort morning messages","group":"Triage the inbox","assignee":"Triage Agent","lead":"Inbox triage"},{"id":"summary-on-2027-01-22","kind":"work","start":"2027-01-22","end":"2027-01-22","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-01-29","kind":"work","start":"2027-01-29","end":"2027-01-29","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-05","kind":"work","start":"2027-02-05","end":"2027-02-05","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-12","kind":"work","start":"2027-02-12","end":"2027-02-12","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-19","kind":"work","start":"2027-02-19","end":"2027-02-19","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-02-26","kind":"work","start":"2027-02-26","end":"2027-02-26","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-05","kind":"work","start":"2027-03-05","end":"2027-03-05","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-12","kind":"work","start":"2027-03-12","end":"2027-03-12","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-19","kind":"work","start":"2027-03-19","end":"2027-03-19","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"},{"id":"summary-on-2027-03-26","kind":"work","start":"2027-03-26","end":"2027-03-26","status":"Planned","cadence":"weekly","sources":"Triage log, approvals","needs":[],"notes":"","name":"Fri · Prepare the weekly handoff","group":"Report on open requests","assignee":"Jamie Brooks","lead":"Coordinator"}],"deliverables":[{"id":"log","name":"Wednesday triage log","owner":"Triage Agent","due":"2027-01-13","status":"Accepted","criteria":"Each request has a route and owner.","link":"","notes":"T-41 and T-42 to Jamie for review. T-43 to Avery for a refund decision. T-44 to Jamie for the missing order number."},{"id":"reply","name":"Two replies for Jamie to review","owner":"Reply Agent","due":"2027-01-13","status":"In review","criteria":"Check the order details before sending.","link":"","notes":"T-41 · Your order has shipped and is expected on January 14.\n\nT-42 · We located your receipt for order 1842. We can send a copy to the address on file."},{"id":"hold","name":"T-44 tracking response","owner":"Jamie Brooks","due":"2027-01-14","status":"Blocked","criteria":"Match the request to a confirmed order number.","link":"","notes":"Waiting for order details. Do not disclose another customer’s information."},{"id":"weekly","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-15","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"Carry unresolved requests into Monday’s queue.","cadence":"weekly","repeatFrom":"2027-01-15"},{"id":"weekly-on-2027-01-22","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-22","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-01-29","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-01-29","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-05","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-05","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-12","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-12","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-19","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-19","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-02-26","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-02-26","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-05","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-05","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-12","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-12","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-19","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-19","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"},{"id":"weekly-on-2027-03-26","name":"Weekly inbox handoff","owner":"Jamie Brooks","due":"2027-03-26","status":"Planned","criteria":"Name an owner and next action for every open ticket.","link":"","notes":"","cadence":"weekly"}],"library":{"folders":[],"items":[{"id":"file-0","title":"Inbox Coordinator job description","folder":"","filename":"role.txt","data":"TWFuYWdlIENlZGFyIEJheSBTdXBwbHnigJlzIHNoYXJlZCBjdXN0b21lciBpbmJveCBldmVyeSB3ZWVrZGF5LiBNYXRjaCBtZXNzYWdlcyB0byBvcmRlcnMsIGRyYWZ0IHJlcGxpZXMgdG8gcm91dGluZSBxdWVzdGlvbnMgYW5kIHJvdXRlIHJlZnVuZHMgdG8gdGhlIHN1cHBvcnQgbWFuYWdlci4gS2VlcCBhIHJlY29yZCBvZiB1bnJlc29sdmVkIHJlcXVlc3RzIGFuZCBwcmVwYXJlIGEgRnJpZGF5IHN1bW1hcnku"},{"id":"file-1","title":"Wednesday inbox","section":"Triage the inbox","folder":"","filename":"inbox.csv","data":"VGlja2V0LFJlcXVlc3QsT3JkZXIsUm91dGUKVC00MSxXaGVyZSBpcyBteSBvcmRlcj8sMTg0MSxEcmFmdApULTQyLFBsZWFzZSBzZW5kIGEgcmVjZWlwdCwxODQyLERyYWZ0ClQtNDMsQ2FuIEkgZ2V0IGEgcmVmdW5kPywxODQzLE1hbmFnZXIKVC00NCxUcmFja2luZyByZXF1ZXN0LFVua25vd24sQ29vcmRpbmF0b3I="},{"id":"file-2","title":"Order log","section":"Triage the inbox","folder":"","filename":"orders.csv","data":"T3JkZXIsU3RhdHVzLERldGFpbHMKMTg0MSxTaGlwcGVkLEV4cGVjdGVkIEphbnVhcnkgMTQKMTg0MixEZWxpdmVyZWQsUmVjZWlwdCBhdmFpbGFibGUKMTg0MyxEZWxpdmVyZWQsUmVmdW5kIHJlcXVlc3RlZA=="},{"id":"file-3","title":"Routing and reply guide","section":"Prepare and review replies","folder":"","filename":"guide.txt","data":"TWF0Y2ggdGhlIG9yZGVyIGJlZm9yZSBkcmFmdGluZy4gSmFtaWUgcmV2aWV3cyBldmVyeSByZXBseSBiZWZvcmUgc2VuZGluZy4gQXNrIEphbWllIGZvciBtaXNzaW5nIG9yZGVyIGRldGFpbHMuIE9ubHkgQXZlcnkgY2FuIGRlY2lkZSBhIHJlZnVuZC4gUmVjb3JkIHRoZSBvdXRjb21lIGluIHRoZSBoYW5kb2ZmLg=="}]}}]</script>
 </div>
 
       </section>
@@ -3275,8 +3409,10 @@ function documentTable(root,items,lib){
   }
 }
 function removeLibraryItem(lib,doc){
-  if(confirm("Remove “"+doc.title+"” from this workspace?"))
-    saveLibrary({...lib,items:lib.items.filter(i=>i!==doc)});
+  const kept=(lib.taskLinks??[]).filter(link=>link.documentId!==doc.id);
+  const warning=kept.length!==(lib.taskLinks?.length??0)?" This also removes its task links.":"";
+  if(confirm("Remove “"+doc.title+"” from this workspace?"+warning))
+    saveLibrary(withTaskLinks({...lib,items:lib.items.filter(i=>i!==doc)},kept));
 }
 
 // Only the view name is a preference. File content and filters never enter storage.
@@ -3313,7 +3449,7 @@ function librarySwitch(filters,display){
   update();
 }
 
-function libraryFilterToggle(filters,folder,kind){
+function libraryFilterToggle(filters,...menus){
   const control=button(filters,"libraryFilterToggle","Filters",()=>{
     const expanded=filters.classList.toggle("showFilters");
     control.setAttribute("aria-expanded",String(expanded));
@@ -3329,7 +3465,7 @@ function libraryFilterToggle(filters,folder,kind){
     }
   };
   return ()=>{
-    const count=Number(!!folder.value)+Number(!!kind.value);
+    const count=menus.filter(menu=>menu?.value).length;
     control.classList.toggle("isFiltered",!!count);
     control.setAttribute("aria-label",count?"Filters, "+count+" active":"Filters");
   };
@@ -3368,6 +3504,10 @@ function cardOptions(card,doc,file,lib,open,signal){
     });
   }
   if(lib){
+    if(editableScheduleTab()){
+      toggle.dataset.libraryItem=doc.id;
+      option("Assign to tasks",()=>assignDocument(lib,doc)).setAttribute("aria-haspopup","dialog");
+    }
     option("Edit",()=>documentForm(!doc.url,doc));
     option("Remove",()=>removeLibraryItem(lib,doc));
     const select=add(add(menu,"label","libraryMove","Move to"),"select");
@@ -3433,7 +3573,7 @@ function fileKind(file){
 }
 
 // Reuse cards during search so typing does not download the same file on every key.
-function documentGrid(lib){
+function documentGrid(lib,sources){
   const cards=new Map();
   let visible;
   let grids=[];
@@ -3464,7 +3604,7 @@ function documentGrid(lib){
     thumb.setAttribute("aria-hidden","true");
     const fallback=add(thumb,"span","cardFallback",file?kind:target.host||documentKind(doc));
     controlIcon(fallback,doc.url&&!file?"link":"sheet");
-    if(editing)libraryCard(card,target,thumb,doc,file);
+    if(editing)libraryCard(card,target,thumb,doc,file,sources);
     cardOptions(card,doc,file,lib,open,signal);
     if(file&&/\.(?:pdf|png|jpe?g)$/i.test(file.filename))watch(thumb,file);
     return card;
@@ -4340,9 +4480,9 @@ function taskDateFields(field,t){
   const end=field("Finish date","date",t.end,{required:true});
   return {start,end};
 }
-function drawerActions(area,label){
+function drawerActions(area,label,dialog=panel){
   const actions=add(area,"div","editActions");
-  action(actions,label,()=>panel.close(),"cancel");
+  action(actions,label,()=>dialog.close(),"cancel");
   return actions;
 }
 
@@ -4358,6 +4498,7 @@ function controlIcon(control,icon){
     list:"M3 5h18M3 12h18M3 19h18",
     more:"M12 5v.1M12 12v.1M12 19v.1",
     sheet:"M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4",
+    paperclip:"M21 11.5 12 20.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8L15 6.3",
     filters:"M3 5h18M6 12h12M10 19h4",
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",
@@ -4659,7 +4800,10 @@ function action(parent,label,fn,cls="textAction"){
 function renderSchedule() {
   paintBrand();
   tasks=plan.tasks;
-  if(editing)tasks=editorWindow().tasks;
+  if(editing){
+    tasks=editorWindow().tasks;
+    indexTaskDocuments();
+  }
   rows.clear();
   branches.clear();
   phaseRows.clear();
@@ -4766,6 +4910,7 @@ function selectSection(name,rendering=false){
   records.hidden=start||["overview","team","gantt","list"].includes(name);
   if(!records.hidden){
     records.setAttribute("aria-label",get(name+"Tab").textContent);
+    if(switching&&name==="library")libraryState.expandedFolders.clear();
     recordView(name);
     if(switching)records.scrollTop=0;
   }
@@ -4960,7 +5105,7 @@ function recordView(key){
   if(key==="library")return drawLibrary(root,top);
   if(editing)editRecords(root,top,key);
 }
-const libraryState={folder:"",query:"",type:""};
+const libraryState={folder:"",query:"",type:"",linkStatus:"",expandedFolders:new Set()};
 const currentLibrary=()=>plan.library??{folders:[],items:[]};
 function onlineFileURL(item){
   const base=location.pathname.split("/preview/")[0];
@@ -4975,17 +5120,26 @@ function drawLibrary(root,top,lib=currentLibrary()){
   search.placeholder="Search library";
   search.setAttribute("aria-label",search.placeholder);
   search.value=libraryState.query;
-  const folder=add(filters,"select");
+  const choices=editing?add(filters,"div","libraryChoices"):filters;
+  const folder=add(choices,"select");
   folder.setAttribute("aria-label","Filter by folder or section");
   filingOptions(folder,lib,libraryState.folder,true);
   folder.hidden=hosted&&!lib.items.some(doc=>doc.folder||doc.section);
   const types=[...new Set(lib.items.map(documentKind))].sort();
-  const kind=timeSelect(filters,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
+  const kind=timeSelect(choices,"Filter by document type",[["","All types"],...types.map(type=>[type,type])]);
   if(types.includes(libraryState.type))kind.value=libraryState.type;
-  const updateFilters=libraryFilterToggle(filters,folder,kind);
+  const links=editing&&taskDocumentsVisible()?documentLinkFilter(choices,"Filter by task links",[
+    ["","All documents"],["linked","Linked to tasks"],["unlinked","Not linked to tasks"]
+  ]):null;
+  if(links){
+    links.value=libraryState.linkStatus;
+    links.onchange=display;
+  }
+  const updateFilters=libraryFilterToggle(filters,folder,kind,links);
   librarySwitch(filters,display);
   if(editing)libraryToolbar(top,filters,writable);
-  const expandedFolders=new Set();
+  const sources=editing?librarySources():null;
+  const {expandedFolders}=libraryState;
   const list=add(root,"div","libraryList");
   let showCards;
   function display(){
@@ -4996,19 +5150,21 @@ function drawLibrary(root,top,lib=currentLibrary()){
     updateFilters();
     libraryState.folder=folder.value;
     libraryState.type=kind.value;
+    libraryState.linkStatus=links?.value??"";
     libraryState.query=search.value;
     const query=search.value.trim().toLowerCase();
     list.replaceChildren();
     const matches=lib.items.filter(doc=>(!folder.value||folder.value===filingValue(doc))&&
       (!kind.value||kind.value===documentKind(doc))&&
+      (!links?.value||sources.has(doc.id)===(links.value==="linked"))&&
       [doc.title,documentKind(doc),doc.filename,doc.section,doc.folder,doc.url].join(" ").toLowerCase().includes(query));
     const groups=editing?libraryGroups(list,lib,matches,expandedFolders,display):
       matches.length?[{root:list,items:matches}]:[];
     if(groups.length){
       if(libraryView==="grid"){
-        showCards??=documentGrid(writable?lib:null);
+        showCards??=documentGrid(writable?lib:null,sources);
         showCards(groups);
-      }else if(editing)libraryRowGroups(groups,writable?lib:null);
+      }else if(editing)libraryRowGroups(groups,writable?lib:null,sources);
       else if(document.body.dataset.libraryPortal==="true")reviewedFileRows(list,matches);
       else documentTable(list,matches,null);
     }
@@ -5027,6 +5183,11 @@ const filteredBranches=new Set();
 const filteredSections=new Set();
 const closedSections=()=>isFiltered()?filteredSections:folded;
 const peopleFor=t=>(t.assignee||"").split(",").map(name=>name.trim()).filter(Boolean);
+function resetWorkFilters(){
+  workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+  if(workFilters.documents)workFilters.documents.value="";
+  if(workFilters.dependency)workFilters.dependency.value="";
+}
 function taskFilters(tools){
   const group=add(tools,"div","taskFilters");
   group.setAttribute("role","group");
@@ -5039,11 +5200,18 @@ function taskFilters(tools){
     workFilters[key].setAttribute("aria-controls","rows");
     workFilters[key].onchange=()=>applyFilters(true);
   }
+  if(editing){
+    const menu=documentLinkFilter(group,"Filter by documents",[
+      ["","All tasks"],["with","Has documents"],["without","No documents"]
+    ]);
+    menu.setAttribute("aria-controls","rows");
+    menu.onchange=()=>applyFilters(true);
+    workFilters.documents=menu;
+  }
   workFilters.Assignee.hidden=rolesOnly;
   get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
-    workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
-    if(workFilters.dependency)workFilters.dependency.value="";
+    resetWorkFilters();
     get("filter").value="all";
     get("filter").onchange();
   });
@@ -5063,6 +5231,16 @@ function scheduleOptions(tools){
   const heading=add(sheet,"div","sheetTitle");
   add(heading,"h2","","View options");
   action(heading,"Done",()=>sheet.close());
+  if(editing){
+    const chart=get("chart");
+    const details=add(sheet,"label","phoneRowDetails");
+    const check=add(details,"input");
+    check.type="checkbox";
+    check.setAttribute("aria-controls","rows");
+    add(details,"span","","Show detailed rows");
+    chart.classList.add("compactRows");
+    check.onchange=()=>chart.classList.toggle("compactRows",!check.checked);
+  }
   add(sheet,"h3","","Filters");
   const filters=add(sheet,"div","sheetFilters");
   const timeline=add(sheet,"div","sheetTimeline");
@@ -5095,8 +5273,8 @@ function scheduleOptions(tools){
   arrange();
 }
 function filterByPerson(name){
+  resetWorkFilters();
   workFilters.Assignee.value=name;
-  workFilters.Role.value=workFilters.Status.value="";
   activePhase="";
   get("filter").value="all";
   selectSection(viewKeys().includes("list")?"list":"gantt");
@@ -5132,15 +5310,21 @@ function populateFilters(){
   options(workFilters.Role,"All roles",roles);
   workFilters.Role.hidden=!roles.length;
   options(workFilters.Status,"All statuses",statuses);
+  const menu=workFilters.documents;
+  if(menu){
+    menu.parentElement.hidden=!taskDocumentsVisible();
+    if(menu.parentElement.hidden)menu.value="";
+  }
 }
 function isFiltered(){
-  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.dependency?.value);
+  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
 }
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
+  const documents=workFilters.documents?.value;
   const matching=new Set(),parents=new Set(),groups=new Set();
   let total=0;
   for(const t of tasks){
@@ -5152,6 +5336,7 @@ function applyFilters(reset){
     if(person.trim()&&!people.includes(person))continue;
     if(role&&!taskRoles(t).includes(role))continue;
     if(state&&state!==t.status)continue;
+    if(documents&&taskDocumentCounts.has(t.id)!==(documents==="with"))continue;
     if(workFilters.dependency?.value&&!workFilters.matchesDependency(t,workFilters.dependency.value))continue;
     matching.add(t.id);
     groups.add(t.group);
@@ -5255,7 +5440,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.opener.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
   parts.describe();
   positionBar(parts,t);
 }
@@ -5345,15 +5530,20 @@ function renderTask(line,t) {
     }
   };
   row.dataset.task=t.id;
-  const name=add(row,"button","name");
-  name.type="button";
-  name.setAttribute("aria-haspopup","dialog");
+  // Keep the paperclip and task title as separate keyboard and touch targets.
+  const count=editing&&taskDocumentCounts.get(t.id);
+  const clip=editing&&(count||allowFirstDocument);
+  const name=add(row,clip?"span":"button","name");
   const flag=add(name,"span","clash","!");
   const contextLabel=add(name,"small","parentContext","Parent");
   contextLabel.hidden=true;
   const statusMark=add(name,"span","statusMark");
   if (milestone) add(name,"i","symbol");
-  const title=add(name,"span","taskTitle");
+  const title=add(name,clip?"button":"span","taskTitle");
+  const opener=clip?title:name;
+  opener.type="button";
+  opener.setAttribute("aria-haspopup","dialog");
+  if(clip)taskDocumentButton(name,t,count);
   function cell(parent,cls,field,enabled){
     if(!enabled)return add(parent,"span",cls);
     const trigger=button(parent,cls,"",event=>{
@@ -5383,7 +5573,7 @@ function renderTask(line,t) {
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
-  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
+  const parts={row,name,opener,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
   if(children){
     when.hidden=true;
     // Put points above spans. Each child uses the regular bar and clipping rules.
@@ -5756,7 +5946,8 @@ function drawScale(start,end,scale){
   timeChart.style.setProperty("--date-grid",background);
 }
 function refreshViewport(){
-  if(!timeChart.clientWidth)return;
+  // A connected editor can resize before the host supplies its first schedule.
+  if(!days||!timeChart.clientWidth)return;
   // Measure before redrawing the header, so each scroll needs one layout.
   const view=datesInView();
   timeChart.classList.toggle("scrolls",timeChart.scrollWidth>timeChart.clientWidth+1);
@@ -5771,6 +5962,7 @@ new ResizeObserver(refreshViewport).observe(timeChart);
 // The first and last day in view. A zoomed chart shows part of its chosen range.
 function datesInView(){
   const width=get("scale").getBoundingClientRect().width;
+  if(!width)return [first,first+(days-1)*DAY].map(iso);
   const {scrollLeft,scrollWidth,clientWidth}=timeChart;
   const day=x=>first+Math.floor(x/width*days)*DAY;
   return [scrollLeft<1?first:day(scrollLeft),
@@ -5789,12 +5981,12 @@ function refreshLinked([from,to]){
     if(names===(parts.linked?.title??""))continue;
     parts.linked?.remove();
     delete parts.linked;
-    name.removeAttribute("aria-description");
+    parts.opener.removeAttribute("aria-description");
     if(!names)continue;
     const count=earlier.length+later.length;
     parts.linked=add(name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
     parts.linked.title=names;
-    name.setAttribute("aria-description",names);
+    parts.opener.setAttribute("aria-description",names);
   }
 }
 function placeSchedule(parts,t){
@@ -5994,6 +6186,338 @@ function tabVisibilityControls(group,changed){
   refresh();
 }
 
+function taskDocumentsVisible(){
+  const views=viewKeys();
+  return views.includes("library")&&views.some(key=>key==="list"||key==="gantt");
+}
+
+function documentLinkFilter(parent,label,choices){
+  const field=add(parent,"label","taskDocumentFilter");
+  controlIcon(field,"paperclip");
+  const menu=timeSelect(field,label,choices);
+  menu.title=label;
+  return menu;
+}
+
+// Both schedule views use the same rows. Count only saved links in this plan.
+const taskDocumentCounts=new Map();
+let allowFirstDocument=false;
+function indexTaskDocuments(){
+  taskDocumentCounts.clear();
+  const visible=taskDocumentsVisible();
+  allowFirstDocument=visible&&tabLevel("library")==="edit"&&!!editableScheduleTab();
+  if(!visible)return;
+  for(const {taskId} of plan.library?.taskLinks??[]){
+    taskDocumentCounts.set(taskId,(taskDocumentCounts.get(taskId)??0)+1);
+  }
+}
+
+function canAttachHere(){
+  return allowFirstDocument&&["list","gantt"].includes(section)&&tabLevel(section)==="edit";
+}
+
+function taskDocumentButton(parent,task,count){
+  const label=count?"Show "+count+(count===1?" linked document":" linked documents"):"Add documents";
+  const clip=button(parent,count?"taskDocCount":"taskDocAttach",label+" for "+task.name,event=>{
+    event.stopPropagation();
+    if(count)showLinkedDocuments(task);
+    else attachFromSchedule(task);
+  });
+  clip.title=label;
+  clip.setAttribute("aria-haspopup","dialog");
+  controlIcon(clip,"paperclip");
+  if(count)add(clip,"span","",count);
+}
+
+function addDocumentsButton(header,open,label="+ Add"){
+  const trigger=action(header,label,open,"taskDocAdd");
+  trigger.setAttribute("aria-label","Add documents");
+  trigger.setAttribute("aria-haspopup","dialog");
+}
+
+function checkScheduleDocuments(original){
+  if(plan!==original||!canAttachHere()||!taskDocumentsVisible()||tabLevel("library")!=="edit")
+    throw Error("The plan or your access changed. Reopen the task’s paperclip and try again.");
+}
+
+function focusTaskPaperclip(task){
+  const clip=rows.get(task.id)?.row.querySelector(".taskDocCount,.taskDocAttach");
+  // A first link or last unlink can filter this row out of the schedule.
+  const menu=workFilters.documents;
+  if(menu?.value&&!clip?.getClientRects().length){
+    (menu.getClientRects().length?menu:get("viewOptions")).focus({preventScroll:true});
+    return;
+  }
+  clip?.focus({preventScroll:true});
+  clip?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+
+function showLinkedDocuments(task){
+  if(!taskDocumentsVisible())return;
+  const dialog=add(document.body,"dialog","linkedDocuments");
+  dialog.setAttribute("aria-label","Linked documents for "+task.name);
+  dialog.setAttribute("closedby","any");
+  dialog.onclose=()=>dialog.remove();
+  const head=add(dialog,"div","linkedDocumentsHead");
+  add(head,"h2","",task.name);
+  const close=button(head,"","Close linked documents",()=>dialog.close());
+  close.textContent="×";
+  const original=plan,writable=canAttachHere();
+  function unlink(doc){
+    checkScheduleDocuments(original);
+    const library=currentLibrary();
+    const remaining=library.taskLinks.filter(link=>link.taskId!==task.id||link.documentId!==doc.id);
+    saveLibrary(withTaskLinks(library,remaining));
+    dialog.close();
+    focusTaskPaperclip(task);
+  }
+  const docs=taskDocuments(dialog,task,false,writable?unlink:null);
+  if(writable)addDocumentsButton(docs.header,()=>attachFromSchedule(task,dialog),"+ Add documents");
+  dialog.showModal();
+}
+
+function linkedDocumentIds(links,taskId){
+  return new Set(links.filter(link=>link.taskId===taskId).map(link=>link.documentId));
+}
+
+// The paperclip saves the new relationships in one edit, independent of the task form.
+function attachFromSchedule(task,list){
+  if(!canAttachHere())return;
+  const original=plan,library=currentLibrary(),links=library.taskLinks??[];
+  const selected=linkedDocumentIds(links,task.id);
+  const picker=pickTaskDocuments(library,selected,(ids,doc)=>{
+    checkScheduleDocuments(original);
+    const items=doc?[...library.items,doc]:library.items;
+    const next=links.concat([...ids].map(documentId=>({taskId:task.id,documentId})));
+    // Only persist the selected occurrence when this is a generated weekly task.
+    const extra=editableWeek().tasks.slice(plan.tasks.length).filter(item=>item.id===task.id);
+    commit(validatePlan({...plan,tasks:plan.tasks.concat(extra),library:withTaskLinks({...library,items},next)}));
+    picker.addEventListener("close",()=>{
+      list?.close();
+      focusTaskPaperclip(task);
+    },{once:true});
+  },task);
+}
+
+// The task form stages edits until Save. The paperclip supplies an immediate unlink action.
+function taskDocuments(parent,task,writable,unlinkNow){
+  if(!taskDocumentsVisible())return;
+  const library=currentLibrary();
+  const links=library.taskLinks??[];
+  const selected=linkedDocumentIds(links,task.id);
+  if(!writable&&!selected.size)return;
+  const staged=new Map(),uploads=new Map();
+  const items=()=>[...library.items,...staged.values()];
+  const area=add(parent,"section","taskDocuments");
+  area.setAttribute("aria-label","Documents");
+  const header=add(area,"div","taskDocHeading");
+  const title=add(header,"strong");
+  const list=add(area,"div");
+  const hint=add(area,"div","taskDocHint");
+  hint.setAttribute("role","status");
+  if(unlinkNow)add(area,"p","taskDocHint","Unlinked documents stay in the Library.");
+  let dirty=false;
+  if(writable){
+    addDocumentsButton(header,()=>{
+      pickTaskDocuments({...library,items:items()},selected,(ids,doc,file)=>{
+        if(doc)staged.set(doc.id,doc);
+        if(file)uploads.set(doc.id,file);
+        for(const id of ids)selected.add(id);
+        refresh("Save the task to keep your changes.");
+      });
+    });
+  }
+  function refresh(message){
+    if(message){
+      dirty=true;
+      parent.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    hint.textContent=message||(selected.size?"":"No documents linked.");
+    title.textContent="Documents ("+selected.size+")";
+    list.replaceChildren();
+    const linked=items().filter(doc=>selected.has(doc.id));
+    const previews=linked.filter(doc=>!uploads.has(doc.id));
+    for(const doc of linked){
+      const row=add(list,"div","taskDocRow");
+      const file=libraryFile(doc);
+      const target=fileTarget(row,"taskDocOpen",doc,file,()=>previewFile(previews,doc));
+      libraryDocument(target,doc,file);
+      if(uploads.has(doc.id)){
+        target.disabled=true;
+        target.querySelector(".libraryDetail").textContent="Available after saving";
+      }
+      if(!writable&&!unlinkNow)continue;
+      const unlink=button(row,"taskDocRemove","Unlink "+doc.title,()=>{
+        if(unlinkNow){
+          try{unlinkNow(doc)}
+          catch(error){hint.textContent=error.message}
+          return;
+        }
+        selected.delete(doc.id);
+        const draft=staged.delete(doc.id);
+        uploads.delete(doc.id);
+        refresh(draft?"Removed from draft.":"Unlinked from this task. The document stays in the Library.");
+        header.querySelector("button").focus({preventScroll:true});
+      });
+      unlink.title="Unlink from task";
+      unlink.textContent=unlinkNow?"Unlink":"×";
+    }
+  }
+  refresh();
+  return {
+    header,
+    apply(next){
+      if(!dirty)return next;
+      const remaining=links.filter(link=>link.taskId!==task.id);
+      for(const documentId of selected)remaining.push({taskId:task.id,documentId});
+      const updated=withTaskLinks({...library,items:items()},remaining);
+      return validatePlan({...next,library:updated});
+    },
+    pending:()=>uploads.size>0,
+    async upload(){
+      hint.textContent="Uploading to the private Library…";
+      parent.inert=true;
+      try{
+        for(const [id,file] of uploads){
+          if(!panel.open||!parent.isConnected)return;
+          await sendOnlineFile(file,staged.get(id).digest);
+        }
+      }finally{
+        parent.inert=false;
+        hint.textContent="Save the task to keep your changes.";
+      }
+    }
+  };
+}
+
+function documentPicker(heading){
+  const dialog=add(document.body,"dialog","taskDocumentPicker");
+  dialog.setAttribute("aria-labelledby","documentPickerTitle");
+  dialog.onclose=()=>dialog.remove();
+  const title=add(dialog,"h2","",heading);
+  title.id="documentPickerTitle";
+  const body=add(dialog,"div","taskDocBody");
+  return {dialog,title,body};
+}
+
+// Both directions use the same searchable list. Filtering never changes the checked IDs.
+function chooseLinks({dialog,body},{rows,initial=new Set(),placeholder,empty,saveLabel,save,onChange}){
+  const selected=new Set(initial);
+  const search=add(body,"input","taskDocSearch");
+  search.type="search";
+  search.placeholder=placeholder;
+  search.setAttribute("aria-label",placeholder);
+  const list=add(body,"div","taskDocChoices");
+  const hint=add(body,"div","taskDocHint");
+  hint.setAttribute("role","status");
+  const actions=drawerActions(body,"Cancel",dialog);
+  const confirm=action(actions,saveLabel,()=>{
+    try{
+      save(selected);
+      dialog.close();
+    }catch(error){
+      hint.textContent=error.message;
+    }
+  },"saveEdit");
+  function update(){
+    confirm.disabled=selected.size===initial.size&&[...selected].every(id=>initial.has(id));
+    if(onChange)onChange(selected,confirm);
+    else hint.textContent=selected.size+" selected";
+  }
+  function results(){
+    list.replaceChildren();
+    const query=search.value.trim().toLowerCase();
+    for(const {id,name,detail,extra} of rows){
+      if(query&&![name,detail,extra].join(" ").toLowerCase().includes(query))continue;
+      const label=add(list,"label");
+      const check=add(label,"input");
+      check.type="checkbox";
+      check.checked=selected.has(id);
+      check.onchange=()=>{
+        if(check.checked)selected.add(id);
+        else selected.delete(id);
+        update();
+      };
+      const text=add(label,"span","",name);
+      add(text,"span","libraryDetail",detail);
+      if(extra)label.title=extra;
+    }
+    if(!list.childElementCount)add(list,"p","",query?empty.noMatches:empty.none);
+  }
+  search.oninput=results;
+  results();
+  update();
+  dialog.showModal();
+  if(rows.length)search.focus();
+}
+
+function pickTaskDocuments(library,selected,attach,quickTask){
+  const picker=documentPicker("Add documents");
+  const {dialog,title,body}=picker;
+  if(quickTask)add(body,"p","taskDocSubject",quickTask.name);
+  const create=add(body,"div","taskDocCreate");
+  function start(upload){
+    title.textContent=upload?"Upload file":"Add link";
+    body.replaceChildren();
+    if(quickTask)add(body,"p","taskDocSubject",quickTask.name);
+    documentForm(upload,null,{body,dialog,library,immediate:!!quickTask,attach:(doc,file)=>attach([doc.id],doc,file)});
+    body.querySelector("input").focus();
+  }
+  action(create,"Upload file",()=>start(true),"secondary");
+  action(create,"Add link",()=>start(false),"secondary");
+  const rows=library.items.filter(doc=>!selected.has(doc.id)).map(doc=>{
+    const place=doc.folder?"Folder · "+doc.folder:doc.section?"Section · "+doc.section:wholePlanLabel();
+    return {id:doc.id,name:doc.title,detail:documentKind(doc)+" · "+place,extra:doc.filename||doc.url};
+  });
+  chooseLinks(picker,{rows,placeholder:"Search the Library",saveLabel:"Link selected",save:attach,
+    empty:{noMatches:"No matching documents.",none:library.items.length?
+      "All Library items are linked to this task.":"The Library is empty. Upload a file or add a link."},
+    onChange(choices,link){
+      link.textContent=choices.size?"Link selected ("+choices.size+")":"Link selected";
+      link.setAttribute("aria-label",link.textContent);
+      for(const control of create.children)control.disabled=!!choices.size;
+    }
+  });
+  return dialog;
+}
+
+function assignDocument(library,doc){
+  const picker=documentPicker("Assign to tasks");
+  add(picker.body,"p","taskDocSubject",doc.title);
+  const links=library.taskLinks??[];
+  const initial=new Set(links.filter(link=>link.documentId===doc.id).map(link=>link.taskId));
+  const tasks=editableWeek().tasks;
+  const byId=new Map(tasks.map(task=>[task.id,task]));
+  const rows=tasks.map(task=>{
+    const parent=byId.get(task.parentId);
+    const place=parent?task.group+" › "+parent.name:task.group;
+    const detail=[place,task.assignee,rangeLabel(task)].filter(Boolean).join(" · ");
+    return {id:task.id,name:task.name,detail,extra:task.start};
+  });
+  rows.sort((a,b)=>Number(initial.has(b.id))-Number(initial.has(a.id)));
+  chooseLinks(picker,{rows,initial,placeholder:"Search tasks",saveLabel:"Save changes",
+    empty:{noMatches:"No matching tasks.",none:"Create a task in this initiative to link it here."},
+    save(selected){
+      if(plan.library!==library||tabLevel("library")!=="edit"||!editableScheduleTab())
+        throw Error("This Library has changed. Reopen the document and try again.");
+      const next=links.filter(link=>link.documentId!==doc.id||selected.has(link.taskId));
+      for(const taskId of selected)if(!initial.has(taskId))next.push({taskId,documentId:doc.id});
+      // Only materialize a generated weekly occurrence if it was selected.
+      const extra=tasks.slice(plan.tasks.length).filter(task=>selected.has(task.id));
+      commit(validatePlan({...plan,tasks:plan.tasks.concat(extra),library:withTaskLinks(library,next)}));
+      picker.dialog.addEventListener("close",()=>{
+        const records=get("records");
+        const toggle=records.querySelector('[data-library-item="'+doc.id+'"]');
+        // The updated document may no longer match the current task filter.
+        const menu=records.querySelector(".taskDocumentFilter select");
+        const target=toggle||(menu?.getClientRects().length?menu:records.querySelector(".libraryFilterToggle"));
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:"nearest"});
+      },{once:true});
+    }
+  });
+}
+
 // The editor and signed-in viewers share the same layout. File access is still resolved by the host.
 const smallLibrary=matchMedia("(max-width:380px)");
 function libraryPlaceholder(){
@@ -6052,28 +6576,38 @@ function libraryLocation(parent,doc){
   }else place.textContent=wholePlanLabel();
 }
 
-// Only use explicit IDs from the active example. Never derive assignments from names or sections.
-const exampleOutputs=new Map(JSON.parse(get("exampleOutputs")?.textContent||"[]"));
-function libraryRelatedTask(doc){
-  if(!gallery||shared||!document.querySelector(".resetExample")||plan.type!=="project")return;
-  const taskId=exampleOutputs.get(doc.id);
-  if(!taskId)return;
-  const tab=viewKeys().find(key=>key==="gantt"||key==="list");
-  const task=plan.tasks.find(t=>t.id===taskId);
-  if(task&&tab)return {task,tab};
+function editableScheduleTab(){
+  return ["list","gantt"].find(key=>tabLevel(key)==="edit");
 }
-function libraryTasks(parent,doc){
-  const entry=libraryRelatedTask(doc);
-  if(!entry)return;
+function librarySources(){
+  const sources=new Map();
+  const allowed=viewKeys();
+  const tab=editableScheduleTab()||["list","gantt"].find(key=>allowed.includes(key));
+  if(!tab||!plan.library?.taskLinks)return sources;
+  const tasks=new Map(plan.tasks.map(t=>[t.id,t]));
+  for(const {taskId,documentId} of plan.library.taskLinks){
+    const task=tasks.get(taskId);
+    if(!task)continue;
+    if(!sources.has(documentId))sources.set(documentId,[]);
+    sources.get(documentId).push({task,tab});
+  }
+  return sources;
+}
+function libraryTasks(parent,doc,sources){
+  const entries=sources.get(doc.id);
+  if(!entries)return;
   const links=add(parent,"div","libraryTasks");
-  const {task,tab}=entry;
-  action(links,"↳ "+task.name,()=>{
-    selectSection(tab);
-    showTask(task);
-  },"libraryTask");
+  for(const {task,tab} of entries){
+    const name=plan.type==="role"?task.name+" · "+task.start:task.name;
+    action(links,"↳ "+name,()=>{
+      if(plan.type==="role"){chosenWeek=monday(task.start);render()}
+      selectSection(tab);
+      showTask(task);
+    },"libraryTask").title=task.group+" · "+rangeLabel(task);
+  }
 }
 
-function libraryCard(card,target,thumb,doc,file){
+function libraryCard(card,target,thumb,doc,file,sources){
   if(file?.data&&fileKind(file)==="TXT"){
     // Display only text already embedded in the file. Never fetch a link.
     const bytes=Uint8Array.from(atob(file.data.slice(0,512)),c=>c.charCodeAt(0));
@@ -6081,7 +6615,7 @@ function libraryCard(card,target,thumb,doc,file){
     add(thumb,"span","libraryExcerpt",new TextDecoder().decode(bytes));
   }else if(!file||!/\.(pdf|png|jpe?g)$/i.test(file.filename))thumb.hidden=true;
   libraryLocation(target,doc);
-  libraryTasks(card,doc);
+  libraryTasks(card,doc,sources);
 }
 
 // Expansion belongs to the current Library visit. Search and filters always reveal their matches.
@@ -6093,7 +6627,7 @@ function libraryFolderCount(items){
 }
 
 function libraryGroups(list,lib,matches,expanded,display){
-  if(libraryState.query.trim()||libraryState.folder||libraryState.type){
+  if(libraryState.query.trim()||libraryState.folder||libraryState.type||libraryState.linkStatus){
     return matches.length?[{root:list,items:matches}]:[];
   }
   const folders=new Map(lib.folders.map(name=>[name,[]]));
@@ -6134,17 +6668,17 @@ function libraryGroups(list,lib,matches,expanded,display){
   return groups;
 }
 
-function libraryRowGroups(groups,lib){
+function libraryRowGroups(groups,lib,sources){
   libraryWork=new AbortController();
   const visible=groups.flatMap(group=>group.items);
-  for(const {root,items} of groups)libraryTable(root,items,lib,visible);
+  for(const {root,items} of groups)libraryTable(root,items,lib,visible,sources);
 }
 
-function libraryTable(root,items,lib,visible){
+function libraryTable(root,items,lib,visible,sources){
   const table=add(root,"table","libraryTable");
   table.setAttribute("aria-label","Documents");
   const head=add(add(table,"thead"),"tr");
-  const related=items.some(libraryRelatedTask);
+  const related=items.some(doc=>sources.has(doc.id));
   for(const label of ["Document","Location",...(related?["Related tasks"]:[]),""]){
     const cell=add(head,"th","",label);
     cell.scope="col";
@@ -6160,7 +6694,7 @@ function libraryTable(root,items,lib,visible){
     const target=fileTarget(name,"libraryOpen",doc,file,open);
     libraryDocument(target,doc,file);
     libraryLocation(add(row,"td","libraryFiling"),doc);
-    if(related)libraryTasks(add(row,"td","libraryRelated"),doc);
+    if(related)libraryTasks(add(row,"td","libraryRelated"),doc,sources);
     const options=add(row,"td","libraryOptions");
     cardOptions(options,doc,file,lib,open,libraryWork.signal);
   }
@@ -6679,7 +7213,23 @@ export const libraryLimit=2097152;
 let listedFiles=false;
 export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library,sections,listed) {
+// Older open tabs can save a plan after discarding fields they do not recognize.
+export function dropsTaskLinks(before,input){
+  return before.library?.taskLinks?.length&&!input.plan?.library?.taskLinks?.length&&input.supportsTaskLinks!==true;
+}
+// A relationship belongs to this initiative. Files, links and tasks keep their own IDs.
+export function withTaskLinks(library,links){
+  const next={...library};
+  if(links.length)next.taskLinks=links;
+  else delete next.taskLinks;
+  return next;
+}
+export function retainTaskLinks(library,tasks){
+  if(!library?.taskLinks)return library;
+  const ids=new Set(tasks.map(t=>t.id));
+  return withTaskLinks(library,library.taskLinks.filter(link=>ids.has(link.taskId)));
+}
+function validateLibrary(library,sections,listed,tasks) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -6717,7 +7267,18 @@ function validateLibrary(library,sections,listed) {
     return {id,title,...placement,...type,filename,data:item.data};
   });
   if(bytes+stored>onlinePlanLimit)throw Error("The online Library holds up to 500 MiB of files.");
-  return {folders,items};
+  if(library.taskLinks===undefined)return {folders,items};
+  if(!Array.isArray(library.taskLinks))throw Error("Invalid task document links.");
+  const seen=new Set();
+  const links=library.taskLinks.map(link=>{
+    const {taskId,documentId}=link??{};
+    if(!tasks.has(taskId)||!ids.has(documentId))throw Error("Choose a task and document in this initiative.");
+    const key=taskId+":"+documentId;
+    if(seen.has(key))throw Error("This document is already linked to the task.");
+    seen.add(key);
+    return {taskId,documentId};
+  });
+  return withTaskLinks({folders,items},links);
 }
 
 // Portable access profiles are planning data. A connected host uses only
@@ -6791,7 +7352,7 @@ export function validatePlan(plan,listed=listedFiles) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result),listed);
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result),listed,index);
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -6826,7 +7387,7 @@ export function removeTask(plan,id){
     if(next.parentId===id)delete next.parentId;
     return next;
   });
-  return validatePlan({...plan,sections:sectionNames(plan),tasks});
+  return validatePlan({...plan,sections:sectionNames(plan),tasks,library:retainTaskLinks(plan.library,tasks)});
 }
 export function shiftDates(plan,task,mode,delta) {
   const [first,last]=workBounds(plan).map(Date.parse);
@@ -6845,11 +7406,11 @@ export function shiftDates(plan,task,mode,delta) {
 // Snapshot data lives in an inert script element. Escape every tag opener.
 // Older writers discard fields they do not know, so they must refuse the file instead.
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
-// with or without a finish. Every other plan keeps version 1.
-export const planVersions=[1,2,3];
+// with or without a finish. Version 4 protects task documents, including plans with prerequisites.
+export const planVersions=[1,2,3,4];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -6858,6 +7419,7 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
+  if ((version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
   if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
   return {edition,plan:valid};
 }
@@ -7432,7 +7994,7 @@ function createFolder(){
     const lib=currentLibrary();
     const folder=name.value.trim();
     const next=validatePlan({...plan,library:{...lib,folders:[...lib.folders,folder]}});
-    Object.assign(libraryState,{folder:"f:"+folder,query:"",type:""});
+    Object.assign(libraryState,{folder:"f:"+folder,query:"",type:"",linkStatus:""});
     commit(next);
   });
 }
@@ -7452,14 +8014,14 @@ async function sendOnlineFile(file,digest){
   if(response.status===409)throw Error("The saved plan changed. Refresh before uploading again.");
   if(response.status!==204)throw Error("File upload failed. Check your connection and try again.");
 }
-function documentForm(upload,item){
-  const lib=currentLibrary();
+function documentForm(upload,item,target){
+  const lib=target?.library??currentLibrary();
   const label=item?"Edit document":upload?"Upload file":"Link document";
   const online=onlinePlan&&document.body.dataset.fileLinks==="owner";
   const prompt=online?"Uploads stay in this private Library. Offline copies link to large files and require sign-in.":
     "Private to this workspace. Saved copies include uploaded files.";
-  showPanel("Library",label,prompt,palette[0][0]);
-  const {form,field,finish}=editor();
+  if(!target)showPanel("Library",label,prompt,palette[0][0]);
+  const {form,field,finish}=editor(target?.body,target?.dialog);
   const file=upload&&!item?field("Choose file","file","",{wide:true,required:true}):null;
   const title=field("Document title","text",item?.title??"",{required:true,max:120,wide:true});
   const type=field("Document type","text",item?.type??"",{wide:true,max:36,
@@ -7467,17 +8029,19 @@ function documentForm(upload,item){
   type.placeholder="Detect from link or filename";
   const url=upload?null:field("Document URL","url",item?.url??"",{required:true,wide:true});
   const folder=field("Section or folder","select","",{wide:true});
-  filingOptions(folder,lib,item?filingValue(item):libraryState.folder||"project");
+  filingOptions(folder,lib,item?filingValue(item):target?"project":libraryState.folder||"project");
   let attachment=item;
   const limits=online?"Up to 50 MiB per file and 500 MiB per plan.":"Up to 1 MiB per file and 2 MiB total. Link larger files.";
-  finish(upload?"Save file":"Save document",()=>{
+  finish(target?"Add to task":upload?"Save file":"Save document",()=>{
     if(upload&&!attachment)throw Error("Choose a valid file first.");
     const record=placeDocument({...(upload?attachment:{url:url.value}),id:item?.id??crypto.randomUUID(),
       title:title.value,type:type.value.trim()},folder.value);
     const items=item?lib.items.map(i=>i===item?record:i):[...lib.items,record];
     const next=validatePlan({...plan,library:{...lib,items}});
+    if(target&&!target.immediate)return target.attach(next.library.items.at(-1),attachment?.storedBytes?file.files[0]:null);
     const apply=()=>{
-      Object.assign(libraryState,{folder:libraryState.folder?folder.value:"",query:"",type:""});
+      if(target)return target.attach(next.library.items.at(-1));
+      Object.assign(libraryState,{folder:libraryState.folder?folder.value:"",query:"",type:"",linkStatus:""});
       commit(next);
     };
     if(!file||!attachment.storedBytes)return apply();
@@ -7485,7 +8049,7 @@ function documentForm(upload,item){
     info.textContent="Uploading to private storage…";
     for(const el of [save,file,title,type,folder])el.disabled=true;
     return sendOnlineFile(selected,attachment.digest).then(()=>{
-      if(form.isConnected&&panel.open)apply();
+      if(form.isConnected&&(target?.dialog??panel).open)apply();
     }).finally(()=>{for(const el of [save,file,title,type,folder])el.disabled=false});
   },upload?limits:"Use an HTTPS link. The provider controls access.");
   if(!file)return;
@@ -7654,6 +8218,7 @@ function previewTask(t){
   add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
   if(onHold(t))add(content,"p","","Requirement in another project · Unavailable");
   if(t.notes)add(content,"p","reviewText",t.notes);
+  taskDocuments(content,t,false);
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());
     add(content,"p","reviewText",entry.text);
@@ -8213,8 +8778,8 @@ function applyEdit(t,changes) {
   commit(updateTask(base,{...base.tasks.find(item=>item.id===t.id),...changes}));
 }
 // Both views and the blank canvas edit the same project object.
-function editor() {
-  const form=add(content,"form","editor");
+function editor(parent=content,dialog=panel) {
+  const form=add(parent,"form","editor");
   const info=add(form,"div","editInfo");
   info.setAttribute("aria-live","polite");
   function field(label,type,value,options={}) {
@@ -8224,7 +8789,7 @@ function editor() {
     if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
     if(options.suggestions?.length) {
       const list=add(wrap,"datalist");
-      list.id="options-"+form.elements.length;
+      list.id=(dialog===panel?"options-":"document-options-")+form.elements.length;
       el.setAttribute("list",list.id);
       for (const suggestion of new Set(options.suggestions)) add(list,"option").value=suggestion;
     }
@@ -8237,7 +8802,7 @@ function editor() {
   function finish(text,save,hint="") {
     form.append(info);
     info.textContent=hint;
-    const actions=drawerActions(form,"Cancel");
+    const actions=drawerActions(form,"Cancel",dialog);
     add(actions,"button","saveEdit",text).type="submit";
     let busy=false;
     form.addEventListener("submit",async event=>{
@@ -8247,7 +8812,7 @@ function editor() {
       try {
         const saving=save(event.submitter);
         if(saving instanceof Promise)await saving;
-        if(form.isConnected)panel.close();
+        if(form.isConnected)dialog.close();
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
@@ -8450,6 +9015,7 @@ function showTask(item,owner="",group="",parent=null) {
   const readResult=progress?()=>({}):completionFields(field,t,status);
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
+  const documents=taskDocuments(form,t,tabLevel("library")==="edit");
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
@@ -8492,11 +9058,14 @@ function showTask(item,owner="",group="",parent=null) {
     if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
-    const next=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
-    if(canReadProjects()&&planHasPrerequisites(next))return checkPrerequisites(next).then(()=>{
-      // Someone can cancel while the check is running.
+    const repeated=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
+    const next=documents?documents.apply(repeated):repeated;
+    const check=canReadProjects()&&planHasPrerequisites(next);
+    if(check||documents?.pending())return (async()=>{
+      if(check)await checkPrerequisites(next);
+      if(documents?.pending())await documents.upload();
       if(panel.open&&form.isConnected)complete(task,next,submitter);
-    });
+    })();
     complete(task,next,submitter);
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
   function complete(task,next,submitter){
@@ -9807,8 +10376,7 @@ function projectProgress(page,heading,{counts,total}){
   for(const [status,text] of [["Done","Done"],["In progress","Active"],["Planned","Planned"],["Blocked","Blocked"]]){
     const filter=button(panel,"statusFilter",counts[status]+" "+text,()=>{
       const tab=viewKeys().includes("list")?"list":"gantt";
-      workFilters.Assignee.value=workFilters.Role.value="";
-      if(workFilters.dependency)workFilters.dependency.value="";
+      resetWorkFilters();
       workFilters.Status.value=status;
       get("filter").value="all";
       get("filter").onchange();
@@ -9895,8 +10463,7 @@ function projectStreams(grid){
   overviewList(block,names,3,(list,name,i)=>{
     const {done,total}=phaseRows.get(name);
     const row=button(list,"workstream",name+", "+done+" of "+total+" done",()=>{
-      workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
-      if(workFilters.dependency)workFilters.dependency.value="";
+      resetWorkFilters();
       openWorkstream(i);
     });
     row.title=name;
@@ -10058,7 +10625,7 @@ function saveShared(snapshot){
   storageMessage("Saving shared plan…");
   pending=pending.then(async()=>{
     if(failed)return;
-    const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot})});
+    const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot,supportsTaskLinks:true})});
     if(!res.ok)throw Error("Not saved");
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");
@@ -10072,7 +10639,8 @@ function saveShared(snapshot){
   });
 }
 if(openPlan()){
-  const linkedTask=shared&&location.hash.startsWith("#task-")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
+  const linkedTask=(shared||gallery)&&location.hash.startsWith("#task-")&&
+    viewKeys().some(key=>key==="gantt"||key==="list")&&plan.tasks.find(t=>t.id===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(shared&&location.hash==="#gantt")section="gantt";
   const memberLink=cloudflareProject&&/^#team\/(\d+)\/([^/]+)$/.exec(location.hash);

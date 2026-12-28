@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {retainTaskLinks} from "../../src/plan.mjs";
 import {projectsExample} from "../../scripts/projects-example.mjs";
 import {fixture,owner,origin} from "../workspace-fixture.mjs";
 import {initialFeed as target,prepareLog} from "../activity-operator.mjs";
@@ -145,8 +146,11 @@ test("simultaneous checks, late merges, paging and a removed task cannot duplica
   assert.equal(last.more,false);
   const saved=await load();
   const input=JSON.parse((await (await request()).text()).split('id="baseline">')[1].split("</script>")[0]).plan;
-  input.tasks=input.tasks.filter(task=>task.id!=="pr-30");
-  assert.equal((await request("",owner,{revision:saved.revision,plan:input})).status,200);
+  assert.ok(input.library.taskLinks.some(link=>link.taskId==="pr-30"));
+  const tasks=input.tasks.filter(task=>task.id!=="pr-30");
+  const plan={...input,tasks,library:retainTaskLinks(input.library,tasks)};
+  assert.ok(plan.library.items.some(doc=>doc.id==="merge-30"));
+  assert.equal((await request("",owner,{revision:saved.revision,plan})).status,200);
   const replay=await check([...pending,pull(23,future)]);
   assert.deepEqual(replay.merges.map(pr=>pr.number),[23]);
   assert.equal(JSON.parse((await load()).document).tasks.some(task=>task.id==="pr-30"),false);

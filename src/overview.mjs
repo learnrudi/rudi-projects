@@ -41,8 +41,7 @@ function projectProgress(page,heading,{counts,total}){
   for(const [status,text] of [["Done","Done"],["In progress","Active"],["Planned","Planned"],["Blocked","Blocked"]]){
     const filter=button(panel,"statusFilter",counts[status]+" "+text,()=>{
       const tab=viewKeys().includes("list")?"list":"gantt";
-      workFilters.Assignee.value=workFilters.Role.value="";
-      if(workFilters.dependency)workFilters.dependency.value="";
+      resetWorkFilters();
       workFilters.Status.value=status;
       get("filter").value="all";
       get("filter").onchange();
@@ -129,8 +128,7 @@ function projectStreams(grid){
   overviewList(block,names,3,(list,name,i)=>{
     const {done,total}=phaseRows.get(name);
     const row=button(list,"workstream",name+", "+done+" of "+total+" done",()=>{
-      workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
-      if(workFilters.dependency)workFilters.dependency.value="";
+      resetWorkFilters();
       openWorkstream(i);
     });
     row.title=name;

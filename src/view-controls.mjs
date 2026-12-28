@@ -37,9 +37,9 @@ function taskDateFields(field,t){
   const end=field("Finish date","date",t.end,{required:true});
   return {start,end};
 }
-function drawerActions(area,label){
+function drawerActions(area,label,dialog=panel){
   const actions=add(area,"div","editActions");
-  action(actions,label,()=>panel.close(),"cancel");
+  action(actions,label,()=>dialog.close(),"cancel");
   return actions;
 }
 
@@ -55,6 +55,7 @@ function controlIcon(control,icon){
     list:"M3 5h18M3 12h18M3 19h18",
     more:"M12 5v.1M12 12v.1M12 19v.1",
     sheet:"M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4",
+    paperclip:"M21 11.5 12 20.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8L15 6.3",
     filters:"M3 5h18M6 12h12M10 19h4",
     plus:"M5 12h14M12 5v14",
     folder:"M3 6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9 13h6m-3-3v6",

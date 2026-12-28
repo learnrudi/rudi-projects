@@ -68,7 +68,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.describe=(held="")=>parts.name.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.opener.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
   parts.describe();
   positionBar(parts,t);
 }
@@ -158,15 +158,20 @@ function renderTask(line,t) {
     }
   };
   row.dataset.task=t.id;
-  const name=add(row,"button","name");
-  name.type="button";
-  name.setAttribute("aria-haspopup","dialog");
+  // Keep the paperclip and task title as separate keyboard and touch targets.
+  const count=editing&&taskDocumentCounts.get(t.id);
+  const clip=editing&&(count||allowFirstDocument);
+  const name=add(row,clip?"span":"button","name");
   const flag=add(name,"span","clash","!");
   const contextLabel=add(name,"small","parentContext","Parent");
   contextLabel.hidden=true;
   const statusMark=add(name,"span","statusMark");
   if (milestone) add(name,"i","symbol");
-  const title=add(name,"span","taskTitle");
+  const title=add(name,clip?"button":"span","taskTitle");
+  const opener=clip?title:name;
+  opener.type="button";
+  opener.setAttribute("aria-haspopup","dialog");
+  if(clip)taskDocumentButton(name,t,count);
   function cell(parent,cls,field,enabled){
     if(!enabled)return add(parent,"span",cls);
     const trigger=button(parent,cls,"",event=>{
@@ -196,7 +201,7 @@ function renderTask(line,t) {
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
-  const parts={row,name,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
+  const parts={row,name,opener,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
   if(children){
     when.hidden=true;
     // Put points above spans. Each child uses the regular bar and clipping rules.

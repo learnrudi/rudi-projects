@@ -41,6 +41,8 @@ function productLibrary(...files){
     docs.items.push({id:"merge-"+number,title:"#"+number+" · "+title,type:"Pull request",
       folder:"GitHub",url:"https://github.com/learnrudi/rudi-projects/pull/"+number});
   });
+  docs.taskLinks=[["file-0","revoke"],["file-1","drawer"],["merge-14","drawer"],["merge-16","package"]]
+    .map(([documentId,taskId])=>({taskId,documentId}));
   return docs;
 }
 function work(group,id,name,member,start,end,status,notes,extra={}){

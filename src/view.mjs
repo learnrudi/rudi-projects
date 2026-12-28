@@ -167,8 +167,8 @@ function applyEdit(t,changes) {
   commit(updateTask(base,{...base.tasks.find(item=>item.id===t.id),...changes}));
 }
 // Both views and the blank canvas edit the same project object.
-function editor() {
-  const form=add(content,"form","editor");
+function editor(parent=content,dialog=panel) {
+  const form=add(parent,"form","editor");
   const info=add(form,"div","editInfo");
   info.setAttribute("aria-live","polite");
   function field(label,type,value,options={}) {
@@ -178,7 +178,7 @@ function editor() {
     if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
     if(options.suggestions?.length) {
       const list=add(wrap,"datalist");
-      list.id="options-"+form.elements.length;
+      list.id=(dialog===panel?"options-":"document-options-")+form.elements.length;
       el.setAttribute("list",list.id);
       for (const suggestion of new Set(options.suggestions)) add(list,"option").value=suggestion;
     }
@@ -191,7 +191,7 @@ function editor() {
   function finish(text,save,hint="") {
     form.append(info);
     info.textContent=hint;
-    const actions=drawerActions(form,"Cancel");
+    const actions=drawerActions(form,"Cancel",dialog);
     add(actions,"button","saveEdit",text).type="submit";
     let busy=false;
     form.addEventListener("submit",async event=>{
@@ -201,7 +201,7 @@ function editor() {
       try {
         const saving=save(event.submitter);
         if(saving instanceof Promise)await saving;
-        if(form.isConnected)panel.close();
+        if(form.isConnected)dialog.close();
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
@@ -404,6 +404,7 @@ function showTask(item,owner="",group="",parent=null) {
   const readResult=progress?()=>({}):completionFields(field,t,status);
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
   const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
+  const documents=taskDocuments(form,t,tabLevel("library")==="edit");
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
@@ -446,11 +447,14 @@ function showTask(item,owner="",group="",parent=null) {
     if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
-    const next=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
-    if(canReadProjects()&&planHasPrerequisites(next))return checkPrerequisites(next).then(()=>{
-      // Someone can cancel while the check is running.
+    const repeated=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
+    const next=documents?documents.apply(repeated):repeated;
+    const check=canReadProjects()&&planHasPrerequisites(next);
+    if(check||documents?.pending())return (async()=>{
+      if(check)await checkPrerequisites(next);
+      if(documents?.pending())await documents.upload();
       if(panel.open&&form.isConnected)complete(task,next,submitter);
-    });
+    })();
     complete(task,next,submitter);
   },conflicts.length?"Check dates against "+conflicts.map(v=>v.name).join(", ")+".":"");
   function complete(task,next,submitter){

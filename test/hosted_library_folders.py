@@ -111,6 +111,12 @@ def exercise(browser, worker):
                 button("Options for Review agenda").click()
                 expect(page.locator(".cardMenu:popover-open button")).to_have_text(["Open preview", "Download"])
                 page.keyboard.press("Escape")
+            else:
+                button("Options for Review agenda").click()
+                button("Assign to tasks").click()
+                expect(page.get_by_text("Create a task in this initiative to link it here.")).to_be_visible()
+                expect(button("Save changes")).to_be_disabled()
+                button("Cancel").click()
             button("Preview Review agenda").click()
             expect(page.locator(".previewText")).to_contain_text("Private text for Review agenda")
             expect(page.locator(".previewNav")).to_have_attribute("aria-label", "File 1 of 2")

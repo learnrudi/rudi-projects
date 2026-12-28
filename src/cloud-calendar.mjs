@@ -251,7 +251,8 @@ function drawScale(start,end,scale){
   timeChart.style.setProperty("--date-grid",background);
 }
 function refreshViewport(){
-  if(!timeChart.clientWidth)return;
+  // A connected editor can resize before the host supplies its first schedule.
+  if(!days||!timeChart.clientWidth)return;
   // Measure before redrawing the header, so each scroll needs one layout.
   const view=datesInView();
   timeChart.classList.toggle("scrolls",timeChart.scrollWidth>timeChart.clientWidth+1);
@@ -266,6 +267,7 @@ new ResizeObserver(refreshViewport).observe(timeChart);
 // The first and last day in view. A zoomed chart shows part of its chosen range.
 function datesInView(){
   const width=get("scale").getBoundingClientRect().width;
+  if(!width)return [first,first+(days-1)*DAY].map(iso);
   const {scrollLeft,scrollWidth,clientWidth}=timeChart;
   const day=x=>first+Math.floor(x/width*days)*DAY;
   return [scrollLeft<1?first:day(scrollLeft),
@@ -284,12 +286,12 @@ function refreshLinked([from,to]){
     if(names===(parts.linked?.title??""))continue;
     parts.linked?.remove();
     delete parts.linked;
-    name.removeAttribute("aria-description");
+    parts.opener.removeAttribute("aria-description");
     if(!names)continue;
     const count=earlier.length+later.length;
     parts.linked=add(name,"span","linked",(earlier.length?"‹ ":"")+count+" linked"+(later.length?" ›":""));
     parts.linked.title=names;
-    name.setAttribute("aria-description",names);
+    parts.opener.setAttribute("aria-description",names);
   }
 }
 function placeSchedule(parts,t){

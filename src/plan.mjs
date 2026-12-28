@@ -273,7 +273,23 @@ export const libraryLimit=2097152;
 let listedFiles=false;
 export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
-function validateLibrary(library,sections,listed) {
+// Older open tabs can save a plan after discarding fields they do not recognize.
+export function dropsTaskLinks(before,input){
+  return before.library?.taskLinks?.length&&!input.plan?.library?.taskLinks?.length&&input.supportsTaskLinks!==true;
+}
+// A relationship belongs to this initiative. Files, links and tasks keep their own IDs.
+export function withTaskLinks(library,links){
+  const next={...library};
+  if(links.length)next.taskLinks=links;
+  else delete next.taskLinks;
+  return next;
+}
+export function retainTaskLinks(library,tasks){
+  if(!library?.taskLinks)return library;
+  const ids=new Set(tasks.map(t=>t.id));
+  return withTaskLinks(library,library.taskLinks.filter(link=>ids.has(link.taskId)));
+}
+function validateLibrary(library,sections,listed,tasks) {
   if(!Array.isArray(library?.items)||!Array.isArray(library.folders))throw Error("Invalid document library.");
   const folders=library.folders.map(name=>clean(name,"folder",60));
   if(new Set(folders.map(f=>f.toLowerCase())).size!==folders.length)throw Error("Duplicate folder name.");
@@ -311,7 +327,18 @@ function validateLibrary(library,sections,listed) {
     return {id,title,...placement,...type,filename,data:item.data};
   });
   if(bytes+stored>onlinePlanLimit)throw Error("The online Library holds up to 500 MiB of files.");
-  return {folders,items};
+  if(library.taskLinks===undefined)return {folders,items};
+  if(!Array.isArray(library.taskLinks))throw Error("Invalid task document links.");
+  const seen=new Set();
+  const links=library.taskLinks.map(link=>{
+    const {taskId,documentId}=link??{};
+    if(!tasks.has(taskId)||!ids.has(documentId))throw Error("Choose a task and document in this initiative.");
+    const key=taskId+":"+documentId;
+    if(seen.has(key))throw Error("This document is already linked to the task.");
+    seen.add(key);
+    return {taskId,documentId};
+  });
+  return withTaskLinks({folders,items},links);
 }
 
 // Portable access profiles are planning data. A connected host uses only
@@ -385,7 +412,7 @@ export function validatePlan(plan,listed=listedFiles) {
   }
   result.tasks.forEach(t=>visit(t.id));
   validateRecords(result,plan);
-  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result),listed);
+  if(plan.library!==undefined)result.library=validateLibrary(plan.library,sectionNames(result),listed,index);
   if(plan.branding!==undefined)result.branding=validateBranding(plan.branding);
   if(plan.links!==undefined){
     if(!Array.isArray(plan.links))throw Error("Expected a list of project links.");
@@ -420,7 +447,7 @@ export function removeTask(plan,id){
     if(next.parentId===id)delete next.parentId;
     return next;
   });
-  return validatePlan({...plan,sections:sectionNames(plan),tasks});
+  return validatePlan({...plan,sections:sectionNames(plan),tasks,library:retainTaskLinks(plan.library,tasks)});
 }
 export function shiftDates(plan,task,mode,delta) {
   const [first,last]=workBounds(plan).map(Date.parse);
@@ -439,11 +466,11 @@ export function shiftDates(plan,task,mode,delta) {
 // Snapshot data lives in an inert script element. Escape every tag opener.
 // Older writers discard fields they do not know, so they must refuse the file instead.
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
-// with or without a finish. Every other plan keeps version 1.
-export const planVersions=[1,2,3];
+// with or without a finish. Version 4 protects task documents, including plans with prerequisites.
+export const planVersions=[1,2,3,4];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -452,6 +479,7 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
+  if ((version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
   if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
   return {edition,plan:valid};
 }

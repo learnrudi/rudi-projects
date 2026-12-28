@@ -21,7 +21,7 @@ def check_phone_rows(page):
         hits = row.evaluate("""row=>{
             row.scrollIntoView({block:"center"})
             const badge=row.querySelector("button.badge"),box=badge.getBoundingClientRect(),own=row.getBoundingClientRect()
-            const clear=Array.from(row.querySelectorAll(".name,.lead button")).every(el=>{
+            const clear=Array.from(row.querySelectorAll(".name,.assigneeLabel")).every(el=>{
                 const r=el.getBoundingClientRect()
                 return [r.left+2,(r.left+r.right)/2,r.right-2].every(x=>
                     el.contains(document.elementFromPoint(x,(r.top+r.bottom)/2)))
@@ -119,15 +119,29 @@ def check(page, pilot, roadmap):
     assert "Feb 6 – 13, 2027" in child.locator(".when").inner_text()
     print("PASS drag and resize both ends of a subtask")
 
+    page.locator("#libraryTab").click()
+    page.get_by_label("Options for Cohort brief").click()
+    page.get_by_role("button", name="Assign to tasks").click()
+    chooser = page.locator(".taskDocumentPicker[open]")
+    chooser.get_by_role("checkbox", name="Interview instructors").check()
+    chooser.locator(".saveEdit").click()
+    page.locator("#ganttTab").click()
+    clip = page.locator('[data-task="t1"] .taskDocCount')
+    assert clip.inner_text() == "1"
     page.locator("#accessSettings").click()
     panel.get_by_label("Permissions for Ada Brooks").click()
     panel.get_by_label("Library", exact=True).select_option("hidden")
     panel.get_by_label("Gantt", exact=True).select_option("view")
     panel.locator(".saveEdit").click()
     page.reload()
+    page.locator("#ganttTab").click()
+    documents = page.get_by_label("Filter by documents", exact=True)
+    documents.select_option(label="Has documents")
     page.locator("#accessSettings").click()
     panel.get_by_label("Preview as Ada Brooks").click()
     assert page.locator("#libraryTab").is_hidden()
+    assert documents.is_hidden() and documents.input_value() == ""
+    assert not page.locator(".taskDocCount,.taskDocAttach,.name[aria-description]").count()
     page.locator("#ganttTab").click()
     assert page.locator("#addTask").is_hidden()
     assert not page.locator(".grip:visible").count()
@@ -140,6 +154,8 @@ def check(page, pilot, roadmap):
     assert "Preview edit" in first.inner_text()
     page.locator(".exitPreview").click()
     page.locator("#ganttTab").click()
+    assert clip.inner_text() == "1"
+    assert documents.is_visible() and documents.input_value() == ""
     assert "Interview instructors" in first.inner_text()
     page.reload()
     page.locator("#listTab").click()
@@ -148,7 +164,35 @@ def check(page, pilot, roadmap):
     page.get_by_label("Filter by folder").select_option(label="Decisions")
     assert page.locator(".libraryTable tbody tr").count() == 1
     assert page.locator(".libraryTable a").get_attribute("rel") == "noopener noreferrer"
-    print("PASS per-tab edits, isolated preview, folders and links")
+    page.locator("#accessSettings").click()
+    panel.get_by_label("Permissions for Ada Brooks").click()
+    panel.get_by_label("Library", exact=True).select_option("edit")
+    panel.get_by_label("Tasks", exact=True).select_option("view")
+    panel.locator(".saveEdit").click()
+    page.locator("#accessSettings").click()
+    panel.get_by_label("Preview as Ada Brooks").click()
+    page.locator("#libraryTab").click()
+    page.locator(".cardOptions").first.click()
+    menu = page.locator(".cardMenu:popover-open")
+    assert menu.get_by_text("Edit", exact=True).is_visible()
+    assert not menu.get_by_text("Assign to tasks", exact=True).count()
+    page.keyboard.press("Escape")
+    page.locator(".exitPreview").click()
+    task_links = page.get_by_label("Filter by task links", exact=True)
+    task_links.select_option(label="Not linked to tasks")
+    page.locator("#accessSettings").click()
+    panel.get_by_label("Permissions for Ada Brooks").click()
+    for tab in ("Tasks", "Gantt"):
+        panel.get_by_label(tab, exact=True).select_option("hidden")
+    panel.locator(".saveEdit").click()
+    page.locator("#accessSettings").click()
+    panel.get_by_label("Preview as Ada Brooks").click()
+    page.locator("#libraryTab").click()
+    assert not task_links.count() and not page.locator(".libraryTask").count()
+    assert page.locator(".libraryTable tbody tr").count() == 1
+    page.locator(".exitPreview").click()
+    assert task_links.input_value() == ""
+    print("PASS per-tab edits, schedule restrictions, isolated preview, folders and links")
     page.locator("#deliverablesTab").click()
     page.get_by_role("button",name="Add deliverable").click()
     panel.get_by_label("Name", exact=True).fill("Evaluation brief")
@@ -179,6 +223,11 @@ def check(page, pilot, roadmap):
     # A title opens details. Its adjacent assignment button is independent.
     for width in (1340, 838, 390, 320):
         page.set_viewport_size({"width": width, "height": 760})
+        if width==390:
+            assert first.locator(".roleLabel").is_hidden()
+            page.locator("#viewOptions").click()
+            page.get_by_label("Show detailed rows").check()
+            page.locator(".sheetTitle button").click()
         for tab in ("gantt", "list"):
             page.locator("#"+tab+"Tab").click()
             if width>=681:
@@ -186,6 +235,9 @@ def check(page, pilot, roadmap):
                 assert first.locator(".lead").bounding_box()["x"]>=first.locator(".name").bounding_box()["width"]
             role=first.locator(".roleLabel")
             person=first.locator(".assigneeLabel")
+            if width<=680:
+                for field,label in [(role,"Role"),(person,"Assigned to")]:
+                    assert label in field.evaluate("e=>getComputedStyle(e,'::before').content")
             a,b=role.bounding_box(),person.bounding_box()
             assert a["x"]+a["width"]<=b["x"]+1 and abs(a["y"]-b["y"])<2
             role.click()
@@ -403,6 +455,10 @@ try:
         assert demo.locator(".libraryTable tbody a").count()==17
         demo.get_by_label("Search library").fill("#17")
         assert demo.locator(".libraryTable tbody a").get_attribute("href").endswith("/pull/17")
+        demo.locator(".libraryTask").click()
+        assert demo.locator("#panel .taskDocOpen").get_attribute("href").endswith("/pull/17")
+        demo.keyboard.press("Escape")
+        demo.locator("#libraryTab").click()
         demo.locator("#ganttTab").click()
         demo.locator("#expandAll").click()
         assert demo.locator("#title").inner_text()=="Building RUDI Projects"

@@ -7,6 +7,11 @@ const filteredBranches=new Set();
 const filteredSections=new Set();
 const closedSections=()=>isFiltered()?filteredSections:folded;
 const peopleFor=t=>(t.assignee||"").split(",").map(name=>name.trim()).filter(Boolean);
+function resetWorkFilters(){
+  workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+  if(workFilters.documents)workFilters.documents.value="";
+  if(workFilters.dependency)workFilters.dependency.value="";
+}
 function taskFilters(tools){
   const group=add(tools,"div","taskFilters");
   group.setAttribute("role","group");
@@ -19,11 +24,18 @@ function taskFilters(tools){
     workFilters[key].setAttribute("aria-controls","rows");
     workFilters[key].onchange=()=>applyFilters(true);
   }
+  if(editing){
+    const menu=documentLinkFilter(group,"Filter by documents",[
+      ["","All tasks"],["with","Has documents"],["without","No documents"]
+    ]);
+    menu.setAttribute("aria-controls","rows");
+    menu.onchange=()=>applyFilters(true);
+    workFilters.documents=menu;
+  }
   workFilters.Assignee.hidden=rolesOnly;
   get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
-    workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
-    if(workFilters.dependency)workFilters.dependency.value="";
+    resetWorkFilters();
     get("filter").value="all";
     get("filter").onchange();
   });
@@ -43,6 +55,16 @@ function scheduleOptions(tools){
   const heading=add(sheet,"div","sheetTitle");
   add(heading,"h2","","View options");
   action(heading,"Done",()=>sheet.close());
+  if(editing){
+    const chart=get("chart");
+    const details=add(sheet,"label","phoneRowDetails");
+    const check=add(details,"input");
+    check.type="checkbox";
+    check.setAttribute("aria-controls","rows");
+    add(details,"span","","Show detailed rows");
+    chart.classList.add("compactRows");
+    check.onchange=()=>chart.classList.toggle("compactRows",!check.checked);
+  }
   add(sheet,"h3","","Filters");
   const filters=add(sheet,"div","sheetFilters");
   const timeline=add(sheet,"div","sheetTimeline");
@@ -75,8 +97,8 @@ function scheduleOptions(tools){
   arrange();
 }
 function filterByPerson(name){
+  resetWorkFilters();
   workFilters.Assignee.value=name;
-  workFilters.Role.value=workFilters.Status.value="";
   activePhase="";
   get("filter").value="all";
   selectSection(viewKeys().includes("list")?"list":"gantt");
@@ -112,15 +134,21 @@ function populateFilters(){
   options(workFilters.Role,"All roles",roles);
   workFilters.Role.hidden=!roles.length;
   options(workFilters.Status,"All statuses",statuses);
+  const menu=workFilters.documents;
+  if(menu){
+    menu.parentElement.hidden=!taskDocumentsVisible();
+    if(menu.parentElement.hidden)menu.value="";
+  }
 }
 function isFiltered(){
-  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.dependency?.value);
+  return !!(workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
 }
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
+  const documents=workFilters.documents?.value;
   const matching=new Set(),parents=new Set(),groups=new Set();
   let total=0;
   for(const t of tasks){
@@ -132,6 +160,7 @@ function applyFilters(reset){
     if(person.trim()&&!people.includes(person))continue;
     if(role&&!taskRoles(t).includes(role))continue;
     if(state&&state!==t.status)continue;
+    if(documents&&taskDocumentCounts.has(t.id)!==(documents==="with"))continue;
     if(workFilters.dependency?.value&&!workFilters.matchesDependency(t,workFilters.dependency.value))continue;
     matching.add(t.id);
     groups.add(t.group);

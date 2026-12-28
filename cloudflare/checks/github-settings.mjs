@@ -92,7 +92,10 @@ test("explicit connections use separate feeds, cutoffs and IDs, with isolated fa
   assert.ok((await a.settings()).connection.failed);
   assert.equal((await a.history()).rows.length,2);
   const saved=await b.load();
-  assert.equal(JSON.parse(saved.document).tasks.at(-1).id,"pr-202-1");
+  const imported=JSON.parse(saved.document);
+  assert.equal(imported.tasks.at(-1).id,"pr-202-1");
+  assert.deepEqual(imported.library.taskLinks,[...examplePlans()[0].library.taskLinks,
+    {taskId:"pr-202-1",documentId:"merge-202-1"}]);
   assert.equal((await b.history()).rows[0].details.repo,beta.repo);
   feeds.set(alpha.repo,{...alpha,merges:[merge(1)]});
   await tick(cadence);

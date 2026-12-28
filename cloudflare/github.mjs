@@ -18,8 +18,7 @@ function short(text){
 }
 
 export function applyMerges(document,events,target){
-  // Edit only schedule and link metadata. D1 stores immutable R2 references,
-  // while validatePlan expects file bytes. Leave those records untouched.
+  // Uploaded files stay in R2. Validate their IDs and listed metadata alongside links.
   const plan=JSON.parse(document);
   const sections=sectionNames(plan);
   const group=sections.find(s=>s.toLowerCase()==="github merges")??"GitHub merges";
@@ -39,8 +38,9 @@ export function applyMerges(document,events,target){
     plan.tasks.push({id,name:short(pr.title),group,lead:"",assignee:"",start:scheduledDate,end:scheduledDate,completedOn:date,
       status:"Done",kind:"work",needs:[],notes:"Merged #"+pr.number+" into "+pr.branch+" on "+pr.merged+". "+pr.url+" · "+pr.commit});
     library.items.push({id:link,title:short("#"+pr.number+" · "+pr.title),type:"Pull request",folder,url:pr.url});
+    (library.taskLinks??=[]).push({taskId:id,documentId:link});
   }
-  validatePlan({...plan,library:{...library,items:library.items.filter(item=>!item.filename)}});
+  validatePlan(plan,true);
   const value=JSON.stringify(plan);
   if(new TextEncoder().encode(value).length>1800000)throw Error("Plan metadata limit reached");
   return value;
