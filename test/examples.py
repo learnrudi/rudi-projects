@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
 
@@ -27,7 +27,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert find(".exampleGrid a").count() == 3
     snap("home")
     page.get_by_role("link", name="Open project example").click()
-    assert find("#title").inner_text() == "Build RUDI Workspace"
+    expect(find("#title")).to_have_text("Build RUDI Workspace", use_inner_text=True)
     snap("project")
     find("#libraryTab").click()
     rows = find(".libraryTable tbody tr")
@@ -91,14 +91,14 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     assert find(".job:visible").count() == 9
     assert not find(".sourceCell:visible").count()
     find('#exampleNav a[href="?example=campaign"]').click()
-    assert find("#title").inner_text() == "Reach hiring teams"
+    expect(find("#title")).to_have_text("Reach hiring teams", use_inner_text=True)
     find("#pipelineTab").click()
     assert find(".recordLine").count() == 4
     snap("campaign")
     find("#sequencesTab").click()
     assert find(".recordLine").count() == 2
     find('#exampleNav a[href="?example=role"]').click()
-    assert find("#title").inner_text() == "Inbox Coordinator"
+    expect(find("#title")).to_have_text("Inbox Coordinator", use_inner_text=True)
     snap("role")
     page.get_by_role("button", name="Operation brief", exact=True).click()
     assert "Job description" in find("#overview").inner_text()
@@ -178,7 +178,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     download.value.save_as(saved)
     assert "Juniper Field Co." not in saved.read_text()
     find('#exampleNav a[href="?example=project"]').click()
-    assert find("#title").inner_text() == "Build RUDI Workspace"
+    expect(find("#title")).to_have_text("Build RUDI Workspace", use_inner_text=True)
     assert "Updated sample log" not in find("#rows").inner_text()
     find("#backToExamples").click()
     page.set_viewport_size({"width": 390, "height": 833})
@@ -188,12 +188,12 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     page.get_by_label("Job description", exact=True).fill("Check requests.\nRoute to the team.")
     find("#panel .saveEdit").click()
     page.reload()
-    assert find("#title").inner_text() == "Daily operations"
+    expect(find("#title")).to_have_text("Daily operations", use_inner_text=True)
     page.get_by_role("button", name="Operation brief", exact=True).click()
     assert "Route to the team." in find("#overview").inner_text()
     assert not find("#exampleNav").is_visible()
     page.goto(saved.as_uri() + "?example=campaign")
-    assert find("#title").inner_text() == "Inbox Coordinator"
+    expect(find("#title")).to_have_text("Inbox Coordinator", use_inner_text=True)
     assert not find("#exampleGallery").count()
     find("#listTab").click()
     assert find('[data-task="refund"] .sourceCell').inner_text() == "Updated sample log"
