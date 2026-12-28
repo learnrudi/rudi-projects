@@ -33,8 +33,50 @@ def open_gallery(browser, files, width, touch=True):
     reply=page.goto(origin+"/")
     assert reply.status==200 and page.url==origin+"/"
     assert "connect-src 'none'" in reply.headers["content-security-policy"]
-    assert page.locator(".exampleGrid a").count()==3, errors
+    assert page.locator(".exampleGrid article > a").count()==3, errors
     return page
+
+
+def check_workspace_demo(browser,files):
+    page=open_gallery(browser,files,390)
+    find=page.locator
+    expect(page).to_have_title("RUDI Workspace")
+    expect(find(".exampleKind")).to_have_text(["Projects","Campaigns","Operations"])
+    expect(find("#demoQueue a")).to_have_count(3)
+    expect(find(".demoShortcuts a")).to_have_count(9)
+    for width in (320,390,768,1360):
+        page.set_viewport_size({"width":width,"height":810})
+        assert find("#chart").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        assert find("#demoQueue").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    find("#startRole").click()
+    page.get_by_label("Operation name",exact=True).fill("Daily intake")
+    page.get_by_role("button",name="Create operation").click()
+    expect(find("#title")).to_have_text("Daily intake")
+    page.close()
+    page=open_gallery(browser,files,320)
+    find=page.locator
+    for label,view in [("Team","team"),("Gantt","gantt"),("Library","library"),
+                       ("Prospects","prospects"),("Sequences","sequences"),("Pipeline","pipeline"),
+                       ("Tasks","list"),("Deliverables","deliverables"),("Analytics","analytics")]:
+        find(".demoShortcuts").get_by_role("link",name=label,exact=True).click()
+        expect(find("#"+view+"Tab")).to_have_attribute("aria-pressed","true")
+        expect(find(".demoLogin")).to_have_attribute("href","https://workspace.learnrudi.com/")
+        assert find("#exampleNav").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        if label=="Library":
+            page.get_by_label("Search library").fill("#88")
+            expect(find(".libraryTitle")).to_have_count(1)
+            find(".libraryTask").click()
+            expect(page.get_by_label("Work item name")).to_have_value("Check a revoked editor’s access")
+            page.keyboard.press("Escape")
+        find("#backToExamples").click()
+    for index in range(3):
+        task=find("#demoQueue strong").nth(index).inner_text()
+        find("#demoQueue a").nth(index).click()
+        expect(page.get_by_label("Work item name")).to_have_value(task)
+        page.keyboard.press("Escape")
+        find("#backToExamples").click()
+    page.close()
+    print("PASS Workspace branding, new operation, sample shortcuts, linked release and attention tasks")
 
 def check_button_sizes(browser,files):
     for width,touch in [(1440,False),(820,True),(390,True),(320,True)]:
@@ -91,7 +133,7 @@ def check_drawer(page,width):
         "Build the shared editor","3 of 3 done","Done","Jan 4, 2027","Jan 11, 2027"
     ])
     drawer.locator(".workLink").first.click()
-    expect(drawer.locator(".editField dd").first).to_have_text("Define the human and agent handoff")
+    expect(drawer.locator(".editField dd").first).to_have_text("Define the handoff between people and AI teammates")
     expect(drawer.locator("input,select,textarea,form,.saveEdit,[contenteditable]")).to_have_count(0)
     expect(drawer.locator(".openProject")).to_have_attribute("href","/?example=project#gantt")
     assert drawer.evaluate("el=>el.scrollWidth<=el.clientWidth && el.offsetHeight===innerHeight")
@@ -109,7 +151,7 @@ def check_portfolio(browser,files):
     page.wait_for_url(origin+"/portfolio")
     expect(find("#chart .group")).to_have_count(3)
     expect(find("#exampleNav")).to_be_visible()
-    expect(find("#exampleNav a").last).to_have_attribute("href","/?example=role")
+    expect(find("#exampleNav").get_by_role("link",name="Operations")).to_have_attribute("href","/?example=role")
     expect(find("#workspaceTabs .portfolioLink")).to_have_attribute("aria-current","page")
     for width in (1280,820,390,375,320):
         page.set_viewport_size({"width":width,"height":800})
@@ -188,7 +230,7 @@ def exercise(page):
 
 def check_isolation(browser,files,first):
     page=open_gallery(browser,files,390)
-    for kind,tab in (("project","library"),("role","list"),("campaign","pipeline")):
+    for kind,tab in (("project","library"),("operation","list"),("campaign","pipeline")):
         page.get_by_role("link",name="Open "+kind+" example").click()
         page.locator("#"+tab+"Tab").click()
         assert page.locator("#"+tab+"Tab").get_attribute("aria-pressed")=="true"
@@ -213,6 +255,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         for name in ("index.html","portfolio.html"):
             assert "Cedar Bay Supply" in (files/name).read_text()
     browser=launch_chrome(pw)
+    check_workspace_demo(browser,files)
     check_button_sizes(browser,files)
     check_portfolio(browser,files)
     first=open_gallery(browser,files,390)

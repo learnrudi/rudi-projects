@@ -53,10 +53,12 @@ only during authorized work. A profile grants no access or execution.
 | Plan | What to try |
 | --- | --- |
 | **Project** · Build RUDI Workspace | Open the active task in **Up next**. Select a workstream to see its timeline, or open the release checklist in **Library**. |
-| **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Role example. |
-| **Role** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
+| **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Operations example. |
+| **Operation** · Inbox Coordinator | Select **Triage Agent** to see its skills, connectors, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 
 [Open the public Portfolio Gantt](https://rudi-projects-demo.pages.dev/portfolio) to compare all three sample schedules, including edits saved in this browser. Select a workstream to see progress, dates and its work items in the sidebar. Choose a work item for its details or **Back to workstream** to return. Try **All tasks** or **Milestones**, then choose **Open Gantt** to edit one plan. Use the title or the arrow beside **Portfolio** to change plans. The menu also includes **Edit project brief and dates**. On phones, open **View options** for filters and scale.
+
+The public demo uses **Projects**, **Campaigns** and **Operations**. The standalone editor and existing inbox links keep the original `role` identifier. Use the shortcuts below each example to open a specific view, or select a task under **Needs attention** to see its details. The sample managers have named supervisors. The signed-in workspace is separate.
 
 The examples use fictional teams and illustrative dates and statuses. The Project Library also links to real, public pull requests. Edits stay in this browser, separately for each example. Choose **More → Reset this example** to restore the original sample. **More → Save copy** downloads just the selected plan and its files. Shared plan pages, saved copies, reviewed viewers and Cloud have no example gallery. The examples send no messages, connect to no inbox and run no agents.
 

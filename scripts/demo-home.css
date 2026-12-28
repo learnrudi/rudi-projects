@@ -1,0 +1,77 @@
+@media screen {
+  .page:has(#exampleGallery:not([hidden])) #scheduleProgress {display:none}
+  .page:has(#exampleGallery:not([hidden])) #onlineAction {background:var(--ink);color:var(--paper);padding-inline:18px}
+  .page:has(#exampleGallery:not([hidden])) #onlineAction:hover {background:var(--action)}
+  .page:has(#exampleGallery:not([hidden])) .guidance:not(:has(.warning)) {display:none}
+  #empty:has(#exampleGallery:not([hidden])) {padding-top:clamp(6px,1.5vh,26px)}
+  #empty:has(#exampleGallery:not([hidden])) h2 {font-size:clamp(30px,3.45vw,44px);line-height:1.12;margin-bottom:12px;letter-spacing:-.04em}
+  #empty:has(#exampleGallery:not([hidden])) #intro {display:block;color:var(--sub);font-size:16px;margin:0 0 18px;max-width:none}
+  .galleryTitle {margin:clamp(16px,2.8vh,32px) 0 12px}
+  .galleryTitle .demoPortfolio,.galleryTitle .demoPortfolio span {color:var(--action);font-size:14px;font-weight:600;text-decoration:none}
+  .galleryTitle .demoPortfolio:hover,.demoShortcuts a:hover {text-decoration:underline}
+  .exampleGrid article {
+    display:flex;flex-direction:column;min-width:0;background:var(--paper);border:1px solid var(--line);
+    border-radius:12px;overflow:hidden
+  }
+  .exampleGrid article:first-child {--accent:#125c55;--pastel:#dbf1eb}
+  .exampleGrid article:nth-child(2) {--accent:#315493;--pastel:#e3ebfa}
+  .exampleGrid article:nth-child(3) {--accent:#664090;--pastel:#f0e6fa}
+  .exampleGrid article:has(a:is(:hover,:focus-visible)) {border-color:var(--accent)}
+  .exampleGrid article>a {--tone:var(--accent);--tint:var(--pastel);border:0;border-radius:0;flex:1;padding-bottom:12px}
+  .exampleGrid article>a:is(:hover,:focus-visible) {box-shadow:none}
+  .exampleGrid article>a svg {height:clamp(88px,12vh,124px);margin-bottom:16px}
+  .exampleGrid strong,.demoTaskName {overflow-wrap:anywhere}
+  .exampleGrid .exampleText {margin-bottom:12px}
+  .demoShortcuts {display:flex;align-items:center;justify-content:space-evenly;border-top:1px solid var(--line)}
+  .exampleGrid .demoShortcuts a {
+    background:transparent;display:grid;place-items:center;flex:1;min-height:42px;padding:0 3px;
+    font-size:13px;font-weight:550;color:var(--accent);border-radius:0;border:0
+  }
+  .exampleGrid .demoShortcuts a:is(:hover,:focus-visible) {background:var(--pastel);box-shadow:none}
+  .exampleGrid a:focus-visible,.demoTask:focus-visible {outline:2px solid var(--ink);outline-offset:-3px}
+  #demoAttention {margin:20px 0 4px}
+  #demoAttention h3 {font-size:19px;letter-spacing:-.025em;margin:0 0 10px}
+  .demoTask {
+    display:grid;grid-template-columns:104px minmax(0,1fr) minmax(100px,18%) 20px;
+    gap:12px;align-items:center;padding:8px 12px;text-decoration:none;color:var(--ink);
+    border-top:1px solid var(--line);font-size:14px
+  }
+  .demoTask:hover {background:var(--paper)}
+  .demoTask:hover strong {text-decoration:underline}
+  .demoStatus {color:#125c55;font-size:13px;font-weight:600}
+  .demoStatus.blocked {color:#a43922}
+  .demoTaskName {display:flex;gap:12px;align-items:baseline}
+  .demoTaskName small,.demoAssignee {color:var(--sub);overflow-wrap:anywhere}
+  .demoArrow {color:var(--action);font-size:18px}
+  #exampleNav .demoLogin {margin-left:12px;font-weight:600;color:#a5eee5}
+  #exampleNav a {white-space:nowrap}
+  #exampleNav a:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+}
+@media screen and (max-width:940px) {
+  .exampleGrid {gap:10px}
+  .exampleGrid .demoShortcuts a {min-height:44px;font-size:12px}
+  .demoTaskName {display:grid;gap:1px}
+}
+@media screen and (max-width:740px) {
+  #empty:has(#exampleGallery:not([hidden])) {padding-top:8px}
+  #empty:has(#exampleGallery:not([hidden])) #intro {font-size:14px;margin-bottom:12px}
+  .exampleGrid article>a {padding-bottom:0}
+  .exampleGrid article>a svg {height:100%;margin:0}
+  .exampleGrid .exampleText {margin-bottom:3px}
+  .exampleGrid .exampleLink {padding-bottom:8px}
+  .demoTask {grid-template-columns:76px minmax(0,1fr) 14px;gap:3px 8px;padding:9px 0}
+  .demoAssignee {grid-column:2;font-size:12px}
+  .demoArrow {grid-column:3;grid-row:1/3}
+  #exampleNav {gap:0;justify-content:space-between;padding:0 6px}
+  #exampleNav a {min-height:44px;padding-inline:5px}
+  #exampleNav .demoLogin {margin-left:0}
+}
+@media screen and (max-width:480px) {
+  #exampleNav #backToExamples {font-size:0;margin-right:0;min-width:30px}
+  #exampleNav #backToExamples::before {content:"←";font-size:19px}
+  #exampleNav a {padding-inline:3px;font-size:11.5px}
+}
+@media screen and (max-width:374px) {
+  #empty:has(#exampleGallery:not([hidden])) button {font-size:12px;padding-inline:4px;margin-inline:0}
+  #empty:has(#exampleGallery:not([hidden])) h2 {font-size:26px}
+}

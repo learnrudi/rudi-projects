@@ -3,25 +3,25 @@ import {createHash} from "node:crypto";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
-import {galleryPage,exampleNav,exampleStyles} from "./package.mjs";
-import {examplePlans} from "./examples.mjs";
+import {galleryPage,exampleStyles} from "./package.mjs";
+import {demoSamples} from "./demo-samples.mjs";
+import {demoEditor,demoGallery,demoNav} from "./demo-page.mjs";
 import {pdfPolicy} from "../src/pdf-assets.mjs";
 import {planReader} from "../src/shell.mjs";
 import {pickerScript,pickerStyles,portfolioAssets} from "../cloudflare/portfolio-assets.mjs";
 
 export function demoFiles(){
   const samples=readFileSync(new URL("./demo-plans.mjs",import.meta.url),"utf8");
-  const portfolio=portfolioAssets({theme:exampleStyles(),examples:examplePlans(),loader:planReader()+"\n"+samples+
+  const theme=readFileSync(new URL("./demo-home.css",import.meta.url),"utf8");
+  const plans=demoSamples();
+  const portfolio=portfolioAssets({theme:exampleStyles()+theme,examples:plans,loader:planReader()+"\n"+samples+
     '\nget("backToExamples").href=demoLinks.home;'+
     '\nconst portfolioData={links:demoLinks,projects:demoProjects(JSON.parse(get("schedule-data").textContent).examples)};'});
-  const nav=exampleNav().replace(" hidden","").replaceAll('href="?','href="/?');
+  const nav=demoNav().replace(" hidden","").replaceAll('href="?','href="/?');
   portfolio.html=portfolio.html.replace('<body class="readOnly">',()=>'<body class="readOnly">'+nav);
-  const script=pickerScript()+"\n"+samples+
-    '\nif(gallery&&get("exampleNav")?.parentElement===document.body)mountProjectPicker(demoProjects(JSON.parse(get("exampleData").textContent)),demoLinks);';
-  const styles=pickerStyles()+
-    '.galleryTitle .demoPortfolio,.galleryTitle .demoPortfolio span{color:var(--action);font-size:14px;font-weight:600;text-decoration:none}'+
-    '.galleryTitle .demoPortfolio:hover{text-decoration:underline}';
-  const html=galleryPage({script,styles,portfolio:true});
+  const script=[pickerScript(),samples,readFileSync(new URL("./demo-home.mjs",import.meta.url),"utf8")].join("\n");
+  const html=galleryPage({script,styles:pickerStyles()+theme,portfolio:true,samples:plans,
+    prepareGallery:demoGallery,prepareEditor:demoEditor});
   const source=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
   if(!source||!html.includes('id="baseline">null</script>')||!html.includes('id="exampleData"'))
     throw Error("Expected the standalone sample gallery.");
