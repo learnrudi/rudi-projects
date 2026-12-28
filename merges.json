@@ -645,6 +645,12 @@
       "title": "Show Portfolio only across accessible initiatives and group portal Team assignments",
       "merged_at": "2026-12-28T21:45:55Z",
       "merge_commit_sha": "54290433d4e8bec024c608db044cdf072d8b89a9"
+    },
+    {
+      "number": 108,
+      "title": "Run reusable Operations workflows in Workspace and MCP (0.9.29)",
+      "merged_at": "2026-12-28T22:11:26Z",
+      "merge_commit_sha": "8de6381bb173db7d03df11d1a37b7f36f5ea56fa"
     }
   ]
 }
