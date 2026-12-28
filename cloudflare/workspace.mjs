@@ -128,7 +128,7 @@ async function listPlans(env,actor,creator,dashboard){
       {clientId:row.clientId,filingRevision:row.filingRevision}:{};
     if(dashboard&&team.length)groupSignins(team,row,keys);
     const summary=dashboard?overviewFields(row,team,tabs,hasSchedule(tabs)):{};
-    if(dashboard)summary.status=initiativeStatus(summary.scheduleVisible?work:null,row.lifecycle);
+    if(dashboard)summary.status=initiativeStatus(summary.scheduleVisible?work:null,row.lifecycle,type);
     if(units&&role==="owner"&&settings?.enabled){
       summary.unitId=row.unitId;
       summary.assignment=row.assignment??0;

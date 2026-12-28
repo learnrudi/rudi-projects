@@ -19,7 +19,24 @@ export async function inventory(query){
       files.set(key,{key,digest:item.digest,size:item.storedBytes??prior?.size??null});
     }
   }
-  return {projects,files:[...files.values()]};
+  const tables=await query("SELECT name FROM sqlite_schema WHERE type='table' AND name='operation_records'");
+  const records=[];
+  if(tables.length){
+    const rows=await query("SELECT * FROM operation_records ORDER BY project,record,version");
+    for(const row of rows){
+      const {project,record,document}=row;
+      if(!projects.some(p=>p.slug===project)||!/^[a-f0-9-]{36}$/.test(record))throw Error("Unknown operation reference");
+      records.push(await checksum(new TextEncoder().encode(JSON.stringify(row))));
+      if(row.kind!=="run")continue;
+      for(const {digest} of JSON.parse(document).steps){
+        if(digest===undefined)continue;
+        if(!/^[a-f0-9]{64}$/.test(digest))throw Error("Invalid result reference");
+        const key="projects/"+project+"/runs/"+record+"/"+digest;
+        files.set(key,{key,digest,size:null});
+      }
+    }
+  }
+  return {projects,files:[...files.values()],...(records.length?{records}:{})};
 }
 
 const archive=file=>"recovery/v1/files/"+file.digest;

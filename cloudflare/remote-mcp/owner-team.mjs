@@ -8,7 +8,7 @@ export const memberFields={
   member:z.strictObject({
     name:person.describe("Unique name without commas. Keep unchanged when editing."),
     type:z.enum(["human","agent"]).optional().describe("Required for creation. Cannot change."),
-    role:z.string().max(120).optional(),teamGroup:z.string().max(80).optional(),
+    role:z.string().max(120).optional(),responsibilities:z.string().max(600).optional(),teamGroup:z.string().max(80).optional(),
     skills:z.string().max(600).optional().describe("Agent skill labels separated by · with spaces."),
     supervisor:person.optional().describe("Exact name of the human supervising this agent.")
   })
@@ -37,11 +37,8 @@ export function checkAssignment(team,assignee){
   }
 }
 
-// Assignment details can be supplied by the authenticated dashboard. The MCP
-// tool schema stays narrow and existing responsibilities survive partial edits.
-const assignmentFields=memberFields.member.extend({responsibilities:z.string().max(600).optional()});
 export function patchMember(plan,{previous,member:input}){
-  const member=assignmentFields.parse(input);
+  const member=memberFields.member.parse(input);
   const old=plan.team.find(m=>m.name===previous);
   if(previous!==undefined&&(!old||member.name!==previous||member.type&&member.type!==old.type))
     throw Error("Identity change.");

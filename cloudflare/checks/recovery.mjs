@@ -143,3 +143,18 @@ test("operator rejects other accounts, replaced storage and public access before
   await assert.rejects(operator.restorePoint({}),/changed/);
   await assert.rejects(operator.resume({}),/changed/);
 });
+
+test("operation snapshots include immutable R2 result references and detect changed run history",async t=>{
+  const {db,objects,io}=await setup(t);
+  const {inventory}=await import("../recovery-files.mjs");
+  const {checksum}=await import("../storage.mjs");
+  const record=crypto.randomUUID(),bytes=new TextEncoder().encode("Result"),digest=await checksum(bytes);
+  const key="projects/orchard/runs/"+record+"/"+digest;
+  objects.set(key,bytes);
+  db.prepare("INSERT INTO operation_records(project,record,kind,version,document,actor,request_key,fingerprint,action) VALUES('orchard',?,'run',1,?,'owner','request','hash','submit')")
+    .run(record,JSON.stringify({steps:[{digest}]}));
+  const before=await inventory(io.query);
+  assert.ok(before.files.some(file=>file.key===key));
+  db.exec("UPDATE operation_records SET version=2");
+  assert.notDeepEqual(await inventory(io.query),before);
+});

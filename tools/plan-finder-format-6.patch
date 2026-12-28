@@ -1,0 +1,19 @@
+--- a/locate.py
++++ b/locate.py
+@@ -24,3 +24,3 @@
+ # 4 adds task documents. 5 adds initiative connections.
+-VERSIONS = (1, 2, 3, 4, 5)
++VERSIONS = (1, 2, 3, 4, 5, 6)
+ ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+@@ -203,3 +203,10 @@
+         raise ValueError("Plan identity mismatch")
+-    if document.get("version") not in VERSIONS:
++    version = document.get("version")
++    content = document.get("plan")
++    if type(version) is not int or version not in VERSIONS:
++        raise ValueError("Unsupported plan file version")
++    if version == 6 and (not isinstance(content, dict) or content.get("type") != "role"
++                         or not isinstance(content.get("automation"), dict)
++                         or not all(isinstance(content["automation"].get(key), list)
++                                    for key in ("workflows", "runs"))):
+         raise ValueError("Unsupported plan file version")

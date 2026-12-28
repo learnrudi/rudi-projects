@@ -13,9 +13,9 @@ export const lifecycleColumn=`(SELECT e.details->>'$.lifecycle' FROM plan_activi
   ORDER BY e.id DESC LIMIT 1) AS lifecycle`;
 
 const automaticStatus=({total,done})=>total>0&&total===done?"Completed":"Active";
-export function initiativeStatus(progress,override){
+export function initiativeStatus(progress,override,type){
   if(override==="Paused"||override==="Archived")return override;
-  return progress?automaticStatus(progress):null;
+  return progress?(type==="role"?"Active":automaticStatus(progress)):null;
 }
 
 export function statusEvent(status){

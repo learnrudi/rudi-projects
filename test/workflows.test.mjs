@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync} from "node:fs";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {workspace} from "../src/workspace.mjs";
+import {execute} from "../src/mcp.mjs";
+import {flowUpdate,flowReport,localFlows} from "../src/workflows.mjs";
+import {encodePlan,decodePlan,createPlan} from "../src/plan.mjs";
+
+const lookup={key:"intake",name:"Verify reference",instruction:"Find the original record.",output:"Record reference",assignee:"Research",skill:"lookup",connector:"Records"};
+const review={key:"check",kind:"decision",name:"Review",instruction:"Choose whether to continue.",output:"Decision",assignee:"Sam",needs:["intake"]};
+const workflow={name:"Check request",trigger:"New request",inputLabel:"Reference",steps:[lookup,review]};
+function setup(t,type="operation"){
+  const dir=mkdtempSync(join(tmpdir(),"workflow-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const call=(name,data={})=>execute(workspace(dir,{}),name,{id:"example",...data});
+  call("create",{type,name:"Support",month:"2027-01",supervisor:"Sam"});
+  const save=(name,data)=>call(name,{revision:call("read").revision,requestId:crypto.randomUUID(),...data});
+  return {save,call};
+}
+test("Operation steps are scoped to a run, survive reopen and require a supervised, verified claim",t=>{
+  const {call,save}=setup(t);
+  assert.equal(call("operations_context").manager,"Operations Manager");
+  const draft=save("workflows_save",{workflow});
+  assert.match(draft.gaps[0],/Research/);
+  const start={workflowId:draft.workflow.id,version:1};
+  assert.throws(()=>save("runs_start",{...start,input:"Ref"}),/Missing teammate/);
+  call("member",{revision:call("read").revision,member:{type:"agent",name:"Research",supervisor:"Sam",responsibilities:"Check sources"}});
+  assert.equal(call("operations_context").team.at(-1).responsibilities,"Check sources");
+  const runs=Array.from({length:5},(_,i)=>save("runs_start",{...start,input:"Ref "+i}).run);
+  assert.equal(new Set(runs.map(r=>r.id)).size,5);
+  assert.equal(call("runs_list").total,5);
+  assert.equal(call("projects_runs_list",{query:"ref 2"}).total,1);
+  assert.equal(call("report").total,0);
+  const runId=runs[0].id;
+  const read=()=>call("runs_read",{runId}).run;
+  const update=(action,args={})=>save("runs_update",{runId,version:read().version,action,...args}).run;
+  const stepKey="intake";
+  assert.throws(()=>update("claim",{stepKey:"check"}),/waiting/);
+  assert.throws(()=>update("claim",{stepKey}),/Verify/);
+  const spec={stepKey,connector:"Records",skill:"lookup"};
+  update("block",{stepKey,result:"No connection"});
+  assert.equal(read().status,"Blocked");
+  update("retry",{stepKey});
+  const claim=update("claim",spec).steps[0].claim;
+  assert.throws(()=>update("claim",spec),/Claim/);
+  update("pause");
+  assert.throws(()=>update("submit",{stepKey,claim,result:"One"}),/Resume/);
+  update("resume");
+  assert.throws(()=>update("submit",{stepKey,claim:"other",result:"One"}),/Claim/);
+  update("submit",{stepKey,claim,result:"One"});
+  assert.equal(read().status,"Needs review");
+  assert.throws(()=>update("submit",{stepKey:"check",result:"Yes"}),/human/);
+  assert.throws(()=>update("review",{stepKey:"check",result:"Yes"}),/Invalid/);
+  const context=call("operations_context");
+  const current={type:"role",team:context.team};
+  const accepted=flowUpdate(current,read(),{action:"review",stepKey:"check",result:"Accepted"},true);
+  assert.equal(flowReport(current,accepted).status,"Completed");
+  const refuse={action:"decline",stepKey:"check",result:"Insufficient evidence"};
+  assert.throws(()=>flowUpdate(current,read(),refuse),/human/);
+  const declined=flowUpdate(current,read(),refuse,true);
+  assert.equal(flowReport(current,declined).status,"Declined");
+  assert.throws(()=>flowUpdate(current,declined,{action:"pause"}),/complete/);
+  assert.equal(call("runs_read",{runId:runs[1].id}).run.status,"Ready");
+  save("workflows_save",{...start,workflow:{...workflow,name:"Revised"}});
+  assert.equal(read().name,workflow.name);
+  assert.throws(()=>save("runs_start",{...start,input:"Late"}),/changed/);
+  assert.throws(()=>call("runs_read",{runId:"unknown"}),/Unknown/);
+});
+test("invalid dependencies, duplicate keys, stale revisions and other initiative types fail closed",t=>{
+  const {call,save}=setup(t);
+  for(const steps of [[review,lookup],[lookup,lookup],[]])
+    assert.throws(()=>save("workflows_save",{workflow:{...workflow,steps}}));
+  assert.throws(()=>call("workflows_save",{revision:"wrong",workflow,requestId:"sample-id"}),/changed/);
+  for(const type of ["project","campaign"]){
+    const other=setup(t,type);
+    assert.throws(()=>other.call("runs_list"),/Operation/);
+    assert.throws(()=>other.save("workflows_save",{workflow}),/Operation/);
+  }
+});
+
+test("local run evidence requires format 6, intact prerequisites and consistent history",()=>{
+  const plan=createPlan("Intake","2027-01","role","Sam");
+  assert.equal(JSON.parse(encodePlan(plan,"test")).version,1);
+  const setup=localFlows(plan,"workflows_save",{requestId:"save-flow",workflow:{
+    ...workflow,steps:[{...lookup,assignee:"Operations Manager"},review]}});
+  const args={workflowId:setup.workflow.id,version:1,input:"Example",requestId:"setup-run"};
+  const {next}=localFlows(setup.next,"runs_start",args);
+  const raw=encodePlan(next,"test");
+  assert.equal(JSON.parse(raw).version,6);
+  assert.deepEqual(decodePlan(raw).plan.automation,next.automation);
+  assert.throws(()=>localFlows(next,"runs_start",args),/already used/);
+  assert.throws(()=>decodePlan(raw.replace('"version":6','"version":1')),/file version/);
+  for(const damage of [
+    run=>delete run.steps[0].needs,run=>run.history.pop(),run=>run.workflowVersion++,
+    run=>Object.assign(run.steps[1],{state:"Done",result:"Skipped prerequisite"})
+  ]){
+    const broken=JSON.parse(raw);
+    damage(broken.plan.automation.runs[0]);
+    assert.throws(()=>decodePlan(JSON.stringify(broken)),/Invalid workflow/);
+  }
+});

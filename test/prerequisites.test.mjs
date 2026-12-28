@@ -31,7 +31,7 @@ test("only a plan with prerequisites in another project leaves the formats earli
   const lost=JSON.parse(raw);
   delete lost.plan.tasks[0].prerequisites;
   assert.throws(()=>decodePlan(JSON.stringify(lost)),/missing its saved prerequisites/);
-  assert.throws(()=>decodePlan(raw.replace('"version":3','"version":6')),/Unrecognized/);
+  assert.throws(()=>decodePlan(raw.replace('"version":3','"version":7')),/Unrecognized/);
 });
 
 test("a saved prerequisite is three IDs, listed once per task and kept through ordinary edits",()=>{

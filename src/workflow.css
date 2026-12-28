@@ -1,0 +1,34 @@
+.flowBand,.flowBar {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flowBand {border-bottom:1px solid var(--line);padding:0 0 16px;margin:0 0 var(--section-gap)}
+.flowBand div {flex:1 1 220px}
+#overview .flowBand h3 {font-size:18px;margin:0 0 4px}
+.flowBand span,.flowPanel small,.flowCard p,.flowPanel summary,.flowEmpty {font-size:14px;color:var(--sub)}
+#panel:has(.flowPanel) {width:min(570px,96vw);overflow-wrap:anywhere}
+.flowPanel {font-size:15px;line-height:1.45}
+.flowPanel .flowBar {justify-content:space-between;margin:10px 0}
+.flowPanel .flowBar strong {flex:1 1 150px;min-width:0}
+.flowCard {border:none;border-top:1px solid var(--line);padding:16px 0;margin:16px 0;min-width:0}
+.flowCard legend {font-weight:650;padding:0 8px 0 0;color:var(--deep-teal)}
+.flowCard .flowBar:first-child {margin-top:0}
+.flowCard .flowBar:last-child {margin-bottom:0}
+.flowCard p {margin:6px 0 10px}
+.flowPanel .flowBadge {color:var(--deep-teal);font-size:13px;font-weight:600}
+.flowPanel .flowInput {color:var(--ink);background:var(--wash);border-radius:6px;white-space:pre-wrap;padding:12px}
+.flowPanel .flowNotice,.flowPanel .flowError {color:#994229;font-size:14px}
+.flowField {display:grid;gap:5px;min-width:0;margin:12px 0;font-weight:550;font-size:14px}
+.flowField :is(input,select,textarea) {width:100%;min-width:0;min-height:var(--control);box-sizing:border-box;background:var(--paper);border:1px solid var(--line);padding:5px 8px;border-radius:var(--control-radius);color:var(--ink);font:inherit;font-weight:400}
+.flowField textarea {min-height:76px;resize:vertical}
+.flowPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.flowPanel summary {cursor:pointer;min-height:36px;padding-top:6px;color:var(--action)}
+.flowCheck {display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px}
+.flowHistory {margin:14px 0;font-size:13px}
+.flowForm>.primary {width:100%;margin-top:10px}
+.flowPanel .overviewLink {min-height:var(--control)}
+@media(max-width:930px),(any-pointer:coarse){
+  .flowPanel :is(button,summary,.flowCheck) {min-height:44px;box-sizing:border-box}
+}
+@media(max-width:520px){
+  .flowBand button {flex:auto}
+  .flowPair {display:block}
+  .flowField :is(input,select,textarea) {font-size:16px}
+}

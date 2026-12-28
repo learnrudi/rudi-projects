@@ -1,3 +1,4 @@
+import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
 import {readPortfolio} from "./portfolio.mjs";
 import {statusEvent} from "../initiative-status.mjs";
@@ -43,7 +44,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"RUDI portfolio with current tab access. Edits require writable=true.",writes:mutations.map(([name])=>name)};
+      scope:"RUDI portfolio with current tab access. Edits require writable=true.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name)]};
     if(name==="directory_list")return directoryList(primary(),email,args);
     return readPortfolio(primary(),email,name,args);
   }

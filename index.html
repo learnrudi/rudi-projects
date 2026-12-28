@@ -1894,6 +1894,41 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
   #empty #startRole {margin:12px 0 0}
 }
 
+.flowBand,.flowBar {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flowBand {border-bottom:1px solid var(--line);padding:0 0 16px;margin:0 0 var(--section-gap)}
+.flowBand div {flex:1 1 220px}
+#overview .flowBand h3 {font-size:18px;margin:0 0 4px}
+.flowBand span,.flowPanel small,.flowCard p,.flowPanel summary,.flowEmpty {font-size:14px;color:var(--sub)}
+#panel:has(.flowPanel) {width:min(570px,96vw);overflow-wrap:anywhere}
+.flowPanel {font-size:15px;line-height:1.45}
+.flowPanel .flowBar {justify-content:space-between;margin:10px 0}
+.flowPanel .flowBar strong {flex:1 1 150px;min-width:0}
+.flowCard {border:none;border-top:1px solid var(--line);padding:16px 0;margin:16px 0;min-width:0}
+.flowCard legend {font-weight:650;padding:0 8px 0 0;color:var(--deep-teal)}
+.flowCard .flowBar:first-child {margin-top:0}
+.flowCard .flowBar:last-child {margin-bottom:0}
+.flowCard p {margin:6px 0 10px}
+.flowPanel .flowBadge {color:var(--deep-teal);font-size:13px;font-weight:600}
+.flowPanel .flowInput {color:var(--ink);background:var(--wash);border-radius:6px;white-space:pre-wrap;padding:12px}
+.flowPanel .flowNotice,.flowPanel .flowError {color:#994229;font-size:14px}
+.flowField {display:grid;gap:5px;min-width:0;margin:12px 0;font-weight:550;font-size:14px}
+.flowField :is(input,select,textarea) {width:100%;min-width:0;min-height:var(--control);box-sizing:border-box;background:var(--paper);border:1px solid var(--line);padding:5px 8px;border-radius:var(--control-radius);color:var(--ink);font:inherit;font-weight:400}
+.flowField textarea {min-height:76px;resize:vertical}
+.flowPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.flowPanel summary {cursor:pointer;min-height:36px;padding-top:6px;color:var(--action)}
+.flowCheck {display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px}
+.flowHistory {margin:14px 0;font-size:13px}
+.flowForm>.primary {width:100%;margin-top:10px}
+.flowPanel .overviewLink {min-height:var(--control)}
+@media(max-width:930px),(any-pointer:coarse){
+  .flowPanel :is(button,summary,.flowCheck) {min-height:44px;box-sizing:border-box}
+}
+@media(max-width:520px){
+  .flowBand button {flex:auto}
+  .flowPair {display:block}
+  .flowField :is(input,select,textarea) {font-size:16px}
+}
+
 /* Share the task panel's positioning, sticky header and motion. */
 @media screen {
   #panel.memberDrawer {width:clamp(354px,40vw,420px);z-index:12;scroll-behavior:auto}
@@ -7102,6 +7137,256 @@ export function reviewedNext(rows,plan){
   return shown&&held(shown)?{next:nextOpenTask(rows,rows,held)?.id??null}:{};
 }
 
+// Shared by the editor, the local stack and both Workers. No provider access.
+const flowText=(value,label,max=120,optional=false)=>{
+  if(optional&&value===undefined)return "";
+  if(typeof value!=="string"||(!optional&&!value.trim())||value.length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value))
+    throw Error("Check "+label+" (up to "+max+" characters).");
+  return value.trim();
+};
+const flowKey=value=>{
+  if(typeof value!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(value))throw Error("Invalid workflow or step ID.");
+  return value;
+};
+function flowSteps(items){
+  if(!Array.isArray(items)||!items.length||items.length>32)throw Error("Include 1 to 32 steps.");
+  const seen=new Set();
+  return items.map(item=>{
+    const key=flowKey(item.key),kind=item.kind??"work";
+    const needs=item.needs??[];
+    if(!Array.isArray(needs)||needs.some(k=>!seen.has(k))||new Set(needs).size!==needs.length)
+      throw Error("Choose each prerequisite once from earlier steps.");
+    if(seen.has(key)||!["work","decision"].includes(kind))throw Error("Use unique step keys and valid step types.");
+    seen.add(key);
+    return {key,kind,needs:[...needs],name:flowText(item.name,"step name"),
+      assignee:flowText(item.assignee,"teammate",100),instruction:flowText(item.instruction,"instructions",1200),
+      output:flowText(item.output,"expected output",600),skill:flowText(item.skill,"skill",120,true),
+      connector:flowText(item.connector,"connector",120,true)};
+  });
+}
+
+export function flowDefinition(input){
+  return {name:flowText(input.name,"workflow name"),trigger:flowText(input.trigger,"trigger",240),
+    inputLabel:flowText(input.inputLabel,"input name",80),steps:flowSteps(input.steps)};
+}
+
+function flowManager(team){
+  const matches=team.filter(m=>m.type==="agent"&&m.skills?.split(" · ").includes("rudi-initiative-manager"));
+  if(matches.length===1&&team.some(m=>m.type==="human"&&m.name===matches[0].supervisor))return matches[0];
+}
+function flowGap(team,step){
+  const member=team.find(m=>m.name===step.assignee);
+  if(!member)return "Missing teammate: "+step.assignee;
+  if(step.kind==="decision"&&member.type!=="human")return "A decision needs a human reviewer.";
+  if(member.type==="agent"&&!team.some(m=>m.type==="human"&&m.name===member.supervisor))
+    return "Confirm a human supervisor for "+member.name+".";
+  return "";
+}
+
+export function operationContext(plan){
+  if(plan.type!=="role")throw Error("Select an Operation.");
+  const manager=flowManager(plan.team);
+  const team=plan.team.map(({name,type,role,responsibilities,supervisor,skills,teamGroup})=>
+    ({name,type,role,responsibilities,supervisor,skills,teamGroup}));
+  return {type:"operation",purpose:"Ongoing responsibilities with a persistent team and repeatable workflows.",
+    name:plan.name,domain:plan.domain,objective:plan.objective,job:plan.strategy,target:plan.target,connections:plan.connections,
+    manager:manager?.name??null,team,
+    guidance:"Use one supervised manager. Check Team and directory before adding a missing specialist. Verify skills, connector access and scope in this host. Claim eligible work before execution. Submit evidence, block on missing access and leave human steps to the owner."};
+}
+
+export function flowReadiness(plan,workflow){
+  const gaps=[];
+  if(!flowManager(plan.team))gaps.push("Confirm one supervised Operations Manager.");
+  for(const step of workflow.steps){
+    const gap=flowGap(plan.team,step);
+    if(gap)gaps.push(gap);
+  }
+  return [...new Set(gaps)];
+}
+
+const flowFinished=run=>run.steps.every(step=>step.state==="Done");
+const flowEligible=(run,step)=>step.needs.every(k=>run.steps.some(s=>s.key===k&&s.state==="Done"));
+export function flowReport(plan,run){
+  const manager=flowManager(plan.team);
+  const steps=run.steps.map(s=>{
+    const gap=manager?flowGap(plan.team,s):"Confirm one supervised Operations Manager.";
+    const ready=!run.paused&&!run.rejected&&s.state==="Pending"&&flowEligible(run,s);
+    const human=plan.team.some(m=>m.name===s.assignee&&m.type==="human");
+    return {...s,gap,human,ready:ready&&!gap};
+  });
+  const ready=steps.filter(s=>s.ready&&!s.human).map(s=>s.key);
+  const review=steps.filter(s=>s.ready&&s.human).map(s=>s.key);
+  const active=steps.some(s=>s.state==="Claimed");
+  let status="Blocked";
+  if(run.rejected)status="Declined";
+  else if(flowFinished(run))status="Completed";
+  else if(run.paused)status="Paused";
+  else if(active)status="Running";
+  else if(ready.length)status="Ready";
+  else if(review.length)status="Needs review";
+  return {...run,steps,status,ready,review};
+}
+export function flowSummary(plan,run){
+  const {id,name,version,workflowId,input,status,ready,review,steps,updatedAt}=flowReport(plan,run);
+  return {id,name,version,workflowId,input,status,ready,review,updatedAt,total:steps.length,
+    done:steps.filter(s=>s.state==="Done").length};
+}
+export function flowSave(input,previous){
+  const definition=flowDefinition(input);
+  return {...definition,id:previous?.id??crypto.randomUUID(),version:(previous?.version??0)+1};
+}
+export function flowStart(plan,workflow,input,requestId){
+  const gaps=flowReadiness(plan,workflow);
+  if(gaps.length)throw Error(gaps.join(" "));
+  const updatedAt=new Date().toISOString();
+  return {id:crypto.randomUUID(),workflowId:workflow.id,version:1,workflowVersion:workflow.version,
+    name:workflow.name,inputLabel:workflow.inputLabel,input:flowText(input,workflow.inputLabel,2000),
+    requestId:flowKey(requestId),updatedAt,paused:false,history:[{action:"start",at:updatedAt}],
+    steps:workflow.steps.map(step=>({...step,state:"Pending"}))};
+}
+
+const flowEvidence=value=>flowText(value,"result or reason",8000);
+function flowTransition(plan,run,args,humanAction){
+  const {action,stepKey}=args;
+  const row=run.steps.find(s=>s.key===stepKey);
+  if(!row)throw Error("Select an existing step.");
+  if(!flowEligible(run,row)||row.state==="Done")throw Error("This step is waiting or already finished.");
+  const member=plan.team.find(m=>m.name===row.assignee);
+  if(action==="block"||action==="retry"){
+    if(action==="retry"?row.state!=="Blocked":row.state==="Blocked")throw Error("Check the current step status.");
+    row.state=action==="retry"?"Pending":"Blocked";
+    row.reason=action==="retry"?"":flowEvidence(args.result);
+    delete row.claim;
+    return;
+  }
+  const gap=flowGap(plan.team,row);
+  if(gap)throw Error(gap);
+  if(member.type==="human"){
+    if(!humanAction||!["review","decline"].includes(action)||row.state!=="Pending")throw Error("Leave this step for human review in Workspace.");
+  }else{
+    if(action==="claim"&&row.state==="Pending"){
+      if((row.skill&&args.skill!==row.skill)||(row.connector&&args.connector!==row.connector))
+        throw Error("Verify the required skill and connector on this host before claiming.");
+      row.claim=crypto.randomUUID();
+      row.state="Claimed";
+      return;
+    }
+    if(action!=="submit"||row.state!=="Claimed"||!row.claim||args.claim!==row.claim)
+      throw Error("Claim this step first and submit the current claim ID.");
+  }
+  row.result=flowEvidence(args.result);
+  if(action==="decline"){
+    row.state="Declined";
+    run.rejected=true;
+  }else row.state="Done";
+  delete row.claim;
+}
+export function flowUpdate(plan,before,args,humanAction=false){
+  if(!["claim","submit","block","retry","pause","resume","review","decline"].includes(args.action))throw Error("Unknown run action.");
+  if(before.rejected||flowFinished(before))throw Error("This run is complete.");
+  if(!flowManager(plan.team))throw Error("Confirm one supervised Operations Manager.");
+  const run=structuredClone(before),{action,stepKey}=args;
+  if(action==="resume"||action==="pause"){
+    if(run.paused===(action==="pause")||stepKey)throw Error("Check the run status.");
+    run.paused=action==="pause";
+  }
+  else{
+    if(run.paused)throw Error("Resume this run first.");
+    flowTransition(plan,run,args,humanAction);
+  }
+  if(run.history.length>=500)throw Error("This run has reached its history limit.");
+  run.updatedAt=new Date().toISOString();
+  run.version++;
+  run.history.push({action,at:run.updatedAt,...(stepKey?{stepKey}:{}),
+    ...(action==="block"?{reason:flowEvidence(args.result)}:{})});
+  return run;
+}
+
+export function validFlowData(type,data){
+  if(type!=="role"||!Array.isArray(data?.workflows)||!Array.isArray(data?.runs))throw Error("Invalid Operation data.");
+  const ids=new Set();
+  for(const item of [...data.workflows,...data.runs]){
+    if(ids.has(flowKey(item.id))||!Number.isSafeInteger(item.version)||item.version<1)throw Error("Invalid workflow version.");
+    ids.add(item.id);
+  }
+  for(const workflow of data.workflows){
+    flowDefinition(workflow);
+    if(workflow.steps.some(step=>!Array.isArray(step.needs)))throw Error("Invalid stored dependencies.");
+  }
+  const starts=new Set();
+  for(const run of data.runs){
+    const source=data.workflows.find(w=>w.id===run.workflowId);
+    if(!source||!Array.isArray(run.history)||run.history.length!==run.version||run.history.length>500||
+      run.history[0]?.action!=="start"||run.updatedAt!==run.history.at(-1)?.at||
+      !Number.isSafeInteger(run.workflowVersion)||run.workflowVersion<1||run.workflowVersion>source.version||
+      typeof run.paused!=="boolean"||starts.has(run.requestId))throw Error("Invalid workflow history.");
+    starts.add(run.requestId);
+    flowText(run.inputLabel,"input name",80);
+    flowText(run.input,"input",2000);
+    flowText(run.name,"run name");
+    flowKey(run.requestId);
+    flowSteps(run.steps);
+    if((run.rejected??false)!==run.steps.some(s=>s.state==="Declined"))throw Error("Invalid decision.");
+    for(const step of run.steps){
+      if(!Array.isArray(step.needs)||!["Pending","Done","Claimed","Blocked","Declined"].includes(step.state)||
+        (step.state!=="Pending"&&!flowEligible(run,step)))throw Error("Invalid workflow step.");
+      if(step.state==="Blocked")flowEvidence(step.reason);
+      if(step.state==="Done"||step.state==="Declined")flowEvidence(step.result);
+      if(step.state==="Claimed")flowKey(step.claim);
+    }
+    for(const event of run.history){
+      if(!["start","claim","submit","review","decline","block","retry","pause","resume"].includes(event.action)||
+        (!["start","pause","resume"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
+        throw Error("Invalid history event.");
+      if(!Number.isFinite(Date.parse(event.at)))throw Error("Invalid history date.");
+    }
+  }
+  return structuredClone(data);
+}
+
+export function flowPage(plan,name,items){
+  if(name==="workflows_list"){
+    return items.map(w=>({...w,gaps:flowReadiness(plan,w)}));
+  }
+  return items.map(r=>flowSummary(plan,r));
+}
+export function flowResult(plan,name,record){
+  return name==="workflows_save"?{workflow:record,gaps:flowReadiness(plan,record)}:{run:flowReport(plan,record)};
+}
+export function flowChange(plan,name,args,prior,humanAction=false){
+  if(plan.type!=="role")throw Error("Select an Operation.");
+  if((!prior&&(name!=="workflows_save"||args.workflowId))||prior?.version!==args.version)
+    throw Error("The workflow or run changed. Read it again.");
+  if(name==="workflows_save")return flowSave(args.workflow,prior);
+  if(name==="runs_start")return flowStart(plan,prior,args.input,args.requestId);
+  if(name==="runs_update")return flowUpdate(plan,prior,args,humanAction);
+  throw Error("Unknown workflow change.");
+}
+
+export function localFlows(plan,name,args,humanAction=false){
+  if(plan.type!=="role")throw Error("Select an Operation.");
+  const {workflows=[],runs=[]}=plan.automation??{};
+  const list=name.startsWith("workflows_")?workflows:runs;
+  if(name==="operations_context")return operationContext(plan);
+  if(name==="workflows_list"||name==="runs_list"){
+    const query=args.query?.toLowerCase(),offset=args.offset??0;
+    const items=list.filter(row=>(!args.workflowId||(row.workflowId??row.id)===args.workflowId)&&
+      (!query||row.input.toLowerCase().includes(query)));
+    return {total:items.length,offset,items:flowPage(plan,name,items.slice(offset,offset+20))};
+  }
+  const old=args.runId?runs.find(r=>r.id===args.runId):workflows.find(w=>w.id===args.workflowId);
+  if(name==="runs_read"){
+    if(!old)throw Error("Unknown run.");
+    return {run:flowReport(plan,old)};
+  }
+  if(typeof args.requestId!=="string"||!/^[a-zA-Z0-9_-]{8,80}$/.test(args.requestId))throw Error("Supply a unique request ID.");
+  if(name==="runs_start"&&runs.some(r=>r.requestId===args.requestId))throw Error("Request already used. Check existing runs.");
+  const record=flowChange(plan,name,args,old,humanAction);
+  const next=[record,...list.filter(r=>r.id!==record.id)];
+  const automation=name==="workflows_save"?{workflows:next,runs}:{workflows,runs:next};
+  return {next:{...plan,automation},...flowResult(plan,name,record)};
+}
+
 
 function clean(value,label,limit,required=true) {
   if (typeof value !== "string" || value.length > limit || /[\x00-\x1f]/.test(value) || (required && !value.trim()))
@@ -7378,6 +7663,7 @@ export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
 // Older open tabs can save a plan after discarding fields they do not recognize.
 export function dropsSavedFields(before,input){
+  if(before.automation&&!input.plan?.automation)return true;
   if(before.connections&&input.supportsConnections!==true&&
       !input.plan?.connections?.connectors&&!input.plan?.connections?.sources)return true;
   return before.library?.taskLinks?.length&&!input.plan?.library?.taskLinks?.length&&input.supportsTaskLinks!==true;
@@ -7462,6 +7748,7 @@ function accessProfile(input){
 }
 export function validatePlan(plan,listed=listedFiles) {
   const result = emptyPlan(plan.name,plan.month,plan.type);
+  if(plan.automation!==undefined)result.automation=validFlowData(result.type,plan.automation);
   if(plan.domain!==undefined){
     const domain=clean(plan.domain,"domain",80,false);
     if(domain)result.domain=domain;
@@ -7588,10 +7875,11 @@ export function shiftDates(plan,task,mode,delta) {
 // Version 2 marks a chosen finish date. Version 3 marks prerequisites in other projects,
 // with or without a finish. Version 4 protects task documents, including plans with prerequisites.
 // Version 5 protects initiative connection labels, with or without task documents.
-export const planVersions=[1,2,3,4,5];
+// Version 6 protects local Operation workflows and run evidence.
+export const planVersions=[1,2,3,4,5,6];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=valid.automation?6:valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -7600,7 +7888,8 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
-  if ((version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
+  if ((version===6)!==!!valid.automation)throw Error("Workflow data does not match the file version.");
+  if (version<6&&(version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
   if (version<5&&(version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
   if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");
   return {edition,plan:valid};
@@ -8938,6 +9227,250 @@ function completionFields(field,t,status){
   return ()=>status.value==="Done"?{review:review.value,completedOn:completed.value}:{};
 }
 
+// Workflow runs span weeks. The owner reads them on demand, outside the schedule.
+function workflowOverview(page){
+  if(previewSession||permissionPreview||cloudflareProject&&(!onlinePlan||document.body.dataset.projectRole!=="owner"))return;
+  const band=add(page,"section","flowBand");
+  const caption=add(band,"div");
+  add(caption,"h3","","Workflows");
+  add(caption,"span","","Reuse a process for each new request.");
+  action(band,"View runs",()=>flowIndex(true),"secondary");
+  action(band,"Manage workflows",()=>flowIndex(false),"primary");
+}
+
+function flowWindow(title,sub){
+  showPanel(plan.name,title,sub,palette[0][0]);
+  const root=add(content,"div","flowPanel");
+  const info=add(root,"div","flowError");
+  info.setAttribute("role","alert");
+  return root;
+}
+
+async function flowCall(name,args={},write=false){
+  if(!cloudflareProject){
+    const {next,...data}=localFlows(plan,name,args,true);
+    if(next)commit(validatePlan(next),false,true);
+    return data;
+  }
+  await pending;
+  if(failed)throw Error("Reload the Operation to check your latest saved changes.");
+  const body=JSON.stringify({name,args:write?{...args,revision}:args});
+  const res=await fetch(location.pathname+"/workflows",{...sameOriginPost,
+    headers:{"Content-Type":"application/json"},body});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data)throw Error(data?.error||"Workflows unavailable. Check access and reload.");
+  if(data.revision!==revision)throw Error("This Operation changed. Reload before continuing.");
+  return data;
+}
+
+async function flowWait(root,fn){
+  if(root.inert)return;
+  root.inert=true;
+  const message=root.querySelector(".flowError");
+  message.textContent="Working…";
+  try{await fn();message.textContent=""}
+  catch(error){message.textContent=error.message;message.scrollIntoView({block:"nearest"})}
+  finally{root.inert=false}
+}
+function flowField(parent,title,value="",type="text",optional=false){
+  const label=add(parent,"label","flowField");
+  add(label,"span","",title);
+  const field=add(label,type==="text"?"input":type);
+  field.setAttribute("aria-label",title);
+  field.required=!optional;
+  field.value=value;
+  return field;
+}
+function flowNav(parent,label,fn){
+  return action(parent,label,fn,"overviewLink");
+}
+function flowIndex(runs,offset=0){
+  const root=flowWindow(runs?"Runs":"Workflows",runs?"Each request keeps its own progress, results and history.":"Choose a process, then provide a new input.");
+  const bar=add(root,"div","flowBar");
+  flowNav(bar,runs?"View workflows":"View runs",()=>flowIndex(!runs));
+  if(!runs)action(bar,"New workflow",()=>flowEditor(),"primary");
+  const manager=flowManager(plan.team);
+  if(!manager)add(root,"p","flowNotice","In Team, assign a human supervisor to one Operations Manager before starting a run.");
+  flowWait(root,async()=>{
+    const {items,total}=await flowCall(runs?"runs_list":"workflows_list",{offset});
+    if(!items.length)add(root,"p","flowEmpty",runs?"No runs yet. Start a workflow to see progress here.":"Create your first workflow to define its input, steps and reviewers.");
+    for(const item of items)flowCard(root,item,runs);
+    const pager=add(root,"div","flowBar");
+    if(offset)flowNav(pager,"Previous",()=>flowIndex(runs,offset-20));
+    if(offset+items.length<total)flowNav(pager,"Next",()=>flowIndex(runs,offset+20));
+  });
+}
+function flowCard(root,item,runs){
+  const card=add(root,"section","flowCard");
+  const head=add(card,"div","flowBar");
+  add(head,"strong","",runs?item.input:item.name);
+  add(head,"small","flowBadge",runs?item.status:"Version "+item.version);
+  add(card,"p","",runs?item.name+" · "+item.done+" of "+item.total+" steps complete":item.trigger+" · "+item.steps.length+" steps");
+  const bar=add(card,"div","flowBar");
+  if(runs){
+    add(bar,"small","",new Date(item.updatedAt).toLocaleString());
+    flowNav(bar,"View run",()=>flowDetail(item.id));
+    return;
+  }
+  flowNav(bar,"Edit workflow",()=>flowEditor(item));
+  const start=action(bar,"Start run",()=>flowStartForm(item),"primary");
+  start.disabled=!!item.gaps.length;
+  for(const gap of item.gaps)add(card,"p","flowNotice",gap);
+}
+function flowStartForm(item){
+  const root=flowWindow(item.name,item.trigger);
+  flowNav(root,"All workflows",()=>flowIndex(false));
+  const form=add(root,"form","flowCard");
+  const input=flowField(form,item.inputLabel,"","textarea");
+  add(form,"p","","This creates a run. A connected assistant or person performs the steps.");
+  add(form,"button","primary","Start run").type="submit";
+  const requestId=crypto.randomUUID();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    flowWait(root,async()=>{
+      const data=await flowCall("runs_start",{workflowId:item.id,version:item.version,input:input.value,requestId},true);
+      if(root.isConnected)flowDetail(data.recordId??data.run.id);
+    });
+  };
+  input.focus();
+}
+
+function flowStepEditor(parent,step,previous){
+  const box=add(parent,"fieldset","flowCard");
+  add(box,"legend","","Step "+(previous.length+1));
+  const key=step.key??crypto.randomUUID();
+  const name=flowField(box,"Step name",step.name);
+  const split=add(box,"div","flowPair");
+  const owner=flowField(split,"Assigned to","","select");
+  add(owner,"option","","Select teammate").value="";
+  for(const person of plan.team)add(owner,"option","",person.name).value=person.name;
+  if(step.assignee&&!plan.team.some(m=>m.name===step.assignee))add(owner,"option","",step.assignee+" (missing)").value=step.assignee;
+  owner.value=step.assignee??"";
+  const kind=flowField(split,"Type","","select");
+  for(const [value,label] of [["work","Work"],["decision","Human decision"]])
+    add(kind,"option","",label).value=value;
+  kind.value=step.kind??"work";
+  const instruction=flowField(box,"Instructions",step.instruction,"textarea");
+  const output=flowField(box,"Expected result",step.output);
+  const details=add(box,"details");
+  add(details,"summary","","Skills and tools");
+  details.open=!!(step.skill||step.connector);
+  const skill=flowField(details,"Required skill",step.skill,"text",true);
+  const connector=flowField(details,"Required connector",step.connector,"text",true);
+  const needs=[];
+  if(previous.length){
+    add(box,"small","","Wait for");
+    previous.forEach((prev,i)=>{
+      const label=add(box,"label","flowCheck");
+      const input=add(label,"input");
+      input.type="checkbox";
+      input.checked=step.needs?step.needs.includes(prev.key):i===previous.length-1;
+      add(label,"span","","Step "+(i+1)+" · "+(prev.name.value||"Untitled"));
+      needs.push({input,key:prev.key});
+    });
+  }
+  return {box,key,name,read:()=>({key,name:name.value,kind:kind.value,assignee:owner.value,
+    instruction:instruction.value,output:output.value,skill:skill.value,connector:connector.value,
+    needs:needs.filter(n=>n.input.checked).map(n=>n.key)})};
+}
+function flowEditor(source={}){
+  const root=flowWindow(source.id?"Edit workflow":"New workflow","New versions apply to future runs. Existing runs keep their original steps.");
+  flowNav(root,"All workflows",()=>flowIndex(false));
+  const form=add(root,"form","flowForm");
+  const name=flowField(form,"Workflow name",source.name);
+  const trigger=flowField(form,"When to use it",source.trigger);
+  const inputLabel=flowField(form,"Input name",source.inputLabel);
+  inputLabel.placeholder="Address, invoice number, request…";
+  const list=add(form,"div"),steps=[];
+  const bar=add(form,"div","flowBar");
+  const remove=flowNav(bar,"Remove last step",()=>{
+    steps.pop().box.remove();
+    remove.disabled=steps.length<2;
+  });
+  const append=step=>{
+    const item=flowStepEditor(list,step,steps);
+    steps.push(item);
+    remove.disabled=steps.length<2;
+    return item;
+  };
+  for(const step of source.steps??[{}])append(step);
+  action(bar,"Add step",()=>append({}).name.focus(),"secondary");
+  add(form,"button","primary","Save workflow").type="submit";
+  const requestId=crypto.randomUUID();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const workflow={name:name.value,trigger:trigger.value,inputLabel:inputLabel.value,steps:steps.map(s=>s.read())};
+    const args={workflow,requestId};
+    if(source.id)Object.assign(args,{workflowId:source.id,version:source.version});
+    flowWait(root,async()=>{
+      await flowCall("workflows_save",args,true);
+      if(root.isConnected)flowIndex(false);
+    });
+  };
+}
+function flowDetail(runId){
+  const root=flowWindow("Run details","Each step belongs to this request only.");
+  const bar=add(root,"div","flowBar");
+  flowNav(bar,"All runs",()=>flowIndex(true));
+  flowNav(bar,"Refresh",()=>flowDetail(runId));
+  flowWait(root,async()=>{
+    const {run}=await flowCall("runs_read",{runId});
+    const update=(action,fields={})=>flowWait(root,async()=>{
+      await flowCall("runs_update",{runId,version:run.version,requestId:crypto.randomUUID(),action,...fields},true);
+      if(root.isConnected)flowDetail(runId);
+    });
+    const head=add(root,"div","flowBar");
+    add(head,"strong","",run.name+" · v"+run.workflowVersion);
+    add(head,"small","flowBadge",run.status);
+    add(root,"p","flowInput",run.inputLabel+" · "+run.input);
+    if(!run.rejected&&run.status!=="Completed")flowNav(bar,run.paused?"Resume run":"Pause run",()=>update(run.paused?"resume":"pause"));
+    for(const step of run.steps)flowStepCard(root,step,run,update);
+    const history=add(root,"details","flowHistory");
+    add(history,"summary","","History · "+run.history.length);
+    for(const entry of [...run.history].reverse()){
+      const step=run.steps.find(s=>s.key===entry.stepKey);
+      add(history,"p","",[new Date(entry.at).toLocaleString(),entry.action,step?.name,entry.reason].filter(Boolean).join(" · "));
+    }
+  });
+}
+function flowStepCard(root,step,run,update){
+  const card=add(root,"section","flowCard"),bar=add(card,"div","flowBar");
+  add(bar,"strong","",step.name);
+  add(bar,"small","flowBadge",step.ready?step.human?"Needs review":"Ready":step.state);
+  add(card,"p","",step.assignee+" · "+step.instruction);
+  add(card,"small","","Expected · "+step.output);
+  if(step.skill||step.connector)add(card,"p","",[step.skill,step.connector].filter(Boolean).join(" · "));
+  if(step.result)add(card,"p","flowInput",step.result);
+  if(run.paused||run.rejected||step.state==="Done")return;
+  const stepKey=step.key;
+  if(step.gap)add(card,"p","flowNotice",step.gap);
+  if(step.state==="Blocked"){
+    add(card,"p","flowNotice",step.reason);
+    flowNav(card,"Retry step",()=>update("retry",{stepKey}));
+    return;
+  }
+  if(!step.ready&&step.state!=="Claimed")return;
+  const title=step.human?"Review outcome":step.state==="Claimed"?"Result or reason for blocking":"Reason for blocking";
+  const text=flowField(card,title,"","textarea");
+  const actions=add(card,"div","flowBar");
+  flowNav(actions,"Block step",()=>update("block",{stepKey,result:text.value}));
+  if(step.human){
+    flowNav(actions,"Decline and stop",()=>update("decline",{stepKey,result:text.value}));
+    action(actions,"Accept and continue",()=>update("review",{stepKey,result:text.value}),"primary");
+  }
+  else if(step.state==="Claimed")action(actions,"Submit result",()=>update("submit",{stepKey,result:text.value,claim:step.claim}),"primary");
+  else{
+    const claim=action(actions,"Claim step",()=>update("claim",{stepKey,skill:step.skill,connector:step.connector}),"primary");
+    if(step.skill||step.connector){
+      const label=add(card,"label","flowCheck"),check=add(label,"input");
+      check.type="checkbox";
+      add(label,"span","","I verified the required tools and access.");
+      claim.disabled=true;
+      check.onchange=()=>{claim.disabled=!check.checked};
+    }
+  }
+}
+
 plan=emptyPlan("Untitled project",todayISO.slice(0,7));
 // Capture only the initial, unrendered document. Downloads carry data, never a live dialog.
 const template=document.documentElement.cloneNode(true);
@@ -9082,7 +9615,7 @@ async function saveCopy() {
   }
 }
 
-function commit(next,undo=false) {
+function commit(next,undo=false,workflow=false) {
   if (JSON.stringify(plan)===JSON.stringify(next)) return;
   if(previewSession&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
   if(previewSession&&!previewSession.hosted){
@@ -9091,7 +9624,7 @@ function commit(next,undo=false) {
     return;
   }
   const before=plan;
-  lastUndo=undo ? null : ()=>restorePlan(before);
+  lastUndo=undo||workflow ? null : ()=>restorePlan(before);
   plan=next;
   if(shared){
     render();saveShared(next);return;
@@ -9099,7 +9632,7 @@ function commit(next,undo=false) {
   unsaved=!storeForPage?.save(plan);
   render();
   storageMessage(unsaved?"Storage unavailable or another tab made changes. Use More → Save copy before closing.":localNote,unsaved);
-  notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
+  notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo&&!workflow);
 }
 function applyEdit(t,changes) {
   if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=completionDate(t);
@@ -10701,6 +11234,7 @@ function drawProjectOverview(root){
   if(report?.total)projectProgress(page,heading,report);
   else {heading.textContent=overviewType()+" overview";heading.className="tabTitle"}
   if(keys.includes("team")&&(editing||plan.team.length))projectTeam(head,schedule);
+  if(editing&&plan.type==="role")workflowOverview(page);
   const outputs=editing&&keys.includes("deliverables")?scopedPlan.deliverables??[]:[];
   if(schedule||outputs.length)projectAttention(page,report?.tasks??[],outputs,schedule);
   if(editing&&plan.type!=="project"&&enabled(plan,"outreach"))campaignFollowUps(page);
@@ -10924,6 +11458,10 @@ const onlineHome=workspaceHost==="https://rudi-projects.learnrudi.com"?workspace
 const publicStarter=gallery&&location.origin==="https://rudi-projects-demo.pages.dev";
 let handoff,onlineCopy;
 function beginTransfer(){
+  if(plan.automation){
+    storageMessage("Workflow runs stay with this local copy. Create the hosted workflow in the destination Operation.",true);
+    return;
+  }
   const child=window.open(workspaceAPI+"/save","_blank");
   if(!child){
     storageMessage("Allow the sign-in window or use More → Export JSON and import it in your workspace.",true);

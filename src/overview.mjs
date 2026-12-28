@@ -14,6 +14,7 @@ function drawProjectOverview(root){
   if(report?.total)projectProgress(page,heading,report);
   else {heading.textContent=overviewType()+" overview";heading.className="tabTitle"}
   if(keys.includes("team")&&(editing||plan.team.length))projectTeam(head,schedule);
+  if(editing&&plan.type==="role")workflowOverview(page);
   const outputs=editing&&keys.includes("deliverables")?scopedPlan.deliverables??[]:[];
   if(schedule||outputs.length)projectAttention(page,report?.tasks??[],outputs,schedule);
   if(editing&&plan.type!=="project"&&enabled(plan,"outreach"))campaignFollowUps(page);

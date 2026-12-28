@@ -7,7 +7,8 @@ import {guardGroupedSave,workspaceTree} from "./workspace-tree.mjs";
 import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
 import {documents,editDocument,setTaskDocument,documentReceipt} from "./workspace-documents.mjs";
 import {taskReport} from "./task-manager.mjs";
-import {editBrief,newPlan,saveTask} from "./initiative-actions.mjs";
+import {workflowTool} from "./workflow-tools.mjs";
+import {editBrief,newPlan,saveTask,localFlows} from "./initiative-actions.mjs";
 import {validatePlan,dropsSavedFields,enabled,putMember,memberTasks,updateTask,editSection,editLink,encodePlan,decodePlan,analytics,editRecord,recordFields,stages} from "./plan.mjs";
 
 import {scheduledWeek,monday,localDay} from "./weekly.mjs";
@@ -361,6 +362,11 @@ function openWorkspace(directory,locations,selected,layout){
     }
     if(!valid(id))throw Error("Use a short lowercase plan ID with letters, digits or hyphens.");
     if(action==="read")return read(id);
+    const flow=workflowTool(action);
+    if(flow?.annotations.readOnlyHint){
+      const {plan,revision}=read(id);
+      return {id,revision,...localFlows(plan,action,args)};
+    }
     if(action==="source")return source(id,args.settled);
     if(action==="identify")return ensureIdentity(root);
     if(action==="resolve")return resolvePrerequisites(args.plan,reader());
@@ -433,7 +439,7 @@ function openWorkspace(directory,locations,selected,layout){
         guardGroupedSave(root,id);
       }
       const file=planFile(id);
-      let plan,before;
+      let plan,before,workflowReply;
       if(action==="create"||action==="initialize"){
         if(lstatSync(file,{throwIfNoEntry:false}))throw Error("Plan already exists.");
         plan=action==="initialize"?validatePlan(args.plan):newPlan(args);
@@ -443,7 +449,11 @@ function openWorkspace(directory,locations,selected,layout){
         before=current.plan;
         if(action==="replace"&&dropsSavedFields(before,args))
           throw Error("This plan has linked documents or initiative connections. Reopen it with an updated editor.");
-        plan=action==="prerequisite"?changePrerequisite(id,before,args):apply(action,before,args);
+        if(flow){
+          const {next,...reply}=localFlows(before,action,args);
+          plan=next;
+          workflowReply=reply;
+        }else plan=action==="prerequisite"?changePrerequisite(id,before,args):apply(action,before,args);
         if(tree&&action==="replace")checkRoundTrip(JSON.stringify(args.plan),JSON.stringify(plan));
         if(plan===before&&action==="task_document")
           return {id,revision:current.revision,changed:false,document:documentReceipt(plan,args)};
@@ -457,6 +467,7 @@ function openWorkspace(directory,locations,selected,layout){
       renameSync(tmp,file);
       remember(id,plan);
       const revision=hash(raw);
+      if(workflowReply)return {id,revision,...workflowReply};
       if(action==="document"||action==="task_document")
         return {id,revision,changed:revision!==args.revision,document:documentReceipt(plan,args)};
       if(action==="move"||Object.hasOwn(recordFields,action)){

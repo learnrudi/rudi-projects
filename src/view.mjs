@@ -142,7 +142,7 @@ async function saveCopy() {
   }
 }
 
-function commit(next,undo=false) {
+function commit(next,undo=false,workflow=false) {
   if (JSON.stringify(plan)===JSON.stringify(next)) return;
   if(previewSession&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
   if(previewSession&&!previewSession.hosted){
@@ -151,7 +151,7 @@ function commit(next,undo=false) {
     return;
   }
   const before=plan;
-  lastUndo=undo ? null : ()=>restorePlan(before);
+  lastUndo=undo||workflow ? null : ()=>restorePlan(before);
   plan=next;
   if(shared){
     render();saveShared(next);return;
@@ -159,7 +159,7 @@ function commit(next,undo=false) {
   unsaved=!storeForPage?.save(plan);
   render();
   storageMessage(unsaved?"Storage unavailable or another tab made changes. Use More → Save copy before closing.":localNote,unsaved);
-  notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo);
+  notice(unsaved?"Use More → Save copy to keep edits":undo?"Undone · Saved in this browser":"Saved in this browser",!undo&&!workflow);
 }
 function applyEdit(t,changes) {
   if(changes.status==="Done"&&t.status!=="Done")changes.completedOn=completionDate(t);

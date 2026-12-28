@@ -1,3 +1,5 @@
+import {workflowTool} from "../../src/workflow-tools.mjs";
+import {operationRequest} from "../operation-store.mjs";
 import {whileAvailable} from "../recovery-gate.mjs";
 import {validWorkspace} from "../workspace-memberships.mjs";
 import {decodeProfile,profileKey} from "../portal-profile.mjs";
@@ -64,6 +66,10 @@ export function organizationRouter(env,user,actor){
     if(!organization&&multiple){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
+    }
+    if(workflowTool(key)){
+      if(organization!==base.id)return denied;
+      return {...await operationRequest(env,actor,key,args),organization:base.id};
     }
     if(!organization||organization===base.id){
       const result=await (write?store.write:store.read)(key,args);

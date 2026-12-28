@@ -19,6 +19,7 @@ function argumentsList(schema,prefix=""){
     const field=prefix+key;
     const required=schema.required.includes(key)?"required":"optional";
     lines.push("| "+code(field)+" | "+required+" | "+describe(child)+" |");
+    if(child.type==="array"&&child.items.type==="object")lines.push(...argumentsList(child.items,field+"[]."));
     if(child.type==="object")lines.push(...argumentsList(child,field+"."));
   }
   return lines;
