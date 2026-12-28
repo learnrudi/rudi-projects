@@ -19,6 +19,24 @@ HOST = "https://rudi-projects.learnrudi.com"
 TASKS = {"project": "revoke", "campaign": "review", "role": "triage-0-on-2027-01-18"}
 
 
+def sign_in_return(chrome):
+    context = chrome.new_context(offline=True, service_workers="block")
+    page = context.new_page()
+    login = "https://login.example.org/"
+    def intercept(route):
+        if route.request.url == login:
+            return route.fulfill(content_type="text/html", body=
+                '<script>setTimeout(()=>location.href="'+relay.ORIGIN+'/#overview",50)</script>')
+        assert route.request.url.startswith(relay.ORIGIN + "/")
+        route.fulfill(content_type="text/html", body="<title>Simulated dashboard</title>")
+    page.route("**/*", intercept)
+    page.goto(login, wait_until="domcontentloaded")
+    relay.wait_for_dashboard(page)
+    assert page.url == relay.ORIGIN + "/#overview"
+    expect(page).to_have_title("Simulated dashboard")
+    context.close()
+
+
 def exercise(chrome, worker):
     context = chrome.new_context(viewport=dict(width=1280, height=850), service_workers="block", offline=True)
     errors = []
@@ -116,6 +134,7 @@ if __name__ == "__main__":
         chrome = launch_chrome(playwright)
         pipe = Popen(["node","cloudflare/workspace-bridge.mjs","--codex"], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True)
         try:
+            sign_in_return(chrome)
             exercise(chrome, pipe)
         finally:
             chrome.close()

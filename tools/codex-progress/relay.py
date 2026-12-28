@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import sys
 
@@ -10,6 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adapter import Destination, require
 
 ORIGIN = "https://workspace.learnrudi.com"
+
+
+def wait_for_dashboard(page):
+    # Keep the browser event loop running during the owner's interactive
+    # sign-in. A terminal input pause leaves the previous URL cached.
+    dashboard = re.compile(r"^" + re.escape(ORIGIN) + r"/(?:#.*)?$")
+    page.wait_for_url(dashboard, wait_until="domcontentloaded", timeout=900_000)
+    require(dashboard.fullmatch(page.url))
 
 
 def handle(target, title, transport, packet):
@@ -107,8 +116,8 @@ def main():
             context = browser.new_context(service_workers="block")
             page = context.new_page()
             page.goto(ORIGIN + "/", wait_until="domcontentloaded")
-            input("Sign in as the owner in this window. Press Return to verify this connection.")
-            require(page.url == ORIGIN + "/" or page.url.startswith(ORIGIN + "/#"))
+            print("Sign in as the owner in this window. Verification starts on return to Workspace.", flush=True)
+            wait_for_dashboard(page)
             serve(directory, target, title, browser_transport(context), page)
         finally:
             browser.close()
