@@ -9,7 +9,7 @@ import {verifyWorker,discovery} from "./publish.mjs";
 // version is the rollback artifact. Never rebuild it from the current tree.
 export const prior="825cdbd4-76a3-4dcd-87f7-e1fbbc213492";
 export const previousBuild="86d608b128075668e1564df3f9e24d1ab72404f8274244bac1a0209b29db7a52";
-export const reviewedBuild="ce38259e3f49d255dc4722f619e8c5483357e38ce8a4a21c3586e41d77c0a608";
+export const reviewedBuild="52b81364509b37810e90df9d6d22fd4b629af908893f8e26e0c352a867ad9acf";
 
 export async function releaseOwner({operator,target,bindings,recheck,mode,additions=[],prepare,restore,baseline={id:prior,digest:previousBuild}},probe=discovery){
   if(target.worker!=="rudi-workspace-mcp-owner"||target.host!=="workspace-mcp.learnrudi.com")

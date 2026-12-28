@@ -22,6 +22,14 @@ Use the installed RUDI router's projects_list for its configured scope. Default 
 
 Use projects_prospects, projects_sequences, projects_pipeline or projects_deliverables for paged reads and projects_analytics for counts. Use projects_prospect, projects_sequence, projects_move and projects_deliverable for revision-checked changes. Link drafts by prospectId. Never infer that an outreach step happened from draft text. Respect Do not contact. See `src/SHARING.md` in the installed stack for examples.
 
+Each initiative has its own responsible Team. During authorized hosted Team
+maintenance, the initiative manager checks the destination Team first. Before
+adding a specialist, search the RUDI directory for a suitable existing agent by
+name or role. Confirm the exact ID and fit, even when names match. If no agent
+fits, create an ad hoc agent with a verified local human supervisor. A business
+unit can contain initiatives with different Teams. Its membership is never a
+staffing rule. Keep local-only sessions and narrower bindings in their scope.
+
 RUDI owners can reuse people and AI teammates from **Team → Add to initiative**.
 Business units filter the directory by initiative. Membership in a unit never grants access.
 In Claude and Codex, select RUDI and page through `directory_list` to choose the exact

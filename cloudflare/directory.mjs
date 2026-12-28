@@ -13,7 +13,8 @@ export async function directoryList(db,email,{offset=0,limit=25,query=""}={}){
       'member',w.member,'role',t.value->>'$.role','supervisor',t.value->>'$.supervisor')) AS placements`
     +join+" GROUP BY d.id ORDER BY d.name COLLATE NOCASE,d.id").bind(email).all();
   const search=query.trim().toLowerCase();
-  const rows=results.filter(r=>r.name.toLowerCase().includes(search));
+  const matches=value=>(value||"").toLowerCase().includes(search);
+  const rows=results.filter(r=>matches(r.name)||JSON.parse(r.placements).some(m=>matches(m.role)||matches(m.member)));
   const items=rows.slice(offset,offset+limit).map(({id,type,name,personal,placements})=>
     ({id,type,name,personal:!!personal,memberships:JSON.parse(placements)}));
   return {items,total:rows.length,offset,nextOffset:offset+limit<rows.length?offset+limit:null};

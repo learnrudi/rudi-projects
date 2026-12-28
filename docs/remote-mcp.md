@@ -33,7 +33,7 @@ organization. A local folder switch is separate from remote MCP selection.
 
 | Read | What to check |
 | --- | --- |
-| `directory_list` | RUDI owner profiles with stable IDs and current initiative memberships. Search by name and follow nextOffset. |
+| `directory_list` | RUDI owner profiles with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
 | `workspace_context` | Current environment, restrictions and allowed writes |
@@ -168,6 +168,14 @@ communications or agent execution tools. The dedicated browser Access grant
 is separate from the three-tool desktop review.
 
 ### Directory and business units
+
+Each initiative has its own responsible Team. During authorized hosted Team
+maintenance, the initiative manager checks the destination Team first. Before
+adding a specialist, search the RUDI directory for a suitable existing agent by
+name or role. Confirm the exact ID and fit, even when names match. If no agent
+fits, create an ad hoc agent with a verified local human supervisor. A business
+unit can contain initiatives with different Teams. Its membership is never a
+staffing rule. Keep local-only sessions and narrower bindings in their scope.
 
 RUDI owners can reuse people and AI teammates from **Team → Add to initiative**.
 Business units filter the directory by initiative. Membership in a unit never grants access.

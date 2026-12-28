@@ -63,6 +63,9 @@ test("owner directory reuses verified IDs without copying other roles, grants or
   await read("teams_member_save",{id:a.id,revision:a.revision,member:ai,requestId:crypto.randomUUID(),organization});
   const analyst=(await lookup()).items.find(p=>p.name==="Analyst");
   assert.ok(!JSON.stringify(analyst).includes("restricted"));
+  const byRole=await read("directory_list",{organization,query:"reports"});
+  assert.deepEqual(byRole.items.map(p=>p.id),[analyst.id]);
+  assert.equal((await read("directory_list",{organization,query:"restricted"})).total,0);
   const reuse={...add,revision:saved.revision,profileId:analyst.id,member:{name:"Analyst",type:"agent"},requestId:crypto.randomUUID()};
   assert.ok((await call("teams_member_save",reuse)).isError);
   reuse.member.supervisor="Morgan";
