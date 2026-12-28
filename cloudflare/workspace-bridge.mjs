@@ -33,7 +33,7 @@ for await (const line of createInterface({input:process.stdin})){
  const {path,email,body,origin,public:isPublic,upload,site}=JSON.parse(line);
  const audience=path.startsWith("/projects/")?"pilot":path.startsWith("/shared/")?"guests":"online";
  const r=portal&&site===portal.origin?await portal.send(path,email,body):
-   isPublic?await test.visit(path,body,origin):await test.send(path,email,upload?Buffer.from(body,"base64"):body,origin,audience,upload);
+   isPublic?await test.visit(path,body,origin):await test.send(path,email,upload?Buffer.from(body,"base64"):body,origin,audience,upload,undefined,site);
  const payload=r.headers.has("content-disposition")?{binary:Buffer.from(await r.arrayBuffer()).toString("base64")}:{body:await r.text()};
  console.log(JSON.stringify({status:r.status,headers:Object.fromEntries(r.headers),...payload}));
 }

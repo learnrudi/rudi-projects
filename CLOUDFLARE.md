@@ -1,8 +1,18 @@
 # Private client projects on Cloudflare
 
+## Protected workspace in 0.9.17
+
+The private main app opens at [RUDI Workspace](https://workspace.learnrudi.com/). Its Access application must cover both the existing private path and the new host with the same audience, login methods and policy. The new host redirects `/workspace` and `/workspace/` to the root. API, invitation and editor paths stay under `/workspace/`. Existing links on the original domain continue to work. Guest and file routes retain their separate hosts and access checks.
+
+After a separately approved base publication, run `node cloudflare/keychain.mjs --plan-workspace-domain` in the accepted primary checkout. This interactive provisioner verifies the current base, checks for conflicting apps, Worker routes and DNS and previews the single hostname. With explicit authorization for that hostname, run `node cloudflare/keychain.mjs --setup-workspace-domain`. It adds only the destination to the existing Access app and validates it before binding the production Worker. It cannot replace DNS records. If DNS or TLS is still propagating, repeat the plan. Verify the HTTPS login challenge for the root, both redirects, API, save and plan routes. Recheck `--plan-base`. Routine service releases have read-only Access credentials.
+
+The base and reviewed portal plans declare the additive `workspace_profiles` table for private display cards. Inspect the table status and review the scoped portal proof before approval. A mismatched table stops the update. Each deployment stores its own authenticated cards. A profile never conveys permission. Owner self-linking checks active membership, the current project revision and an existing person. Unlinking verifies the saved link. The owner can review access for the approved plan only. Private projects have no viewer grants.
+
+For an approved company portal, use the exact verified company host and `/workspace/` for the viewer dashboard. A new portal request may set `companySubdomain` to its own normalized company ID. This never renames an existing host. The older project-specific viewer link remains supported. The private owner uses `/projects/workspace/home` and guests keep their separate shared paths. Only the authorized viewer tabs and reviewed fields are available on either viewer path.
+
 ## RUDI online pilot
 
-The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI workspace](https://rudi-projects.learnrudi.com/workspace) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.
+The [public gallery](https://rudi-projects-demo.pages.dev/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI Workspace](https://workspace.learnrudi.com/) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.
 
 The designated RUDI owner can save Projects, Campaigns and Roles. D1 stores plan metadata, access, revisions and invitation activity. Uploaded library files live in private R2 under a plan-specific prefix. The Worker checks the saved plan and files before reporting success. Identical draft submissions within the same client selection find the same plan. A retry cannot overwrite newer online work. A changed local draft is a separate snapshot. Continue from **Workspace** to edit the shared version. Reload to see other people's changes. If a save conflicts, download a copy before reloading and reconcile edits.
 
@@ -32,9 +42,9 @@ The public Pages route at `/portfolio` reads only the three examples and their b
 
 ### Switch workspaces
 
-The owner chooses an organization in **Account → Clients** or in the **Workforce** menu. The directory returns organization names and opaque membership IDs. The base site redirects the current tab to the portal’s `/projects/workspace/home`. It no longer hosts a portal preview or serves the old `workspace` API action. Client labels in RUDI only group RUDI-owned plans.
+The owner chooses an organization in **Account → Clients** or in the **Workspace** menu. The directory returns organization names and opaque membership IDs. The base site redirects the current tab to the portal’s `/projects/workspace/home`. It no longer hosts a portal preview or serves the old `workspace` API action. Client labels in RUDI only group RUDI-owned plans.
 
-The portal verifies the owner’s sign-in and enabled membership for the primary project. It opens the shared Workforce dashboard with Overview, Portfolio, Team and Settings. The direct project handoff still opens the primary editor. Old project and portfolio bookmarks also hand off to that portal. Use Back to return. A denied handoff shows no initiative data and never falls back to RUDI plans.
+The portal verifies the owner’s sign-in and enabled membership for the primary project. It opens the shared Workspace dashboard with Overview, Portfolio, Team and Settings. The direct project handoff still opens the primary editor. Old project and portfolio bookmarks also hand off to that portal. Use Back to return. A denied handoff shows no initiative data and never falls back to RUDI plans.
 
 A [Cloudflare Access session](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/) can sign the same person into both sites. Each application still needs its own Access token and verifies its own permissions. A session expiry or policy can require sign-in again. The base Worker sends no identity, credentials or project contents in the redirect.
 
@@ -52,7 +62,7 @@ Run `node --test cloudflare/checks/workspace-switching.mjs` and `python3 -B test
 
 #### Add a person with immediate access
 
-On a saved base RUDI plan with guest sign-in enabled, the owner can use **Team → Add human**. Enter a new **Sign-in email**, choose **View only** or **Contributor** and review **Visible tabs**. Viewers start with Overview. Contributors start with Overview and Tasks. Sharing Tasks or Gantt includes the full schedule and comments. Library includes all project files.
+On a saved base RUDI plan with guest sign-in enabled, the owner can use **Team → Add person**. Enter a new **Sign-in email**, choose **View only** or **Contributor** and review **Visible tabs**. Viewers start with Overview. Contributors start with Overview and Tasks. Sharing Tasks or Gantt includes the full schedule and comments. Library includes all project files.
 
 - **Send invite** starts checked. **Save and send invite** grants access, then emails the project link. The recipient signs in with that address. There is no separate acceptance step.
 - Uncheck **Send invite** and choose **Grant access** to give the same access quietly. Copy the project link or use **Email project link** later from **Share project** or **Invite team**.
@@ -95,7 +105,7 @@ Guest sharing is opt-in once per base deployment. The local fixtures simulate Ac
 
 Owners can open **Team → Manage access** to see every sign-in, including accounts without a profile. Open **Team → person → Permissions** to check a linked email and its saved tabs. Only the owner can manage permissions. Owner access stays full.
 
-For a new person, choose **Team → Add human**. Leave **Sign-in email** blank for a profile only, or enter an active, unlinked address approved for that project. A matching email loads its saved tabs. You can preview and adjust them before choosing **Save member**. Removing the last visible tab requires **Confirm hide all**. The profile, link and any tab changes save together. Keeping the same selection preserves the existing grant. Plans restricted to preapproved sign-ins reject unknown addresses. The base workspace with guest sharing also offers [immediate access for a new address](#add-a-person-with-immediate-access). A pending invite must be accepted first. For client portals, adding a profile leaves the reviewed public team list unchanged.
+For a new person, choose **Team → Add person**. Leave **Sign-in email** blank for a profile only, or enter an active, unlinked address approved for that project. A matching email loads its saved tabs. You can preview and adjust them before choosing **Save member**. Removing the last visible tab requires **Confirm hide all**. The profile, link and any tab changes save together. Keeping the same selection preserves the existing grant. Plans restricted to preapproved sign-ins reject unknown addresses. The base workspace with guest sharing also offers [immediate access for a new address](#add-a-person-with-immediate-access). A pending invite must be accepted first. For client portals, adding a profile leaves the reviewed public team list unchanged.
 
 To connect an existing profile, select an unlinked email, choose **Link sign-in** and check the address before choosing **Confirm link**. Each profile and email can have one link per project. To correct a match, **Unlink sign-in** and confirm before linking again. Renaming or removing a profile clears its link. Linking, unlinking and renaming leave sign-in eligibility and saved tab choices unchanged. Reopen an older panel if someone changes a link.
 
@@ -176,7 +186,7 @@ The publisher compares project revisions, membership, role, enabled state, invit
 
 This workflow is available to the owner of a portal enrolled for guest sign-in. It keeps the original approved viewer list and the editor sign-in separate.
 
-1. Under **Team → Add human**, enter a new email. **View only** starts with Overview. Select the reviewed tabs to share. Selecting Gantt or Tasks exposes the reviewed schedule. Library includes the approved documents.
+1. Under **Team → Add person**, enter a new email. **View only** starts with Overview. Select the reviewed tabs to share. Selecting Gantt or Tasks exposes the reviewed schedule. Library includes the approved documents.
 2. **Save and send invite** approves the address, links the person and submits the client link for delivery. An email failure leaves the grant saved and shows the link for manual delivery. Turn off **Send invite** and choose **Grant access** for the same access without a notification.
 3. For a profile with no sign-in, choose **Team only → Add to team** or leave the email blank. The profile stores the name and role only. An existing sign-in keeps its prior link and tab-selection workflow.
 4. Use **Permissions** to change the new viewer’s tabs later. Confirming **Hide all** denies the portal and file requests on refresh. Adding a profile does not publish it on the reviewed client-facing roster.

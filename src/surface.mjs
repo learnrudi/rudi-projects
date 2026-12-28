@@ -88,9 +88,9 @@ function renderSchedule() {
   get("rows").replaceChildren();
   grid=cloudGrid();
   const pristine=pristinePlan();
-  get("title").textContent=pristine?"Workforce":plan.name;
+  get("title").textContent=pristine?"Workspace":plan.name;
   get("projectSettings").title=editing&&!previewSession?plan.name+" · Edit "+plan.type+" brief and dates":plan.name;
-  document.title=pristine?"RUDI Workforce":plan.name+" · RUDI Workforce";
+  document.title=pristine?"RUDI Workspace":plan.name+" · RUDI Workspace";
   const phases=sectionNames(plan);
   get("chart").style.setProperty("--phases",phases.length);
   get("chart").style.setProperty("--count",Math.max(tasks.length,1));
@@ -120,7 +120,9 @@ function render() {
     firstRender=false;
     const saved=history.state?.workforceTab;
     const linked=location.hash==="#tasks"?"list":location.hash.slice(1);
-    if(allowed.includes(linked))section=linked;
+    if(location.hash.startsWith("#task-")&&location.hash!=="#task-manager"&&allowed.some(k=>k==="list"||k==="gantt"))
+      section=allowed.includes("list")?"list":"gantt";
+    else if(allowed.includes(linked))section=linked;
     else if(allowed.includes(saved))section=saved;
   }
   selectSection(section,true);
@@ -230,8 +232,8 @@ function drawTeam(){
   if(editing&&tabLevel("team")==="edit"){
     if(viewerPermissions)viewAction(controls,"Manage access",()=>viewerPermissions(),"settings","Access");
     if(onlinePlan)viewAction(controls,"Invite team",inviteTeam,"link","Invite");
-    viewAction(controls,"Add human",()=>showMember(null,"human"),"plus","Human");
-    viewAction(controls,"Add agent",()=>showMember(null,"agent"),"plus","Agent");
+    viewAction(controls,"Add person",()=>showMember(null,"human"),"plus","Person");
+    viewAction(controls,"Add AI teammate",()=>showMember(null,"agent"),"plus","AI teammate");
   }
   const members=new Map(plan.team.map(m=>[m.name,m]));
   if(editing)for(const task of tasks)for(const name of task.assignee.split(",").map(v=>v.trim()))

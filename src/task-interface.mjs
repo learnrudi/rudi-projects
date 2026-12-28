@@ -24,7 +24,7 @@ function blockView(){
   rows.clear();
   if(panel.open)panel.close();
   content.replaceChildren();
-  document.title="RUDI Workforce";
+  document.title="RUDI Workspace";
   document.body.replaceChildren();
   const message=add(document.body,"main","screen");
   add(message,"p","","Access or task data changed. Reload to check your access.");

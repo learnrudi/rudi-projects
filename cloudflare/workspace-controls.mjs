@@ -43,7 +43,7 @@ function accountMenu(email,creator,role){
   toggle.title=email;
   menu.hidden=false;
   document.querySelector("#profileEmail").textContent=email;
-  document.querySelector("#profileRole").textContent=role??(creator?"RUDI workspace owner":guestPortal?"Project guest":"RUDI workspace guest");
+  document.querySelector("#profileRole").textContent=role??(creator?"Workspace owner":guestPortal?"Project guest":"Workspace guest");
   function closeMenu(){
     menu.open=false;
     toggle.focus({preventScroll:true});

@@ -60,8 +60,8 @@ with sync_playwright() as pw:
     grouping = page.get_by_role("combobox", name="Group work by")
     grouping.select_option("Responsibility")
     assert "Resolve exceptions" in find(".contributions tbody").inner_text()
-    grouping.select_option("People and agents")
-    assert "Human" in find(".contributions tbody").inner_text()
+    grouping.select_option("People and AI teammates")
+    assert "Person" in find(".contributions tbody").inner_text()
     grouping.select_option("Assignee")
     assert find(".dayBar b").first.inner_text() == "1"
     find(".reviewList summary").click()

@@ -38,6 +38,7 @@ test("a current reviewed Worker can repair the owner portfolio without changing 
   const plan=await release();
   assert.equal(plan.worker,"current");
   assert.equal(plan.portfolioSources,"missing");
+  assert.equal(plan.profiles,"current");
   assert.equal(plan.status,"planned");
   await assert.rejects(release("stale"),/exact portfolio/);
   assert.deepEqual(writes,[]);
@@ -53,6 +54,22 @@ test("a current reviewed Worker can repair the owner portfolio without changing 
   assert.equal((await release(current.proof)).status,"current");
   assert.equal(writes.length,1);
   assert.match(writes[0],/^CREATE TABLE portfolio_sources /);
+});
+
+test("profile storage needs the reviewed proof and a matching schema",async t=>{
+  const {db,release,writes}=await legacyPortal(t);
+  const before=await release();
+  await db.prepare("DROP TABLE workspace_profiles").run();
+  const plan=await release();
+  assert.equal(plan.profiles,"missing");
+  await assert.rejects(release(before.proof),/exact portfolio/);
+  assert.deepEqual(writes,[]);
+  assert.equal((await release(plan.proof)).profiles,"current");
+  assert.equal(writes.length,2);
+  await db.prepare("DROP TABLE workspace_profiles").run();
+  await db.prepare("CREATE TABLE workspace_profiles (name TEXT)").run();
+  await assert.rejects(release(),/Unexpected workspace profile schema/);
+  assert.equal(writes.length,2);
 });
 
 test("portfolio repair stops on version drift, changed inventory or a conflicting schema",async t=>{

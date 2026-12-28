@@ -79,7 +79,7 @@ function openMember(member,trigger){
   memberView?.trigger.removeAttribute("aria-current");
   trigger.setAttribute("aria-current","true");
   memberView={trigger,name:member.name,scrollTop:memberView?.scrollTop??get("team").scrollTop};
-  const kind={human:"Human",agent:"Agent",unlinked:"Guest"}[member.type];
+  const kind={human:"Person",agent:"AI teammate",unlinked:"Guest"}[member.type];
   const subtitle=[kind,member.role].filter(Boolean).join(" · ");
   const profile=document.createElement("div");
   profile.className="memberProfile";
@@ -116,7 +116,7 @@ function openMember(member,trigger){
         add(facts,"dt","",label);
         add(facts,"dd","",member[key]||"Not specified");
       }
-      add(profile,"p","memberHint","Assignments describe responsibility. Agents need a connected host to run.");
+      add(profile,"p","memberHint","Assignments describe responsibility. AI teammates need a connected host to run.");
     }
     const actions=add(profile,"div","viewActions");
     if(tabLevel("team")==="edit")viewAction(actions,"Edit profile",drillDown(()=>showMember(member,member.type)),"edit");

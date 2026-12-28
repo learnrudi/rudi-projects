@@ -161,7 +161,7 @@ function projectTeam(head,schedule){
     const agent=person.type==="agent";
     const load=editing&&schedule?memberTasks(plan,person.name).length:null;
     const assigned=load===null?"":load+(load===1?" task":" tasks");
-    const label=[person.name,agent?"Agent":"Human",person.role,assigned].filter(Boolean).join(" · ");
+    const label=[person.name,agent?"AI teammate":"Person",person.role,assigned].filter(Boolean).join(" · ");
     const row=button(members,"workLink",label,()=>editing?openTeamMember(person.name):selectSection("team"));
     row.title=label;
     const initials=person.name.split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join("").toUpperCase();

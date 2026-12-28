@@ -7,11 +7,11 @@ function workspaceSwitcher(workspaces){
   toggle.setAttribute("aria-label","Switch workspace, current workspace RUDI");
   toggle.title="Switch workspace";
   toggle.append(brand.querySelector("img"));
-  node(toggle,"span","Workforce");
+  node(toggle,"span","Workspace");
   const options=node(menu,"div",undefined,"accountOptions");
   node(options,"small","Switch workspace");
   for(const space of [{name:"RUDI"},...workspaces]){
-    const a=link(options,space.name,space.id?home+"/spaces/"+space.id:home);
+    const a=link(options,space.name,space.id?home+"/spaces/"+space.id:landing);
     if(space.id)a.rel="noreferrer";
     else a.setAttribute("aria-current","page");
   }

@@ -1,3 +1,5 @@
+import {linkOwner} from "./workspace-summary.mjs";
+import {accountProfile} from "./workspace-profile.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
 import {managePlan} from "./manager.mjs";
@@ -105,6 +107,24 @@ async function ownerRecord(db,actor,client,slug,number){
     AND p.client=? AND p.active=1 AND m.role='owner' AND m.enabled=1 AND m.email=?`)
     .bind(number,slug,number,client,actor.email).first();
 }
+// The dashboard never embeds the owner's address or private profile.
+async function ownerCard(request,env,actor,config){
+  let input={action:"profile"};
+  if(request.method==="POST"){
+    if(request.headers.get("origin")!==config.origin||request.headers.get("content-type")!=="application/json")return reply(403);
+    const length=Number(request.headers.get("content-length"));
+    if(!Number.isSafeInteger(length)||length<=0||length>96000)return reply(413);
+    try{input=await request.json()}catch{return reply(400)}
+    if(["linkSelf","unlinkSelf"].includes(input?.action)){
+      const {status,data}=await linkOwner(env,actor,input,config);
+      return json(data||{},status);
+    }
+    if(input?.action!=="saveProfile")return reply(400);
+  }
+  if(!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
+  const {status,data}=await accountProfile(env.DB,[env.ACCESS_ISSUER+"/"+config.client,actor.email],input);
+  return data?json({...data,email:actor.email},status):reply(status);
+}
 async function serve(request,env){
   const url=new URL(request.url);
   const config=await settings(env);
@@ -113,7 +133,7 @@ async function serve(request,env){
   const sharing=portalSharing(env,config);
   if(!dest||dest.guest&&!sharing)return reply(404);
   const editor="/projects/"+(dest.ownerSlug??slug);
-  if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions")))return reply(405);
+  if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions"||dest.page==="profile")))return reply(405);
   const actor=await authenticate(request,env,dest).catch(()=>null);
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
@@ -124,6 +144,7 @@ async function serve(request,env){
     const html=templates.workspace.html.replace("~WORKSPACE_DATA~",()=>snapshot);
     return reply(200,html,"text/html; charset=utf-8",{"content-security-policy":templates.workspace.csp});
   }
+  if(dest.page==="profile")return ownerCard(request,env,actor,config);
   if(dest.page==="workspace"){
     if(!dest.primary)return workspace(await ownerDashboard(env.DB,actor.email,config));
     const projects=await ownerProjects(env.DB,actor.email,client);

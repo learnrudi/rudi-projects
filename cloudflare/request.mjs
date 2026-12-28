@@ -44,6 +44,15 @@ export function prepare(input,operator){
   const name=label(input.client,48),project=label(input.project,80);
   const client=slugify(name,48),slug=slugify(project,80);
   const target=clientTarget(client,slug);
+  // Only a reviewed organization can explicitly opt into its own company label.
+  // The signed target pins it. Never infer another host at request time.
+  if(input.companySubdomain!==undefined){
+    const host=client+"."+pilot.zone;
+    if(input.action!=="portal"||input.companySubdomain!==client||client.endsWith("-projects")||
+      ["www","api","cdn","mail","rudi"].includes(client)||["workspace.learnrudi.com","project-files.learnrudi.com"].includes(host))
+      throw Error("Invalid organization subdomain");
+    target.host=host;
+  }
   const {host}=target;
   const {action,accent,month,logo=""}=input;
   if(!["create","reuse","portal"].includes(action)||input.previewOnly)throw Error("Select a workspace for a live launch.");

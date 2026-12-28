@@ -7,7 +7,7 @@ const label=s=>typeof s==="string"&&s.length>0&&s.length<=120&&s===s.trim()&&!/[
 // here, never supplied by a browser or resolved from a client display name.
 function validDestination({host,slug,name,portfolio}){
   return typeof host==="string"&&/^[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?\.learnrudi\.com$/.test(host)&&
-    host!==fileHost&&host!=="rudi-projects.learnrudi.com"&&
+    host!==fileHost&&host!=="workspace.learnrudi.com"&&host!=="rudi-projects.learnrudi.com"&&
     typeof slug==="string"&&/^[a-z0-9][-a-z0-9]{0,78}[a-z0-9]$/.test(slug)&&
     !["shared","projects","task-manager","cdn-cgi"].includes(slug)&&
     label(name)&&name.toLowerCase()!=="rudi"&&[0,1].includes(portfolio);

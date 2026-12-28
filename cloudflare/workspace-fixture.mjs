@@ -33,19 +33,19 @@ export async function fixture(github,{manager=false,shared,mail=false}={}){
     }
   }));
   const db=await mf.getD1Database("DB");
-  for(const file of ["schema","workspace","activity",...(manager?["manager"]:[])]){
+  for(const file of ["schema","workspace","activity","profile",...(manager?["manager"]:[])]){
     const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
     for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
   }
-  async function send(path,email=owner,body,from=origin,aud="online",upload,accept){
+  async function send(path,email=owner,body,from=origin,aud="online",upload,accept,site=origin){
     const token=email?await new SignJWT({sub:email,type:"app",iss:issuer,aud:[aud],email})
       .setIssuedAt().setExpirationTime("10m").setProtectedHeader({kid:"test",alg:"RS256"}).sign(privateKey):"";
     const headers={"Cf-Access-Jwt-Assertion":token};
     if(accept)headers.Accept=accept;
-    if(upload)return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,
+    if(upload)return mf.dispatchFetch(site+path,{method:"POST",headers:{...headers,Origin:from,
       "Content-Type":"application/octet-stream","X-File-SHA256":upload.digest,"X-Plan-Revision":upload.revision},body});
-    if(body===undefined)return mf.dispatchFetch(origin+path,{headers,redirect:"manual"});
-    return mf.dispatchFetch(origin+path,{method:"POST",headers:{...headers,Origin:from,"Content-Type":"application/json"},
+    if(body===undefined)return mf.dispatchFetch(site+path,{headers,redirect:"manual"});
+    return mf.dispatchFetch(site+path,{method:"POST",headers:{...headers,Origin:from,"Content-Type":"application/json"},
       body:JSON.stringify(body)});
   }
   const publicOrigin="https://"+fileHost;

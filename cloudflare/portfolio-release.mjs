@@ -1,3 +1,4 @@
+import {reviewedProfiles,createProfiles,profileStatement} from "./profile-schema.mjs";
 import {readFileSync} from "node:fs";
 import {isDeepStrictEqual} from "node:util";
 import {signature} from "./client-access.mjs";
@@ -74,19 +75,22 @@ export async function releaseReviewedPortfolio(review,apply,approvedProof){
   const {build,before,previous,target,receipt}=entry;
   const statement=sourceTable();
   const portfolioSources=await sourceStatus(entry,statement);
+  const profiles=await reviewedProfiles(entry);
+  if(entry.profiles&&profiles!==entry.profiles)throw Error("Workspace profile schema changed");
   const worker=entry.change?"update":"current";
-  const proof=signature([target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement]);
-  const result={host:target.host,build,projects,inventory:before.hash,version:previous,worker,portfolioSources};
-  const change=entry.change||portfolioSources==="missing";
+  const proof=signature([target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement,profiles,profileStatement]);
+  const result={host:target.host,build,projects,inventory:before.hash,version:previous,worker,portfolioSources,profiles};
+  const change=entry.change||portfolioSources==="missing"||profiles==="missing";
   if(!apply)return {...result,proof,status:change?"planned":"current"};
   if(approvedProof!==proof)throw Error("Review this exact portfolio release before publishing");
   if(!change)return {...result,status:"current"};
   if(portfolioSources==="missing")await createSourceTable(entry,statement);
-  if(entry.change)await applyReviewed(entry);
+  if(entry.change)await applyReviewed({...entry,profiles});
+  else if(profiles==="missing")await createProfiles(entry);
   const after=await review();
-  if(after.change||after.before.hash!==before.hash||after.receipt.db!==receipt.db||after.build!==build||
+  if(after.change||await reviewedProfiles(after)!=="current"||after.before.hash!==before.hash||after.receipt.db!==receipt.db||after.build!==build||
     (!entry.change&&after.previous!==previous)||await sourceStatus(after,statement)!=="current"||
     !isDeepStrictEqual(await summary(after),projects))
     throw Error("Recheck the portal version and project inventory");
-  return {...result,version:after.previous,worker:"current",portfolioSources:"current",status:"published"};
+  return {...result,version:after.previous,worker:"current",portfolioSources:"current",profiles:"current",status:"published"};
 }

@@ -102,7 +102,7 @@ async function openAssignment(task,trigger,field){
         option.disabled=!!m.disabled;
         const agent=assigning&&m.type==="agent";
         add(option,"span",agent?"agentName":"",m.name);
-        if(agent)add(option,"small","","Agent");
+        if(agent)add(option,"small","","AI teammate");
       }
       if(hosted&&options.length<=(currentMember?1:0))status.textContent="No handoffs available for this assignment.";
       else status.textContent=model.hint||"";

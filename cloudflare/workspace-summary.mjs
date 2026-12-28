@@ -3,6 +3,9 @@ import {canCreate,denied,result} from "./invitations.mjs";
 // Select only dashboard fields in the same snapshot as membership and tab grants.
 // Never serialize notes, comments, evidence, permissions or another person's sign-in.
 export const dashboardColumns=`
+    (SELECT json_group_array(json_object('member',v.member,'email',v.email))
+       FROM project_signin_links v JOIN members a ON a.project=v.project AND a.email=v.email
+       WHERE v.project=p.slug AND a.enabled=1 AND (v.email=m.email OR m.role='owner')) AS verifiedLinks,
     p.revision AS planRevision,s.member AS linkedMember,s.link_id AS linkVersion,
     (SELECT json_group_array(json_object('id',t.value->>'$.id','name',t.value->>'$.name',
        'end',t.value->>'$.end','kind',t.value->>'$.kind','status',t.value->>'$.status',
@@ -34,19 +37,23 @@ export function overviewFields(row,team,tabs,scheduled){
 }
 
 // An owner can attach only their own existing sign-in. Never take an email, role or grant from the form.
-export async function linkOwner(env,actor,input){
-  if(!canCreate(env,actor))return denied();
+export async function linkOwner(env,actor,input,portal){
+  if(portal?actor.email!==env.WORKSPACE_OWNER:!canCreate(env,actor))return denied();
   const {action,slug,planRevision,member,linkVersion}=input;
+  if(!["linkSelf","unlinkSelf"].includes(action))return denied();
   const create=action==="linkSelf";
   if(typeof slug!=="string"||typeof planRevision!=="string"||typeof member!=="string"||!member||
     (!create&&typeof linkVersion!=="string")||Object.keys(input).some(k=>
       !["action","slug","planRevision","member","linkVersion"].includes(k)))return result(400);
+  const organization=portal?`p.client=? AND EXISTS (SELECT 1 FROM projects a JOIN members x ON x.project=a.slug
+    WHERE a.client=p.client AND a.slug=? AND a.active=1 AND x.email=m.email AND x.enabled=1 AND x.role='owner')`:
+    "(p.client='rudi-online' OR (p.client='rudi' AND ?='rudi'))";
   const scope=`FROM projects p JOIN members m ON m.project=p.slug
     WHERE p.slug=? AND p.revision=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'
-    AND (p.client='rudi-online' OR (p.client='rudi' AND ?='rudi'))
+    AND ${organization}
     AND EXISTS (SELECT 1 FROM json_each(p.document,'$.team') t
       WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=?)`;
-  const args=[slug,planRevision,actor.email,env.CLIENT,member];
+  const args=[slug,planRevision,actor.email,...(portal?[portal.client,portal.slug]:[env.CLIENT]),member];
   const write=create?
     env.DB.prepare("INSERT INTO project_signin_links(project,email,member,link_id) SELECT p.slug,m.email,?,? "+scope+" ON CONFLICT DO NOTHING")
       .bind(member,crypto.randomUUID(),...args):

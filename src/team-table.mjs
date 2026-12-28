@@ -1,6 +1,6 @@
 // Both the workspace and a single plan supply only their visible roster.
 // Search and sorting use the displayed directory fields, never profile or access data.
-function teamTable(root,people,{directory=false,profile,permissions,progress}={}){
+function teamTable(root,people,{directory=false,profile,permissions,progress,groupRows}={}){
   function make(parent,tag,cls,label){
     const element=document.createElement(tag);
     if(cls)element.className=cls;
@@ -10,6 +10,7 @@ function teamTable(root,people,{directory=false,profile,permissions,progress}={}
   }
   const compare=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"}).compare;
   const labelType={human:"Human",agent:"Agent",unlinked:"Guest",team:"Team"};
+  const display=value=>value==="Human"?"Person":value==="Agent"?"AI teammate":value;
   const rows=people.map(person=>({
     person,name:person.name,type:labelType[person.type]||"Team",role:person.role||"",
     group:person.teamGroup||"",initiative:person.initiative
@@ -41,7 +42,7 @@ function teamTable(root,people,{directory=false,profile,permissions,progress}={}
       control.setAttribute("aria-label","Filter by team "+title.toLowerCase());
       control.add(new Option("All "+title.toLowerCase()+"s",""));
       const entries=[...options].sort((a,b)=>compare(a[1],b[1]));
-      for(const [id,text] of entries)control.add(new Option(text||"No "+title.toLowerCase(),id||""));
+      for(const [id,text] of entries)control.add(new Option((key==="type"?display(text):text)||"No "+title.toLowerCase(),id||""));
       picks.push({key,control});
       control.onchange=refresh;
     }
@@ -98,7 +99,7 @@ function teamTable(root,people,{directory=false,profile,permissions,progress}={}
     tr.dataset.type=person.type;
     row.tr=tr;
     row.supervisor=person.supervisor||"";
-    row.search=sortable.map(([key])=>row[key]).join(" ").toLowerCase();
+    row.search=sortable.map(([key])=>key==="type"?display(row[key]):row[key]).join(" ").toLowerCase();
     for(const [key,,cls] of columns){
       const cell=make(tr,"td",cls);
       if(key==="name"){
@@ -107,7 +108,7 @@ function teamTable(root,people,{directory=false,profile,permissions,progress}={}
       }else if(key==="initiative"){
         const anchor=make(cell,"a","",row.initiative);
         anchor.href=person.href;
-      }else if(key)cell.textContent=row[key];
+      }else if(key)cell.textContent=key==="type"?display(row[key]):row[key];
       else if(cls==="memberAccess")permissions(cell,person);
       else progress(cell,person);
     }
@@ -129,9 +130,10 @@ function teamTable(root,people,{directory=false,profile,permissions,progress}={}
         (key==="initiative"?row.person.slug:row[key])!==control.value);
       if(!row.tr.hidden)total++;
     }
+    if(groupRows)total-=groupRows(sorted);
     if(sorted.some((row,i)=>row.tr!==body.rows[i]))body.replaceChildren(...sorted.map(row=>row.tr));
-    const label=directory?"assignment":"member";
-    count.textContent=total?(total===rows.length?total:total+" of "+rows.length)+" "+label+(rows.length===1?"":"s"):
+    const label=directory&&!groupRows?"assignment":"member";
+    count.textContent=total?(total===rows.length||groupRows?total:total+" of "+rows.length)+" "+label+((groupRows?total:rows.length)===1?"":"s"):
       rows.length?"No matching "+label+"s":"No team "+label+"s yet.";
     table.hidden=!total;
   }

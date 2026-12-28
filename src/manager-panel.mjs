@@ -56,11 +56,11 @@ function managerSections(root,report){
   const agents=team.filter(m=>m.type==="agent");
   if(agents.length){
     const fold=add(root,"details","managerFold");
-    add(fold,"summary","",agents.length+(agents.length===1?" agent profile":" agent profiles"));
+    add(fold,"summary","",agents.length+(agents.length===1?" AI teammate profile":" AI teammate profiles"));
     for(const agent of agents){
       const row=add(fold,"div","managerRow");
       add(row,"strong","",agent.name);
-      add(row,"span","",agent.supervisor?"Supervised by "+agent.supervisor:"No human supervisor");
+      add(row,"span","",agent.supervisor?"Supervised by "+agent.supervisor:"No supervisor");
     }
   }
 }
@@ -84,7 +84,7 @@ function drawReport(root,report,changes){
     for(const item of changes)add(root,"p","",item.name+" · "+item.change);
   }
   managerSections(root,report);
-  add(root,"p","managerScope","Based on recorded work. Agent activity, approvals and deployments are unverified.");
+  add(root,"p","managerScope","Based on recorded work. AI teammate activity, approvals and deployments are unverified.");
 }
 
 function openManager(){

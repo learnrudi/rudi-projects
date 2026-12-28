@@ -72,7 +72,7 @@ export function reviewedData(config,record,preview,tabs,bits,guest=false){
 export function renderView(config,record,preview,tabs,bits,guest=false){
   const data=reviewedData(config,record,preview,tabs,bits,guest);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");
-  const home=(guest?"/shared":"")+"/"+config.slug+"/workspace";
+  const home=guest||config.slug==="workspace"?(guest?"/shared":"")+"/"+config.slug+"/workspace":"/workspace/";
   const link=preview?"":'<a class="portfolioLink" href="'+home+'#portfolio" title="All Initiatives">Portfolio</a>';
   return config.page.replace("<!-- WORKSPACE LINK -->",()=>link).replace("~REVIEWED_DATA~",()=>encoded);
 }
@@ -81,6 +81,8 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   if(url.origin!==origin||url.search)return;
   const path=url.pathname,view="/"+slug+"/";
   const views=[view,view.slice(0,-1),view+"index.html"];
+  if(slug!=="workspace"&&["/workspace","/workspace/"].includes(path))return {page:"dashboard"};
+  if(path==="/projects/workspace/profile")return {page:"profile",private:true};
   if(path===view+"workspace")return {page:"dashboard"};
   if(views.includes(path))return {page:"view"};
   if(slug!=="shared"&&path.startsWith("/shared/")){

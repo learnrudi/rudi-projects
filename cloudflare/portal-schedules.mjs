@@ -31,7 +31,7 @@ export async function portfolioPage(db,email,config,template){
 
 // Only the LearnRUDI workspace owner can combine original and online plans.
 // Keep other organizations and external workspace registrations out of this query.
-export async function workspaceProjects(db,email,schedule=false){
+export async function workspaceProjects(db,email,schedule=false,alias=false){
   const {results}=await db.prepare("SELECT p.slug,p.client,json_extract(p.document,'$.name') AS name"+(schedule?columns:"")+
     " FROM projects p JOIN members m ON m.project=p.slug"+(schedule?sources:"")+
     " WHERE p.client IN ('rudi','rudi-online') AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'"+
@@ -41,9 +41,10 @@ export async function workspaceProjects(db,email,schedule=false){
     const {slug,client,name}=record;
     const original=client==="rudi";
     if(!(original?/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/:/^w-[a-f0-9]{64}$/).test(slug))continue;
-    const path=(original?"/projects/":"/workspace/plans/")+slug;
+    const prefix=alias&&original?"https://rudi-projects.learnrudi.com":"";
+    const path=prefix+(original?"/projects/":"/workspace/plans/")+slug;
     projects.push({...(schedule?record:{slug,name}),path});
   }
-  const links={home:"/workspace",label:"Workspace",portfolio:"/workspace/portfolio"};
+  const links={home:alias?"/":"/workspace",label:"Workspace",portfolio:"/workspace/portfolio"};
   return {projects:schedule?schedules(projects):projects,links};
 }

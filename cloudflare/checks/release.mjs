@@ -13,6 +13,7 @@ import {accessSnapshot} from "../release-access.mjs";
 import {builtInTabs,createPlan,withCapabilities} from "../../src/plan.mjs";
 import {portalTabs} from "../portal-profile.mjs";
 import {signature} from "../client-access.mjs";
+import {profileStatement} from "../profile-schema.mjs";
 import {reviewedSnapshot,prepareReviewed,applyReviewed} from "../reviewed-release.mjs";
 import {checkRecipe} from "../reviewed-build.mjs";
 import {createHash} from "node:crypto";
@@ -362,7 +363,7 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
     member:i?"Alias":null,tabs:[null,"[]",'["tasks"]'][i],revision:i+1}));
   const records={projects:[{slug,client,revision:"r",active:1}],members:[{project:slug,email,enabled:1,role:"owner"}],
     plan_ids:[{project:slug,plan_id:1}],viewer_access:viewers,project_signin_links:[]};
-  const run=sql=>records[sql.match(/FROM (\w+)/)[1]];
+  const run=sql=>sql.includes("FROM sqlite_master")?[{type:"table",sql:profileStatement}]:records[sql.match(/FROM (\w+)/)[1]];
   const rule=(id,list)=>({id,decision:"allow",include:list.map(email=>({email:{email}}))});
   const app=(id,domain)=>({id,domain,aud:id,type:"self_hosted",app_launcher_visible:false,policies:[{id}]});
   const main=app("view",host),editor=app("owner",host+"/projects");

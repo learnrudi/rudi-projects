@@ -9,16 +9,16 @@ export function workspacePage(name){
 }
 
 // Both hosts ship the same dashboard, account menu, tables and responsive styles.
-// Only the base app has a write API, workspace switcher and invitation flows.
+// The reviewed owner can edit a private card. Base invites and switching stay separate.
 export function workspaceAssets({reviewed=false}={}){
   const common=join(["workspace-controls.mjs","../src/team-table.mjs","dashboard.mjs","dashboard-overview.mjs",
     "dashboard-portfolio.mjs","dashboard-settings.mjs"]);
-  const script=reviewed?common+"\n"+read("portal-dashboard.mjs"):
+  const script=reviewed?join(["../src/same-origin-post.mjs","dashboard-people.mjs"])+"\n"+common+"\n"+read("portal-dashboard.mjs"):
     read("../src/same-origin-post.mjs")+'\nconst PUBLIC_GALLERY="https://rudi-projects-demo.pages.dev";\n'+common+"\n"+
-    join(["dashboard-clients.mjs","workspace-switcher.mjs","share-panel.mjs","workspace-page.mjs"]);
+    join(["dashboard-people.mjs","dashboard-clients.mjs","workspace-switcher.mjs","share-panel.mjs","workspace-page.mjs"]);
   if(/<\/script/i.test(script))throw Error("Unsafe workspace script");
   const hash=createHash("sha256").update(script).digest("base64");
-  const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-clients.css","workspace-switcher.css"]);
+  const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-people.css","dashboard-clients.css","workspace-switcher.css"]);
   const html=workspacePage("workspace-page.html").replace("DASHBOARD_CSS",()=>styles).replace("PORTAL_SCRIPT",()=>script);
   if(!reviewed)return {html,hash};
   const csp="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+

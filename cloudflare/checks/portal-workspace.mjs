@@ -103,3 +103,76 @@ test("approved guest dashboard stays on shared routes and revocation removes all
   await db.prepare("UPDATE viewer_access SET tabs='[]' WHERE email=?").bind(guest).run();
   assert.equal((await open(shared+"workspace")).status,403);
 });
+
+test("Organization entry stays on the reviewed viewer audience and preserves bookmarks",async t=>{
+  const f=await portalFixture();
+  t.after(f.dispose);
+  const user=f.viewers[0];
+  const dashboard=await page(await f.send(f.view+"workspace",user,undefined,"view"));
+  for(const route of ["/workspace","/workspace/"]){
+    assert.deepEqual(await page(await f.send(route,user,undefined,"view")),dashboard);
+    assert.equal((await f.send(route,owner)).status,401);
+    assert.equal((await f.open(route)).status,401);
+    assert.equal((await f.send(route,user,{},"view")).status,405);
+  }
+});
+
+test("Owner cards require active membership and do not leak to the reviewed dashboard",async t=>{
+  const f=await portalFixture();
+  t.after(f.dispose);
+  const path="/projects/workspace/profile";
+  const card={action:"saveProfile",name:"Test Owner",title:"Director",photo:"",version:0};
+  const read=async()=>await (await f.send(path)).json();
+  assert.equal((await read()).email,owner);
+  assert.equal((await f.send(path,f.viewers[0],undefined,"view")).status,401);
+  assert.equal((await f.send(path,f.viewers[0],card,"owner")).status,403);
+  assert.equal((await f.send(path,owner,card,"owner","https://other.example.org")).status,403);
+  assert.equal((await f.send(path,owner,card)).status,200);
+  assert.equal((await f.send(path,owner,card)).status,409);
+  assert.equal((await read()).name,card.name);
+  assert.doesNotMatch(await (await f.send("/workspace/",f.viewers[0],undefined,"view")).text(),/Test Owner|owner@example.org/);
+  await f.db.prepare("UPDATE members SET enabled=0 WHERE project=?").bind(f.slug).run();
+  assert.equal((await f.send(path)).status,403);
+  assert.equal((await f.send(path,owner,{...card,version:1})).status,403);
+});
+
+test("Only the verified identity groups the owner's assignments across permitted plans",async t=>{
+  const f=await portalFixture();
+  t.after(f.dispose);
+  const {db,slug,client}=f;
+  await db.prepare("INSERT INTO projects(slug,client,revision,document,active) SELECT 'second',?,'rev',document,1 FROM projects WHERE slug=?")
+    .bind(client,slug).run();
+  await db.prepare("INSERT INTO members VALUES('second',?,'owner',1)").bind(owner).run();
+  await db.prepare("DELETE FROM project_signin_links WHERE member='Teammate 2'").run();
+  for(const id of [slug,"second"])await db.prepare("INSERT INTO project_signin_links VALUES(?,?,?,?)")
+    .bind(id,owner,"Teammate 2","verified-"+id).run();
+  const data=await (await f.send(home,owner,undefined,"owner",f.origin,"application/json")).json();
+  assert(!JSON.stringify(data).includes(owner));
+  assert.equal(data.manageSlug,slug);
+  const [a,b]=data.plans;
+  assert.ok(a.team[1].identity);
+  assert.equal(a.team[1].identity,b.team[1].identity);
+  assert(!a.team[2].identity&&!b.team[2].identity);
+});
+
+test("Owner links require the active organization, current plan and exact saved link",async t=>{
+  const f=await portalFixture();
+  t.after(f.dispose);
+  const {db,slug,send,viewers}=f;
+  const api="/projects/workspace/profile";
+  const link={action:"linkSelf",slug,planRevision:"v1",member:"Teammate 10"};
+  const submit=fields=>send(api,owner,{...link,...fields});
+  assert.equal((await send(api,viewers[0],link,"view")).status,401);
+  assert.equal((await submit({email:owner})).status,400);
+  assert.equal((await submit({})).status,409);
+  await db.prepare("DELETE FROM project_signin_links WHERE member='Teammate 10'").run();
+  assert.equal((await submit({planRevision:"stale"})).status,409);
+  assert.equal((await submit({slug:"another"})).status,409);
+  assert.equal((await submit({})).status,200);
+  const {plans:[plan]}=await (await send(home,owner,undefined,"owner",f.origin,"application/json")).json();
+  assert.equal(plan.me,link.member);
+  assert.equal((await submit({action:"unlinkSelf",linkVersion:"stale"})).status,409);
+  assert.equal((await submit({action:"unlinkSelf",linkVersion:plan.linkVersion})).status,200);
+  await db.prepare("UPDATE members SET enabled=0").run();
+  assert.equal((await submit({})).status,409);
+});

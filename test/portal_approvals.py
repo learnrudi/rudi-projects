@@ -66,7 +66,7 @@ def exercise(browser,pipe,folder):
     def click(name):
         button(name).click()
     def add(name,email):
-        page.get_by_role("button",name="Add human",exact=True).click()
+        page.get_by_role("button",name="Add person",exact=True).click()
         box.get_by_label("Name",exact=True).fill(name)
         box.get_by_label("Role",exact=True).fill("Producer")
         box.get_by_label("Sign-in email",exact=True).fill(email)

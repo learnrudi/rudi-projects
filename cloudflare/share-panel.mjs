@@ -2,7 +2,8 @@
 function showLink(parent,path,label){
   const box=node(parent,"div",undefined,"share");
   const input=node(box,"input");
-  input.value=location.origin+path;
+  input.value=(path.startsWith("/shared/")&&location.hostname==="workspace.learnrudi.com"?
+    "https://rudi-projects.learnrudi.com":location.origin)+path;
   input.readOnly=true;
   input.setAttribute("aria-label",label);
   input.onclick=()=>input.select();

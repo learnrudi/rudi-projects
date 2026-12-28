@@ -5,7 +5,7 @@ function rosterTools(root){
   options.setAttribute("role","group");
   options.setAttribute("aria-label","Team type");
   const buttons=[];
-  for(const [value,label] of [["all","All"],["human","Humans"],["agent","Agents"]]){
+  for(const [value,label] of [["all","All"],["human","People"],["agent","AI teammates"]]){
     const control=action(options,label,()=>{rosterFilter=value;refresh()},"teamChoice");
     control.value=value;
     buttons.push(control);
@@ -20,7 +20,7 @@ function rosterTools(root){
     }
     for(const member of members)member.hidden=rosterFilter!=="all"&&member.dataset.type!==rosterFilter;
     empty.hidden=members.some(row=>!row.hidden);
-    empty.textContent=rosterFilter==="agent"?"No agents visible.":rosterFilter==="human"?"No humans visible.":"No team members yet.";
+    empty.textContent=rosterFilter==="agent"?"No AI teammates visible.":rosterFilter==="human"?"No people visible.":"No team members yet.";
   }
   return {refresh};
 }
@@ -60,7 +60,7 @@ function manageMembers(list){
     const profile=plan.team.find(m=>m.id===person.id);
     row.dataset.type=profile?.type??"human";
     const line=add(row,"div","memberHeading teamLine");
-    add(line,"small","caption",row.dataset.type);
+    add(line,"small","caption",row.dataset.type==="human"?"Person":"AI teammate");
     const label=add(line,"span");
     add(label,"b","",person.name);
     const role=person.internal?hostRole(person.role):"Restricted partner";

@@ -27,7 +27,7 @@ function drawRoleBrief(){
 
   if(!viewKeys().includes("team"))return;
   const team=add(body,"div");
-  for(const [type,label] of [["human","Employees"],["agent","Proposed agents"]]){
+  for(const [type,label] of [["human","Employees"],["agent","Proposed AI teammates"]]){
     add(team,"h3","",label);
     const people=plan.team.filter(m=>m.type===type);
     for(const member of people){
@@ -36,7 +36,7 @@ function drawRoleBrief(){
       add(link,"span","",member.role||type);
       if(member.supervisor)add(link,"small","","Supervised by "+member.supervisor);
     }
-    if(!people.length&&tabLevel("team")==="edit")action(team,type==="human"?"Add human":"Add agent",()=>showMember(null,type));
+    if(!people.length&&tabLevel("team")==="edit")action(team,type==="human"?"Add person":"Add AI teammate",()=>showMember(null,type));
   }
   if(plan.team.length)action(team,"Manage team →",()=>selectSection("team"));
 }

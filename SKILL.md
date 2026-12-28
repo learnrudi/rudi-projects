@@ -1,9 +1,9 @@
 ---
 name: rudi-workforce
-description: Manage RUDI Workforce initiatives including Projects, Campaigns and Operations. Use RUDI Task Manager for read-only progress checks.
+description: Manage RUDI Workspace initiatives including Projects, Campaigns and Operations. Use RUDI Task Manager for read-only progress checks.
 ---
 
-# RUDI Workforce
+# RUDI Workspace
 
 For initiative lookup, creation and edits use `rudi-initiatives`. For
 authorized adaptive team maintenance use `rudi-initiative-manager`. For
@@ -22,9 +22,9 @@ Use the installed RUDI router's projects_list for its configured scope. Default 
 
 Use projects_prospects, projects_sequences, projects_pipeline or projects_deliverables for paged reads and projects_analytics for counts. Use projects_prospect, projects_sequence, projects_move and projects_deliverable for revision-checked changes. Link drafts by prospectId. Never infer that an outreach step happened from draft text. Respect Do not contact. See SHARING.md in the installed stack for examples.
 
-## Adaptive teams in RUDI Workforce
+## Adaptive teams in RUDI Workspace
 
-Workforce organizes initiatives by type. Projects and Campaigns cover targeted work.
+Workspace organizes initiatives by type. Projects and Campaigns cover targeted work.
 Operations use the ongoing Role format (`role` in stored plans and tools). For each authorized creation or implementation change,
 use the **RUDI Initiative Manager** skill (`rudi-initiative-manager`) with
 the selected initiative. Check the existing Team on startup, on material
@@ -49,7 +49,7 @@ In **Gantt** and **Tasks**, each section starts open and subtasks start collapse
 
 Open a work item in **Gantt** or **Tasks** to see its details on the right. On phones the panel uses the full width. Close it with **Escape** or the close button to return to your row. Editors keep their task controls and Notes. Reviewed exports show the approved schedule and dependency links without editing controls.
 
-Use RUDI Workforce (formerly RUDI Projects) 0.6.0 or later for every writer before using hierarchy.
+Use RUDI Workspace (formerly RUDI Projects) 0.6.0 or later for every writer before using hierarchy.
 Reopen existing editors. Older writers can discard empty sections and parent links.
 Existing plans keep their phase names and order. The editor still uses the
 version 1 file envelope with optional `sections` and `task.parentId` fields.

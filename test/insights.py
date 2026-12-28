@@ -34,7 +34,7 @@ try:
         assert find(".errorRate").inner_text()=="—"
         assert sum(int(x) for x in find(".dayBar b").all_inner_texts()) == 20
         picker=page.get_by_label("Group work by")
-        for value in ("Role","Section","People and agents","Assignee"):
+        for value in ("Role","Section","People and AI teammates","Assignee"):
             picker.select_option(value)
             assert find(".contributions tbody tr").count()>0
         find(".reviewList summary").click()

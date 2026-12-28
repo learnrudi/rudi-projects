@@ -1,3 +1,4 @@
+import {hasWorkspaceHost} from "./workspace-domain.mjs";
 import {operatorRequest} from "./operator-request.mjs";
 import {enableSchedule,prepareLog,verifySchedule} from "./activity-operator.mjs";
 import {readFileSync} from "node:fs";
@@ -34,10 +35,9 @@ export async function workspaceAccess({api,email},{state,save},write){
   }
   const app=await api("/access/apps/"+state.workspaceApp);
   if(!app.aud||app.name!==name||app.domain!==domain||app.type!=="self_hosted"||app.app_launcher_visible!==false||
-    app.policies?.length!==1||app.policies[0].id!==state.workspacePolicy||app.session_duration!=="8h"||
-    app.destinations?.some(d=>d.uri!==domain)||app.self_hosted_domains?.some(d=>d!==domain))
+    app.policies?.length!==1||app.policies[0].id!==state.workspacePolicy||app.session_duration!=="8h")
     throw Error("Unexpected workspace application");
-  return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone};
+  return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone,...(hasWorkspaceHost(app)?{workspaceHost:true}:{})};
 }
 
 export async function probe(issuer,request=fetch){
@@ -65,7 +65,7 @@ export async function prepareManager(run){
 
 // Repeatable workspace DDL only. Provisioning a feed is a separate first-time action.
 export async function migrateWorkspace(run){
-  for(const file of ["workspace","activity"]){
+  for(const file of ["workspace","activity","profile"]){
     const sql=readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8");
     for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
   }

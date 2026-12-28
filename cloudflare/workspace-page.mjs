@@ -1,6 +1,11 @@
 // The two Access audiences have separate paths. Guests only see the invitation.
 const guestPortal=location.pathname.startsWith("/shared/");
 const home=guestPortal?"/shared":"/workspace";
+const landing=location.hostname==="workspace.learnrudi.com"?"/":home;
+if(landing!==home){
+  document.querySelector(".workspaceLink").href=landing;
+  document.querySelector("#accountMenu a").href=landing+"#settings";
+}
 const path=location.pathname.slice(home.length).split("/").filter(Boolean);
 const destination=slug=>home+"/plans/"+slug;
 async function request(action,fields={}){
@@ -11,6 +16,7 @@ async function request(action,fields={}){
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
   if(body?.reason==="unitInput")throw Error("Use a valid business unit name or selection.");
   if(body?.reason==="duplicateUnit")throw Error("This business unit already exists.");
+  if(body?.reason==="invalidProfile")throw Error("Check your name, title and profile photo.");
   if(body?.reason==="profileChanged")throw Error("The profile changed or is already linked. Reload and check Team.");
   if(body?.reason==="reservedClient")throw Error("Unassigned is reserved for plans without a client. Choose another name.");
   if(body?.reason==="clientName")throw Error("A client with this name already exists.");
@@ -91,13 +97,13 @@ function signInTip(){
 }
 
 async function start(){
-  const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===home;
-  if(recovered)history.replaceState(null,"",home+location.hash);
+  const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===landing;
+  if(recovered)history.replaceState(null,"",landing+location.hash);
   const saving=["import","save"].includes(path[0]);
   const data=await request(path.length?"identity":"list",saving?{withClients:true}:path.length?{}:{dashboard:true});
   const {email,creator}=data;
   if(guestPortal){
-    document.title="Project invitation · RUDI Workforce";
+    document.title="Project invitation · RUDI Workspace";
     const brand=document.querySelector(".workspaceLink");
     brand.removeAttribute("href");
     brand.lastChild.textContent="Shared project";
@@ -131,6 +137,7 @@ async function start(){
     });
     menu.querySelector("#signOut").before(action);
   }
+  enablePersonalCard();
   dashboard(data);
   if(recovered)signInTip();
 }

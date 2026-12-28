@@ -83,7 +83,13 @@ if(!viewKeys().length){
   render();
   if(document.body.dataset.libraryPortal&&location.hash.startsWith("#task-")){
     const task=tasks.find(t=>"#task-"+encodeURIComponent(t.id)===location.hash);
-    if(task)showTask(task);
+    if(task&&["list","gantt"].includes(section)){
+      if(phaseRows.has(task.group))foldSection(task.group,false);
+      if(task.parentId)openBranches().add(task.parentId);
+      syncFolds();
+      rows.get(task.id)?.row.scrollIntoView({block:"center",inline:"nearest"});
+      showTask(task);
+    }
   }
   const details=get("details");
   if(details)details.onclick=()=>{
