@@ -567,6 +567,12 @@
       "title": "RUDI Workspace 0.9.20 • Mobile portfolio, compact dropdowns and local initiative tools",
       "merged_at": "2026-12-28T03:18:41Z",
       "merge_commit_sha": "22fb922fd8c3428896874c2d0002cae9295a48c6"
+    },
+    {
+      "number": 95,
+      "title": "Open the public demo on Workspace Overview and fit tabs on phones and iPads",
+      "merged_at": "2026-12-28T03:23:27Z",
+      "merge_commit_sha": "db307e13a3e61af96ef137f25ec3ab1559d00e0b"
     }
   ]
 }
