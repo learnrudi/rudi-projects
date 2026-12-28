@@ -46,6 +46,8 @@ function readRecord(client,store,anchor){
     if(!same(store.read(),data))throw Error("Launch receipt changed during release");
     if(previous)data.previousEditor={version:previous,workerTag:state.workerTag};
     if(registration)changes.sharedApp=registration.app;
+    if(rudi&&changes.releaseVersion&&(state.webOwner||state.releasedAlternate))
+      changes.releasedAlternate=state.webOwner?.alternate??null;
     if(rudi)anchor.save(changes);
     Object.assign(state,changes);
     store.write(data);
@@ -95,6 +97,11 @@ async function configuration(entry,workerTag,promoted=false){
     // Keep the recorded sender in the recovery version until the new version is verified.
     if(state.inviteFrom)previousWorkspace={...previousWorkspace,INVITE_FROM:state.inviteFrom};
     workspace={...workspace,INVITE_FROM:entry.enableInvites?workspaceFrom:state.inviteFrom};
+  }
+  // The previous version stays pinned to its own identity during staging and recovery.
+  if(target.client===pilot.client){
+    if(state.webOwner)workspace={...workspace,WEB_OWNER_ALTERNATE:state.webOwner.alternate};
+    if(state.releasedAlternate)previousWorkspace={...previousWorkspace,WEB_OWNER_ALTERNATE:state.releasedAlternate};
   }
   const config=metadata(state.db,access,target,workspace);
   const active=promoted?workspace:previousWorkspace;

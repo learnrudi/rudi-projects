@@ -13,7 +13,7 @@ function pairs(state,guest){
   const owner=value=>[ownerLabel,"RUDI Projects pilot"].includes(value);
   return [
     [state.workspaceApp,state.workspacePolicy,"/workspace",workspaceLabel,knownWorkspace,knownWorkspace],
-    [state.app,state.policy,"",ownerLabel,owner,knownOwnerPolicy],
+    ...(state.webOwner?[]:[[state.app,state.policy,"",ownerLabel,owner,knownOwnerPolicy]]),
     [guest.app,guest.policy,"/shared",guestLabel,knownGuest,knownGuest]
   ];
 }

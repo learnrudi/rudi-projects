@@ -13,6 +13,7 @@ import {mailConfigured} from "./project-email.mjs";
 import {baseWorkspace,manageShares} from "./library-shares.mjs";
 import {attachment,downloadBody,uploadFile,verifyNewFiles,verifySmallFiles} from "./online-files.mjs";
 import {deliverFiles} from "./file-delivery.mjs";
+import {webPrincipal} from "./web-principal.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction} from "./workspace.mjs";
@@ -194,7 +195,8 @@ async function serve(request,env){
   if(request.method==="POST"&&(request.headers.get("Origin")!==url.origin||
     request.headers.get("Content-Type")!==(upload?"application/octet-stream":"application/json")))return reply(403);
   const audience=guest?env.SHARED_AUD:online?env.WORKSPACE_AUD:env.ACCESS_AUD;
-  const actor=await identify(request,env,audience).catch(()=>null);
+  const identity=await identify(request,env,audience).catch(()=>null);
+  const actor=identity&&!guest&&baseWorkspace(env)?webPrincipal(env,identity,audience):identity;
   if(!actor)return workspaceHome?reply(401,alias?WORKSPACE_SIGN_IN.replace('href="/workspace"','href="/"'):WORKSPACE_SIGN_IN,"text/html"):reply(401);
   if(guest){
     if(!guestEmail(env,actor.email))return reply(403);

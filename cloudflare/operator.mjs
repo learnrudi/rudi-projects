@@ -1,3 +1,4 @@
+import {webOwner} from "./web-owner-operator.mjs";
 import {workspaceBranding} from "./workspace-branding.mjs";
 import {workspaceDomain} from "./workspace-domain-setup.mjs";
 import {inventory} from "./access-inventory.mjs";
@@ -20,6 +21,10 @@ try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
   if(mode==="--verify")await verify();
+  else if(["--plan-web-owner","--apply-web-owner"].includes(mode)){
+    const result=await webOwner(connect(),JSON.parse(readFileSync(0,"utf8")),mode==="--apply-web-owner");
+    console.log(JSON.stringify(result));
+  }
   else if(["--plan-workspace-branding","--apply-workspace-branding"].includes(mode))
     await workspaceBranding(connect(),mode==="--apply-workspace-branding");
   else if(mode==="--access-inventory")await inventory(connect());

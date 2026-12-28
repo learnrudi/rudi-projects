@@ -1,3 +1,4 @@
+import {verifyWebOwner} from "./web-owner-policy.mjs";
 import {pilot} from "./account.mjs";
 
 import {ownerLabel as policyName,knownOwnerPolicy} from "./access-names.mjs";
@@ -29,8 +30,9 @@ export async function setupAccess({api,email},{state,save}){
     save({app:created.id});
   }
   const app=await api("/access/apps/"+state.app);
+  const selected=await verifyWebOwner(api,app,state.policy,email,state.webOwner);
   if(app.domain!==pilot.host||app.type!=="self_hosted"||!app.aud||
-     app.policies?.length!==1||app.policies[0].id!==state.policy)
+     app.policies?.length!==1||app.policies[0].id!==selected)
     throw Error("Unexpected Access app or policy");
   const org=await api("/access/organizations");
   if(!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(org.auth_domain))throw Error("Cannot verify Access issuer");

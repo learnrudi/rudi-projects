@@ -19,6 +19,7 @@ export function metadata(db,access,target,workspace){
       workspace.WORKSPACE_DOMAIN!==pilot.zone||!workspace.WORKSPACE_OWNER)throw Error("Expected dedicated workspace settings");
     const {WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN}=workspace;
     Object.assign(vars,{WORKSPACE_OWNER,WORKSPACE_AUD,WORKSPACE_DOMAIN});
+    if(workspace.WEB_OWNER_ALTERNATE)vars.WEB_OWNER_ALTERNATE=workspace.WEB_OWNER_ALTERNATE;
     if(workspace.TASK_MANAGER==="1")vars.TASK_MANAGER="1";
     if(workspace.INVITE_FROM!==undefined&&(!workspace.SHARED_AUD||!registeredSender(workspace.INVITE_FROM)))
       throw Error("Unexpected workspace invitation sender");
