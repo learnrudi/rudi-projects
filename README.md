@@ -154,7 +154,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.38 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.39 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -361,6 +361,12 @@ In **Team**, switch between **All**, **People** and **AI teammates**. Select a m
 
 In Tasks and Gantt, use **Find work** to search visible section and task names. Combine search with the available assignee, status and document filters. On phones, open **View options**.
 
+Open a task or subtask in **Tasks** or **Gantt**. **Previous** and **Next** follow the visible rows in order, including expanded subtasks. The position stays at the top while you scroll. Use ↑ and ↓ outside fields, or press Escape to return to the current row. Save changes before moving on. If prompted, cancel the discard to keep editing.
+
+Read **Notes**, open a title under **Links**, preview **Documents** or review **Comments**. Open **Task details** to change the name, status, assignment, dates and dependencies. New tasks start with these fields open.
+
+Web addresses in Notes appear in Links without changing the note or adding Library items. **Add link** stages an HTTPS link with a title in the Library. It requires edit access to both the schedule and Library. **Save changes** keeps the link with the task. An attached link takes precedence over a matching address in Notes. Unlinking it leaves the Library item and any original text in place.
+
 Save comments from the work item drawer. Deleting a task removes its comments and dependency links. Subtasks become independent tasks. Use **Undo** to restore the previous plan. In **Library**, create folders, add HTTPS links or upload files. A custom document type overrides the type inferred from a URL or filename.
 
 On a saved RUDI plan with guest sharing, open **Team → Add person**. Enter a name and optionally a role on the team. For a new **Sign-in email**, **View only** starts with Overview. Choose **Contributor** to include Tasks and allow schedule edits. Expand **Visible tabs** to review or change what they can open.
@@ -439,7 +445,7 @@ With edit access to both the current view and the Library, choose **+ Add docume
 
 To remove a link in **Tasks** or **Gantt**, select the numbered paperclip and choose **Unlink** beside the document. The document stays in the Library and on any other tasks. The count updates immediately. Choose **Undo** to restore the link.
 
-Open a task or subtask and choose **Documents → + Add**. Search the initiative’s Library, select one or more items and choose **Link selected**. You can also choose **Upload file** or **Add link** to create a Library item directly from the task. Save the task to keep both the document and its link. Cancel discards the draft.
+Open a task or subtask and choose **Documents → + Add documents**. Search the initiative’s Library, select one or more items and choose **Link selected**. You can also choose **Upload file** or **Add link** to create a Library item directly from the task. Save the task to keep both the document and its link. Cancel discards the draft.
 
 In **Library**, use the paperclip filter to choose **Linked to tasks**, **Not linked to tasks**, or **All documents**. Each document appears once, even when several tasks use it. The filter is available when you can see Tasks or Gantt.
 
@@ -634,7 +640,7 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
-Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, operation navigation, mobile task list, local saves and copy isolation in Chrome.
+Run `python3 -B test/task_review.py` for sidebar navigation, protected drafts, links and permission previews. Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, operation navigation, mobile task list, local saves and copy isolation in Chrome.
 
 Run `python3 -B test/multi_year.py` for schedules from three months to eight years: finish changes, refused dates, links outside the visible dates, reviewed exports and the portfolio. Run `python3 -B test/prerequisites.py` for prerequisites in other projects: row signs, opening the source, choosing, searching, removing, refused loops, unreadable projects, hosted pages, keyboard use and phone width. Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/select_controls.py` for compact native dropdowns and their touch targets across phone, tablet and desktop sizes. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, operation weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 

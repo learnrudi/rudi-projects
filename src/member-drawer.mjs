@@ -59,7 +59,7 @@ function presentMemberPanel(){
   const {trigger,back}=memberView;
   if(back){
     header.replaceChildren();
-    action(header,"Back to member",back,"memberBack");
+    action(header,"Back to member",()=>{if(leaveTask())back()},"memberBack");
   }else{
     const buttons=memberRows();
     const index=buttons.indexOf(trigger);

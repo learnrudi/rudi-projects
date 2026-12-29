@@ -171,8 +171,8 @@ function editor(parent=content,dialog=panel) {
   const form=add(parent,"form","editor");
   const info=add(form,"div","editInfo");
   info.setAttribute("aria-live","polite");
-  function field(label,type,value,options={}) {
-    const wrap=drawerField(form,label,options.wide);
+  function field(label,type,value,options={},container=form) {
+    const wrap=drawerField(container,label,options.wide);
     const el=add(wrap,["select","textarea"].includes(type)?type:"input");
     if(el.tagName==="INPUT") el.type=type;
     if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
@@ -198,16 +198,24 @@ function editor(parent=content,dialog=panel) {
       event.preventDefault();
       if(busy)return;
       busy=true;
+      form.setAttribute("aria-busy","true");
       try {
         const saving=save(event.submitter);
-        if(saving instanceof Promise)await saving;
+        if(saving instanceof Promise){
+          if(form.classList.contains("taskEditor"))form.inert=true;
+          await saving;
+        }
         if(form.isConnected)dialog.close();
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
         // On short screens the message can sit below the fold or behind the save bar.
         info.scrollIntoView({block:"center"});
-      } finally {busy=false}
+      } finally {
+        busy=false;
+        form.inert=false;
+        form.removeAttribute("aria-busy");
+      }
     });
   }
   return {form,field,finish};
@@ -344,6 +352,47 @@ function parentStatusHint(progress){
   if(progress==="In progress")return "Some subtasks are done. This task stays in progress unless you mark it blocked.";
   return "The first completed subtask starts progress. The last one completes this task.";
 }
+function taskFields(form,creating){
+  const details=add(form,"details","taskDetails");
+  add(details,"summary","","Task details");
+  const fields=add(details,"div","taskFields");
+  details.open=creating;
+  // Native validation must reveal required fields even when the group is closed.
+  details.addEventListener("invalid",()=>{details.open=true},true);
+  return {details,fields};
+}
+
+function taskDraft(form,documents,links){
+  // Compare the editable values, not clicks, searches or disclosure state.
+  const controls=[...form.querySelectorAll("input,select,textarea")].filter(el=>!el.closest(".prerequisites"));
+  function snapshot(){
+    return JSON.stringify([links?.value(),controls.map(el=>el.type==="checkbox"?el.checked:el.value)]);
+  }
+  const initial=snapshot();
+  return {
+    dirty:()=>documents?.changed()||snapshot()!==initial,
+    busy:()=>form.hasAttribute("aria-busy")
+  };
+}
+
+function growNotes(notes){
+  notes.parentElement.classList.add("taskNotes");
+  notes.placeholder="Add notes…";
+  if(CSS.supports("field-sizing","content"))return;
+  // Fallback for browsers without native content-sized textareas.
+  function fit(){
+    notes.style.height="auto";
+    notes.style.height=notes.scrollHeight+2+"px";
+  }
+  notes.addEventListener("input",fit);
+  const resize=new ResizeObserver(()=>{
+    if(!notes.isConnected)resize.disconnect();
+    else fit();
+  });
+  resize.observe(notes.parentElement);
+  fit();
+}
+
 function showTask(item,owner="",group="",parent=null) {
   if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
@@ -357,9 +406,14 @@ function showTask(item,owner="",group="",parent=null) {
     if(role.length<=80)t.lead=role;
   }
   const actionName=t.parentId?"Add subtask":"Add work item";
-  showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0],t.id);
-  const {form,field,finish}=editor();
+  const parentName=base.tasks.find(other=>other.id===t.parentId)?.name;
+  const context=[parentName?"Subtask of "+parentName:t.group,t.status,rangeLabel(t)].filter(Boolean).join(" · ");
+  showPanel(plan.name,item?t.name:actionName,item?context:get("period").textContent,palette[0][0],t.id);
+  panel.classList.add("taskReview");
+  const {form,field:mainField,finish}=editor();
   form.classList.add("taskEditor");
+  const {details,fields}=taskFields(form,!item);
+  const field=(label,type,value,options)=>mainField(label,type,value,options,fields);
   const {title,kind}=taskIdentityFields(field,t);
   title.placeholder="What needs to happen?";
   let datesEdited=false;
@@ -403,15 +457,18 @@ function showTask(item,owner="",group="",parent=null) {
   }
   const readResult=progress?()=>({}):completionFields(field,t,status);
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
-  const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
-  const documents=taskDocuments(form,t,tabLevel("library")==="edit");
+  const notes=mainField("Notes","textarea",t.notes,{max:2000,wide:true});
+  // A textarea normalizes CRLF. Preserve imported text on unrelated edits.
+  const initialNotes=notes.value;
+  growNotes(notes);
+  const documents=taskResources(form,t,notes,tabLevel("library")==="edit");
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
   const crossing=canReadProjects()&&!t.cadence||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
   let links=null;
   if (others.length||crossing) {
-    const area=add(form,"details","dependencies");
+    const area=add(fields,"details","dependencies");
     const summary=add(area,"summary");
     const list=add(area,"div","choices");
     const count=()=>{summary.textContent="Depends on ("+(options.filter(c=>c.checked).length+(links?.count()??0))+")";};
@@ -431,18 +488,22 @@ function showTask(item,owner="",group="",parent=null) {
     }
     count();
   }
-  const thread=add(form,"details","dependencies discussion");
+  const thread=add(form,"details","discussion");
+  thread.open=!!t.comments?.length;
   add(thread,"summary","","Comments ("+(t.comments?.length??0)+")");
   for(const comment of t.comments??[]){
     add(thread,"small","",new Date(comment.at).toLocaleString());
     add(thread,"p","",comment.text);
   }
-  const comment=field("Add a comment","textarea","",{max:2000,wide:true});
+  const comment=mainField("Add a comment","textarea","",{max:2000,wide:true});
   thread.append(comment.parentElement);
+  if(item)form.append(details);
+  reviewTask(t,taskDraft(form,documents,links));
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
     const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
-      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
+      start:start.value,end:end.value,status:status.value,notes:notes.value===initialNotes?t.notes:notes.value,
+      needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
     if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
@@ -472,7 +533,7 @@ function showTask(item,owner="",group="",parent=null) {
   if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
     let asking=false;
     const remove=action(form.querySelector(".editActions"),"Delete",async()=>{
-      if(asking)return;
+      if(asking||form.hasAttribute("aria-busy"))return;
       asking=true;
       const next=removeTask(base,t.id),limit=await undoLimit(next);
       asking=false;
@@ -600,7 +661,7 @@ get("addTask").addEventListener("click",()=>showTask(null,"",["gantt","list"].in
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{
-  if (unsaved) { event.preventDefault(); event.returnValue=true; }
+  if (unsaved||panel.open&&taskReview?.dirty()) { event.preventDefault(); event.returnValue=true; }
 });
 const more = get("moreActions");
 for(const [id,icon] of Object.entries({workspaceSettings:"settings",customizeTabs:"tabs",saveCopy:"copy",exportPlan:"export",print:"print",newPlan:"plus"})){

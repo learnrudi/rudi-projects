@@ -108,10 +108,15 @@ function startPreview(person){
 }
 function previewTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[0][0],t.id);
-  add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
+  const parent=tasks.find(item=>item.id===t.parentId);
+  add(content,"p","",[parent&&"Subtask of "+parent.name,t.status,t.assignee||"Unassigned"].filter(Boolean).join(" · "));
   if(onHold(t))add(content,"p","","Requirement in another project · Unavailable");
-  if(t.notes)add(content,"p","reviewText",t.notes);
-  taskDocuments(content,t,false);
+  panel.classList.add("taskReview");
+  reviewTask(t);
+  add(content,"h3","","Notes");
+  add(content,"p","reviewText taskNotes",t.notes||"No notes yet.");
+  taskResources(content,t,null,false);
+  add(content,"h3","","Comments ("+(t.comments?.length??0)+")");
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());
     add(content,"p","reviewText",entry.text);

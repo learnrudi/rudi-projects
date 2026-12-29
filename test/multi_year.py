@@ -252,6 +252,7 @@ def check_finish(browser, folder):
     gantt(page)
     assert visible_range(page)==("2026-12-01","2027-02-28")
     job(page,"draft").locator(".name").click()
+    page.locator("#panel .taskDetails > summary").click()
     page.locator("#panel").get_by_label("Finish date").fill("2027-01-31")
     page.locator("#panel .saveEdit").click()
     kept=saved(page)

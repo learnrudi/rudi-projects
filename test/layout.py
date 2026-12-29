@@ -198,6 +198,7 @@ def check_phase_edits(page, count):
         page.locator("#listTab").click()
         first.get_by_text("Confirm scope", exact=True).click()
         assert form.get_by_label("Assigned to").input_value() == "Alex"
+        form.locator(".taskDetails > summary").click()
         phase.select_option(label="Phase 2")
         save.click()
         assert first.get_by_text("Confirm scope").count() == 0

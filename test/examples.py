@@ -146,6 +146,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
     page.set_viewport_size({"width": 1320, "height": 816})
     find('[data-task="refund"] .name').click()
     assert page.get_by_label("Data sources", exact=True).input_value() == "T-43, order 1843"
+    page.locator(".taskDetails > summary").click()
     page.get_by_label("Data sources", exact=True).fill("Updated sample log")
     find("#panel .saveEdit").click()
     page.reload()

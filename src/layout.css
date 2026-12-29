@@ -814,3 +814,18 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   .taskDrawer[open] {animation:openTaskDrawer .15s ease-out}
   @keyframes openTaskDrawer {from {transform:translateX(100%)} to {transform:translateX(0)}}
 }
+
+/* The navigation stays in the same sticky header as Close. */
+.taskDrawer #eyebrow:has(.taskSteps) {flex:1;font-family:inherit}
+.taskSteps,.panelhead .taskStep {display:flex;align-items:center;gap:4px}
+.taskSteps {justify-content:space-between;max-width:340px}
+.panelhead .taskStep {width:auto;padding:0 6px;color:var(--action);font-size:13px;font-weight:600}
+.panelhead .taskStep:disabled {color:var(--sub);opacity:.48;cursor:default;background:none}
+.taskStep svg {height:var(--control-icon);width:var(--control-icon);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.taskStep:first-child svg {transform:rotate(180deg)}
+.taskPosition {font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--sub);text-align:center}
+.taskDrawer .panelhead button:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+@media (max-width:370px){
+  .taskDrawer .panelhead:has(.taskSteps) {padding-inline:6px;gap:4px}
+  .panelhead .taskStep {padding:0 3px}
+}

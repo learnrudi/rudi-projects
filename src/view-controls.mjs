@@ -39,7 +39,7 @@ function taskDateFields(field,t){
 }
 function drawerActions(area,label,dialog=panel){
   const actions=add(area,"div","editActions");
-  action(actions,label,()=>dialog.close(),"cancel");
+  action(actions,label,()=>{if(!area.hasAttribute("aria-busy"))dialog.close()},"cancel");
   return actions;
 }
 

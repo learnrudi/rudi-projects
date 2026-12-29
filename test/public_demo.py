@@ -64,7 +64,7 @@ def check_dashboard(browser,files):
     expect(find(".metric strong").first).to_have_text("3")
     expect(find(".teamProgress")).to_have_count(3)
     find(".workLine").first.click()
-    expect(page.get_by_label("Work item name")).to_be_visible()
+    expect(page.locator("#panel.taskReview #detail-title")).to_be_visible()
     page.keyboard.press("Escape")
     find(".demoHome").click()
     find(".metric").nth(2).click()

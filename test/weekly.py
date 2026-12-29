@@ -52,6 +52,7 @@ with sync_playwright() as pw:
     find("#analyticsTab").click()
     assert find(".errorRate").inner_text() == "—"
     find(".activeWork").get_by_text("Find the order for T-44", exact=True).click()
+    page.locator(".taskDetails > summary").click()
     field("Status").select_option("Done")
     field("Completed on").fill("2027-02-01")
     field("Review outcome").select_option("error")
@@ -66,6 +67,7 @@ with sync_playwright() as pw:
     assert find(".dayBar b").first.inner_text() == "1"
     find(".reviewList summary").click()
     find(".reviewList .activityRow").first.click()
+    page.locator(".taskDetails > summary").click()
     field("Review outcome").select_option("correct")
     save()
     assert find(".errorRate").inner_text() == "0%"
@@ -114,6 +116,7 @@ with sync_playwright() as pw:
     assert "Apr 5" in lookup("#period").inner_text()
     lookup('.job[data-task="triage-0-on-2027-04-05"]').click()
     dialog = lookup("#panel")
+    dialog.locator(".taskDetails > summary").click()
     dialog.get_by_role("combobox", name="Status", exact=True).select_option("Done")
     dialog.get_by_role("combobox", name="Review outcome").select_option("error")
     dialog.get_by_label("Notes", exact=True).fill("Recorded in April")
@@ -147,6 +150,7 @@ with sync_playwright() as pw:
     assert weeks.input_value() == "2030-01-07"
     lookup("#listTab").click()
     lookup('.job[data-task="triage-0-on-2030-01-07"] .name').click()
+    dialog.locator(".taskDetails > summary").click()
     dialog.get_by_role("combobox", name="Status", exact=True).select_option("Done")
     lookup("#panel .saveEdit").click()
     weeks.select_option("")

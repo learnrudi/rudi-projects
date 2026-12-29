@@ -1,4 +1,6 @@
-const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
+// The local Worker serves the same revisioned plans and listed files over loopback HTTP.
+const loopbackWorkspace=location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname);
+const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&(location.protocol==="https:"||loopbackWorkspace)&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const permissionPreview=document.body.dataset.preview;
 const guestPlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/shared\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const cloudflareProject=onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);

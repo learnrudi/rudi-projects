@@ -46,15 +46,76 @@ function paintBrand(){
   }))root.style.setProperty("--brand-"+key,value??"");
 }
 
-// The editor rebuilds rows after a save. Remember the original row even
-// when a reviewed dependency opens another task in the same panel.
-let returnTask;
+// Rows are registered in render order, including children directly below their parent.
+// Folds, filters and the current Operation week have already been applied here.
+let returnTask,taskReview;
+function visibleTaskIds(){
+  return [...rows].filter(([,parts])=>!parts.row.closest("[hidden]")).map(([id])=>id);
+}
+function leaveTask(navigating=false){
+  if(!taskReview)return true;
+  if(navigating&&taskReview.busy())return false;
+  return !taskReview.dirty()||confirm("Discard unsaved changes to this task, including comments and attachments?");
+}
+function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
+  taskReview={dirty,busy};
+  if(!["gantt","list"].includes(section)||get("schedule").hidden)return;
+  const ids=visibleTaskIds(),index=ids.indexOf(task.id);
+  if(index<0)return;
+  const header=get("eyebrow");
+  header.replaceChildren();
+  const nav=add(header,"span","taskSteps");
+  nav.setAttribute("role","group");
+  nav.setAttribute("aria-label","Review tasks");
+  function step(offset,label,key){
+    const id=ids[index+offset];
+    const control=button(nav,"taskStep",label+" task",()=>{
+      if(!panel.open||!control.isConnected||!id||!leaveTask(true))return;
+      const next=tasks.find(item=>item.id===id);
+      if(!next||!visibleTaskIds().includes(id))return;
+      returnTask=id;
+      rows.get(id).row.scrollIntoView({block:"nearest",inline:"nearest"});
+      showTask(next);
+      const target=panel.querySelector('.taskStep[aria-keyshortcuts="'+key+'"]:enabled');
+      (target??panel.querySelector(".taskStep:enabled")??get("closeDetails")).focus({preventScroll:true});
+    });
+    control.disabled=!id;
+    control.title=label+" task ("+(offset<0?"↑":"↓")+")";
+    control.setAttribute("aria-keyshortcuts",key);
+    addChevron(control);
+    add(control,"span","",label);
+    return control;
+  }
+  const previous=step(-1,"Previous","ArrowUp");
+  const position=add(nav,"span","taskPosition",(index+1)+" of "+ids.length);
+  position.setAttribute("role","status");
+  position.setAttribute("aria-label",position.textContent+" · "+task.name);
+  const next=step(1,"Next","ArrowDown");
+  taskReview.steps={ArrowUp:previous,ArrowDown:next};
+}
+panel.addEventListener("keydown",event=>{
+  if(event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey||
+    event.target.closest("input,textarea,select,:read-write,[role=combobox],[role=textbox]"))return;
+  if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;
+  const control=taskReview?.steps?.[event.key];
+  if(!control)return;
+  event.preventDefault();
+  if(!control.disabled)control.click();
+});
+panel.addEventListener("cancel",event=>{if(!leaveTask())event.preventDefault()});
 panel.addEventListener("close",()=>{
   if(panel.open)return;
-  if(returnTask)rows.get(returnTask)?.row.focus({preventScroll:true});
+  taskReview=null;
+  if(returnTask){
+    const row=rows.get(returnTask)?.row;
+    const target=row&&!row.closest("[hidden]")?row:get(section+"Tab");
+    target?.focus({preventScroll:true});
+  }
   returnTask=null;
 });
 function showPanel(section,title,sub,tone,taskId=null) {
+  taskReview=null;
+  panel.classList.remove("taskReview");
   const member=editing&&memberView;
   panel.classList.toggle("memberDrawer",!!member);
   panel.classList.toggle("taskDrawer",taskId!==null||!!member);
@@ -130,11 +191,11 @@ function render() {
 get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
 new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
 for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]'))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
-get("closeDetails").onclick=()=>panel.close();
+get("closeDetails").onclick=()=>{if(leaveTask())panel.close()};
 panel.addEventListener("click",event=>{
   if (event.target !== panel) return;
   const r = panel.getBoundingClientRect();
-  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
+  if ((event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)&&leaveTask()) panel.close();
 });
 
 let section="overview",ganttScroll=0,firstRender=true;

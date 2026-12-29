@@ -36,7 +36,8 @@ with sync_playwright() as pw:
                 row.press("Enter")
                 drawer=page.get_by_role("dialog")
                 box=drawer.bounding_box()
-                assert box["width"]==(width if width<=480 else 360),box
+                expected = (480 if width==1440 else 380) if editing else 360
+                assert box["width"]==(width if width<=480 else expected),box
                 assert box["height"]==720 and box["x"]+box["width"]==width,box
                 assert drawer.evaluate("el=>el.scrollWidth<=el.clientWidth")
                 if editing:

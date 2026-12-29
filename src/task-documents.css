@@ -78,3 +78,45 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   .taskDocSearch {font-size:16px}
   dialog.taskDocumentPicker {padding:14px}
 }
+
+/* Read the deliverable first. Keep the existing schedule and Library controls. */
+@media screen {
+  #panel.taskReview:not(.memberDrawer) {width:clamp(380px,38vw,480px);max-width:100vw}
+  #panel.taskReview .panelbody {padding:18px 20px 12px}
+  #panel.taskReview h2 {font-size:20px;line-height:1.3;letter-spacing:-.015em}
+  #panel.taskReview .subhead {font-size:13px;line-height:1.5;font-weight:400;margin-top:6px}
+  #panel.taskReview .taskEditor {margin-top:16px;gap:0}
+  .taskReview :is(.taskResources,.discussion,.taskDetails) {grid-column:1/-1;min-width:0}
+  .taskReview .taskFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;padding:6px 0 12px}
+  .taskReview .taskFields .dependencies {grid-column:1/-1}
+  .taskReview :is(.discussion,.taskDetails,.taskLinks,.taskDocuments) {border:0;border-top:1px solid var(--line);padding:8px 0}
+  .taskReview :is(.discussion,.taskDetails)>summary {
+    width:100%;min-height:var(--control);align-content:center;cursor:pointer
+  }
+  .taskReview :is(.discussion,.taskDetails)>summary::marker {color:var(--sub)}
+  .taskReview :is(.discussion,.taskDetails)>summary:focus-visible {outline:2px solid var(--action);outline-offset:1px}
+  .taskReview :is(.discussion,.taskDetails)>summary,.taskReview .taskNotes>span,.taskReview .taskDocHeading,
+  #panel.taskReview #content>h3 {font-size:15px;font-weight:600;line-height:1.4}
+  .taskReview .taskNotes {gap:8px;margin-bottom:16px}
+  #panel.taskReview :is(p.taskNotes,.discussion p,.taskNotes textarea,.discussion textarea) {
+    font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)
+  }
+  #panel.taskReview :is(.taskNotes,.discussion) textarea {
+    field-sizing:content;min-height:88px;height:auto;resize:vertical;
+    border:1px solid var(--line);border-radius:var(--control-radius);padding:9px 10px;background:var(--paper)
+  }
+  #panel.taskReview .discussion textarea {min-height:68px}
+  .taskReview .discussion small {display:block;color:var(--sub);font-weight:400}
+  .taskReview .taskDocAdd {padding-inline:6px;margin-right:-6px}
+  .taskReview .taskLinks .libraryTitle {color:var(--action)}
+  .taskReview .taskDocOpen {font-size:14px}
+  .taskReview .taskDocHint {font-size:13px}
+  .taskReview .editInfo:not(:empty) {margin:8px 0}
+  .taskReview .editInfo.warning {color:#a23b2a}
+  #panel.taskReview .editActions {padding-block:10px;bottom:0}
+}
+@media screen and (max-width:480px){
+  #panel.taskReview:not(.memberDrawer) {width:100vw}
+  #panel.taskReview .panelbody {padding:14px 14px 8px}
+  #panel.taskReview :is(.taskNotes,.discussion) textarea {font-size:16px}
+}

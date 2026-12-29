@@ -27,7 +27,7 @@ read back by ID. Reuse an unchanged request on retry.
   `connectors`, `context` and `permissions` on the supervised placement.
   Labels confer no authority. Never copy private notes to another placement.
 
-Use an authorized local plan with the 0.9.38 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.39 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-workspace --help tasks document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest

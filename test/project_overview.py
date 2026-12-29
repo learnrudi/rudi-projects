@@ -57,6 +57,7 @@ def check_gallery(page, url):
     assert page.locator("#panel").get_by_label("Work item name").input_value()=="Walk through the inbox example"
     page.keyboard.press("Escape")
     pane.locator(".overviewRow").first.click()
+    page.locator(".taskDetails > summary").click()
     page.locator("#panel select").filter(has=page.locator("option[value=Blocked]")).select_option("Done")
     page.locator("#panel .saveEdit").click()
     assert pane.locator(".progressToggle strong").inner_text()=="56%"
