@@ -30,7 +30,7 @@ function planSummary(parent,plans){
   const stats=node(parent,"div",undefined,"summaryLine");
   const sum=key=>plans.reduce((n,p)=>n+p[key],0);
   const done=sum("done"),total=sum("total"),blocked=sum("blocked");
-  node(stats,"span",countLabel(plans.length,"plan"));
+  node(stats,"span",countLabel(plans.length,"initiative"));
   node(stats,"span",done+" of "+total+" tasks done");
   if(blocked)node(stats,"span",blocked+" blocked","blocked");
 }
@@ -163,12 +163,12 @@ function planAccessLinks(row,p,creator){
 }
 
 function workspaceAccess(parent,plans,creator,examples){
-  node(parent,"p","Signed in through Cloudflare Access. Each plan has its own permissions.");
-  node(parent,"h2","Plan access","groupTitle");
+  node(parent,"p","Signed in through Cloudflare Access. Each initiative has its own permissions.");
+  node(parent,"h2","Initiative access","groupTitle");
   if(!plans.length)node(parent,"p","No active memberships.");
   const canManage=creator&&plans.some(p=>p.role==="owner");
   const layout=canManage?"accessGrid canManage":"accessGrid";
-  if(plans.length)listHead(parent,layout,canManage?["Plan","Access","Actions"]:["Plan","Access"]);
+  if(plans.length)listHead(parent,layout,canManage?["Initiative","Access","Actions"]:["Initiative","Access"]);
   for(const p of plans){
     const row=node(parent,"div",undefined,"accessRow "+layout);
     link(row,planLabel(p),planHref(p));

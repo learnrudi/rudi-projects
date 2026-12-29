@@ -142,7 +142,9 @@ test("mail is sent only after a successful save and delivery failure does not du
   assert.equal(available,200);
   assert.equal(msg.to,guest);
   assert.equal(msg.from,env.INVITE_FROM);
-  assert(msg.text.includes(origin+shared));
+  assert.equal(msg.subject,"RUDI Workspace invitation · "+profile.review.title);
+  assert.ok(msg.text.includes("view-only access to "+profile.review.title+" in RUDI Workspace."));
+  assert.ok(msg.text.includes("Open the initiative\n"+origin+shared));
   assert.doesNotMatch(msg.text,/PRIVATE|\/projects\/|Casey Taylor|[?&]code=/);
   const next=await grant({email:"unavailable@example.org",member:"Another Guest",projectRevision:(await read()).projectRevision});
   assert.equal(next.status,200);

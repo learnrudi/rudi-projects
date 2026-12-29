@@ -100,7 +100,7 @@ separate integration. Do not treat a browser session, CLI install or local
 profile as authorization for hosted MCP. The [earlier managed editor](../MANAGED-TASKS.md)
 is retained for compatibility and is outside the current Cloudflare deployment.
 
-## Hosted workforce setup
+## Hosted workspace setup
 
 The assistant drafts a structured proposal. `cloudflare/remote-mcp/destinations.mjs`
 resolves an authorized organization to a pinned Worker environment.
