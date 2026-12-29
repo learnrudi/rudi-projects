@@ -56,7 +56,7 @@ function storeInitiative(ctx,item){
     ctx.audit(slug);
   }
   const event=appendEvents(slug,revision,[{key:"setup:"+ctx.args.requestId,details:{
-    kind:id?"edit":"create",source:"Workspace MCP",action:"workforce_apply",fields:["Workforce setup"]}}]);
+    kind:id?"edit":"create",source:"Workspace MCP",action:"workforce_apply",fields:["Workspace setup"]}}]);
   write(event.sql,...event.params);
   item.assign?.();
   bindProfiles(ctx,item);

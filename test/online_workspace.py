@@ -85,7 +85,7 @@ def exercise(browser,pipe,folder):
         wrong.context.close()
         guest=session("guest@client.example",touch=True).new_page()
         guest.goto(url)
-        guest.get_by_role("heading",name="Open your shared project").wait_for()
+        guest.get_by_role("heading",name="Open your shared initiative").wait_for()
         assert not guest.locator('a[href^="/workspace"]').count()
         screenshot(guest,"guest-join")
         click(guest,"Accept invitation")
@@ -648,7 +648,7 @@ def exercise(browser,pipe,folder):
         assert not viewer_home.locator(".createActions").count()
         switch(viewer_home,"Settings")
         assert not viewer_home.locator(".accessLinks").count()
-        columns(viewer_home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
+        columns(viewer_home,"accessGrid",["Initiative","Access"],[":scope>a",":scope>span"])
         q.locator("#moreActions summary").click()
         click(q.locator("#moreActions"),"Customize tabs")
         box=q.locator("#panel")
@@ -834,7 +834,7 @@ def exercise(browser,pipe,folder):
     home.locator(".accessRow").first.wait_for()
     assert home.get_by_text("Invite team",exact=True).count()==3
     assert home.get_by_text("Owner only",exact=True).count()==2
-    columns(home,"accessGrid",["Plan","Access","Actions"],[":scope>a",":scope>span",".accessLinks"])
+    columns(home,"accessGrid",["Initiative","Access","Actions"],[":scope>a",":scope>span",".accessLinks"])
     home.get_by_label("Manage people for").select_option(index=1)
     expect(home.get_by_text("You have full owner access.",exact=False)).to_be_visible()
     expect(home.locator(".peopleActions a")).to_have_count(4)
@@ -847,7 +847,7 @@ def exercise(browser,pipe,folder):
             expect(home.locator(".teamAssignment .personName").first).to_be_visible()
             expect(home.locator(".teamAssignment .memberGroup").first).to_be_visible()
         if title=="Settings":
-            columns(home,"accessGrid",["Plan","Access"],[":scope>a",":scope>span"])
+            columns(home,"accessGrid",["Initiative","Access"],[":scope>a",":scope>span"])
         screenshot(home,"mobile-"+title.lower())
     print("PASS workspace and portfolio views, search, assignments, plan access, mobile layouts and direct links")
     switch(home,"Projects")

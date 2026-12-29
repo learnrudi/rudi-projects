@@ -28,7 +28,7 @@ no initiative data. Workflow tools always require an explicit organization selec
 portals start with owner reads. A separate writer release can enable
 the five owner actions below for the exact enrolled organization. The server checks the active RUDI directory
 entry, pinned portal profile, recovery markers and both the primary and
-selected owner grants. Additional writable organizations require independently provisioned owner grants and isolated storage. Portal registration alone never authorizes workforce setup. Never fall back to RUDI.
+selected owner grants. Additional writable organizations require independently provisioned owner grants and isolated storage. Portal registration alone never authorizes workspace setup. Never fall back to RUDI.
 
 For example, ask “Show my connected organizations. Select Example Studio
 and check my workspace context.” In another conversation, ask “Select RUDI
@@ -59,7 +59,7 @@ organization. A local folder switch is separate from remote MCP selection.
 | `workforce_preview` | Proposed additions, reuse, selected changes, missing inputs, affected runs and review version |
 | `workforce_status` | Confirmed receipt, links, current revisions and deferred keys |
 
-## Review a workforce setup in Codex or Claude
+## Review a workspace setup in Codex or Claude
 
 Use only an approved Owner MCP connection inside the current organization's
 authorized workspace. Require the organization in `workspace_organizations`,

@@ -73,7 +73,7 @@ def exercise(browser, pipe, touch):
     expect(nav.locator("a")).to_have_text(["Overview", "Portfolio", "Team", "Settings"])
     expect(settings.locator("nav")).to_have_count(0)
     expect(settings).to_contain_text("People & permissions")
-    expect(settings).to_contain_text("Plan access")
+    expect(settings).to_contain_text("Initiative access")
     check_widths("settings")
     for kind, name in (("role", "Production lead"), ("group", "Post production")):
         block = loc(f'.labelChoices[data-kind="{kind}"]')

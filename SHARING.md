@@ -9,32 +9,32 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-Use an authorized local plan with the 0.9.31 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.32 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
-JSON inputs. Run `rudi-projects --help task_document` for a schema without
+JSON inputs. Run `rudi-projects --help tasks document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest
 returned values. On conflict reread, check what changed and reconcile.
 
 | CLI | MCP | Result |
 | --- | --- | --- |
-| `connections` | `projects_connections` | Read the initiative’s connector and source labels |
-| `create`, `brief` | `projects_create`, `projects_brief` | Set or patch the owner’s labels |
-| `member` | `projects_member` | Patch a teammate by previous name, including `teamGroup`, skills and context |
-| `documents` | `projects_documents` | Search Library metadata or filter by `taskId` or `recordId` |
-| `document` | `projects_document` | Create an HTTPS reference or edit metadata by ID |
-| `task_document` | `projects_task_document` | Link or unlink one document and one task |
+| `initiatives connections` | `initiatives_connections` | Read the initiative’s connector and source labels |
+| `initiatives create`, `initiatives update` | `initiatives_create`, `initiatives_update` | Set or patch the owner’s labels |
+| `teams member_save` | `teams_member_save` | Patch a teammate by previous name, including `teamGroup`, skills and context |
+| `documents list` | `documents_list` | Search Library metadata or filter by `taskId` or `recordId` |
+| `documents save` | `documents_save` | Create an HTTPS reference or edit metadata by ID |
+| `tasks document` | `tasks_document` | Link or unlink one document and one task |
 
 For example, read the labels, change only the data sources, save a reference
-and link it to a task. Use `read` to verify the task ID. Use the document ID
+and link it to a task. Use `initiatives read` to verify the task ID. Use the document ID
 in the save receipt. The examples assume a verified flat folder in `$plans`.
 
 ```sh
-rudi-projects connections '{"id":"example"}' --direct --dir "$plans"
-rudi-projects brief '{"id":"example","revision":"<latest>","connections":{"sources":"Orders · Inbox"}}' --direct --dir "$plans"
-rudi-projects read '{"id":"example"}' --direct --dir "$plans"
-rudi-projects document '{"id":"example","revision":"<latest>","document":{"title":"Review guide","url":"https://example.org/guide"}}' --direct --dir "$plans"
-rudi-projects task_document '{"id":"example","revision":"<latest>","taskId":"<task>","documentId":"<document>","operation":"link"}' --direct --dir "$plans"
-rudi-projects documents '{"id":"example","taskId":"<task>"}' --direct --dir "$plans"
+rudi-projects initiatives connections '{"id":"example"}' --direct --dir "$plans"
+rudi-projects initiatives update '{"id":"example","revision":"<latest>","connections":{"sources":"Orders · Inbox"}}' --direct --dir "$plans"
+rudi-projects initiatives read '{"id":"example"}' --direct --dir "$plans"
+rudi-projects documents save '{"id":"example","revision":"<latest>","document":{"title":"Review guide","url":"https://example.org/guide"}}' --direct --dir "$plans"
+rudi-projects tasks document '{"id":"example","revision":"<latest>","taskId":"<task>","documentId":"<document>","operation":"link"}' --direct --dir "$plans"
+rudi-projects documents list '{"id":"example","taskId":"<task>"}' --direct --dir "$plans"
 ```
 
 For a categorized workspace include `--workspace-tree` on every call. For the single-level layout use `--initiative-tree`.
@@ -91,13 +91,13 @@ Use a compatible editor and tools to open these files. Earlier builds reject the
 
 ### Sections and subtasks
 
-Use RUDI Workspace (formerly RUDI Projects) 0.6.0 or later for every writer before using hierarchy.
+Use RUDI Workspace 0.6.0 or later for every writer before using hierarchy.
 Reopen existing editors. Older writers can discard empty sections and parent links.
 Existing plans keep their phase names and order. The base format supports optional `sections` and `task.parentId` fields.
 
-Use `projects_section` (CLI `section`) with `id`, current `revision` and
+Use `initiatives_section` (CLI `initiatives section`) with `id`, current `revision` and
 `name` to add a section. Supply `previous` to rename a section and all
-of its work. Use `projects_task` (CLI `task`) with `task.group` for the
+of its work. Use `tasks_save` (CLI `tasks save`) with `task.group` for the
 section. To add a subtask, supply the top-level task ID as `task.parentId`
 and omit the group to inherit it. Set `parentId` to an empty string to
 detach. Each item has its own dates, assignee and dependencies.
@@ -116,8 +116,8 @@ permissions remain with the connected host.
 Update every editor and plan writer to 0.7.0 or later before adding links.
 Close and reopen old editors. Earlier versions can discard links on save.
 The plan stores optional ordered `links` on projects and campaigns.
-Read the current plan and revision with `projects_read` (CLI `read`).
-Use `projects_link` (CLI `link`) with `id`, the latest `revision` and a `link` object.
+Read the current plan and revision with `initiatives_read` (CLI `initiatives read`).
+Use `initiatives_link` (CLI `initiatives link`) with `id`, the latest `revision` and a `link` object.
 
 - Add a `title`, HTTP or HTTPS `url` and optional `description` to create a link.
 - Include `link.id` to edit specific fields. The default operation is `save`.
@@ -135,13 +135,13 @@ A task can wait for a task or milestone in another project. These links are
 separate from `task.needs`, which stays inside one plan, and from the web
 links described under Project links.
 
-Use `projects_prerequisite` (CLI `prerequisite`) with the waiting plan's `id`,
+Use `tasks_prerequisite` (CLI `tasks prerequisite`) with the waiting plan's `id`,
 its current `revision`, the waiting `taskId` and a `prerequisite` holding the
 other `project` and `task` IDs.
 
 ```sh
-node scripts/projects.mjs prerequisite '{"id":"harbor","revision":"<revision>","taskId":"dock","prerequisite":{"project":"permits","task":"grant"}}' --dir /work/plans
-node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
+node scripts/projects.mjs tasks prerequisite '{"id":"harbor","revision":"<revision>","taskId":"dock","prerequisite":{"project":"permits","task":"grant"}}' --dir /work/plans
+node scripts/projects.mjs tasks prerequisites '{"id":"harbor"}' --dir /work/plans
 ```
 
 - `operation` is `add` by default. Use `remove` with the same IDs to drop a
@@ -161,11 +161,11 @@ node scripts/projects.mjs prerequisites '{"id":"harbor"}' --dir /work/plans
 
 ### Read the state
 
-`projects_prerequisites` returns each link with its status, `owner`, due date,
+`tasks_prerequisites` returns each link with its status, `owner`, due date,
 source `revision`, `checkedAt` and `state`. The owner is the source task's
 assignee and is empty when nobody is assigned. It also lists `dependents`, the tasks in
-readable projects that wait for this one. `projects_read`, `projects_inbox`
-and `projects_report` include the same states.
+readable projects that wait for this one. `initiatives_read`, `teams_inbox`
+and `initiatives_report` include the same states.
 
 | State | Rule |
 | --- | --- |
@@ -212,7 +212,7 @@ Cross-project prerequisites require at least format 3. Task links raise this to 
 unchanged.** This includes earlier builds labeled 0.9.3. Update every editor,
 CLI, MCP installation and hosted workspace that shares a plan before linking
 it. An installation supports these links if `node scripts/projects.mjs --help`
-lists `projects_prerequisite`.
+lists `tasks_prerequisite` or its older alias `projects_prerequisite`.
 
 ### Plan folders
 
@@ -296,12 +296,18 @@ From the source folder use Node 24. Run the CLI from this checkout. For an isola
 
 ```sh
 export RUDI_PROJECTS_DIR="$(mktemp -d)"
-node scripts/projects.mjs create '{"id":"pilot","name":"Pilot","type":"campaign","month":"2027-01"}'
-node scripts/projects.mjs read '{"id":"pilot"}'
+node scripts/projects.mjs initiatives create '{"id":"pilot","name":"Pilot","type":"campaign","month":"2027-01"}'
+node scripts/projects.mjs initiatives read '{"id":"pilot"}'
 node scripts/projects.mjs serve pilot
 ```
 
-Pass the latest revision from read to each edit. For example, member takes id, revision and member (name, type and optional role, skills, connectors, context, permissions and supervisor). Pass previous to update a member by name. Task takes id, revision and task (name, start, optional end, assignee and needs). Include task.id to patch rather than create. Inbox takes id and name. Provide JSON as one argument or on stdin. Use mcp for stdio transport with the same directory. Use the central RUDI router for agent registration.
+Pass the latest revision from `initiatives read` to each edit. Provide JSON as one argument or on standard input.
+
+- `teams member_save` takes `id`, `revision` and `member`. Include a name and type. Optional fields include role, skills, connectors, context, permissions and supervisor. Pass `previous` to update a member by name.
+- `tasks save` takes `id`, `revision` and `task`. Include a name and start date. Optional fields include end date, assignee and needs. Include `task.id` to edit an existing task.
+- `teams inbox` takes `id` and `name`.
+
+Use `mcp` for stdio transport with the same directory. Use the central RUDI router for agent registration.
 
 ### Offline copies
 
@@ -312,15 +318,15 @@ Standalone HTML remains browser-local. Choose **More → Export JSON** and place
 
 New initiatives default to Deliverables. Enable Outreach explicitly for Prospects, Sequences and Pipeline. Existing campaigns without explicit capabilities retain Outreach. These records live in the shared plan and in its standalone snapshots. The campaign's source workbook stays unchanged. A draft does not count as outreach. Pipeline totals show current stages per contact, not historical conversions or CRM activity.
 
-The CLI uses the same operations as MCP. Prefix the names below with projects_ for MCP. In the examples rudi-projects requires --dir or RUDI_PROJECTS_DIR pointing to the authorized plan folder.
+Use `outreach` for prospect, sequence and pipeline actions, `deliverables list` and `deliverables save` for outputs, and `initiatives analytics` for counts. Check the installed CLI and MCP reference for exact names and compatibility aliases. Keep `--dir` or `RUDI_PROJECTS_DIR` scoped to the authorized folder.
 
-- prospects accepts query, wave, stage or recordId. prospect creates with a prospect object containing name and company. Pass prospect.id to edit. Add optional role, profile, opening, jobUrl, email, priority (string), owner, tools, notes and wave.
-- sequences accepts query, prospectId or recordId. sequence takes a sequence object with name, optional prospectId and at least one of connection, followup or email. Subject and notes are optional. Leave prospectId empty for a reusable draft.
-- pipeline lists contacts and counts by current stage. move takes prospectId and stage. Optional followUp (YYYY-MM-DD) and nextAction fields record a reminder. Changes append a timestamped stage transition. Do not contact is a suppression label. No messages are sent.
-- deliverables lists project outputs. deliverable takes an object with name and optional owner, due date (due), status, criteria, link and notes. Supply deliverable.id for edits.
-- analytics calculates current contact or deliverable counts, task statuses and quality over the full schedule. The editor can narrow the view to a single week. For completed tasks, use optional `completedOn` (YYYY-MM-DD) and `review` (`correct`, `error` or an empty string to clear). The `quality` result lists completed, reviewed, errors and a percentage rate. With no reviews the rate is null.
+- `outreach prospects` accepts query, wave, stage or recordId. `outreach prospect` creates a contact with a prospect object containing name and company. Pass prospect.id to edit. Add optional role, profile, opening, jobUrl, email, priority (string), owner, tools, notes and wave.
+- `outreach sequences` accepts query, prospectId or recordId. `outreach sequence` takes a sequence object with name, optional prospectId and at least one of connection, followup or email. Subject and notes are optional. Leave prospectId empty for a reusable draft.
+- `outreach pipeline` lists contacts and counts by current stage. `outreach move` takes prospectId and stage. Optional followUp (YYYY-MM-DD) and nextAction fields record a reminder. Changes append a timestamped stage transition. Do not contact is a suppression label. No messages are sent.
+- `deliverables list` shows initiative outputs. `deliverables save` takes an object with name and optional owner, due date (due), status, criteria, link and notes. Supply deliverable.id for edits.
+- `initiatives analytics` calculates current contact or deliverable counts, task statuses and quality over the full schedule. The editor can narrow the view to a single week. For completed tasks, use optional `completedOn` (YYYY-MM-DD) and `review` (`correct`, `error` or an empty string to clear). The `quality` result lists completed, reviewed, errors and a percentage rate. With no reviews the rate is null.
 
-Every operation takes the plan id. Reads use numeric offset and limit (default 10, maximum 50) for record lists. All writes need the current revision from the latest read or successful edit. Read returns the brief, team and tasks plus record counts. Use the paginated tools for individual records. Reload an open editor after an external edit.
+Each command takes the initiative ID. Reads use numeric offset and limit (default 10, maximum 50) for record lists. All writes need the current revision from the latest read or successful edit. `initiatives read` returns the brief, team and tasks plus record counts. Use the paginated tools for individual records. Reload an open editor after an external edit.
 
 ### Single-file rehearsal
 
@@ -330,13 +336,13 @@ The [K–12 initiative tree pilot](docs/k12-initiative-tree.md) exercises a fict
 
 CLI, editor and MCP commands stay in their selected directory by default.
 Use the parent folder of the selected plan for private, directory-only access.
-For example, `node scripts/projects.mjs list --direct --dir /work/music`
+For example, `node scripts/projects.mjs initiatives list --direct --dir /work/music`
 ignores all registrations. Use both flags for every command in an isolated
 workspace, including MCP or the editor. The same ID can be used independently
 in different workspaces.
 
 For combined discovery, register only folders belonging to the same owner.
-Opt in explicitly with `node scripts/projects.mjs list --registered --dir /work/plans`
+Opt in explicitly with `node scripts/projects.mjs initiatives list --registered --dir /work/plans`
 or `node scripts/projects.mjs mcp --registered --dir /work/plans`.
 Update the internal MCP launch arguments on upgrade. Older installations may
 automatically follow mappings and may not support these flags. Verify installed
@@ -506,7 +512,7 @@ Local CLI and stdio MCP use the same JSON. See `rudi-projects --help runs start`
 Keep the verified directory options on every call. Local changes advance the
 file revision. A repeated start key is refused. Reopen the saved run after an
 interruption. Local Operations with workflows use file format 6 and the
-existing 4 MB limit. Update all editors to 0.9.31 before saving these files.
+existing 4 MB limit. Update all editors to 0.9.32 before saving these files.
 The workflow, input, results and history are private to the holder of that file.
 Hosted run records are stored separately from plan exports. Direct transfer
 between local and hosted workflow stores is unsupported. Choose the destination

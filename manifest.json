@@ -2,9 +2,9 @@
   "id": "stack:rudi-projects",
   "kind": "stack",
   "name": "RUDI Workspace",
-  "version": "0.9.31",
+  "version": "0.9.32",
   "runtime": "node",
-  "description": "Where people and AI teammates get work done. Manage projects, campaigns and operations with RUDI Workspace.",
+  "description": "Where people and AI teammates get work done. Organize initiatives in RUDI Workspace as Projects, Campaigns or Operations.",
   "command": [
     "node",
     "scripts/projects.mjs",

@@ -2,7 +2,7 @@
 
 **Where people and AI teammates get work done.** RUDI stands for Responsible Use of Digital Intelligence.
 
-RUDI Workspace brings Projects, Campaigns and Operations together in one workspace. Operations retain the saved type `role` for compatibility. Existing URLs, the stack ID and compatibility calls remain supported.
+RUDI Workspace organizes work into three types of initiatives. Projects cover defined outcomes, Campaigns coordinate deliverables and outreach, and Operations handle recurring work. Operations retain the saved type `role` for compatibility. Existing URLs, the stack ID and compatibility calls remain supported.
 
 [Open the private workspace](https://workspace.learnrudi.com/) · [Try the public demo](https://demo.workspace.learnrudi.com/) · [Read the architecture and capability guide](docs/architecture.md)
 
@@ -61,9 +61,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-### Set up a workforce from a conversation
+### Set up a workspace from a conversation
 
-With the [Owner MCP setup tools](docs/remote-mcp.md#review-a-workforce-setup-in-codex-or-claude),
+With the [Owner MCP setup tools](docs/remote-mcp.md#review-a-workspace-setup-in-codex-or-claude),
 an authorized owner can review multiple Operations, setup Projects, shared
 specialists, tasks, Library links and workflows in Codex or Claude. Revise
 the selection in chat and confirm the exact preview before saving. No run,
@@ -108,18 +108,18 @@ parcel research and require both finance and zoning before the final brief.
 Add a specialist once to Team and update the workflow for new requests.
 Use a separate Project when a request needs its own timeline and membership.
 
-### Local tools in 0.9.31
+### Local tools
 
-The 0.9.31 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.32 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
 and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
-aliases for the same 32 operations. Use only one name per edit. The restricted
+aliases for the same actions. Use only one name per edit. The restricted
 report-only session still exposes only `projects_report`.
 
-Use `teams_member_save` (CLI `member`) for profiles and `teams_inbox` (CLI
-`inbox`) for direct assignments. Set `task.assignee` in `tasks_save` to the
+Use `teams_member_save` (CLI `teams member_save`) for profiles and `teams_inbox` (CLI
+`teams inbox`) for direct assignments. Set `task.assignee` in `tasks_save` to the
 full list of exact Team names separated by commas. Omit it to keep the list
 or send an empty string to clear it. Confirm a human supervisor before
 assigning an AI teammate. Assignments never launch agents or grant access.
@@ -194,7 +194,7 @@ New projects start with a Project Manager, campaigns with a Campaign Manager
 and operations (stored as `role`) with an Operations Manager. All three use
 `rudi-initiative-manager`. Reuse existing manager names and assignments.
 When the human is confirmed,
-`create` accepts `supervisor` as a display name on supporting writers. With
+`initiatives create` accepts `supervisor` as a display name on supporting writers. With
 an older writer, verify the result and use revision-checked `member` edits.
 Leave missing supervision at Setup required. Reconcile existing initiatives
 only during authorized work. A profile grants no access or execution.
@@ -209,7 +209,7 @@ only during authorized work. A profile grants no access or execution.
 | **Campaign** · Reach hiring teams | In Pipeline find Avery Chen, then look at the draft invitation in Sequences. Avery’s opening is the basis for the Operations example. |
 | **Operation** · Inbox Coordinator | Select **Triage Agent** to see its skills, context, supervisor and limits. Open **Resolve exceptions** on Overview to find the refund decision and the missing order. Compare the four messages in Library with the drafts in Deliverables. |
 
-[Open the public Portfolio Gantt](https://demo.workspace.learnrudi.com/portfolio) to compare all three sample schedules, including edits saved in this browser. Select a workstream to see progress, dates and its work items in the sidebar. Choose a work item for its details or **Back to workstream** to return. Try **All tasks** or **Milestones**, then choose **Open Gantt** to edit one plan. Use the title or the arrow beside **Portfolio** to change plans. The menu also includes **Edit project brief and dates**. On phones, open **View options** for filters and scale.
+[Open the public Portfolio Gantt](https://demo.workspace.learnrudi.com/portfolio) to compare all three sample schedules, including edits saved in this browser. Select a workstream to see progress, dates and its work items in the sidebar. Choose a work item for its details or **Back to workstream** to return. Try **All tasks** or **Milestones**, then choose **Open Gantt** to edit one plan. Use the title or the arrow beside **Portfolio** to change plans. The menu also includes **Edit initiative brief and dates**. On phones, open **View options** for filters and scale.
 
 Select the RUDI wordmark to return to Overview or **Portfolio** to switch initiatives. On smaller screens, open **More views** for tabs that do not fit. The [examples gallery](https://demo.workspace.learnrudi.com/?examples) is still available from Settings, and the standalone editor opens there. Existing inbox links keep the original `role` identifier.
 
@@ -360,8 +360,8 @@ node scripts/task-manager-pilot.mjs --html > output-preview.private.html
 For an authorized saved project, substitute its verified folder and ID.
 
 ```sh
-node scripts/projects.mjs report '{"id":"sample"}' --direct --dir /work/plans
-node scripts/projects.mjs report '{"id":"sample"}' --direct --dir /work/plans --every 15 --checks 4
+node scripts/projects.mjs initiatives report '{"id":"sample"}' --direct --dir /work/plans
+node scripts/projects.mjs initiatives report '{"id":"sample"}' --direct --dir /work/plans --every 15 --checks 4
 node scripts/projects.mjs mcp --report-only sample --direct --dir /work/plans
 ```
 
@@ -532,11 +532,11 @@ Here is a complete demo using Node 24 on macOS or Linux. Start from the reposito
 
 ```sh
 export RUDI_PROJECTS_DIR="$(mktemp -d)"
-node scripts/projects.mjs create '{"id":"sample","name":"Launch","month":"2027-04","type":"project"}'
+node scripts/projects.mjs initiatives create '{"id":"sample","name":"Launch","month":"2027-04","type":"project"}'
 node scripts/projects.mjs serve sample
 ```
 
-Add a task and save it. Stop the local server with Control-C. Run `node scripts/projects.mjs read '{"id":"sample"}'` in the same shell to find the ID and kind. Create a private `profile.local.json` outside version control. Replace the sample ID below with the exact ID returned by the CLI.
+Add a task and save it. Stop the local server with Control-C. Run `node scripts/projects.mjs initiatives read '{"id":"sample"}'` in the same shell to find the ID and kind. Create a private `profile.local.json` outside version control. Replace the sample ID below with the exact ID returned by the CLI.
 
 ```json
 {

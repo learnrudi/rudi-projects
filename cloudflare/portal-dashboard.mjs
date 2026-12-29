@@ -36,7 +36,7 @@ async function request(action,fields={}){
   return card;
 }
 const role=labels[data.plans[0].role];
-accountMenu(role,false,guestPortal?"Project guest":role);
+accountMenu(role,false,guestPortal?"Workspace guest":role);
 if(data.manageSlug)enablePersonalCard();
 // Share one bookmark. Keep the original audience-specific endpoint in home
 // for refreshes so an API response can never follow a sign-in redirect.

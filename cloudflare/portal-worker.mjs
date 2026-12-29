@@ -190,8 +190,8 @@ async function serve(request,env){
   if(!dest.private||dest.previewId!==undefined){
     tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined);
     if(!tabs)return reply(404);
-    if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan or any files.");
-    if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the project owner.");
+    if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the initiative or any files.");
+    if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the initiative owner.");
   }
   if(dest.page==="dashboard")return workspace(await viewerDashboard(env.DB,actor.email,config,record,tabs,dest.guest));
   if(dest.page==="pdf"){
@@ -206,5 +206,5 @@ async function serve(request,env){
   return reply(404);
 }
 export default {async fetch(request,env){
-  try{return await whileAvailable(env,()=>serve(request,env))}catch{return reply(503,"Project temporarily unavailable.")}
+  try{return await whileAvailable(env,()=>serve(request,env))}catch{return reply(503,"Workspace temporarily unavailable.")}
 }};
