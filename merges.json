@@ -843,6 +843,12 @@
       "title": "Compare assignment connectors and preserve agent identity on rename in Owner MCP 0.9.39",
       "merged_at": "2026-12-29T19:53:21Z",
       "merge_commit_sha": "06ad52be231b3e1bf18f605f3788403d34ceaf0c"
+    },
+    {
+      "number": 142,
+      "title": "Simplify Portfolio navigation and organize the combined Library",
+      "merged_at": "2026-12-29T20:01:58Z",
+      "merge_commit_sha": "fa3daf1ff459f8af6bf63c43eb178201e9c26e28"
     }
   ]
 }
