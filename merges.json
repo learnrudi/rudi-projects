@@ -851,6 +851,12 @@
       "merge_commit_sha": "fa3daf1ff459f8af6bf63c43eb178201e9c26e28"
     },
     {
+      "number": 143,
+      "title": "Add owner-only outreach tools and guided campaign enrollment to hosted MCP",
+      "merged_at": "2026-12-29T21:03:31Z",
+      "merge_commit_sha": "c696734747bc41f5005d9080164dbdf9bc8d6599"
+    },
+    {
       "number": 144,
       "title": "Review deliverables and navigate visible tasks in the Workspace sidebar",
       "merged_at": "2026-12-29T20:52:47Z",
