@@ -807,6 +807,12 @@
       "title": "Check Workforce and directory schemas together before Owner MCP rollout",
       "merged_at": "2026-12-29T14:28:30Z",
       "merge_commit_sha": "22711d58b6d32e74a39610d4f3d14edd4f3b786e"
+    },
+    {
+      "number": 136,
+      "title": "Bootstrap client Workspace v2 folders and link existing hosted campaigns",
+      "merged_at": "2026-12-29T14:53:05Z",
+      "merge_commit_sha": "81116691ee56d1e2b350c530ae7a71f88b3ff46e"
     }
   ]
 }
