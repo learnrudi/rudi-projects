@@ -3,7 +3,10 @@ import {z} from "zod";
 const scope={organization:z.literal("rudi")};
 const page={offset:z.int().min(0).max(1000000).optional(),limit:z.int().min(1).max(25).optional()};
 const key=z.string().regex(/^[a-z][a-z0-9-]{1,47}$/);
-const label=z.string().trim().min(1).max(80).regex(/^[\p{L}\p{N}][\p{L}\p{N} .+#&()_-]*$/u);
+// JSON Schema consumers may reject Unicode property escapes without the JS u flag.
+const labelPattern=/^[\p{L}\p{N}][\p{L}\p{N} .+#&()_-]*$/u;
+const label=z.string().trim().min(1).max(80).refine(value=>labelPattern.test(value))
+  .describe("Start with a letter or number. Use letters, numbers, spaces or .+#&()_- only.");
 const skills=z.array(label).max(24),connectors=z.array(key).max(16);
 const permission=z.enum(["read","write"]);
 const policy={id:z.uuid(),sourceId:key,actions:z.array(permission).max(2),

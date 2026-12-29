@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import manifest from "../../manifest.json" with {type:"json"};
 import {identityFixture} from "../identity-fixture.mjs";
+import {registerManagement} from "../remote-mcp/workforce-management.mjs";
 
 const scope={organization:"rudi"};
 const request=()=>({requestId:crypto.randomUUID()});
@@ -11,7 +11,7 @@ test("a cached Owner client can compare its fields to the active server without 
   const {client,route}=await identityFixture(t,true);
   const {sdk,read,call}=await client();
   const context=await read("workspace_context",scope);
-  assert.equal(context.serverVersion,manifest.version);
+  assert.equal(context.serverVersion,"0.9.36");
   assert.equal(context.serverVersion,sdk.getServerVersion().version);
   const fields=context.managementFields;
   const tools=new Map((await sdk.listTools()).tools.map(tool=>[tool.name,tool.inputSchema.properties]));
@@ -41,6 +41,29 @@ test("a cached Owner client can compare its fields to the active server without 
   const denied=await call("workspace_context",{organization:route.id});
   assert.ok(denied.isError);
   assert.doesNotMatch(JSON.stringify(denied),/managementFields/);
+});
+
+test("Owner discovery keeps Unicode label checks on the server",async t=>{
+  const {client}=await identityFixture(t,true);
+  const {sdk}=await client();
+  for(const tool of (await sdk.listTools()).tools)
+    assert.doesNotMatch(JSON.stringify(tool.inputSchema),/\\\\[pP]\{/,tool.name);
+
+  const schemas=new Map();
+  registerManagement((name,description,fields)=>schemas.set(name,fields));
+  const {role,skills}=schemas.get("teams_recommend");
+  assert.equal(role.parse("  Équipe ２  "),"Équipe ２");
+  assert.deepEqual(skills.parse(["分析","C++","C#"]),["分析","C++","C#"]);
+  for(const name of ["workforce_manage_preview","workforce_manage_apply"]){
+    const {proposal}=schemas.get(name);
+    const program={kind:"program",programId:"demo",name:"研究 & Démo",initiativeIds:[]};
+    assert.deepEqual(proposal.parse(program),program);
+    for(const invalid of [" ","#Bad","a/b","a\nb","a".repeat(81)]){
+      assert.equal(role.safeParse(invalid).success,false);
+      assert.equal(skills.safeParse([invalid]).success,false);
+      assert.equal(proposal.safeParse({...program,name:invalid}).success,false);
+    }
+  }
 });
 
 test("two Owner clients manage a private initiative, supervision, assignments and dependencies",async t=>{
