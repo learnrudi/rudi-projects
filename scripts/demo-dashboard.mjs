@@ -28,15 +28,16 @@ function demoSummary({source,path,slug}){
   const original=samples.find(p=>p.type===slug);
   const sameRoster=original&&team.every((m,i)=>m.name===original.team[i]?.name);
   const reports=new Set(team.filter(m=>me&&m.supervisor===me).map(m=>m.name));
-  const work=tasks.map(({id,name,end,status,kind,assignee})=>{
+  const work=tasks.map(({id,name,start,end,status,kind,assignee})=>{
     const names=(assignee||"").split(",").map(s=>s.trim());
     const mine=names.includes(me)?"direct":names.some(n=>reports.has(n))?"supervised":undefined;
-    return {id,name,end,status,kind,assignee,mine};
+    return {id,name,start,end,status,kind,assignee,mine};
   });
   const done=work.filter(t=>t.status==="Done").length;
   const libraryVisible=!(source.tabs??[]).some(tab=>tab.id==="library"&&!tab.visible);
   const library=libraryVisible?(source.library?.items??[]).map(({title})=>({title})):undefined;
   return {slug,path,name,type,role:"local",me,teamVisible:true,scheduleVisible:true,library,
+    demoGantt:!(source.tabs??[]).some(tab=>tab.id==="gantt"&&!tab.visible),
     planRevision:sameRoster?"sample":undefined,
     team:team.map(m=>sameRoster&&m.name==="Alex Rivera"?{...m,identity:"sample-alex"}:m),
     tasks:work,done,total:work.length,finish:type==="role"?null:bounds(source)[1],
@@ -81,8 +82,8 @@ const local={
   settings:demoSettings,today:demoDate,read:demoSnapshot,
   countNote:"Sample data for January 13, 2027. Edits stay in this browser."
 };
-function demoPortfolio(parent,plans,page,id,chart){
-  return portfolioViews(parent,plans,page,id,{chart});
+function demoPortfolio(plans,chart){
+  return {chart};
 }
 dashboard(demoSnapshot(),{examples:false,local,portfolioView:demoPortfolio});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});

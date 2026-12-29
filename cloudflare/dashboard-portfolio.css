@@ -7,7 +7,6 @@
 .portfolioTools :is(input,select){font-size:14px;background:transparent}
 .portfolioTools input{flex:0 1 220px}
 .unitFilter{min-width:0;max-width:min(20%,205px)}
-.ganttLink{margin-left:auto;font-size:14px;white-space:nowrap;line-height:var(--control-primary)}
 .planRow{position:relative}
 .planTitle{display:grid;justify-items:start;min-width:0;gap:1px}
 .planContext{color:var(--muted);font-size:12px}
@@ -131,7 +130,6 @@
 .portfolioSheet label select{display:block;margin-top:3px;font-weight:400;color:var(--ink)}
 .viewActions{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:6px}
 .viewActions .primary{background:var(--teal)}
-.sheetGantt{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;border-top:1px solid var(--rule);font-size:14px}
 @media(max-width:649px){
  .portfolioSheet{margin:auto 0 0;width:100%;max-width:none;padding:16px 20px max(12px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
 }

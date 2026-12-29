@@ -1,17 +1,51 @@
 .initiativeAccess fieldset{min-width:0;margin:14px 0;padding:8px 14px;border:1px solid var(--rule);border-radius:8px}
 .initiativeAccess legend{font-weight:600}
 .initiativeAccess button+button{margin-left:10px}
-/* Keep the existing link as the compact menu's target. Use the view
-   switcher for desktop navigation so the owner has only one visible link. */
-.dashboard .combinedViews+.portfolioHeading .ganttLink{display:none}
-.dashboard .combinedViews{gap:5px;padding-bottom:12px;box-shadow:none}
-.dashboard .combinedViews a{padding:0 15px;min-height:44px;border-radius:7px}
-.dashboard .combinedViews a[aria-current]{background:var(--soft);box-shadow:none}
-.combinedLibrary,.combinedTimeline{display:grid;gap:16px;overflow-wrap:anywhere}
-.combinedLibrary .blockTop{flex-wrap:wrap;gap:8px}
-.combinedLibrary .workLine{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
-.combinedLibrary .workLine span+span{white-space:nowrap;color:var(--muted);font-size:12px}
+.portfolioHeading .portfolioMode{width:98px;flex:none;color:var(--ink);font-weight:600}
+@media(width>930px){
+ .portfolioHeading:has(.portfolioMode){grid-template-columns:auto minmax(0,1fr) auto}
+ .portfolioMode{grid-area:2/1}
+ .portfolioHeading:has(.portfolioMode) nav{grid-column:1/3}
+ .portfolioMode~.createActions{grid-column:3}
+ .portfolioMode~.portfolioTools{grid-area:2/2/3/-1}
+ .portfolioMode~.portfolioTools .planSearch{min-width:108px}
+}
+@media(max-width:930px){
+ .portfolioMode~.viewPicker{order:-1;min-width:44px}
+ .portfolioMode~.portfolioTools .planSearch{min-width:0}
+ .portfolioMode~.portfolioTools{min-width:0}
+}
+@media(max-width:410px){
+ .portfolioHeading .portfolioMode{width:88px}
+ .portfolioMode~.viewPicker::after,.portfolioMode~.viewPicker .viewCount{display:none}
+ .portfolioMode~.viewPicker{gap:4px}
+}
+@media(max-width:359px){
+ .portfolioMode~.viewPicker .viewCaption{display:none}
+ .portfolioMode~.viewPicker{justify-content:center}
+}
+.fullChart{display:flex;align-items:center;justify-content:flex-end;min-height:44px;font-size:14px}
+.combinedLibrary,.combinedTimeline{display:grid;gap:12px;overflow-wrap:anywhere}
+.combinedLibrary{grid-template-columns:minmax(0,1fr)}
+.combinedLibrary .documentTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;background:var(--wash);border-radius:7px}
+.documentTools input{flex:1 1 212px;max-width:100%;height:var(--select-target);font-size:14px;background:var(--paper)}
+.documentTools select{width:130px}
+.documentTools span,.documentCount{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.documentTools span{margin-left:auto}
+.combinedLibrary .workBlock{margin:0 0 24px}
+.combinedLibrary .blockTop{flex-wrap:wrap;gap:0 10px;justify-content:flex-start;padding-bottom:2px;min-height:44px}
+.combinedLibrary .blockTop a{margin-left:auto;display:flex;align-items:center;min-height:44px}
+.combinedLibrary .workLine{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 0}
+.combinedLibrary .workLine[hidden]{display:none}
+.combinedLibrary .moreDocuments{min-height:44px;color:var(--teal);font-size:14px}
+.combinedLibrary .workLine span+span{white-space:nowrap;color:var(--teal);font-size:13px}
+.combinedLibrary .workLine :is(small,a){display:block;font-size:13px;margin-top:4px}
+.combinedLibrary .workLine small{color:var(--muted)}
 .combinedLibrary p,.combinedTimeline p{color:var(--muted);font-size:14px}
+@media(max-width:600px){
+ .documentTools input{flex-basis:100%}
+ .combinedLibrary .blockTop h2{width:100%}
+}
 .combinedTimeline{gap:0;font-size:14px;border-top:1px solid var(--rule)}
 .combinedTimeline section{margin:0;padding:0;border:0}
 .timelineRow{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:14px;align-items:center;border-bottom:1px solid var(--rule)}
@@ -31,5 +65,4 @@
   .timelineTrack{height:18px}
   .timelineHeader strong{display:none}
   .timelineRow>div:first-child{padding-bottom:4px}
-  .dashboard .combinedViews a{padding-inline:11px}
 }

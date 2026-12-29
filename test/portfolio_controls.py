@@ -18,7 +18,5 @@ def choose_type(page, title):
 
 def open_gantt(page):
     page.locator(".portfolioHeading").wait_for()
-    if page.locator(".viewPicker").is_visible():
-        view_sheet(page).get_by_role("link", name="Portfolio Gantt", exact=False).click()
-    else:
-        page.get_by_role("link", name="Portfolio Gantt").click()
+    page.locator(".portfolioMode").select_option("gantt")
+    page.get_by_role("link", name="Open full portfolio Gantt").click()

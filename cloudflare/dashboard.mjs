@@ -291,8 +291,8 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout,po
       return workspaceAccess(root,plans,creator,examples);
     }
     if(tab==="portfolio"){
-      if(portfolioView?.(root,plans,page,id,canCombine))return;
-      typeNav=portfolio(plans,page,creator,units,canCombine,save,id,draw,id==="unit"?value:undefined);
+      const options=portfolioView?.(plans,canCombine);
+      typeNav=portfolio(plans,page,creator,units,options,save,id,draw,value);
       typeNav.scrollLeft=offset;
       tabSizes.observe(typeNav);
       return;

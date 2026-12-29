@@ -159,7 +159,7 @@ function portfolioMatches(plans,unit,chosen){
 }
 
 // The sheet holds draft settings. Closing it or pressing Escape leaves the list alone.
-function portfolioSheet({plans,page,filter,lifecycle,search,gantt,apply}){
+function portfolioSheet({plans,page,filter,lifecycle,search,apply}){
   const dialog=panelFor("Portfolio view");
   dialog.classList.add("portfolioSheet");
   const form=node(dialog,"form");
@@ -205,7 +205,6 @@ function portfolioSheet({plans,page,filter,lifecycle,search,gantt,apply}){
     dialog.close();
     apply(type.value,unit?.value,status?.value??"Current");
   };
-  if(gantt)link(dialog,"Portfolio Gantt →",gantt.href,"sheetGantt");
   update();
 }
 
@@ -245,13 +244,16 @@ function compactPortfolio(top,search,open){
   };
 }
 
-function portfolio(plans,page,creator,units,canCombine,save,selected,redraw,linkedUnit){
+function portfolio(plans,page,creator,units,options,save,selected,redraw,value){
   const kind=Object.keys(planKinds).find(key=>planKinds[key]===portfolioTabs[page]);
   const top=node(root,"div",undefined,"portfolioHeading");
   const types=node(top,"nav");
   types.setAttribute("aria-label","Initiative type");
   const state=history.state?.portfolio??{};
   const enabled=units?.enabled;
+  const linkedUnit=selected==="unit"?value:undefined;
+  const views=options&&portfolioViews(top,plans,linkedUnit?null:value||selected,options);
+  const source=()=>views?views.source():plans;
   const tools=node(top,"div",undefined,"portfolioTools");
   const categories=[];
   for(const [name,title] of Object.entries(portfolioTabs)){
@@ -262,33 +264,32 @@ function portfolio(plans,page,creator,units,canCombine,save,selected,redraw,link
     const count=node(a,"span",undefined,"typeCount");
     count.setAttribute("aria-hidden","true");
     categories.push({title,count,a,name});
+    a.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;
+      e.preventDefault();
+      changeType(name,filter?.value,lifecycle?.select.value??"Current");
+    };
   }
   const search=node(tools,"input",undefined,"planSearch");
   search.type="search";
-  search.placeholder="Search";
+  search.placeholder="Search initiatives";
   search.setAttribute("aria-label",kind?"Search "+planKinds[kind].toLowerCase():"Search initiatives");
   search.value=state.query||"";
   const initialUnit=linkedUnit==="none"||units?.items.some(item=>item.id===linkedUnit)?linkedUnit:state.unit;
   const filter=enabled?portfolioFilter(tools,units,initialUnit):null;
   const lifecycle=statusFilter(tools,plans,state.status??selected);
-  if(!kind&&canCombine){
-    const gantt=link(tools,"",canCombine===true?home+"/portfolio":canCombine,"ganttLink");
-    gantt.title="All initiatives you own";
-    gantt.setAttribute("aria-label","Portfolio Gantt");
-    node(gantt,"span","Portfolio ");
-    gantt.append("Gantt");
-    node(gantt,"span"," →");
+  const address=(name,status)=>"#"+name+(status==="Current"?"":"/"+status)+
+    (views&&views.pick.value!=="list"?"/"+views.pick.value:"");
+  function changeType(next,unit,status){
+    history.pushState({portfolio:{query:search.value,unit,status}},"",address(next,status));
+    redraw();
+    const target=root.querySelector(".viewPicker");
+    (target.getClientRects().length?target:root.querySelector(".portfolioHeading nav [aria-current]")).focus();
   }
   const compact=compactPortfolio(top,search,()=>portfolioSheet({
-    plans,page,filter,lifecycle,search,gantt:tools.querySelector(".ganttLink"),
+    plans:source(),page,filter,lifecycle,search,
     apply(next,unit,status){
-      if(next!==page){
-        const suffix=status==="Current"?"":"/"+status;
-        history.pushState({portfolio:{query:search.value,unit,status}},"","#"+next+suffix);
-        redraw();
-        root.querySelector(".viewPicker").focus();
-        return;
-      }
+      if(next!==page)return changeType(next,unit,status);
       if(filter)filter.value=unit;
       if(lifecycle)lifecycle.select.value=status;
       display();
@@ -305,34 +306,42 @@ function portfolio(plans,page,creator,units,canCombine,save,selected,redraw,link
   function display(){
     const unit=filter?.value;
     const chosen=lifecycle?.select.value??"Current";
-    const visible=portfolioMatches(plans,unit,chosen);
-    const suffix=chosen==="Current"?"":"/"+chosen;
+    const query=search.value.trim().toLowerCase();
+    const visible=portfolioMatches(source(),unit,chosen).filter(p=>p.name.toLowerCase().includes(query));
     for(const {title,count,a,name} of categories){
-      a.href="#"+name+suffix;
+      a.href=address(name,chosen);
       count.textContent=title==="All Initiatives"?visible.length:visible.filter(p=>planKinds[p.type]===title).length;
     }
+    const matches=visible.filter(p=>!kind||p.type===kind);
+    const isList=!views||views.pick.value==="list";
     rows.replaceChildren();
-    const query=search.value.trim().toLowerCase();
-    for(const p of visible)if((!kind||p.type===kind)&&p.name.toLowerCase().includes(query))planRow(rows,p,{kind,units,save,creator,lifecycle});
+    if(isList){
+      for(const p of matches)planRow(rows,p,{kind,units,save,creator,lifecycle});
+    }else if(matches.length)views.render(rows,matches,!!(query||unit||kind||chosen!=="Current"));
     const criteria=[];
     if(chosen!=="Current")criteria.push(chosen==="All"?"All statuses":chosen);
     if(kind)criteria.push(planKinds[kind]);
     if(unit)criteria.push(filter.selectedOptions[0].text);
-    compact(criteria.join(" · ")||"All initiatives",rows.childElementCount,criteria.length>0);
-    head.hidden=!rows.childElementCount;
-    status.hidden=!!rows.childElementCount;
-    if(lifecycle)lifecycle.note.textContent=countLabel(rows.childElementCount,"initiative")+
+    compact(criteria.join(" · ")||"All initiatives",matches.length,criteria.length>0);
+    head.hidden=!isList||!matches.length;
+    status.hidden=!!matches.length;
+    if(lifecycle)lifecycle.note.textContent=countLabel(matches.length,"initiative")+
       (chosen==="Current"?" · Excludes archived":"");
-    status.textContent=kind&&!query&&!unit&&chosen==="Current"?"No "+planKinds[kind].toLowerCase()+" yet":plans.length?"No matching initiatives. ":"No initiatives yet.";
-    if(unit||query||chosen!=="Current")button(status,"Clear filters",()=>{
+    status.textContent=isList&&kind&&!query&&!unit&&chosen==="Current"?"No "+planKinds[kind].toLowerCase()+" yet":plans.length?"No matching initiatives. ":"No initiatives yet.";
+    if(!matches.length&&(unit||query||chosen!=="Current"||kind))button(status,"Clear filters",()=>{
+      search.value="";
+      if(kind)return changeType("portfolio","","Current");
       if(filter)filter.selectedIndex=0;
       if(lifecycle)lifecycle.select.value="Current";
-      search.value="";
       display();
       (search.getClientRects().length?search:top.querySelector(".viewPicker")).focus();
     });
-    history.replaceState({...history.state,portfolio:{query:search.value,unit,status:chosen}},"","#"+page+suffix);
+    history.replaceState({...history.state,portfolio:{query:search.value,unit,status:chosen}},"",address(page,chosen));
   }
+  if(views)views.pick.onchange=()=>{
+    history.pushState(history.state,"",address(page,lifecycle?.select.value??"Current"));
+    display();
+  };
   if(lifecycle)lifecycle.select.onchange=display;
   if(filter)filter.onchange=display;
   search.oninput=display;

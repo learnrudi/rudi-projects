@@ -7,6 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from portfolio_controls import choose_type
 
 root=Path(__file__).resolve().parents[1]
 online=len(sys.argv)>1
@@ -81,9 +82,9 @@ def check_dashboard(browser,files):
     expect(find(".metric strong").first).to_have_text("3")
     find("a[href='#portfolio']").first.click()
     expect(find(".planRow")).to_have_count(3)
-    views=page.get_by_role("navigation",name="Portfolio views")
-    expect(views.locator("a")).to_have_text(["Initiatives","Gantt","Library"])
-    views.get_by_text("Library").click()
+    views=page.get_by_role("combobox", name="Portfolio view", exact=True)
+    expect(views.locator("option")).to_have_text(["List", "Gantt", "Library"])
+    views.select_option("library")
     expect(find(".combinedLibrary .workBlock")).to_have_count(3)
     expect(find(".combinedLibrary")).to_contain_text("Inbox Coordinator job description")
     assert not find(".combinedLibrary a[href^='http']").count()
@@ -92,7 +93,7 @@ def check_dashboard(browser,files):
     for width in (320,768,1280,390):
         page.set_viewport_size({"width":width,"height":820})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-    views.get_by_text("Initiatives").click()
+    views.select_option("list")
     page.get_by_role("button",name="Open search").click()
     page.get_by_label("Search initiatives").fill("not here")
     expect(find(".planList")).to_contain_text("No matching initiatives")
@@ -284,6 +285,61 @@ def check_drawer(page,width):
     page.keyboard.press("Escape")
     expect(row).to_be_focused()
 
+def check_portfolio_filters(browser,files):
+    for width,height in [(1366,900),(768,1024),(1180,820),(540,820),(320,700)]:
+        page=open_demo(browser,files,width,width<1300,"/workspace#portfolio")
+        page.set_viewport_size({"width":width,"height":height})
+        find=page.locator
+        views=page.get_by_role("combobox",name="Portfolio view",exact=True)
+        expect(find(".combinedViews")).to_have_count(0)
+        for category,name in [("Campaigns","Reach hiring teams"),("Projects","Build RUDI Workspace"),("Operations","Inbox Coordinator")]:
+            choose_type(page,category)
+            for mode,selector in [("list",".planName"),("gantt",".timelineProject"),("library",".combinedLibrary h2")]:
+                views.select_option(mode)
+                expect(find(selector)).to_have_text([name])
+                expect(find(".fullChart")).to_have_count(0)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,mode)
+        choose_type(page,"All Initiatives")
+        expect(views).to_have_value("library")
+        expect(find(".combinedLibrary h2")).to_have_count(3)
+        group=find(".combinedLibrary .workBlock").first
+        toggle=group.locator(".moreDocuments")
+        expect(group.locator(".workLine:visible")).to_have_count(5)
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        assert group.locator(".workLine:visible").count()>5
+        toggle.click()
+        expect(group.locator(".workLine:visible")).to_have_count(5)
+        docs=page.get_by_label("Search document titles")
+        assert docs.bounding_box()["width"]>=170,width
+        docs.fill("job description")
+        expect(find(".combinedLibrary h2")).to_have_text(["Inbox Coordinator"])
+        page.get_by_label("Organize documents").select_option("title")
+        expect(find(".combinedLibrary .workLine").first).to_contain_text("Inbox Coordinator")
+        docs.fill("no such file")
+        expect(find(".combinedLibrary .workLine")).to_have_count(0)
+        page.get_by_role("button",name="Clear document search").click()
+        expect(docs).to_have_value("")
+        if width<=930:
+            page.get_by_role("button",name="Open search").click()
+        search=page.get_by_label("Search initiatives",exact=True)
+        search.fill("hiring")
+        for mode,selector in [("gantt",".timelineProject"),("library",".combinedLibrary h2"),("list",".planName")]:
+            views.select_option(mode)
+            expect(find(selector)).to_have_text(["Reach hiring teams"])
+            expect(search).to_have_value("hiring")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(width,mode)
+        page.go_back()
+        expect(views).to_have_value("library")
+        page.reload()
+        expect(find(".combinedLibrary h2")).to_have_text(["Reach hiring teams"])
+        search.fill("no matching initiative")
+        expect(find(".combinedLibrary")).to_have_count(0)
+        page.get_by_role("button",name="Clear filters").click()
+        expect(find(".combinedLibrary h2")).to_have_count(3)
+        page.close()
+    print("PASS portfolio filters, document search, history and narrow layouts")
+
 def check_portfolio(browser,files):
     page=open_gallery(browser,files,1280)
     find=page.locator
@@ -401,6 +457,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
     check_workspace_demo(browser,files)
     check_profile(browser,files)
     check_button_sizes(browser,files)
+    check_portfolio_filters(browser,files)
     check_portfolio(browser,files)
     first=open_gallery(browser,files,390)
     exercise(first)
