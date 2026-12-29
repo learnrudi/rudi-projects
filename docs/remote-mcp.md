@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.32 owner Worker has 22 reads and nine writes. An explicitly enabled portal also exposes its own documents_save tool.
+The 0.9.35 owner Worker has 22 reads and nine writes. An explicitly enabled portal also exposes its own documents_save tool.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -282,6 +282,42 @@ Portfolio and Owner MCP share the same assignment. A failed assignment
 rolls back the entire edit. Turning units off hides the assignments and
 preserves them. Unit selection leaves the Team, access and exported
 plan contents unchanged. Local tools and read-only portals have no unit edits.
+
+### Check the loaded tools in Codex and Claude Code
+
+Check the active RUDI Owner schema with `workspace_context` after selection.
+Compare `serverVersion` and `managementFields` with the tools loaded in this
+chat. A matching tool count can hide missing fields. Refresh stale connector
+definitions and verify the new session before writing. Keep permissions intact.
+For a local dependency, preview `tasks_save` with `task.needs` set to the full
+list of prerequisite task IDs in that initiative. Omit to preserve, or send
+`[]` to clear. Check `dependencies.waitingFor`, then reread the saved task.
+Never substitute a display name, another initiative's ID or a task comment
+for a dependency.
+
+In Codex, refresh the existing Owner app's tools in Settings. Reopen
+the project in a fresh chat if schemas remain cached. Start a new Claude
+Code session in the same authorized checkout and verify the connection
+with `claude mcp get rudi-workspace-owner`. A connected session confirms
+transport only. Compare the host's actual input schema with the returned
+field lists. The response describes published inputs, not additional grants.
+Keep checking the selected organization, allowed writes and initiative views.
+
+| Tool | Check in the host |
+| --- | --- |
+| `business_units_list`, `initiatives_update` | `archived`, `businessUnitId`, both assignment and unit revisions |
+| `teams_member_save`, `teams_inbox` | `profileId`, `previous`, exact names, member type and supervisor |
+| `tasks_list`, `tasks_save` | `taskId`, `commentOffset`, nested `parentId`, `needs`, `assignee`, `comment`, `appendNote` |
+| `runs_read`, `runs_update` | `fileStep`, `file`, `promote` and `projectName` |
+
+Use an authorized private example. Create a human before supervising an
+agent, then assign two subtasks under one work parent. Preview a dependency
+from the second to the first. Verify that trying to start early or creating
+a cycle fails without changing the revision. Complete the first, verify
+the second is ready from the other host, then complete the remaining work.
+Compare both inboxes, the calculated parent status and the browser. Keep
+cross-initiative prerequisites distinct. Owner MCP can read them when
+permitted, but `task.needs` writes only within one initiative.
 
 ### Read and update a work task
 

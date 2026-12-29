@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.34. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.35. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-workspace --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -433,7 +433,7 @@ Read what tasks wait for in other projects: status, owner, due date, source revi
 
 ## task
 
-Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.
+Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. Supply needs to replace local dependency IDs, [] to clear, or omit to preserve. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |

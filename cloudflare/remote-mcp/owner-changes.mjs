@@ -20,7 +20,7 @@ const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:name.op
   comment:z.string().trim().min(1).max(2000).optional().describe("Append one timestamped comment to the task thread. Omit appendNote. Existing comments and notes are preserved unless notes is explicitly set."),
   start:z.iso.date().optional(),end:z.iso.date().optional(),group:name.optional(),
   assignee:z.string().max(120).optional().describe("Replace all assignees with exact comma-separated Team names. Empty string clears. Omit to preserve."),
-  needs:z.array(z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)).max(64).optional().describe("Replace local dependencies with these exact task IDs."),
+  needs:z.array(z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)).max(64).optional().describe("Replace all local dependencies with exact task IDs from this initiative. Use [] to clear. Omit to preserve. Check waitingFor on tasks_list before starting work."),
   status:z.enum(["Planned","In progress","Blocked","Done"]).optional(),notes:z.string().max(2000).optional(),
   appendNote:z.string().trim().min(1).max(600).optional().describe("Append evidence on an existing work task. Omit notes. Overflow becomes a comment.")});
 
@@ -35,7 +35,7 @@ export const mutations=[
       status:z.enum(["Paused","Archived","Automatic"]).optional()}],
   ["teams_member_save","First check directory_list. Reuse a human or supervised AI with profileId and exact member.name and type. Omit profileId for a new identity or a local edit with previous. No access, invitations, notifications or execution.",
     {...update,...memberFields}],
-  ["tasks_save","Create with task.name and task.start, plus task.parentId for a subtask. Edit by task.id. Add a comment with task.comment. Assign, reassign or share via task.assignee using exact human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
+  ["tasks_save","Create with task.name and task.start, plus task.parentId for a subtask. Edit by task.id. Set task.needs to prerequisite IDs in this initiative, [] to clear, or omit to preserve. Preview shows dependencies and readiness. Read waitingFor before starting. Use task.comment for discussion or task.appendNote for evidence. Assign, reassign or share via task.assignee using exact comma-separated human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
     {...update,task}]
 ];
 
@@ -126,7 +126,15 @@ export function prepareChange(name,row,args,read){
       return {document:row.document,lifecycle:args.status};
     }
     if(name==="initiatives_update")return patchBrief(plan,args,row.document);
-  }catch{
+  }catch(error){
+    if(name==="tasks_save"){
+      if(error.message.startsWith("These dependencies create a cycle"))
+        return {error:"This would create a dependency cycle. Check parent and subtask dependencies. No change saved."};
+      if(error.message==="Waiting for prerequisites.")
+        return {error:"Work is waiting on a prerequisite or blocked parent. Check waitingFor and prerequisites with tasks_list. No change saved."};
+      if(error.message==="This dependency is missing."||error.message==="Invalid dependencies.")
+        return {error:"Use distinct, existing task IDs from this initiative in needs. No change saved."};
+    }
     if(name==="teams_member_save")return {error:"Use a unique name and type for creation. For edits keep the exact name and type. Agents need an existing human supervisor. Check fields and supply a change."};
     if(name==="tasks_save"&&args.task?.parentId)
       return {error:"Choose a top-level work task in this initiative and the same section. Check dates, assignees, status and inherited prerequisites. No change saved."};

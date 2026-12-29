@@ -1,5 +1,13 @@
 # RUDI Workspace Owner MCP coverage
 
+For 0.9.35, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
+The RUDI Owner context reports server version and management inputs. Use the
+selected initiative's permissions for access and check readiness separately.
+A preview with local task dependencies returns the proposed prerequisite IDs,
+outstanding work and readiness. No task changes until the confirmed save.
+
+## Historical comparison
+
 The connected Owner MCP covered **26 of 62 actions** in this December 28, 2026
 review. The combined candidate covers **36 of 62**, counting the setup actions identified below. For day-to-day tasks
 alone the candidate covers **9 of 10**. Deletion still requires the editor.

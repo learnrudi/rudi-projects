@@ -28,6 +28,8 @@ test("sections persist without tasks and subtask links survive edits, moves and 
   assert.equal(child.group,"Delivery");
   assert.equal(child.parentId,parentId);
   assert.deepEqual(child.needs,[]);
+  assert.throws(()=>task({id:child.id,needs:[parentId]}),/cycle/);
+  assert.deepEqual(run("read",{id}).plan.tasks[1].needs,[]);
   assert.throws(()=>task({id:child.id,parentId:child.id}),/parent/);
   assert.throws(()=>task({id:child.id,parentId:"unknown"}),/parent/);
   assert.throws(()=>task({name:"Nested",start:"2028-01-12",parentId:child.id}),/parent/);
