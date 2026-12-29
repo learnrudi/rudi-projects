@@ -87,15 +87,15 @@ export async function maintain(operator,policy,mode){
     console.log(ready?"Verified owner setup schema.":"Owner setup schema migration required.");
     return;
   }
-  if(["--update-maintenance-owner","--verify-maintenance-owner"].includes(mode)&&!await setupSchema(run))
+  const checkRelease=["--plan-maintenance-owner","--update-maintenance-owner","--verify-maintenance-owner"].includes(mode);
+  if(checkRelease&&!await setupSchema(run))
     throw Error("Check the owner setup migration first.");
   if(mode.endsWith("-directory-owner")){
     await release("--plan-mcp-owner");
     await recheck();
     return runMigration(operator,receipt.db,mode);
   }
-  if(["--update-maintenance-owner","--verify-maintenance-owner"].includes(mode)&&
-    !await directorySchema((sql,params)=>query(api,receipt.db,sql,params)))
+  if(checkRelease&&!await directorySchema(run))
     throw Error("Check the RUDI directory migration first.");
   if(!mode.endsWith("-callback-owner"))return release(mode.replace("-maintenance-","-mcp-"));
   await release("--plan-mcp-owner");
