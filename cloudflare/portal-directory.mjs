@@ -50,7 +50,7 @@ const conflict={status:409},bad={status:400};
 const label=(s,max)=>typeof s==="string"&&s.length<=max&&s===s.trim()&&!/[\x00-\x1f]/.test(s);
 const only=(fields,input)=>Object.keys(input).every(k=>["action","id","version",...fields].includes(k));
 
-export async function editPerson(env,actor,{client},input){
+export async function editPerson(env,actor,{client,organization},input){
   const {DB:db}=env;
   if(actor.email!==env.WORKSPACE_OWNER||!await installed(db,client))return {status:403};
   const {id,version,name,action}=input;
@@ -85,7 +85,7 @@ export async function editPerson(env,actor,{client},input){
   // the edit receipt share the transaction. Never revive a dormant grant.
   const attach=db.prepare(`INSERT INTO portal_assignments(client,project,member,person_id,role,team_group)
     SELECT client,slug,?,?,?,? FROM projects WHERE ${scope} AND (${eligible})=?
-      AND NOT EXISTS(SELECT 1 FROM portal_initiative_access WHERE project=projects.slug AND member=?)
+      AND NOT EXISTS(SELECT 1 FROM ${organization?"portal_member_grants":"portal_initiative_access"} WHERE project=projects.slug AND member=?)
       AND NOT EXISTS(SELECT 1 FROM project_signin_links WHERE project=projects.slug AND member=?)`)
     .bind(member.name,id,role,group,...target,...source,member.name,member.name,member.name);
   const update=db.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?

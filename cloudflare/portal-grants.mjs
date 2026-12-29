@@ -18,34 +18,40 @@ function projection(config,plan){
   return {review,meetings};
 }
 
-export async function hasGrants(db){
+async function hasGrants(db,config){
+  if(config.organization)return true;
   return !!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portal_initiative_access'").first();
 }
 
 // These predicates apply to both the dashboard and every direct initiative URL.
-// A name alone never grants access. The original approved seat, email, audience,
-// current client, active owner and a current human assignment must all agree.
-const joined=` FROM portal_initiative_access g
-  JOIN viewer_access v ON v.id=g.viewer_id AND v.email=g.email
+// Bind grants to the enrolled organization and account, independently of
+// any primary grant. Unmigrated portals retain the original sign-in rules.
+const grantTable=config=>config.organization?"portal_member_grants":"portal_initiative_access";
+function joined(config){
+  const source=config.organization?"portal_memberships":"viewer_access";
+  const scope=config.organization?"v.client=p.client AND v.enabled=1 AND v.audience<>'owner' AND p.slug<>?":"v.project=? AND p.slug<>v.project";
+  return ` FROM ${grantTable(config)} g
+  JOIN ${source} v ON v.id=g.viewer_id AND v.email=g.email
   JOIN projects p ON p.slug=g.project
   JOIN members m ON m.project=p.slug AND m.enabled=1 AND m.role='owner'
-  WHERE v.project=? AND p.slug<>v.project AND p.active=1 AND p.client=? AND m.email=?
+  WHERE ${scope} AND p.active=1 AND p.client=? AND m.email=?
   AND EXISTS (SELECT 1 FROM json_each(p.document,'$.team') h
     WHERE h.value->>'$.type'='human' AND h.value->>'$.name'=g.member)
   AND NOT EXISTS (SELECT 1 FROM project_signin_links l WHERE l.project=p.slug AND l.member=g.member)`;
+}
 
 export async function ownerGrants(db,config,email){
-  if(!await hasGrants(db))return [];
-  const {results}=await db.prepare("SELECT g.project,g.member,v.email,json_extract(g.snapshot,'$.review.tabs') AS tabs"+joined)
+  if(!await hasGrants(db,config))return [];
+  const {results}=await db.prepare("SELECT g.project,g.member,v.email,json_extract(g.snapshot,'$.review.tabs') AS tabs"+joined(config))
     .bind(config.slug,config.client,email).all();
   return results.map(g=>({...g,tabs:visibleTabs(JSON.parse(g.tabs))}));
 }
 
 export async function sharedInitiatives(env,config,email,guest,slug=null,preview){
-  if(!await hasGrants(env.DB))return [];
-  const scope=guest===undefined?"":` AND ${guest?"":"NOT"} EXISTS
+  if(!await hasGrants(env.DB,config))return [];
+  const scope=guest===undefined?"":config.organization?(guest?" AND v.audience='guest'":" AND v.audience='viewer'"):` AND ${guest?"":"NOT"} EXISTS
     (SELECT 1 FROM portal_approvals a WHERE a.viewer_id=v.id) `+(guest?"AND v.tabs IS NOT NULL":"");
-  const {results}=await env.DB.prepare(`SELECT g.member,g.snapshot,p.slug,p.document,p.edited_at`+joined+
+  const {results}=await env.DB.prepare(`SELECT g.member,g.snapshot,p.slug,p.document,p.edited_at`+joined(config)+
     " AND v.email=? AND (? IS NULL OR p.slug=?)"+scope+" ORDER BY p.slug")
     .bind(config.slug,config.client,env.WORKSPACE_OWNER,email,slug,slug).all();
   return results.map(record=>{
@@ -58,18 +64,23 @@ export async function sharedInitiatives(env,config,email,guest,slug=null,preview
     review.workspace.textDownloads=false;
     review.workspace.branding=config.review.workspace.branding;
     const profile={slug:record.slug,page:config.page,review,meetings,scopedFiles:true,
-      home:guest?"/shared/"+config.slug+"/workspace":"/"+config.slug+"/workspace"};
+      home:config.organization&&config.slug!=="workspace"?(guest?"/shared/":"/workspace/"):
+        guest?"/shared/"+config.slug+"/workspace":"/"+config.slug+"/workspace"};
     return {record,profile,tabs,files};
   }).filter(item=>item.tabs.length);
 }
 
 async function choices(env,config,project){
+  const source=config.organization?`portal_memberships v LEFT JOIN project_signin_links l ON l.project=? AND l.email=v.email`:
+    "viewer_access v LEFT JOIN project_signin_links l ON l.project=v.project AND l.email=v.email";
+  const keys=config.organization?[config.slug,project.slug,config.client]:[project.slug,config.slug];
+  const condition=config.organization?"v.client=? AND v.audience<>'owner' AND v.enabled=1":"v.project=?";
   const {results}=await env.DB.prepare(`SELECT v.id,v.email,v.revision,l.member,
       g.member AS assigned,g.version,g.snapshot
-    FROM viewer_access v LEFT JOIN project_signin_links l ON l.project=v.project AND l.email=v.email
-    LEFT JOIN portal_initiative_access g ON g.project=? AND g.viewer_id=v.id AND g.email=v.email
-    WHERE v.project=? AND v.email NOT IN (?,?) ORDER BY v.email`)
-    .bind(project.slug,config.slug,env.WORKSPACE_OWNER,env.WEB_OWNER_ALTERNATE||"").all();
+    FROM ${source}
+    LEFT JOIN ${grantTable(config)} g ON g.project=? AND g.viewer_id=v.id AND g.email=v.email
+    WHERE ${condition} AND v.email NOT IN (?,?) ORDER BY v.email`)
+    .bind(...keys,env.WORKSPACE_OWNER,env.WEB_OWNER_ALTERNATE||"").all();
   const snapshot=projection(config,JSON.parse(project.document));
   const {results:linked}=await env.DB.prepare("SELECT member FROM project_signin_links WHERE project=?").bind(project.slug).all();
   const taken=new Set([...linked.map(v=>v.member),...results.map(v=>v.assigned)]);
@@ -104,7 +115,7 @@ function included({review,meetings},selection,member){
 const fields=["action","id","email","revision","projectRevision","member","version","selection"];
 export async function initiativeAccess(request,env,actor,config,project){
   if(!project||project.slug===config.slug||project.client!==config.client||actor.email!==env.WORKSPACE_OWNER||
-    !await hasGrants(env.DB))return {status:403};
+    !await hasGrants(env.DB,config))return {status:403};
   if(request.method==="GET")return {data:await choices(env,config,project)};
   if(request.headers.get("origin")!==config.origin||request.headers.get("content-type")!=="application/json")return {status:403};
   const size=Number(request.headers.get("content-length"));
@@ -119,19 +130,24 @@ export async function initiativeAccess(request,env,actor,config,project){
   const {viewers,people,snapshot}=await choices(env,config,project);
   const viewer=viewers.find(v=>v.id===id&&v.email===email&&v.revision===revision);
   if(!viewer||projectRevision!==project.revision||version!==viewer.version)return {status:409};
-  const allowed=` FROM viewer_access v JOIN projects primary_plan ON primary_plan.slug=v.project
+  const table=grantTable(config);
+  const allowed=config.organization?` FROM portal_memberships v JOIN projects p ON p.client=v.client
+    JOIN members m ON m.project=p.slug JOIN portal_memberships a ON a.client=v.client AND a.email=m.email
+    WHERE v.client=? AND v.id=? AND v.email=? AND v.revision=? AND v.enabled=1 AND v.audience<>'owner'
+      AND p.slug=? AND p.revision=? AND p.client=? AND p.active=1 AND a.email=?
+      AND a.audience='owner' AND a.enabled=1 AND m.role='owner' AND m.enabled=1`:` FROM viewer_access v JOIN projects primary_plan ON primary_plan.slug=v.project
     JOIN members a ON a.project=v.project JOIN projects p ON p.client=primary_plan.client
     JOIN members m ON m.project=p.slug AND m.email=a.email
     WHERE v.project=? AND v.id=? AND v.email=? AND v.revision=? AND primary_plan.active=1
       AND p.slug=? AND p.revision=? AND p.client=? AND p.active=1 AND a.email=?
       AND a.role='owner' AND a.enabled=1 AND m.role='owner' AND m.enabled=1`;
-  const keys=[config.slug,id,email,revision,project.slug,projectRevision,config.client,actor.email];
+  const keys=[config.organization?config.client:config.slug,id,email,revision,project.slug,projectRevision,config.client,actor.email];
   let statement;
   if(action==="grant"){
     if(version!==null||!people.includes(member))return {status:409};
     const approved=included(snapshot,input.selection,member);
     if(!approved||edit&&!applyChoices(approved,input,project.document))return {status:400};
-    statement=env.DB.prepare(`INSERT INTO portal_initiative_access
+    statement=env.DB.prepare(`INSERT INTO ${table}
       (project,viewer_id,email,member,snapshot,version,approved_by,approved_at)
       SELECT p.slug,v.id,v.email,?,?,?,?,?`+allowed+`
       AND NOT EXISTS (SELECT 1 FROM project_signin_links WHERE project=p.slug AND member=?)
@@ -140,13 +156,13 @@ export async function initiativeAccess(request,env,actor,config,project){
   }else{
     if(input.selection!==null||!version||member!==viewer.assigned)return {status:409};
     if(action==="update"){
-      const row=await env.DB.prepare("SELECT snapshot FROM portal_initiative_access WHERE project=? AND viewer_id=? AND version=?")
+      const row=await env.DB.prepare(`SELECT snapshot FROM ${table} WHERE project=? AND viewer_id=? AND version=?`)
         .bind(project.slug,id,version).first();
       if(!row||!snapshot.review.workspace.team.some(p=>p.name===member))return {status:409};
       // Preserve every previously reviewed field, even if the plan changed since approval.
       const saved=JSON.parse(row.snapshot);
       if(!applyChoices(saved,input,project.document))return {status:400};
-      const update=env.DB.prepare(`UPDATE portal_initiative_access SET snapshot=?,version=?,approved_by=?,approved_at=?
+      const update=env.DB.prepare(`UPDATE ${table} SET snapshot=?,version=?,approved_by=?,approved_at=?
         WHERE project=? AND viewer_id=? AND email=? AND member=? AND version=?
         AND NOT EXISTS (SELECT 1 FROM project_signin_links WHERE project=? AND member=?)
         AND EXISTS (SELECT 1`+allowed+") RETURNING version")
@@ -154,7 +170,7 @@ export async function initiativeAccess(request,env,actor,config,project){
           project.slug,id,email,member,version,project.slug,member,...keys);
       return await update.first()?{data:{changed:true}}:{status:409};
     }
-    statement=env.DB.prepare(`DELETE FROM portal_initiative_access
+    statement=env.DB.prepare(`DELETE FROM ${table}
       WHERE project=? AND viewer_id=? AND email=? AND member=? AND version=? AND EXISTS (SELECT 1`+allowed+") RETURNING version")
       .bind(project.slug,id,email,member,version,...keys);
   }

@@ -2,7 +2,7 @@ import {owner} from "./portal-fixture.mjs";
 import {releaseReviewedPortfolio} from "./portfolio-release.mjs";
 
 // Run the real release planner against the disposable Worker database.
-export function directoryFixture({db,client,slug},matches=[]){
+export function directoryFixture({db,client,slug},matches=[],membership=false){
   async function api(path,options){
     if(path==="/workers/scripts/sample/deployments?per_page=100")
       return {deployments:[{versions:[{version_id:"stable"}]}]};
@@ -13,7 +13,7 @@ export function directoryFixture({db,client,slug},matches=[]){
   }
   const entry={target:{client,slug,worker:"sample"},operator:{api,email:owner},
     receipt:{db:"fixture",privateProjects:["second"]},build:"sample",previous:"stable",change:false,before:{hash:"sample"}};
-  const release=proof=>releaseReviewedPortfolio(async()=>entry,proof!==undefined,proof,{matches});
+  const release=proof=>releaseReviewedPortfolio(async()=>entry,proof!==undefined,proof,{matches},membership);
   const migrate=async()=>release((await release()).proof);
   return {release,migrate,entry};
 }

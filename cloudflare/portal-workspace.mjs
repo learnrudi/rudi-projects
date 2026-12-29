@@ -29,11 +29,12 @@ function workspace(config,plans){
 }
 
 // Only the owner audience reaches this query. Bind the tenant and active membership
-// on every row, including the primary reviewed project that anchors the portal.
+// on every row. Enrolled organizations can outlive the first reviewed project.
 export async function ownerDashboard(db,email,config){
   const {results}=await db.prepare(`SELECT p.slug,p.edited_at,m.role,${dashboardColumns}
     (SELECT json_group_array(json_object('member',l.member,'tabs',v.tabs,'email',v.email))
       FROM project_signin_links l JOIN viewer_access v ON v.project=l.project AND v.email=l.email
+      ${config.organization?"JOIN portal_memberships a ON a.client=p.client AND a.id=v.id AND a.email=v.email AND a.enabled=1":""}
       WHERE l.project=p.slug AND p.slug=?) AS viewerLinks,
     json_extract(p.document,'$.name') AS name,json_extract(p.document,'$.type') AS type,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
@@ -45,9 +46,9 @@ export async function ownerDashboard(db,email,config){
     WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'
     ORDER BY p.edited_at DESC,i.plan_id`).bind(config.slug,config.client,email).all();
   const rows=results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
-  if(!rows.some(row=>row.slug===config.slug))return;
+  if(!rows.length||!config.organization&&!rows.some(row=>row.slug===config.slug))return;
   const keys=new Map();
-  const grants=rows.length>1?await ownerGrants(db,config,email):[];
+  const grants=config.organization||rows.length>1?await ownerGrants(db,config,email):[];
   const data=workspace(config,rows.map(row=>{
     const type=row.type??"project";
     const finish=type==="role"?null:bounds({month:row.month,endDate:row.endDate??undefined})[1];
@@ -76,7 +77,7 @@ export async function ownerDashboard(db,email,config){
   }));
   if(!await directoryProfiles(db,config.client,data.plans,true))
     connectProfiles(data.plans,(_slug,p)=>p.identity??(p.access==="unlinked"?null:p));
-  return {...data,manageSlug:config.slug};
+  return {...data,manageSlug:config.slug,organization:config.organization||undefined};
 }
 
 // Load titles only after the owner opens Library. Keep all private files and
@@ -87,7 +88,7 @@ export async function ownerLibrary(db,email,config){
     FROM projects p JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
     WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'`)
     .bind(config.client,email).all();
-  if(results.length<2||!results.some(row=>row.slug===config.slug))return;
+  if(results.length<2||!config.organization&&!results.some(row=>row.slug===config.slug))return;
   return results.map(row=>({slug:row.slug,titles:JSON.parse(row.titles)}));
 }
 
