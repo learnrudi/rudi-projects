@@ -711,6 +711,12 @@
       "title": "Use the portal accent for workspace actions and compact Team assignments on tablets",
       "merged_at": "2026-12-29T00:33:43Z",
       "merge_commit_sha": "c2b40bf982604681fd91e9fca5bb91d12cfd5250"
+    },
+    {
+      "number": 119,
+      "title": "Manage business units through the Workspace Owner MCP with preview and recovery",
+      "merged_at": "2026-12-29T01:04:36Z",
+      "merge_commit_sha": "b8fd945059ac597d9910aaf0b66c93bafdab5df3"
     }
   ]
 }
