@@ -78,6 +78,10 @@ export async function maintain(operator,policy,mode){
     bindings.push({type:"plain_text",name:"MCP_PORTAL_WRITER",text});
     if(mode==="--rollback-maintenance-owner")throw Error("Use the scoped writer rollback.");
   }
+  if(mode.endsWith("-outreach-owner")){
+    const {configureOutreach}=await import("./outreach-deploy.mjs");
+    return configureOutreach({operator,target,bindings,mode,recheck,live});
+  }
   const release=mode=>releaseOwner({operator,target,bindings,mode,recheck,baseline});
   const run=(sql,params)=>query(api,receipt.db,sql,params);
   if(mode.endsWith("-setup-owner")){

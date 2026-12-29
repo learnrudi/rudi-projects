@@ -14,7 +14,7 @@ export async function fixture(t,entry="pilot",extra={}){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
   const routes=JSON.parse(extra.MCP_WORKSPACES??"[]");
-  const bindings=key=>[key,...(extra.MCP_PORTAL?["PORTAL_"+key]:[]),...routes.map(r=>r.binding+"_"+key)];
+  const bindings=key=>[key,...(extra.MCP_OUTREACH?["OUTREACH_"+key]:[]),...(extra.MCP_PORTAL?["PORTAL_"+key]:[]),...routes.map(r=>r.binding+"_"+key)];
   const mf=new Miniflare(convertV4MiniflareOptions({
     modules:true,script:await bundleMcp(entry),compatibilityDate:"2026-08-01",
     ...(hosted||real?{d1Databases:bindings("DB"),r2Buckets:bindings("FILES")}:{}),

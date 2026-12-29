@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.39 Owner Worker exposes 48 tools, including 31 reads or previews and 17 writes. Check the selected organization for the permitted subset.
+The 0.9.40 Owner Worker exposes 54 tools, including 34 reads or previews and 20 writes. Check the selected organization for the permitted subset.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -847,6 +847,84 @@ the reference and receipt. Older bytes remain private. A concurrent change
 or failed D1 batch can leave unreferenced bytes. Retry the identical request
 after an uncertain response and check `documents_list` for the link. The
 tool never updates reviewed downloads or publishes new ones.
+
+## Collaborative campaign enrollment
+
+Owner MCP 0.9.40 adds an opt-in route for one collaborative campaign. It can
+coexist with the separate reviewed portal. Existing RUDI, portal and other
+organization grants do not gain these six actions. A folder reference only
+reserves the local ID. Do not create a local plan or use local outreach tools
+as a substitute for a remote connection.
+
+### Check the connection
+
+From the exact registered client workspace, verify the original launch and
+owner. Use the authorized Owner sign-in and match the organization UUID from
+the operator below in `workspace_organizations`. Pass that UUID explicitly
+to `workspace_switch`, `workspace_context` and every subsequent call. Require
+the real workspace, verified host, matching `campaignId`, owner role and
+campaign type from `initiatives_list` and `initiatives_read`. Check
+`reads`, `writes`, enabled views and the tools loaded in this host. Stop on
+any mismatch. A connected reader can have no writes. A Team label or an
+alternate login alone never grants access.
+
+| Action | Inputs beyond organization and campaign UUID (`id`) |
+| --- | --- |
+| `outreach_prospects` | Optional `recordId`, `wave`, `stage`, `query`, `offset`, `limit`. Use an exact record ID for email and notes. |
+| `outreach_sequences` | Optional `prospectId`, `recordId`, `query`, `offset`, `limit`. Use an exact record ID for private drafts. |
+| `outreach_pipeline` | Prospect filters, matching stage counts and one page of summaries. |
+| `outreach_prospect` | Supply `prospect` with name and company to add, or with its existing `id` to patch. For owner names check `teams_list`. |
+| `outreach_sequence` | Supply `sequence` with name and at least one of connection, followup or email. Set prospectId to link, or patch by sequence.id. |
+| `outreach_move` | Supply `prospectId`, `stage` and optionally `nextAction` and `followUp` (YYYY-MM-DD). |
+
+Page reads to `nextOffset: null`. Use the current campaign revision, a fresh
+8–80 character requestId and `preview: true` before a requested edit. After
+review, repeat the unchanged request without preview and verify the returned
+`recordId` and revision. On a lost response use the identical request and key.
+On a conflict, reread and reconcile. A matching receipt gives the original
+applied revision even after later edits. The Worker updates the same campaign
+document used by the editor. Save outstanding browser work before switching
+clients and refresh the page to see the new revision. Drafts and follow-up
+dates never send messages or schedule jobs.
+
+### Operator procedure
+
+Use the accepted checkout's `cloudflare/keychain.mjs` with the mode below and
+JSON on stdin from the matching client workspace. Only use an approved
+operator. Keep inputs, receipts and proofs private. Never pass credentials,
+database names, binding names or storage IDs. Do not substitute a portal
+release for a collaborative launch.
+
+1. Use `--inspect-outreach-owner` with the original folder fields
+   `client` (display name), `owner`, `type` (`campaign`) and `slug`. Verify
+   the deployed version, reviewed build, owner, exact six-field registration,
+   pending schema and any existing UUIDs. If current, confirm in the host
+   without changes. A conflicting route or unsupported prior version needs
+   independent reconciliation. Preserve that route.
+2. For a missing reader, add the verified `from` and `previousBuild` from
+   inspection and `access` set to `read`. Run `--plan-outreach-owner`.
+   Review missing schema and identities. Only after explicit approval of
+   those D1 changes, repeat with the matching `proof` and
+   `--prepare-outreach-owner`. This creates missing identity and append-only
+   receipt structures and IDs for the selected workspace and plan. It leaves
+   campaign contents and service access unchanged. On interruption inspect
+   the state again before authorizing any remaining changes.
+3. Plan again. Verify both UUIDs, rollout scope, retained Worker and candidate.
+   D1 and R2 bindings carry storage authority. Require separate approval to
+   deploy the reader. Repeat the exact plan with its fresh `proof` using
+   `--update-outreach-owner`. Use `--verify-outreach-owner` with the same
+   baseline and verify the native host has reads only.
+4. Inspect the new reader and retain its exact version and digest. Use those
+   as the new baseline and set `access` to `write`. Plan, request separate
+   approval for the three campaign edits, update and verify as above. Check
+   the current sign-in, selected campaign and allowed tools in each host.
+   Never use a sample production edit for discovery.
+5. Retain each transition's original input and release evidence. For approved
+   recovery, re-plan that same transition, then use `--rollback-outreach-owner`
+   with the fresh proof. Restore the writer to the reader before restoring
+   the reader to the previous version. Recheck native permissions after
+   each step. Keep IDs, audit history and campaign edits intact. If scope or
+   membership has changed, stop for operator review.
 
 ## Synthetic browser pilot
 
