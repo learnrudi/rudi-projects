@@ -100,6 +100,8 @@ def open_task(page, name):
 
 
 def summary(form):
+    if form.locator(".taskDetails:not([open])").count():
+        form.locator(".taskDetails > summary").click()
     return form.locator("details.dependencies").first.locator("summary")
 
 
@@ -259,6 +261,7 @@ def open_source(browser):
             assert source.url.split("#")[0] != page.url and "permits" not in source.url, source.url
             picture(source, "source-1280")
             # Finish the source there. The open form here follows on the next read and keeps what was typed.
+            detail.locator(".taskDetails > summary").click()
             detail.get_by_role("combobox", name="Status", exact=True).select_option("Done")
             detail.locator(".saveEdit").click()
             saved(source)
@@ -266,6 +269,7 @@ def open_source(browser):
             look_again(page)
             expect(row).to_contain_text("Permits desk · Complete · Due ")
             expect(form.get_by_label("Notes")).to_have_value("Not saved yet")
+            page.once("dialog", lambda prompt: prompt.accept())
             page.keyboard.press("Escape")
             expect(page.locator(f'.job[data-task="{ids["dock"]}"] .held')).to_have_count(0)
             # Reopening the source holds the row again. The link works from the keyboard.
@@ -438,6 +442,7 @@ def refusals(browser):
             # Cancelling while the check is still running saves nothing.
             page.route("**/prerequisites/check", lambda route: (page.wait_for_timeout(400), route.continue_()))
             form.locator(".saveEdit").click(no_wait_after=True)
+            page.once("dialog", lambda prompt: prompt.accept())
             page.keyboard.press("Escape")
             page.wait_for_timeout(700)
             page.unroute("**/prerequisites/check")
@@ -623,6 +628,8 @@ def by_keyboard(browser, width, height):
                     page.keyboard.press("Tab")
                 raise AssertionError(f"Tab never reached {text}")
 
+            tab_to("Task details")
+            page.keyboard.press("Enter")
             tab_to("Depends on (0)")
             page.keyboard.press("Enter")
             expect(projects(form).locator("option")).to_have_count(3)
@@ -647,6 +654,8 @@ def by_keyboard(browser, width, height):
             saved(page)
             assert len(on_disk(folder, "harbor", ids["dock"])["prerequisites"]) == 1
             form = open_task(page, "Build the dock")
+            tab_to("Task details")
+            page.keyboard.press("Enter")
             tab_to("Depends on (1)")
             page.keyboard.press("Enter")
             expect(form.get_by_role("button", name="Remove Grant")).to_be_visible()

@@ -59,6 +59,7 @@ function attentionItems(work){
 
 function showTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[review.groups.indexOf(t.group)%palette.length][0],t.id);
+  reviewTask(t);
   const summary=add(content,"dl","taskSummary");
   for(const [label,value] of [["Team",t.lead],["Status",t.status]]){
     if(!value)continue;

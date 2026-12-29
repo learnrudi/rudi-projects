@@ -76,12 +76,14 @@ def check_tree(page):
     assert choices.get_by_role("button", name="Blocked").is_enabled()
     page.locator(".assignmentPicker .cancel").click()
     page.locator("#rows").get_by_text("Design links",exact=True).click()
+    page.locator(".taskDetails > summary").click()
     status = page.locator("#panel").get_by_role("combobox", name="Status")
     assert status.input_value() == "In progress"
     assert status.locator('option[value="Planned"]').evaluate("option => option.disabled")
     page.locator("#panel .cancel").click()
     assert page.evaluate("localStorage.length") == 0
     page.get_by_text("Check titles",exact=True).click()
+    page.locator(".taskDetails > summary").click()
     assert page.get_by_label("Parent task").locator("option:checked").inner_text()=="Design links"
     page.locator("#panel .cancel").click()
     collapse.click()
@@ -99,6 +101,7 @@ def check_tree(page):
     expand.click()
     assert visible.count() == 4
     page.locator("#rows").get_by_text("Verify keyboard",exact=True).click()
+    page.locator(".taskDetails > summary").click()
     page.locator("#panel").get_by_role("combobox",name="Status").select_option(label="Done")
     page.locator("#panel .saveEdit").click()
     assert page.locator(".parentTask .childCount").first.inner_text()=="2 / 2"
@@ -111,6 +114,7 @@ def check_tree(page):
     page.locator("#ganttTab").click()
     assert page.locator(".parentTask .statusMark").first.inner_text()=="✓"
     page.locator("#rows").get_by_text("Verify keyboard",exact=True).click()
+    page.locator(".taskDetails > summary").click()
     page.locator("#panel").get_by_role("combobox",name="Status").select_option(label="Planned")
     page.locator("#panel .saveEdit").click()
     assert page.locator(".parentTask .statusMark").first.inner_text()=="◐"

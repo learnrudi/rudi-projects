@@ -12,6 +12,43 @@ process.stdin.resume();
 process.stdin.on('end',()=>http.close());"""
 server = subprocess.Popen(["node", "-e", command], cwd=root,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+
+def review_saved_file(page, origin, kind):
+    # The simulator has an isolated database. Exercise the same import and revision checks as the app.
+    sample = subprocess.check_output(["node", "--input-type=module", "-e", """
+        import {createPlan,encodePlan,validatePlan} from "./src/plan.mjs";
+        const plan=createPlan("File review "+process.argv[1],"2027-01");
+        plan.team=[];
+        plan.tasks=["brief","report"].map(id=>({id,name:id,group:"Writing",kind:"work",status:"Planned",
+            assignee:"",lead:"",notes:"Review this file",needs:[],start:"2027-01-01",end:"2027-01-02"}));
+        plan.library={folders:[],items:[{id:"sample",title:"Outline",filename:"outline.txt",data:"SGVsbG8="}],
+            taskLinks:[{taskId:"brief",documentId:"sample"}]};
+        process.stdout.write(encodePlan(validatePlan(plan),process.argv[1]));
+    """, kind], cwd=root)
+    page.goto(origin+"/workspace/save")
+    page.get_by_label("Import plan", exact=True).set_input_files(
+        dict(name="review.rudi.json", mimeType="application/json", buffer=sample))
+    page.get_by_role("button", name="Save private copy").click()
+    link = page.get_by_role("link", name="Open project")
+    expect(link).to_be_visible()
+    page.goto(origin+link.get_attribute("href")+"#task-brief")
+    panel = page.locator("#panel")
+    expect(panel.locator(".taskPosition")).to_have_text("1 of 2")
+    panel.get_by_role("button", name="Preview Outline").click()
+    expect(page.locator(".previewText")).to_have_text("Hello")
+    page.get_by_role("button", name="Close preview").click()
+    panel.get_by_role("button", name="Next task").click()
+    panel.get_by_label("Notes", exact=True).fill("Second draft")
+    with page.expect_response(lambda r: r.request.method == "POST" and "/workspace/plans/" in r.url) as saved:
+        panel.locator(".saveEdit").click()
+    assert saved.value.ok
+    page.reload()
+    expect(panel.locator(".taskPosition")).to_have_text("1 of 2")
+    panel.get_by_role("button", name="Next task").click()
+    expect(panel.get_by_label("Notes", exact=True)).to_have_value("Second draft")
+
+
 try:
     origin = server.stdout.readline().strip()
     assert origin.startswith("http://127.0.0.1:")
@@ -33,10 +70,14 @@ try:
                     views = page.get_by_role("combobox", name="Portfolio view", exact=True)
                     expect(views.locator("option")).to_have_text(["List", "Gantt", "Library"])
                     views.select_option("library")
-                    expect(page.locator(".combinedLibrary .workBlock")).to_have_count(2)
+                    # The second browser also sees the sample imported by the first one.
+                    count = 3 if touch else 2
+                    expect(page.locator(".combinedLibrary .workBlock")).to_have_count(count)
                     expect(page.locator(".combinedLibrary")).to_contain_text("No documents yet.")
+                    if touch:
+                        expect(page.locator(".combinedLibrary")).to_contain_text("Outline")
                     page.reload()
-                    expect(page.locator(".combinedLibrary .workBlock")).to_have_count(2)
+                    expect(page.locator(".combinedLibrary .workBlock")).to_have_count(count)
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     views.select_option("list")
             edit = page.get_by_role("button", name="Edit my profile")
@@ -50,6 +91,7 @@ try:
             page.reload()
             edit.click()
             expect(name).to_have_value("Jamie Example" if touch else "Jordan Example")
+            review_saved_file(page, origin, "webkit" if touch else "chromium")
             assert not errors, errors
             browser.close()
             print("Local sample workspace verified", "tablet WebKit" if touch else "desktop Chrome")

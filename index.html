@@ -823,6 +823,21 @@ header{flex-wrap:wrap;gap:10px 18px;margin-bottom:16px}
   @keyframes openTaskDrawer {from {transform:translateX(100%)} to {transform:translateX(0)}}
 }
 
+/* The navigation stays in the same sticky header as Close. */
+.taskDrawer #eyebrow:has(.taskSteps) {flex:1;font-family:inherit}
+.taskSteps,.panelhead .taskStep {display:flex;align-items:center;gap:4px}
+.taskSteps {justify-content:space-between;max-width:340px}
+.panelhead .taskStep {width:auto;padding:0 6px;color:var(--action);font-size:13px;font-weight:600}
+.panelhead .taskStep:disabled {color:var(--sub);opacity:.48;cursor:default;background:none}
+.taskStep svg {height:var(--control-icon);width:var(--control-icon);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.taskStep:first-child svg {transform:rotate(180deg)}
+.taskPosition {font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--sub);text-align:center}
+.taskDrawer .panelhead button:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+@media (max-width:370px){
+  .taskDrawer .panelhead:has(.taskSteps) {padding-inline:6px;gap:4px}
+  .panelhead .taskStep {padding:0 3px}
+}
+
 /* One scale for the editor, reviewed schedules and hosted workspace.
    A row of actions shares a height, including links styled as buttons. */
 :root {
@@ -3023,6 +3038,48 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   dialog.taskDocumentPicker {padding:14px}
 }
 
+/* Read the deliverable first. Keep the existing schedule and Library controls. */
+@media screen {
+  #panel.taskReview:not(.memberDrawer) {width:clamp(380px,38vw,480px);max-width:100vw}
+  #panel.taskReview .panelbody {padding:18px 20px 12px}
+  #panel.taskReview h2 {font-size:20px;line-height:1.3;letter-spacing:-.015em}
+  #panel.taskReview .subhead {font-size:13px;line-height:1.5;font-weight:400;margin-top:6px}
+  #panel.taskReview .taskEditor {margin-top:16px;gap:0}
+  .taskReview :is(.taskResources,.discussion,.taskDetails) {grid-column:1/-1;min-width:0}
+  .taskReview .taskFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;padding:6px 0 12px}
+  .taskReview .taskFields .dependencies {grid-column:1/-1}
+  .taskReview :is(.discussion,.taskDetails,.taskLinks,.taskDocuments) {border:0;border-top:1px solid var(--line);padding:8px 0}
+  .taskReview :is(.discussion,.taskDetails)>summary {
+    width:100%;min-height:var(--control);align-content:center;cursor:pointer
+  }
+  .taskReview :is(.discussion,.taskDetails)>summary::marker {color:var(--sub)}
+  .taskReview :is(.discussion,.taskDetails)>summary:focus-visible {outline:2px solid var(--action);outline-offset:1px}
+  .taskReview :is(.discussion,.taskDetails)>summary,.taskReview .taskNotes>span,.taskReview .taskDocHeading,
+  #panel.taskReview #content>h3 {font-size:15px;font-weight:600;line-height:1.4}
+  .taskReview .taskNotes {gap:8px;margin-bottom:16px}
+  #panel.taskReview :is(p.taskNotes,.discussion p,.taskNotes textarea,.discussion textarea) {
+    font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)
+  }
+  #panel.taskReview :is(.taskNotes,.discussion) textarea {
+    field-sizing:content;min-height:88px;height:auto;resize:vertical;
+    border:1px solid var(--line);border-radius:var(--control-radius);padding:9px 10px;background:var(--paper)
+  }
+  #panel.taskReview .discussion textarea {min-height:68px}
+  .taskReview .discussion small {display:block;color:var(--sub);font-weight:400}
+  .taskReview .taskDocAdd {padding-inline:6px;margin-right:-6px}
+  .taskReview .taskLinks .libraryTitle {color:var(--action)}
+  .taskReview .taskDocOpen {font-size:14px}
+  .taskReview .taskDocHint {font-size:13px}
+  .taskReview .editInfo:not(:empty) {margin:8px 0}
+  .taskReview .editInfo.warning {color:#a23b2a}
+  #panel.taskReview .editActions {padding-block:10px;bottom:0}
+}
+@media screen and (max-width:480px){
+  #panel.taskReview:not(.memberDrawer) {width:100vw}
+  #panel.taskReview .panelbody {padding:14px 14px 8px}
+  #panel.taskReview :is(.taskNotes,.discussion) textarea {font-size:16px}
+}
+
 /* One directory for plan rosters and the workspace. Keep the navigation
    label accessible without spending a second line on the current tab. */
 .tabTitle {
@@ -4725,7 +4782,7 @@ function taskDateFields(field,t){
 }
 function drawerActions(area,label,dialog=panel){
   const actions=add(area,"div","editActions");
-  action(actions,label,()=>dialog.close(),"cancel");
+  action(actions,label,()=>{if(!area.hasAttribute("aria-busy"))dialog.close()},"cancel");
   return actions;
 }
 
@@ -5013,15 +5070,76 @@ function paintBrand(){
   }))root.style.setProperty("--brand-"+key,value??"");
 }
 
-// The editor rebuilds rows after a save. Remember the original row even
-// when a reviewed dependency opens another task in the same panel.
-let returnTask;
+// Rows are registered in render order, including children directly below their parent.
+// Folds, filters and the current Operation week have already been applied here.
+let returnTask,taskReview;
+function visibleTaskIds(){
+  return [...rows].filter(([,parts])=>!parts.row.closest("[hidden]")).map(([id])=>id);
+}
+function leaveTask(navigating=false){
+  if(!taskReview)return true;
+  if(navigating&&taskReview.busy())return false;
+  return !taskReview.dirty()||confirm("Discard unsaved changes to this task, including comments and attachments?");
+}
+function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
+  taskReview={dirty,busy};
+  if(!["gantt","list"].includes(section)||get("schedule").hidden)return;
+  const ids=visibleTaskIds(),index=ids.indexOf(task.id);
+  if(index<0)return;
+  const header=get("eyebrow");
+  header.replaceChildren();
+  const nav=add(header,"span","taskSteps");
+  nav.setAttribute("role","group");
+  nav.setAttribute("aria-label","Review tasks");
+  function step(offset,label,key){
+    const id=ids[index+offset];
+    const control=button(nav,"taskStep",label+" task",()=>{
+      if(!panel.open||!control.isConnected||!id||!leaveTask(true))return;
+      const next=tasks.find(item=>item.id===id);
+      if(!next||!visibleTaskIds().includes(id))return;
+      returnTask=id;
+      rows.get(id).row.scrollIntoView({block:"nearest",inline:"nearest"});
+      showTask(next);
+      const target=panel.querySelector('.taskStep[aria-keyshortcuts="'+key+'"]:enabled');
+      (target??panel.querySelector(".taskStep:enabled")??get("closeDetails")).focus({preventScroll:true});
+    });
+    control.disabled=!id;
+    control.title=label+" task ("+(offset<0?"↑":"↓")+")";
+    control.setAttribute("aria-keyshortcuts",key);
+    addChevron(control);
+    add(control,"span","",label);
+    return control;
+  }
+  const previous=step(-1,"Previous","ArrowUp");
+  const position=add(nav,"span","taskPosition",(index+1)+" of "+ids.length);
+  position.setAttribute("role","status");
+  position.setAttribute("aria-label",position.textContent+" · "+task.name);
+  const next=step(1,"Next","ArrowDown");
+  taskReview.steps={ArrowUp:previous,ArrowDown:next};
+}
+panel.addEventListener("keydown",event=>{
+  if(event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey||
+    event.target.closest("input,textarea,select,:read-write,[role=combobox],[role=textbox]"))return;
+  if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;
+  const control=taskReview?.steps?.[event.key];
+  if(!control)return;
+  event.preventDefault();
+  if(!control.disabled)control.click();
+});
+panel.addEventListener("cancel",event=>{if(!leaveTask())event.preventDefault()});
 panel.addEventListener("close",()=>{
   if(panel.open)return;
-  if(returnTask)rows.get(returnTask)?.row.focus({preventScroll:true});
+  taskReview=null;
+  if(returnTask){
+    const row=rows.get(returnTask)?.row;
+    const target=row&&!row.closest("[hidden]")?row:get(section+"Tab");
+    target?.focus({preventScroll:true});
+  }
   returnTask=null;
 });
 function showPanel(section,title,sub,tone,taskId=null) {
+  taskReview=null;
+  panel.classList.remove("taskReview");
   const member=editing&&memberView;
   panel.classList.toggle("memberDrawer",!!member);
   panel.classList.toggle("taskDrawer",taskId!==null||!!member);
@@ -5097,11 +5215,11 @@ function render() {
 get("workspaceTabs").addEventListener("scroll",event=>tabEdges(event.currentTarget),{passive:true});
 new ResizeObserver(revealSelectedTab).observe(get("workspaceTabs"));
 for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]'))tab.onclick=()=>selectSection(tab.id.slice(0,-3));
-get("closeDetails").onclick=()=>panel.close();
+get("closeDetails").onclick=()=>{if(leaveTask())panel.close()};
 panel.addEventListener("click",event=>{
   if (event.target !== panel) return;
   const r = panel.getBoundingClientRect();
-  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
+  if ((event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)&&leaveTask()) panel.close();
 });
 
 let section="overview",ganttScroll=0,firstRender=true;
@@ -6554,13 +6672,62 @@ function attachFromSchedule(task,list){
   },task);
 }
 
+// Recognize plain and Markdown web links without fetching or changing the note.
+// Prefer the saved Library title when the same destination appears in both places.
+function noteLinks(text,seen){
+  const found=[];
+  const pattern=/(?:^|[\s(<\["'“‘])(?:\[([^\]\n]+)\]\()?(https?:\/\/[^\s<>"“”‘’\x00-\x1f]+)/giu;
+  for(const [,title,raw] of text.matchAll(pattern)){
+    let url=raw.replace(/[.,;:!?'…]+$/u,"");
+    for(const [left,right] of [["(",")"],["[","]"]]){
+      let excess=url.split(right).length-url.split(left).length;
+      while(excess>0&&url.endsWith(right)){
+        url=url.slice(0,-1);
+        excess--;
+      }
+    }
+    try{
+      validateLink({id:"note",title:"Link",url});
+      const address=new URL(url);
+      if(seen.has(address.href))continue;
+      seen.add(address.href);
+      found.push({title:title?.trim()||address.host+(address.pathname==="/"?"":address.pathname),url,type:"From Notes"});
+    }catch{ /* Keep malformed and credential-bearing text in Notes only. */ }
+  }
+  return found;
+}
+
+function taskResources(parent,task,notes,writable){
+  const area=add(parent,"div","taskResources");
+  const links=add(area,"section","taskLinks");
+  links.setAttribute("aria-label","Links");
+  const heading=add(links,"div","taskDocHeading");
+  const title=add(heading,"strong");
+  const saved=add(links,"div");
+  const detected=add(links,"div","noteLinks");
+  function refresh(){
+    const seen=new Set([...saved.querySelectorAll("a")].map(a=>a.href));
+    detected.replaceChildren();
+    for(const doc of noteLinks(notes?.value??task.notes??"",seen)){
+      const row=add(detected,"div","taskDocRow");
+      libraryDocument(fileTarget(row,"taskDocOpen",doc),doc);
+    }
+    title.textContent="Links ("+seen.size+")";
+    if(!seen.size)add(detected,"div","taskDocHint","No links yet.");
+  }
+  notes?.addEventListener("input",refresh);
+  const documents=taskDocuments(area,task,writable,null,{heading,saved,refresh});
+  if(!documents)refresh();
+  return documents;
+}
+
 // The task form stages edits until Save. The paperclip supplies an immediate unlink action.
-function taskDocuments(parent,task,writable,unlinkNow){
+function taskDocuments(parent,task,writable,unlinkNow,resources){
   if(!taskDocumentsVisible())return;
   const library=currentLibrary();
   const links=library.taskLinks??[];
   const selected=linkedDocumentIds(links,task.id);
-  if(!writable&&!selected.size)return;
+  if(!writable&&!selected.size&&!resources)return;
   const staged=new Map(),uploads=new Map();
   const items=()=>[...library.items,...staged.values()];
   const area=add(parent,"section","taskDocuments");
@@ -6571,30 +6738,50 @@ function taskDocuments(parent,task,writable,unlinkNow){
   const hint=add(area,"div","taskDocHint");
   hint.setAttribute("role","status");
   if(unlinkNow)add(area,"p","taskDocHint","Unlinked documents stay in the Library.");
-  let dirty=false;
+  const original=new Set(selected);
+  const changed=()=>original.size!==selected.size||[...selected].some(id=>!original.has(id));
   if(writable){
-    addDocumentsButton(header,()=>{
-      pickTaskDocuments({...library,items:items()},selected,(ids,doc,file)=>{
-        if(doc)staged.set(doc.id,doc);
-        if(file)uploads.set(doc.id,file);
-        for(const id of ids)selected.add(id);
-        refresh("Save the task to keep your changes.");
-      });
-    });
+    function stage(ids,doc,file){
+      const urls=new Set(items().filter(item=>selected.has(item.id)&&item.url).map(item=>new URL(item.url).href));
+      for(const item of doc?[doc]:items().filter(item=>ids.has(item.id))){
+        if(!item.url)continue;
+        const url=new URL(item.url).href;
+        if(urls.has(url))throw Error("That link is already on this task.");
+        urls.add(url);
+      }
+      if(doc)staged.set(doc.id,doc);
+      if(file)uploads.set(doc.id,file);
+      for(const id of ids)selected.add(id);
+      refresh("Save the task to keep your changes.");
+    }
+    const draft=()=>({...library,items:items()});
+    addDocumentsButton(header,()=>pickTaskDocuments(draft(),selected,stage),"+ Add documents");
+    const link=action(resources.heading,"Add link",()=>{
+      const {dialog,body}=documentPicker("Add link");
+      documentForm(false,null,{body,dialog,library:draft(),attach:doc=>stage([doc.id],doc)});
+      dialog.showModal();
+      body.querySelector("input").focus();
+    },"taskDocAdd");
+    link.setAttribute("aria-haspopup","dialog");
   }
   function refresh(message){
     if(message){
-      dirty=true;
       parent.dispatchEvent(new Event("input",{bubbles:true}));
     }
-    hint.textContent=message||(selected.size?"":"No documents linked.");
-    title.textContent="Documents ("+selected.size+")";
     list.replaceChildren();
+    resources?.saved.replaceChildren();
     const linked=items().filter(doc=>selected.has(doc.id));
     const previews=linked.filter(doc=>!uploads.has(doc.id));
+    const shown=new Set();
     for(const doc of linked){
-      const row=add(list,"div","taskDocRow");
       const file=libraryFile(doc);
+      const external=resources&&doc.url&&!file;
+      if(external){
+        const url=new URL(doc.url).href;
+        if(shown.has(url))continue;
+        shown.add(url);
+      }
+      const row=add(external?resources.saved:list,"div","taskDocRow");
       const target=fileTarget(row,"taskDocOpen",doc,file,()=>previewFile(previews,doc));
       libraryDocument(target,doc,file);
       if(uploads.has(doc.id)){
@@ -6612,33 +6799,36 @@ function taskDocuments(parent,task,writable,unlinkNow){
         const draft=staged.delete(doc.id);
         uploads.delete(doc.id);
         refresh(draft?"Removed from draft.":"Unlinked from this task. The document stays in the Library.");
-        header.querySelector("button").focus({preventScroll:true});
+        (external?resources.heading:header).querySelector("button").focus({preventScroll:true});
       });
       unlink.title="Unlink from task";
       unlink.textContent=unlinkNow?"Unlink":"×";
     }
+    resources?.refresh();
+    const count=list.childElementCount;
+    title.textContent="Documents ("+count+")";
+    hint.textContent=message||(count?"":"No documents linked.");
   }
   refresh();
   return {
     header,
     apply(next){
-      if(!dirty)return next;
+      if(!changed())return next;
       const remaining=links.filter(link=>link.taskId!==task.id);
       for(const documentId of selected)remaining.push({taskId:task.id,documentId});
       const updated=withTaskLinks({...library,items:items()},remaining);
       return validatePlan({...next,library:updated});
     },
+    changed,
     pending:()=>uploads.size>0,
     async upload(){
       hint.textContent="Uploading to the private Library…";
-      parent.inert=true;
       try{
         for(const [id,file] of uploads){
           if(!panel.open||!parent.isConnected)return;
           await sendOnlineFile(file,staged.get(id).digest);
         }
       }finally{
-        parent.inert=false;
         hint.textContent="Save the task to keep your changes.";
       }
     }
@@ -8883,10 +9073,15 @@ function startPreview(person){
 }
 function previewTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[0][0],t.id);
-  add(content,"p","",t.status+" · "+(t.assignee||"Unassigned"));
+  const parent=tasks.find(item=>item.id===t.parentId);
+  add(content,"p","",[parent&&"Subtask of "+parent.name,t.status,t.assignee||"Unassigned"].filter(Boolean).join(" · "));
   if(onHold(t))add(content,"p","","Requirement in another project · Unavailable");
-  if(t.notes)add(content,"p","reviewText",t.notes);
-  taskDocuments(content,t,false);
+  panel.classList.add("taskReview");
+  reviewTask(t);
+  add(content,"h3","","Notes");
+  add(content,"p","reviewText taskNotes",t.notes||"No notes yet.");
+  taskResources(content,t,null,false);
+  add(content,"h3","","Comments ("+(t.comments?.length??0)+")");
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());
     add(content,"p","reviewText",entry.text);
@@ -8954,7 +9149,7 @@ function presentMemberPanel(){
   const {trigger,back}=memberView;
   if(back){
     header.replaceChildren();
-    action(header,"Back to member",back,"memberBack");
+    action(header,"Back to member",()=>{if(leaveTask())back()},"memberBack");
   }else{
     const buttons=memberRows();
     const index=buttons.indexOf(trigger);
@@ -10053,8 +10248,8 @@ function editor(parent=content,dialog=panel) {
   const form=add(parent,"form","editor");
   const info=add(form,"div","editInfo");
   info.setAttribute("aria-live","polite");
-  function field(label,type,value,options={}) {
-    const wrap=drawerField(form,label,options.wide);
+  function field(label,type,value,options={},container=form) {
+    const wrap=drawerField(container,label,options.wide);
     const el=add(wrap,["select","textarea"].includes(type)?type:"input");
     if(el.tagName==="INPUT") el.type=type;
     if(options.choices) for (const [key,text] of options.choices) add(el,"option","",text).value=key;
@@ -10080,16 +10275,24 @@ function editor(parent=content,dialog=panel) {
       event.preventDefault();
       if(busy)return;
       busy=true;
+      form.setAttribute("aria-busy","true");
       try {
         const saving=save(event.submitter);
-        if(saving instanceof Promise)await saving;
+        if(saving instanceof Promise){
+          if(form.classList.contains("taskEditor"))form.inert=true;
+          await saving;
+        }
         if(form.isConnected)dialog.close();
       } catch (error) {
         info.classList.add("warning");
         info.textContent=error.message;
         // On short screens the message can sit below the fold or behind the save bar.
         info.scrollIntoView({block:"center"});
-      } finally {busy=false}
+      } finally {
+        busy=false;
+        form.inert=false;
+        form.removeAttribute("aria-busy");
+      }
     });
   }
   return {form,field,finish};
@@ -10226,6 +10429,47 @@ function parentStatusHint(progress){
   if(progress==="In progress")return "Some subtasks are done. This task stays in progress unless you mark it blocked.";
   return "The first completed subtask starts progress. The last one completes this task.";
 }
+function taskFields(form,creating){
+  const details=add(form,"details","taskDetails");
+  add(details,"summary","","Task details");
+  const fields=add(details,"div","taskFields");
+  details.open=creating;
+  // Native validation must reveal required fields even when the group is closed.
+  details.addEventListener("invalid",()=>{details.open=true},true);
+  return {details,fields};
+}
+
+function taskDraft(form,documents,links){
+  // Compare the editable values, not clicks, searches or disclosure state.
+  const controls=[...form.querySelectorAll("input,select,textarea")].filter(el=>!el.closest(".prerequisites"));
+  function snapshot(){
+    return JSON.stringify([links?.value(),controls.map(el=>el.type==="checkbox"?el.checked:el.value)]);
+  }
+  const initial=snapshot();
+  return {
+    dirty:()=>documents?.changed()||snapshot()!==initial,
+    busy:()=>form.hasAttribute("aria-busy")
+  };
+}
+
+function growNotes(notes){
+  notes.parentElement.classList.add("taskNotes");
+  notes.placeholder="Add notes…";
+  if(CSS.supports("field-sizing","content"))return;
+  // Fallback for browsers without native content-sized textareas.
+  function fit(){
+    notes.style.height="auto";
+    notes.style.height=notes.scrollHeight+2+"px";
+  }
+  notes.addEventListener("input",fit);
+  const resize=new ResizeObserver(()=>{
+    if(!notes.isConnected)resize.disconnect();
+    else fit();
+  });
+  resize.observe(notes.parentElement);
+  fit();
+}
+
 function showTask(item,owner="",group="",parent=null) {
   if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
@@ -10239,9 +10483,14 @@ function showTask(item,owner="",group="",parent=null) {
     if(role.length<=80)t.lead=role;
   }
   const actionName=t.parentId?"Add subtask":"Add work item";
-  showPanel(plan.name,item?(t.parentId?"Edit subtask":"Edit work item"):actionName,get("period").textContent,palette[0][0],t.id);
-  const {form,field,finish}=editor();
+  const parentName=base.tasks.find(other=>other.id===t.parentId)?.name;
+  const context=[parentName?"Subtask of "+parentName:t.group,t.status,rangeLabel(t)].filter(Boolean).join(" · ");
+  showPanel(plan.name,item?t.name:actionName,item?context:get("period").textContent,palette[0][0],t.id);
+  panel.classList.add("taskReview");
+  const {form,field:mainField,finish}=editor();
   form.classList.add("taskEditor");
+  const {details,fields}=taskFields(form,!item);
+  const field=(label,type,value,options)=>mainField(label,type,value,options,fields);
   const {title,kind}=taskIdentityFields(field,t);
   title.placeholder="What needs to happen?";
   let datesEdited=false;
@@ -10285,15 +10534,18 @@ function showTask(item,owner="",group="",parent=null) {
   }
   const readResult=progress?()=>({}):completionFields(field,t,status);
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
-  const notes=field("Notes","textarea",t.notes,{max:2000,wide:true});
-  const documents=taskDocuments(form,t,tabLevel("library")==="edit");
+  const notes=mainField("Notes","textarea",t.notes,{max:2000,wide:true});
+  // A textarea normalizes CRLF. Preserve imported text on unrelated edits.
+  const initialNotes=notes.value;
+  growNotes(notes);
+  const documents=taskResources(form,t,notes,tabLevel("library")==="edit");
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
   const crossing=canReadProjects()&&!t.cadence||hasPrerequisites(t)||hasPrerequisites(base.tasks.find(p=>p.id===t.parentId));
   let links=null;
   if (others.length||crossing) {
-    const area=add(form,"details","dependencies");
+    const area=add(fields,"details","dependencies");
     const summary=add(area,"summary");
     const list=add(area,"div","choices");
     const count=()=>{summary.textContent="Depends on ("+(options.filter(c=>c.checked).length+(links?.count()??0))+")";};
@@ -10313,18 +10565,22 @@ function showTask(item,owner="",group="",parent=null) {
     }
     count();
   }
-  const thread=add(form,"details","dependencies discussion");
+  const thread=add(form,"details","discussion");
+  thread.open=!!t.comments?.length;
   add(thread,"summary","","Comments ("+(t.comments?.length??0)+")");
   for(const comment of t.comments??[]){
     add(thread,"small","",new Date(comment.at).toLocaleString());
     add(thread,"p","",comment.text);
   }
-  const comment=field("Add a comment","textarea","",{max:2000,wide:true});
+  const comment=mainField("Add a comment","textarea","",{max:2000,wide:true});
   thread.append(comment.parentElement);
+  if(item)form.append(details);
+  reviewTask(t,taskDraft(form,documents,links));
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
     const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
-      start:start.value,end:end.value,status:status.value,notes:notes.value,needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
+      start:start.value,end:end.value,status:status.value,notes:notes.value===initialNotes?t.notes:notes.value,
+      needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
     if(sources)task.sources=sources.value;
     if(parentChoice)task.parentId=parentChoice.value;
@@ -10354,7 +10610,7 @@ function showTask(item,owner="",group="",parent=null) {
   if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
     let asking=false;
     const remove=action(form.querySelector(".editActions"),"Delete",async()=>{
-      if(asking)return;
+      if(asking||form.hasAttribute("aria-busy"))return;
       asking=true;
       const next=removeTask(base,t.id),limit=await undoLimit(next);
       asking=false;
@@ -10482,7 +10738,7 @@ get("addTask").addEventListener("click",()=>showTask(null,"",["gantt","list"].in
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{
-  if (unsaved) { event.preventDefault(); event.returnValue=true; }
+  if (unsaved||panel.open&&taskReview?.dirty()) { event.preventDefault(); event.returnValue=true; }
 });
 const more = get("moreActions");
 for(const [id,icon] of Object.entries({workspaceSettings:"settings",customizeTabs:"tabs",saveCopy:"copy",exportPlan:"export",print:"print",newPlan:"plus"})){
@@ -11923,7 +12179,9 @@ function onlineControls(start){
   control.run=home?myPlans:owner?inviteTeam:saved?()=>window.open(onlineCopy.url,"_blank","noopener"):beginTransfer;
 }
 
-const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
+// The local Worker serves the same revisioned plans and listed files over loopback HTTP.
+const loopbackWorkspace=location.protocol==="http:"&&["localhost","127.0.0.1"].includes(location.hostname);
+const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&(location.protocol==="https:"||loopbackWorkspace)&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const permissionPreview=document.body.dataset.preview;
 const guestPlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/shared\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const cloudflareProject=onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);

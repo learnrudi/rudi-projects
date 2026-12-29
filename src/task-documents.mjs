@@ -111,13 +111,62 @@ function attachFromSchedule(task,list){
   },task);
 }
 
+// Recognize plain and Markdown web links without fetching or changing the note.
+// Prefer the saved Library title when the same destination appears in both places.
+function noteLinks(text,seen){
+  const found=[];
+  const pattern=/(?:^|[\s(<\["'“‘])(?:\[([^\]\n]+)\]\()?(https?:\/\/[^\s<>"“”‘’\x00-\x1f]+)/giu;
+  for(const [,title,raw] of text.matchAll(pattern)){
+    let url=raw.replace(/[.,;:!?'…]+$/u,"");
+    for(const [left,right] of [["(",")"],["[","]"]]){
+      let excess=url.split(right).length-url.split(left).length;
+      while(excess>0&&url.endsWith(right)){
+        url=url.slice(0,-1);
+        excess--;
+      }
+    }
+    try{
+      validateLink({id:"note",title:"Link",url});
+      const address=new URL(url);
+      if(seen.has(address.href))continue;
+      seen.add(address.href);
+      found.push({title:title?.trim()||address.host+(address.pathname==="/"?"":address.pathname),url,type:"From Notes"});
+    }catch{ /* Keep malformed and credential-bearing text in Notes only. */ }
+  }
+  return found;
+}
+
+function taskResources(parent,task,notes,writable){
+  const area=add(parent,"div","taskResources");
+  const links=add(area,"section","taskLinks");
+  links.setAttribute("aria-label","Links");
+  const heading=add(links,"div","taskDocHeading");
+  const title=add(heading,"strong");
+  const saved=add(links,"div");
+  const detected=add(links,"div","noteLinks");
+  function refresh(){
+    const seen=new Set([...saved.querySelectorAll("a")].map(a=>a.href));
+    detected.replaceChildren();
+    for(const doc of noteLinks(notes?.value??task.notes??"",seen)){
+      const row=add(detected,"div","taskDocRow");
+      libraryDocument(fileTarget(row,"taskDocOpen",doc),doc);
+    }
+    title.textContent="Links ("+seen.size+")";
+    if(!seen.size)add(detected,"div","taskDocHint","No links yet.");
+  }
+  notes?.addEventListener("input",refresh);
+  const documents=taskDocuments(area,task,writable,null,{heading,saved,refresh});
+  if(!documents)refresh();
+  return documents;
+}
+
 // The task form stages edits until Save. The paperclip supplies an immediate unlink action.
-function taskDocuments(parent,task,writable,unlinkNow){
+function taskDocuments(parent,task,writable,unlinkNow,resources){
   if(!taskDocumentsVisible())return;
   const library=currentLibrary();
   const links=library.taskLinks??[];
   const selected=linkedDocumentIds(links,task.id);
-  if(!writable&&!selected.size)return;
+  if(!writable&&!selected.size&&!resources)return;
   const staged=new Map(),uploads=new Map();
   const items=()=>[...library.items,...staged.values()];
   const area=add(parent,"section","taskDocuments");
@@ -128,30 +177,50 @@ function taskDocuments(parent,task,writable,unlinkNow){
   const hint=add(area,"div","taskDocHint");
   hint.setAttribute("role","status");
   if(unlinkNow)add(area,"p","taskDocHint","Unlinked documents stay in the Library.");
-  let dirty=false;
+  const original=new Set(selected);
+  const changed=()=>original.size!==selected.size||[...selected].some(id=>!original.has(id));
   if(writable){
-    addDocumentsButton(header,()=>{
-      pickTaskDocuments({...library,items:items()},selected,(ids,doc,file)=>{
-        if(doc)staged.set(doc.id,doc);
-        if(file)uploads.set(doc.id,file);
-        for(const id of ids)selected.add(id);
-        refresh("Save the task to keep your changes.");
-      });
-    });
+    function stage(ids,doc,file){
+      const urls=new Set(items().filter(item=>selected.has(item.id)&&item.url).map(item=>new URL(item.url).href));
+      for(const item of doc?[doc]:items().filter(item=>ids.has(item.id))){
+        if(!item.url)continue;
+        const url=new URL(item.url).href;
+        if(urls.has(url))throw Error("That link is already on this task.");
+        urls.add(url);
+      }
+      if(doc)staged.set(doc.id,doc);
+      if(file)uploads.set(doc.id,file);
+      for(const id of ids)selected.add(id);
+      refresh("Save the task to keep your changes.");
+    }
+    const draft=()=>({...library,items:items()});
+    addDocumentsButton(header,()=>pickTaskDocuments(draft(),selected,stage),"+ Add documents");
+    const link=action(resources.heading,"Add link",()=>{
+      const {dialog,body}=documentPicker("Add link");
+      documentForm(false,null,{body,dialog,library:draft(),attach:doc=>stage([doc.id],doc)});
+      dialog.showModal();
+      body.querySelector("input").focus();
+    },"taskDocAdd");
+    link.setAttribute("aria-haspopup","dialog");
   }
   function refresh(message){
     if(message){
-      dirty=true;
       parent.dispatchEvent(new Event("input",{bubbles:true}));
     }
-    hint.textContent=message||(selected.size?"":"No documents linked.");
-    title.textContent="Documents ("+selected.size+")";
     list.replaceChildren();
+    resources?.saved.replaceChildren();
     const linked=items().filter(doc=>selected.has(doc.id));
     const previews=linked.filter(doc=>!uploads.has(doc.id));
+    const shown=new Set();
     for(const doc of linked){
-      const row=add(list,"div","taskDocRow");
       const file=libraryFile(doc);
+      const external=resources&&doc.url&&!file;
+      if(external){
+        const url=new URL(doc.url).href;
+        if(shown.has(url))continue;
+        shown.add(url);
+      }
+      const row=add(external?resources.saved:list,"div","taskDocRow");
       const target=fileTarget(row,"taskDocOpen",doc,file,()=>previewFile(previews,doc));
       libraryDocument(target,doc,file);
       if(uploads.has(doc.id)){
@@ -169,33 +238,36 @@ function taskDocuments(parent,task,writable,unlinkNow){
         const draft=staged.delete(doc.id);
         uploads.delete(doc.id);
         refresh(draft?"Removed from draft.":"Unlinked from this task. The document stays in the Library.");
-        header.querySelector("button").focus({preventScroll:true});
+        (external?resources.heading:header).querySelector("button").focus({preventScroll:true});
       });
       unlink.title="Unlink from task";
       unlink.textContent=unlinkNow?"Unlink":"×";
     }
+    resources?.refresh();
+    const count=list.childElementCount;
+    title.textContent="Documents ("+count+")";
+    hint.textContent=message||(count?"":"No documents linked.");
   }
   refresh();
   return {
     header,
     apply(next){
-      if(!dirty)return next;
+      if(!changed())return next;
       const remaining=links.filter(link=>link.taskId!==task.id);
       for(const documentId of selected)remaining.push({taskId:task.id,documentId});
       const updated=withTaskLinks({...library,items:items()},remaining);
       return validatePlan({...next,library:updated});
     },
+    changed,
     pending:()=>uploads.size>0,
     async upload(){
       hint.textContent="Uploading to the private Library…";
-      parent.inert=true;
       try{
         for(const [id,file] of uploads){
           if(!panel.open||!parent.isConnected)return;
           await sendOnlineFile(file,staged.get(id).digest);
         }
       }finally{
-        parent.inert=false;
         hint.textContent="Save the task to keep your changes.";
       }
     }

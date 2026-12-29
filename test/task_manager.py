@@ -58,6 +58,7 @@ def browser_copy(browser):
         worker.goto(projects)
         worker.locator("#listTab").click()
         worker.locator('[data-task="pilot"] .taskTitle').first.click()
+        worker.locator(".taskDetails > summary").click()
         worker.locator("#panel select").filter(has=worker.locator("option[value=Blocked]")).select_option("In progress")
         worker.locator("#panel .saveEdit").click()
         saved = worker.evaluate("JSON.stringify(localStorage)")
