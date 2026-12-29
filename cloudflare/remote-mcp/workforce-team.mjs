@@ -1,3 +1,4 @@
+import {hasManagerSkill,reviewSpecialists} from "./specialist-search.mjs";
 import {setupDirectory} from "../directory-intake.mjs";
 import {newPlan,editBrief} from "../../src/initiative-actions.mjs";
 import {memberFields} from "./owner-team.mjs";
@@ -8,7 +9,10 @@ export async function identities(ctx,items){
   const requested=unique(ctx.args.proposal.profiles,p=>p.key);
   const used=new Set(items.flatMap(({spec})=>[spec.supervisor,...(spec.members??[]).map(m=>m.profile)]).filter(Boolean));
   const people=new Map();
-  if(ctx.organization==="rudi")ctx.directory=await setupDirectory(ctx);
+  if(ctx.organization==="rudi"){
+    ctx.directory=await setupDirectory(ctx);
+    await reviewSpecialists(ctx,items,requested);
+  }
   for(const key of used){
     const person=requested.get(key);
     requireSetup(person&&!person.name.includes(","),"Choose a named profile for every selected placement and supervisor.");
@@ -47,7 +51,7 @@ export async function buildTeam(ctx,item,people){
     const edited=editBrief(plan,spec);
     for(const key of ["objective","target","strategy","name","month"])if(key in spec)plan[key]=edited[key];
     if(supervisor){
-      const managers=plan.team.filter(m=>m.type==="agent"&&m.skills?.split(" · ").includes("rudi-initiative-manager"));
+      const managers=plan.team.filter(m=>m.type==="agent"&&hasManagerSkill(m.skills));
       requireSetup(managers.length===1,"Resolve the current manager before changing supervision.");
       managers[0].supervisor=supervisor.name;
       if(managers[0].role.endsWith(" · Setup required"))managers[0].role=managers[0].role.replace(/Setup required$/,"Adaptive team review");
@@ -67,7 +71,7 @@ export async function buildTeam(ctx,item,people){
     if(details)placement(plan,person,details,people.get(details.supervisor));
     profiles.push({key,id:person.id,name:person.name});
   }
-  const managers=plan.team.filter(m=>m.skills?.split(" · ").includes("rudi-initiative-manager"));
+  const managers=plan.team.filter(m=>hasManagerSkill(m.skills));
   const manager=managers[0];
   requireSetup(managers.length===1&&manager.supervisor&&plan.team.some(m=>m.type==="human"&&m.name===manager.supervisor),
     "Confirm one manager with a human supervisor. Leave unfilled positions as gaps.");

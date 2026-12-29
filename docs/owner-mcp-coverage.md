@@ -1,5 +1,9 @@
 # RUDI Workspace Owner MCP coverage
 
+Owner Worker 0.9.41 checks [specialist reuse before creation](remote-mcp.md#staff-an-initiative)
+and supports shared capabilities for agents on RUDI-owned originals. The
+54-tool contract and original initiative content permissions are unchanged.
+
 Owner Worker 0.9.40 adds [collaborative campaign outreach](remote-mcp.md#collaborative-campaign-enrollment)
 for an independently enrolled campaign owner. It supports prospects, draft
 sequences and pipeline moves. Only a separately approved writer can edit.

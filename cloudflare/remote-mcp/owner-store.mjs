@@ -1,3 +1,4 @@
+import {checkSpecialist} from "./specialist-search.mjs";
 import {prepareRename} from "./agent-rename.mjs";
 import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
 import {workflowTools} from "../../src/workflow-tools.mjs";
@@ -109,6 +110,11 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       });
       intake=await reviewIntake(primary(),email,team,choices);
       if(intake.error)return {error:intake.error};
+      if(!create&&!intake.pending.length&&team[0]?.type==="agent"&&source==="Workspace MCP"){
+        const matches=await checkSpecialist(primary(),email,team[0],intake.guards);
+        if(matches.length&&!changes.distinctProfile)
+          return {error:"Review existing specialists in teams_recommend. Reuse a verified profileId or confirm a distinct profile.",matches};
+      }
       if(intake.pending.length)return {error:"Check directory_list for matching Team profiles. Reuse the verified ID or resolve the identity before saving.",matches:intake.pending};
     }
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};

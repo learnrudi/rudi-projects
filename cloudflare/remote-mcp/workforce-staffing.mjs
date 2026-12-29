@@ -1,3 +1,4 @@
+import {hasManagerSkill} from "./specialist-search.mjs";
 import {directoryList} from "../directory.mjs";
 import {lifecycleColumn} from "../initiative-status.mjs";
 import {scope,portfolioOwner} from "./owner-scope.mjs";
@@ -27,10 +28,14 @@ export async function verifyIds(ctx,ids){
 }
 
 export async function profileAt(ctx,profileId,agentOnly){
+  // Only agent capability labels may be managed on an owner-only original.
+  // The content, title, policy and staffing scopes remain unchanged.
+  const original=agentOnly?" OR (p.client='rudi' AND length(p.slug) BETWEEN 2 AND 80 AND p.slug GLOB '[a-z0-9]*[a-z0-9]'"+
+    " AND p.slug NOT GLOB '*[^a-z0-9-]*' AND EXISTS(SELECT 1 FROM plan_ids i WHERE i.project=p.slug))":"";
   const row=await ctx.observe(`SELECT json_object('name',d.name,'id',d.id,'type',d.kind) AS value FROM workforce_profiles d
     WHERE d.owner=? AND d.id=? AND EXISTS (SELECT 1 FROM workforce_members w
     JOIN workforce_roster r ON r.owner=w.owner AND r.project=w.project AND r.member=w.member AND r.kind=w.kind
-    JOIN projects p ON p.slug=w.project AND p.client='rudi-online'
+    JOIN projects p ON p.slug=w.project AND (p.client='rudi-online'${original})
     WHERE w.owner=d.owner AND w.profile_id=d.id AND w.kind=d.kind AND NOT EXISTS
       (SELECT 1 FROM workspace_client_plans c WHERE c.project=w.project AND c.client_id IS NOT NULL))`,ctx.email,profileId);
   requireSetup(!agentOnly||row?.type==="agent",unavailable);
@@ -57,7 +62,7 @@ export function supervised(team,member){
 }
 export async function recommend(ctx,args){
   const team=await teamAt(ctx,args.id);
-  const managers=team.people.filter(m=>m.type==="agent"&&m.skills?.split(" · ").includes("rudi-initiative-manager"));
+  const managers=team.people.filter(m=>m.type==="agent"&&hasManagerSkill(m.skills));
   requireSetup(managers.length===1&&supervised(team,managers[0]),"Confirm one initiative manager and human supervisor first.");
   requireSetup(!["Paused","Archived"].includes(team.stage),"Resume this initiative before staffing.");
   const manager=managers[0],role=normalized(args.role);

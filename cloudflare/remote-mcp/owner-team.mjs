@@ -5,7 +5,7 @@ export const agentDetails=["connectors","context","permissions"];
 const person=z.string().min(1).max(100).regex(/^[^,]+$/);
 export const memberFields={
   profileId:z.uuid().optional().describe("Reuse an exact profile on creation, or pair with previous for a RUDI single-project agent rename. Omit for all other edits."),
-  distinctProfile:z.boolean().optional().describe("Only true after confirming a same-name teammate is a separate identity. Never use to bypass an uncertain match."),
+  distinctProfile:z.boolean().optional().describe("Only true after reviewing existing name, role and capability matches and confirming a distinct identity. Never use to bypass an uncertain match."),
   previous:person.optional().describe("Edit this exact existing name. Omit for creation."),
   member:z.strictObject({
     name:person.describe("Unique name without commas. Keep unchanged except for a reviewed agent rename."),

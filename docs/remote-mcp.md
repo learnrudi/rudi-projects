@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.40 Owner Worker exposes 54 tools, including 34 reads or previews and 20 writes. Check the selected organization for the permitted subset.
+The 0.9.41 Owner Worker exposes 54 tools, including 34 reads or previews and 20 writes. Check the selected organization for the permitted subset.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -632,6 +632,29 @@ Review the fresh initiative revision first. Do not infer identity from names or 
 private context between initiatives. Check the new membership and the returned revision.
 
 #### Staff an initiative
+
+On Owner 0.9.41, confirm the supervised manager and search for specialists
+before creating any agent. The manager skill accepts comma, semicolon, newline
+and middle-dot separators. Check each candidate's exact ID, assignment,
+shared capabilities and gaps through `teams_recommend` and `workforce_catalog`.
+Review the role and requested skill or connector matches even when the name
+differs. A match on one placement never combines private requirements from
+other initiatives. No skill label establishes access.
+
+For a new specialist, `teams_member_save` checks the current roster for
+matches. Review up to ten suggested IDs. Reuse a verified profile or set
+`distinctProfile` only after resolving the identity and confirming the need
+for a separate profile. A multi-initiative `workforce_preview` lists possible
+specialists in gaps and binds that review to the current directory. Present
+these gaps before requesting approval of the exact selection. Refresh if
+the candidate evidence changes.
+
+An agent assigned only to an accessible, unfiled RUDI-owned original can
+now receive reviewed shared skill and connector labels. This changes the
+organization directory only. Title, Team, document and policy edits on the
+original remain unavailable. The same ownership check protects history and
+replay. Verify existing shared labels before any replacement.
+
 
 1. Check the destination Team and directory across the organization. For example,
    use `{"organization":"rudi","query":"Research","skill":"reports","connector":"CRM"}`.
