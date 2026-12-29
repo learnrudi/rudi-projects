@@ -1,3 +1,4 @@
+import {prepareRename} from "./agent-rename.mjs";
 import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
 import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
@@ -80,14 +81,17 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     }
     if(!create&&!row)return unavailable;
     if(create?!!row:row.revision!==args.revision)return conflict;
-    const reuse=name==="teams_member_save"&&changes.profileId;
+    const rename=name==="teams_member_save"&&changes.profileId&&changes.previous!==undefined;
+    if(rename&&(!rudi||source!=="Workspace MCP"||changes.distinctProfile!==undefined))return unavailable;
+    const reuse=name==="teams_member_save"&&!rename&&changes.profileId;
     if(changes.distinctProfile&&(reuse||changes.previous!==undefined)||changes.supervisorProfileId&&!changes.supervisor||
       !rudi&&(changes.managerProfileId||changes.supervisorProfileId||changes.distinctProfile))return unavailable;
     if(reuse&&!await directoryTarget(primary(),email,row.slug,changes))
       return {error:"Profile unavailable or already assigned. Check directory_list and the destination Team."};
     const external=name==="tasks_prerequisite";
     const refs=external||name==="tasks_save"?await hostedPrerequisites(primary(),email,row,changes.prerequisite?.project):null;
-    const change=external?changePrerequisite(row,changes,refs):prepareChange(name,row,changes,refs?.read);
+    const change=rename?await prepareRename(primary(),email,row,changes):
+      external?changePrerequisite(row,changes,refs):prepareChange(name,row,changes,refs?.read);
     if(change.error)return change;
     const unit=await prepareUnit(primary(),email,row,changes);
     if(unit.error)return unit;
@@ -120,14 +124,14 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       const {needs,waitingFor,ready,prerequisites}=report.tasks.find(item=>item.id===taskId);
       dependencies={needs,waitingFor,ready,...(prerequisites?{prerequisites:prerequisites.map(refs.publicRef)}:{})};
     }
-    if(preview)return {preview:true,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+    if(preview)return {preview:true,rename:change.rename,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
       ...(name==="initiatives_section"?{sections:JSON.parse(document).sections}:{}),
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     if((external||name==="tasks_document")&&row.document===document)
       return {id:row.id,revision:row.revision,taskId,...contentReceipt(change),unchanged:true};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
-    const statements=refs?.guards??intake?.guards??[];
+    const statements=change.before??refs?.guards??intake?.guards??[];
     if(create){
       statements.push(db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
         SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${proof.sql}${unit.sql} ON CONFLICT(slug) DO NOTHING`)
@@ -147,6 +151,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
         WHERE revision=? AND slug=(SELECT p.slug `+access+guard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
         .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,args.id,...proof.values,...unit.values));
     }
+    if(rename)statements.push(change.after(revision));
     if(intake)statements.push(...intakeBindings(db,email,slug??row.slug,revision,intake.bindings));
     if(unit.statement)statements.push(unit.statement(db,slug??row.slug,revision));
     if(reuse)statements.push(...reuseStatements(db,{email,slug:row.slug,revision,

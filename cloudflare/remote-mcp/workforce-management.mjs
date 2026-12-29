@@ -30,7 +30,7 @@ export const workforceTools=["workforce_catalog","workforce_manage_preview","wor
 export function registerManagement(register,route){
   const [catalog,preview,apply,check,recommend,history]=workforceTools;
   const view=(name,description,fields)=>register(name,description,{...scope,...fields},true,args=>route(name,args));
-  view(catalog,"List reusable RUDI profiles, credential-free sources, Programs or the policies of one initiative. Follow nextOffset. Policies are configuration, not effective access.",
+  view(catalog,"List reusable profiles, sources, Programs or initiative policies. For local connector labels use profiles with both id and profileId. Check withheld counts. Labels and policies grant no access. Follow nextOffset.",
     {section:z.enum(["profiles","sources","programs","policies"]),id:z.uuid().optional(),profileId:z.uuid().optional(),...page});
   view(preview,"Review one shared title, RUDI capability, source, Program or resource policy. Use aliases only. Assignment actions require expiry in UTC with milliseconds and a supervised agent. Empty actions revoke. Does not connect accounts.",{proposal});
   register(apply,"Only after explicit owner approval of the exact workforce_manage_preview. Reuse the same requestId and payload on retry. No provider authorization or execution.",

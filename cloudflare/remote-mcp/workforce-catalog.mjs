@@ -1,3 +1,4 @@
+import {assignmentConnectors} from "./assignment-connectors.mjs";
 import {bounded,Conflict,digest,normalized,requireSetup,reviewContext,unique} from "./workforce-review.mjs";
 import {accessCheck,policyChange,sourceAt} from "./workforce-access.mjs";
 import {profileAt,page,profiles,recommend,teamAt,verifyIds} from "./workforce-staffing.mjs";
@@ -59,6 +60,7 @@ async function program(ctx,p){
 
 async function catalog(ctx,args){
   const {section,id,profileId}=args;
+  if(section==="profiles"&&id&&profileId)return assignmentConnectors(ctx,args);
   requireSetup(!!id===(section==="policies")&&(!profileId||section==="profiles"),"Use an initiative ID for policies or a profile ID for profiles.");
   if(section==="profiles")return page(await profiles(ctx,profileId),args);
   if(section==="sources"){
