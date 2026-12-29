@@ -813,6 +813,12 @@
       "title": "Bootstrap client Workspace v2 folders and link existing hosted campaigns",
       "merged_at": "2026-12-29T14:53:05Z",
       "merge_commit_sha": "81116691ee56d1e2b350c530ae7a71f88b3ff46e"
+    },
+    {
+      "number": 138,
+      "title": "Scope reviewed portal sign-ins to the organization",
+      "merged_at": "2026-12-29T15:10:43Z",
+      "merge_commit_sha": "f732032826d91592057ffa135177c8f1766de256"
     }
   ]
 }
