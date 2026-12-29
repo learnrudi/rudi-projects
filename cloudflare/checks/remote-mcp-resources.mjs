@@ -196,3 +196,60 @@ test("an Operation policy requires an active claim from this assignee on this ru
   await record(2,"Done");
   assert.equal((await check({runId})).policyAllows,false);
 });
+
+test("original-only capabilities preserve content, deny filed originals and recheck history",async t=>{
+  const {db,read,call,run,request}=await setup(t);
+  const slug="design-pilot";
+  const team=[{name:"Reviewer",role:"Review",type:"agent",supervisor:"Avery"},{name:"Avery",role:"Owner",type:"human"}];
+  const doc=JSON.stringify({name:"Pilot",month:"2027-01",tasks:[],team});
+  await run("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,'rudi','rev',?,1)",slug,doc);
+  await run("INSERT INTO members VALUES(?,?,'owner',1)",slug,owner);
+  const agent=(await read("directory_list",{...org,query:"Reviewer"})).items[0];
+  const profileId=agent.id,id=agent.memberships[0].id;
+  const proposal={kind:"capabilities",profileId,skills:["Review"],connectors:[]};
+  const approved=await request(proposal);
+  const apply=()=>call("workforce_manage_apply",approved);
+  const reject=async()=>assert.ok((await apply()).isError);
+  await run("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)",owner);
+  await run("INSERT INTO workspace_client_plans VALUES(?,?,'fixture',1)",owner,slug);
+  await reject();
+  await run("DELETE FROM workspace_client_plans WHERE project=?",slug);
+  assert.ok(!(await apply()).isError);
+  assert.equal((await read("workforce_history",{...org,profileId})).total,1);
+  assert.ok((await call("workforce_manage_preview",{...org,proposal:{kind:"title",profileId,title:"Editor"}})).isError);
+  assert.ok((await call("workforce_catalog",{...org,section:"policies",id})).isError);
+  assert.equal(await db.prepare("SELECT document FROM projects WHERE slug=?").bind(slug).first("document"),doc);
+  await run("UPDATE members SET enabled=0 WHERE project=?",slug);
+  await reject();
+  assert.ok((await call("workforce_history",{...org,profileId})).isError);
+});
+
+test("supervised manager recognizes legacy separators and reviews cross-name matches before creating",async t=>{
+  const {read,call,second,save,capabilities,profileId,db}=await setup(t);
+  await save(capabilities);
+  const {id,revision}=second;
+  const prior=await read("teams_list",{...org,id});
+  const manager=prior.items.find(m=>m.type==="agent");
+  const change=await read("teams_member_save",{...org,id,revision,previous:manager.name,requestId:key(),
+    member:{name:manager.name,skills:"Planning, rudi-initiative-manager; Review"}});
+  const result=await read("teams_recommend",{...org,id,...spec});
+  assert.equal(result.manager,manager.name);
+  assert.equal(result.items[0].profileId,profileId);
+  const member={name:"API specialist",type:"agent",role:"Build API",skills:"Testing",supervisor:"Sam"};
+  const args={...org,id,revision:change.revision,member,requestId:key()};
+  for(const preview of [true,false]){
+    const blocked=await call("teams_member_save",{...args,preview});
+    assert.ok(blocked.isError);
+    assert.match(JSON.stringify(blocked.content),/teams_recommend/);
+  }
+  assert.equal((await read("teams_list",{...org,id})).revision,change.revision);
+  await read("teams_member_save",{...args,distinctProfile:true,preview:true});
+  const setupPlan={profiles:[{key:"specialist",type:"agent",name:member.name},{key:"lead",type:"human",name:"Jamie"}],
+    selected:["qa"],initiatives:[{key:"qa",name:"Launch checks",type:"operation",month:"2027-01",supervisor:"lead",
+      members:[{profile:"specialist",role:member.role,skills:"Testing",supervisor:"lead"}]}]};
+  const review=await read("workforce_preview",{...org,proposal:setupPlan});
+  assert.ok(review.items[0].gaps.some(s=>s.includes(profileId)));
+  await save({...capabilities,skills:["Design"]});
+  assert.ok((await call("workforce_apply",{...org,proposal:setupPlan,requestId:key(),reviewVersion:review.reviewVersion})).isError);
+  assert.equal(await db.prepare("SELECT count(*) AS n FROM workforce_profiles WHERE name=?").bind(member.name).first("n"),0);
+});
