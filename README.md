@@ -110,7 +110,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.32 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.33 CLI supports `rudi-projects initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-projects --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -596,3 +596,8 @@ For the public demo, run `node scripts/package-demo.mjs <new-directory>` with a 
 Pull requests run the Node tests, rebuild the standalone editor and check hosted permissions and releases against simulated organizations. They also run every standalone browser check in Chrome. The Team, Overview and Settings journeys repeat in touch-enabled WebKit for tablet coverage. To repeat those locally, install `test/requirements.txt` and the locked `cloudflare` packages, run `python3 -m playwright install webkit` (include `--with-deps` on Linux), then run `node scripts/browser-checks.mjs`. The runner finds new `test/*.py` checks itself and skips the two suites that need a Cloud checkout. On a Mac, also run `python3 -m playwright install chromium` so the checks use a separate browser. Without it they open Google Chrome out of sight, and clicking its Dock icon may show no window. Open Chrome in a new check with `launch_chrome` from `test/browser.py`, so its updater cannot hold a finished check open on a Mac. Run `node scripts/package.mjs` and include the regenerated `index.html` when the bundle changes.
 
 Use generated copies for new projects. Rebuilding replaces the generated index in the source checkout.
+
+### Operation requests in 0.9.33
+
+Each request has an expandable Gantt, dated steps, required file formats and
+a private path to a linked Project. See [file submissions and promotion](SHARING.md#plan-work-and-require-real-files).

@@ -125,6 +125,12 @@ function flowStepEditor(parent,step,previous){
   kind.value=step.kind??"work";
   const instruction=flowField(box,"Instructions",step.instruction,"textarea");
   const output=flowField(box,"Expected result",step.output);
+  const requirements=add(box,"div","flowPair");
+  const format=flowField(requirements,"Required output","","select");
+  for(const ext of Object.keys(requestTypes))add(format,"option","",ext==="text"?"Text result":ext.toUpperCase()+" file").value=ext;
+  format.value=step.format??"text";
+  const days=flowField(requirements,"Planned days",step.days??1);
+  days.type="number";days.min="1";days.max="90";
   const details=add(box,"details");
   add(details,"summary","","Skills and tools");
   details.open=!!(step.skill||step.connector);
@@ -143,7 +149,7 @@ function flowStepEditor(parent,step,previous){
     });
   }
   return {box,key,name,read:()=>({key,name:name.value,kind:kind.value,assignee:owner.value,
-    instruction:instruction.value,output:output.value,skill:skill.value,connector:connector.value,
+    instruction:instruction.value,output:output.value,format:format.value,days:Number(days.value),skill:skill.value,connector:connector.value,
     needs:needs.filter(n=>n.input.checked).map(n=>n.key)})};
 }
 function flowEditor(source={}){
@@ -197,6 +203,16 @@ function flowDetail(runId){
     add(head,"small","flowBadge",run.status);
     add(root,"p","flowInput",run.inputLabel+" · "+run.input);
     if(!run.rejected&&run.status!=="Completed")flowNav(bar,run.paused?"Resume run":"Pause run",()=>update(run.paused?"resume":"pause"));
+    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject){
+      const project=add(root,"a","overviewLink","Open linked Project · "+run.project.name);
+      project.href="/workspace/plans/"+run.project.slug;
+    }else if(!run.project&&run.status==="Completed"&&cloudflareProject){
+      const form=add(root,"details","flowCard");
+      add(form,"summary","","Promote to Project");
+      add(form,"p","","Create a private Project with a copy of the work and files. The original request stays here. No one is invited.");
+      const title=flowField(form,"Project name",run.input.replace(/\s+/g," ").slice(0,90));
+      action(form,"Create linked Project",()=>update("promote",{projectName:title.value}),"primary");
+    }
     for(const step of run.steps)flowStepCard(root,step,run,update);
     const history=add(root,"details","flowHistory");
     add(history,"summary","","History · "+run.history.length);
@@ -214,6 +230,7 @@ function flowStepCard(root,step,run,update){
   add(card,"small","","Expected · "+step.output);
   if(step.skill||step.connector)add(card,"p","",[step.skill,step.connector].filter(Boolean).join(" · "));
   if(step.result)add(card,"p","flowInput",step.result);
+  if(step.file)flowNav(card,"Open "+step.file.filename,()=>openRequestFile(run,{...step,stepKey:step.key,filename:step.file.filename}));
   if(run.paused||run.rejected||step.state==="Done")return;
   const stepKey=step.key;
   if(step.gap)add(card,"p","flowNotice",step.gap);
@@ -231,7 +248,27 @@ function flowStepCard(root,step,run,update){
     flowNav(actions,"Decline and stop",()=>update("decline",{stepKey,result:text.value}));
     action(actions,"Accept and continue",()=>update("review",{stepKey,result:text.value}),"primary");
   }
-  else if(step.state==="Claimed")action(actions,"Submit result",()=>update("submit",{stepKey,result:text.value,claim:step.claim}),"primary");
+  else if(step.state==="Claimed"){
+    const format=step.format??"text";
+    let input;
+    if(format!=="text"){
+      input=flowField(card,"Attach "+format.toUpperCase()+" file (up to 1 MiB)");
+      input.type="file";
+      input.accept=format==="jpg"?".jpg,.jpeg":"."+format;
+    }
+    action(actions,"Submit result",async()=>{
+      const fields={stepKey,result:text.value,claim:step.claim};
+      if(input){
+        const file=input.files[0];
+        if(!file||file.size>1048576){root.querySelector(".flowError").textContent="Choose the required file up to 1 MiB.";return}
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        let data="";
+        for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        fields.file={filename:file.name,base64:btoa(data)};
+      }
+      update("submit",fields);
+    },"primary");
+  }
   else{
     const claim=action(actions,"Claim step",()=>update("claim",{stepKey,skill:step.skill,connector:step.connector}),"primary");
     if(step.skill||step.connector){

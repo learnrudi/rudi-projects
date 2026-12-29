@@ -1895,8 +1895,36 @@ progress::-moz-progress-bar {background:var(--deep-teal)}
 }
 
 
+.requestTimeline summary {cursor:pointer;padding:10px 0;color:var(--ink)}
+.requestTimeline summary strong {margin-right:16px}
+.requestTimeline summary small {display:inline-block}
+.requestSpan,.requestDates {display:grid;align-items:center;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:7px 0}
+.requestSpan {border-top:1px solid var(--line)}
+.requestSpan small {display:block}
+.requestSpan .overviewLink {padding:0;color:var(--action);font-size:14px}
+.requestTrack {background:linear-gradient(to right,var(--line) 1px,transparent 1px) var(--wash);height:16px;position:relative;overflow:hidden;margin-bottom:5px}
+.requestTrack>div {position:absolute;top:2px;height:12px;background:var(--sub);border-radius:3px;min-width:2px}
+.requestTrack .complete {background:var(--deep-teal)}
+@media(max-width:650px){
+  .requestTimeline summary small {display:block}
+  .requestSpan,.requestDates {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+}
 .requestWork {min-width:0;margin:0 0 24px;overflow-wrap:anywhere}
-#chart .requestWork {padding:8px 0 0}
+#chart .requestTimeline summary {cursor:pointer;padding:10px 0;color:var(--ink)}
+.requestTimeline summary strong {margin-right:16px}
+.requestTimeline summary small {display:inline-block}
+.requestSpan,.requestDates {display:grid;align-items:center;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:7px 0}
+.requestSpan {border-top:1px solid var(--line)}
+.requestSpan small {display:block}
+.requestSpan .overviewLink {padding:0;color:var(--action);font-size:14px}
+.requestTrack {background:linear-gradient(to right,var(--line) 1px,transparent 1px) var(--wash);height:16px;position:relative;overflow:hidden;margin-bottom:5px}
+.requestTrack>div {position:absolute;top:2px;height:12px;background:var(--sub);border-radius:3px;min-width:2px}
+.requestTrack .complete {background:var(--deep-teal)}
+@media(max-width:650px){
+  .requestTimeline summary small {display:block}
+  .requestSpan,.requestDates {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+}
+.requestWork {padding:8px 0 0}
 .requestWork h3,.requestWork h4 {margin:0;color:var(--ink)}
 .requestWork h3 {font-size:18px}
 .requestWork h4 {font-size:15px;flex:1 1 220px}
@@ -3936,6 +3964,7 @@ function libraryFile(item){
 }
 
 async function previewBytes(file,signal){
+  if(typeof file.loadRequest==="function")return file.loadRequest();
   if(file.data)return Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
   // A digest marks a file that the hosted page lists without its contents.
   const url=file.url||(file.digest&&onlineFileURL(file));
@@ -7168,6 +7197,75 @@ export function reviewedNext(rows,plan){
   return shown&&held(shown)?{next:nextOpenTask(rows,rows,held)?.id??null}:{};
 }
 
+// File payloads only cross the boundary on a claimed submit or explicit read.
+export const requestTypes={text:"text/plain",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  png:"image/png",jpg:"image/jpeg",pdf:"application/pdf",csv:"text/csv",md:"text/markdown"};
+export function requestRequirement(s,kind){
+  const format=s.format??"text",days=s.days??1;
+  if(!Object.hasOwn(requestTypes,format)||kind==="decision"&&format!=="text")
+    throw Error("Choose a supported file format. Decisions require text.");
+  if(!Number.isSafeInteger(days)||days<1||days>90)throw Error("Allow 1 to 90 days per step.");
+  return {format,days};
+}
+
+function spreadsheetParts(raw){
+  const end=raw.lastIndexOf("PK\x05\x06");
+  if(end<0||end+22>raw.length)return false;
+  const word=at=>raw.charCodeAt(at)+256*raw.charCodeAt(at+1);
+  const size=word(end+10);
+  let at=word(end+16)+65536*word(end+18);
+  const parts=new Set();
+  if(!size||size>4096)return false;
+  for(let i=0;i<size;i++){
+    if(raw.slice(at,at+4)!=="PK\x01\x02"||at+46>end||word(at+8)&1)return false;
+    const name=raw.slice(at+46,at+46+word(at+28));
+    if(/vbaProject|externalLinks|embeddings|\.bin$|(^|\/)\.\.(\/|$)/i.test(name)||parts.has(name))return false;
+    parts.add(name);
+    at+=46+word(at+28)+word(at+30)+word(at+32);
+  }
+  return at===end&&["[Content_Types].xml","xl/workbook.xml","xl/worksheets/sheet1.xml"].every(k=>parts.has(k));
+}
+
+export function requestFile(format,file){
+  if(!file||typeof file.filename!=="string"||!/^[a-z0-9][a-z0-9 _.-]{0,119}$/i.test(file.filename)||
+    file.filename.toLowerCase().split(".").pop().replace(/^jpeg$/,"jpg")!==format)
+    throw Error("Attach the required ."+format+" file using a plain filename.");
+  const data=file.base64;
+  if(typeof data!=="string"||!data.length||data.length>1398104||data.length%4||/[^a-zA-Z0-9+/=]/.test(data))
+    throw Error("Supply standard base64 up to 1 MiB per file.");
+  let raw;
+  try{raw=atob(data)}catch{throw Error("Invalid file encoding.")}
+  if(!raw.length||raw.length>1048576||btoa(raw)!==data)throw Error("Invalid file size or encoding.");
+  const valid={
+    xlsx:()=>raw.startsWith("PK\x03\x04")&&spreadsheetParts(raw),
+    png:()=>raw.startsWith("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")&&raw.includes("IDAT")&&raw.endsWith("IEND\xaeB\x60\x82"),
+    jpg:()=>raw.startsWith("\xff\xd8\xff")&&raw.includes("\xff\xda")&&raw.endsWith("\xff\xd9"),
+    pdf:()=>raw.startsWith("%PDF-")&&raw.trimEnd().endsWith("%%EOF"),
+    csv:()=>!raw.includes("\0")&&!!raw.trim(),md:()=>!raw.includes("\0")&&!!raw.trim()
+  };
+  if(!Object.hasOwn(valid,format)||!valid[format]())throw Error("File contents do not match the required format.");
+  return {filename:file.filename,base64:data,size:raw.length};
+}
+
+// Calendar days on the request's own clock. Parallel tasks share a start.
+export function requestSchedule(run){
+  const dates=new Map(),start=run.history[0].at.slice(0,10);
+  const day=n=>new Date(Date.parse(start)+n*86400000).toISOString().slice(0,10);
+  for(const step of run.steps){
+    const first=Math.max(0,...step.needs.map(key=>dates.get(key).after));
+    const after=first+(step.days??1);
+    dates.set(step.key,{start:day(first),end:day(after-1),after});
+  }
+  return dates;
+}
+export function requestMetadata(run){
+  return {...run,steps:run.steps.map(s=>{
+    if(!s.file)return s;
+    const {base64,...file}=s.file;
+    return {...s,file};
+  })};
+}
+
 // Shared by the editor, the local stack and both Workers. No provider access.
 const flowText=(value,label,max=120,optional=false)=>{
   if(optional&&value===undefined)return "";
@@ -7189,7 +7287,7 @@ function flowSteps(items){
       throw Error("Choose each prerequisite once from earlier steps.");
     if(seen.has(key)||!["work","decision"].includes(kind))throw Error("Use unique step keys and valid step types.");
     seen.add(key);
-    return {key,kind,needs:[...needs],name:flowText(item.name,"step name"),
+    return {key,kind,...requestRequirement(item,kind),needs:[...needs],name:flowText(item.name,"step name"),
       assignee:flowText(item.assignee,"teammate",100),instruction:flowText(item.instruction,"instructions",1200),
       output:flowText(item.output,"expected output",600),skill:flowText(item.skill,"skill",120,true),
       connector:flowText(item.connector,"connector",120,true)};
@@ -7208,6 +7306,7 @@ function flowManager(team){
 function flowGap(team,step){
   const member=team.find(m=>m.name===step.assignee);
   if(!member)return "Missing teammate: "+step.assignee;
+  if(member.type==="human"&&(step.format??"text")!=="text")return "Assign required files to a work agent before human review.";
   if(step.kind==="decision"&&member.type!=="human")return "A decision needs a human reviewer.";
   if(member.type==="agent"&&!team.some(m=>m.type==="human"&&m.name===member.supervisor))
     return "Confirm a human supervisor for "+member.name+".";
@@ -7305,6 +7404,8 @@ function flowTransition(plan,run,args,humanAction){
     if(action!=="submit"||row.state!=="Claimed"||!row.claim||args.claim!==row.claim)
       throw Error("Claim this step first and submit the current claim ID.");
   }
+  if(action==="submit"&&(row.format??"text")!=="text")row.file=requestFile(row.format,args.file);
+  else if(args.file!==undefined)throw Error("This step expects a text result.");
   row.result=flowEvidence(args.result);
   if(action==="decline"){
     row.state="Declined";
@@ -7312,7 +7413,16 @@ function flowTransition(plan,run,args,humanAction){
   }else row.state="Done";
   delete row.claim;
 }
+function requestPromotion(plan,before,args){
+  if(!before||!flowManager(plan.team)||!flowFinished(before)||before.rejected||before.project||before.history.length>=500||
+    args.file||args.stepKey)throw Error("Choose an unpromoted completed run with a supervised manager.");
+  const name=flowText(args.projectName,"project name",90);
+  const updatedAt=new Date().toISOString();
+  return {...before,project:{name},version:before.version+1,updatedAt,history:[...before.history,{action:"promote",at:updatedAt}]};
+}
 export function flowUpdate(plan,before,args,humanAction=false){
+  if(args.action==="promote")return requestPromotion(plan,before,args);
+  if(args.file!==undefined&&args.action!=="submit")throw Error("Files require a claimed submission.");
   if(!["claim","submit","block","retry","pause","resume","review","decline"].includes(args.action))throw Error("Unknown run action.");
   if(before.rejected||flowFinished(before))throw Error("This run is complete.");
   if(!flowManager(plan.team))throw Error("Confirm one supervised Operations Manager.");
@@ -7364,10 +7474,14 @@ export function validFlowData(type,data){
       if(step.state==="Blocked")flowEvidence(step.reason);
       if(step.state==="Done"||step.state==="Declined")flowEvidence(step.result);
       if(step.state==="Claimed")flowKey(step.claim);
+      if(step.file||step.state==="Done"&&(step.format??"text")!=="text"){
+        if(step.state!=="Done")throw Error("Unexpected file.");
+        requestFile(step.format,step.file);
+      }
     }
     for(const event of run.history){
-      if(!["start","claim","submit","review","decline","block","retry","pause","resume","workflow_updated"].includes(event.action)||
-        (!["start","pause","resume","workflow_updated"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
+      if(!["start","claim","submit","review","decline","block","retry","pause","resume","promote","workflow_updated"].includes(event.action)||
+        (!["start","pause","resume","promote","workflow_updated"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
         throw Error("Invalid history event.");
       if(!Number.isFinite(Date.parse(event.at)))throw Error("Invalid history date.");
     }
@@ -7390,24 +7504,25 @@ function workState(step,run){
 
 export function operationWork(plan,record){
   const run=flowReport(plan,record);
-  const tasks=[],deliverables=[],documents=[];
+  const tasks=[],deliverables=[],documents=[],dates=requestSchedule(run);
   for(const step of run.steps){
     const id=run.id+":"+step.key;
     const status=workState(step,run);
     const needs=step.needs.map(key=>run.id+":"+key);
     const last=run.history.findLast(event=>event.stepKey===step.key);
     const updatedAt=last?.at??run.history[0].at;
-    const source={stepKey:step.key,assignee:step.assignee,updatedAt};
+    const {start,end}=dates.get(step.key);
+    const source={stepKey:step.key,assignee:step.assignee,updatedAt,format:step.format??"text",start,end};
     tasks.push({...source,id,name:step.name,needs,status,reason:step.reason||step.gap||""});
     const saved=!!(step.result||step.digest)&&["Done","Declined"].includes(step.state);
     const deliverable={...source,id:id+":output",taskId:id,name:step.name,expected:step.output,
       status:saved?"Submitted":status,available:saved};
     deliverables.push(deliverable);
     if(saved)documents.push({...source,id:id+":document",deliverableId:deliverable.id,taskId:id,
-      title:step.name,format:"text/plain",filename:step.key+".txt"});
+      title:step.file?.filename??step.name,format:step.file?step.format:"text/plain",filename:step.file?.filename??step.key+".txt",size:step.file?.size});
   }
   return {...flowSummary(plan,record),workflowVersion:run.workflowVersion,
-    startedAt:run.history[0].at,tasks,deliverables,documents};
+    startedAt:run.history[0].at,project:run.project,tasks,deliverables,documents};
 }
 
 // Routing discloses only the minimum catalog metadata needed to select an
@@ -7425,7 +7540,7 @@ export function flowPage(plan,name,items){
   return items.map(r=>flowSummary(plan,r));
 }
 export function flowResult(plan,name,record){
-  return name==="workflows_save"?{workflow:record,gaps:flowReadiness(plan,record)}:{run:flowReport(plan,record)};
+  return name==="workflows_save"?{workflow:record,gaps:flowReadiness(plan,record)}:{run:requestMetadata(flowReport(plan,record))};
 }
 export function flowChange(plan,name,args,prior,humanAction=false){
   if(plan.type!=="role")throw Error("Select an Operation.");
@@ -7451,11 +7566,18 @@ export function localFlows(plan,name,args,humanAction=false){
   const old=args.runId?runs.find(r=>r.id===args.runId):workflows.find(w=>w.id===args.workflowId);
   if(name==="runs_read"){
     if(!old)throw Error("Unknown run.");
-    return {run:flowReport(plan,old)};
+    const run=flowReport(plan,old);
+    if(args.fileStep){
+      const file=old.steps.find(s=>s.key===args.fileStep)?.file;
+      if(!file)throw Error("No saved file for this step.");
+      return {file};
+    }
+    return {run:requestMetadata(run)};
   }
   if(typeof args.requestId!=="string"||!/^[a-zA-Z0-9_-]{8,80}$/.test(args.requestId))throw Error("Supply a unique request ID.");
   if(name==="runs_start"&&runs.some(r=>r.requestId===args.requestId))throw Error("Request already used. Check existing runs.");
   const record=flowChange(plan,name,args,old,humanAction);
+  if(record.project)record.project.id="run-"+record.id.toLowerCase();
   const next=[record,...list.filter(r=>r.id!==record.id)];
   const automation=name==="workflows_save"?{workflows:next,runs}:{workflows,runs:next};
   return {next:{...plan,automation},...flowResult(plan,name,record)};
@@ -9428,6 +9550,12 @@ function flowStepEditor(parent,step,previous){
   kind.value=step.kind??"work";
   const instruction=flowField(box,"Instructions",step.instruction,"textarea");
   const output=flowField(box,"Expected result",step.output);
+  const requirements=add(box,"div","flowPair");
+  const format=flowField(requirements,"Required output","","select");
+  for(const ext of Object.keys(requestTypes))add(format,"option","",ext==="text"?"Text result":ext.toUpperCase()+" file").value=ext;
+  format.value=step.format??"text";
+  const days=flowField(requirements,"Planned days",step.days??1);
+  days.type="number";days.min="1";days.max="90";
   const details=add(box,"details");
   add(details,"summary","","Skills and tools");
   details.open=!!(step.skill||step.connector);
@@ -9446,7 +9574,7 @@ function flowStepEditor(parent,step,previous){
     });
   }
   return {box,key,name,read:()=>({key,name:name.value,kind:kind.value,assignee:owner.value,
-    instruction:instruction.value,output:output.value,skill:skill.value,connector:connector.value,
+    instruction:instruction.value,output:output.value,format:format.value,days:Number(days.value),skill:skill.value,connector:connector.value,
     needs:needs.filter(n=>n.input.checked).map(n=>n.key)})};
 }
 function flowEditor(source={}){
@@ -9500,6 +9628,16 @@ function flowDetail(runId){
     add(head,"small","flowBadge",run.status);
     add(root,"p","flowInput",run.inputLabel+" · "+run.input);
     if(!run.rejected&&run.status!=="Completed")flowNav(bar,run.paused?"Resume run":"Pause run",()=>update(run.paused?"resume":"pause"));
+    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject){
+      const project=add(root,"a","overviewLink","Open linked Project · "+run.project.name);
+      project.href="/workspace/plans/"+run.project.slug;
+    }else if(!run.project&&run.status==="Completed"&&cloudflareProject){
+      const form=add(root,"details","flowCard");
+      add(form,"summary","","Promote to Project");
+      add(form,"p","","Create a private Project with a copy of the work and files. The original request stays here. No one is invited.");
+      const title=flowField(form,"Project name",run.input.replace(/\s+/g," ").slice(0,90));
+      action(form,"Create linked Project",()=>update("promote",{projectName:title.value}),"primary");
+    }
     for(const step of run.steps)flowStepCard(root,step,run,update);
     const history=add(root,"details","flowHistory");
     add(history,"summary","","History · "+run.history.length);
@@ -9517,6 +9655,7 @@ function flowStepCard(root,step,run,update){
   add(card,"small","","Expected · "+step.output);
   if(step.skill||step.connector)add(card,"p","",[step.skill,step.connector].filter(Boolean).join(" · "));
   if(step.result)add(card,"p","flowInput",step.result);
+  if(step.file)flowNav(card,"Open "+step.file.filename,()=>openRequestFile(run,{...step,stepKey:step.key,filename:step.file.filename}));
   if(run.paused||run.rejected||step.state==="Done")return;
   const stepKey=step.key;
   if(step.gap)add(card,"p","flowNotice",step.gap);
@@ -9534,7 +9673,27 @@ function flowStepCard(root,step,run,update){
     flowNav(actions,"Decline and stop",()=>update("decline",{stepKey,result:text.value}));
     action(actions,"Accept and continue",()=>update("review",{stepKey,result:text.value}),"primary");
   }
-  else if(step.state==="Claimed")action(actions,"Submit result",()=>update("submit",{stepKey,result:text.value,claim:step.claim}),"primary");
+  else if(step.state==="Claimed"){
+    const format=step.format??"text";
+    let input;
+    if(format!=="text"){
+      input=flowField(card,"Attach "+format.toUpperCase()+" file (up to 1 MiB)");
+      input.type="file";
+      input.accept=format==="jpg"?".jpg,.jpeg":"."+format;
+    }
+    action(actions,"Submit result",async()=>{
+      const fields={stepKey,result:text.value,claim:step.claim};
+      if(input){
+        const file=input.files[0];
+        if(!file||file.size>1048576){root.querySelector(".flowError").textContent="Choose the required file up to 1 MiB.";return}
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        let data="";
+        for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        fields.file={filename:file.name,base64:btoa(data)};
+      }
+      update("submit",fields);
+    },"primary");
+  }
   else{
     const claim=action(actions,"Claim step",()=>update("claim",{stepKey,skill:step.skill,connector:step.connector}),"primary");
     if(step.skill||step.connector){
@@ -9554,7 +9713,16 @@ function canSeeRunWork(){
     (!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
 }
 
+function openRequestFile(item,row){
+  const file={title:row.name??row.title,filename:row.filename,loadRequest:async()=>{
+    const reply=await flowCall("runs_read",{runId:item.id,fileStep:row.stepKey});
+    if(!canSeeRunWork()||reply.file.filename!==row.filename)throw Error("Request changed.");
+    return Uint8Array.from(atob(reply.file.base64),ch=>ch.charCodeAt(0));
+  }};
+  previewFile([file],file);
+}
 function workDetail(item,row){
+  if(row.filename&&row.size)return openRequestFile(item,row);
   const root=flowWindow(row.name??row.title,item.input);
   flowWait(root,async()=>{
     const {run}=await flowCall("runs_read",{runId:item.id});
@@ -9575,6 +9743,10 @@ function workDetail(item,row){
     }
     add(root,"h3","","Saved result");
     add(root,"p","flowInput",step.result);
+    if(step.file){
+      flowNav(root,"Open "+step.file.filename,()=>openRequestFile(item,{...row,filename:step.file.filename}));
+      return;
+    }
     flowNav(root,"Download text",()=>{
       const link=document.createElement("a");
       link.download=run.id+"-"+step.key+".txt";
@@ -9586,6 +9758,7 @@ function workDetail(item,row){
 }
 
 function workGroup(root,item,view){
+  if(view==="timeline")return requestTimeline(root,item);
   const group=add(root,"section","requestGroup");
   const heading=add(group,"div","flowBar");
   const title=add(heading,"h4","",item.input);
@@ -9607,7 +9780,9 @@ function workGroup(root,item,view){
     label.title=row.expected??row.reason??row.filename??"";
     if(row.available||row.filename)label.setAttribute("aria-description","Open saved result");
     add(line,"span","",row.assignee);
-    const state=add(line,"span","",row.status??"Text document");
+    const type=row.format&& !["text","text/plain"].includes(row.format)?row.format.toUpperCase():"";
+    const status=row.status?[row.status,view==="deliverables"&&type].filter(Boolean).join(" · "):type||"Text document";
+    const state=add(line,"span","",status);
     if(row.reason)state.title=row.reason;
     const updated=add(line,"time","",new Date(row.updatedAt).toLocaleDateString());
     updated.dateTime=row.updatedAt;
@@ -9617,9 +9792,9 @@ function workGroup(root,item,view){
 function mountRunWork(parent,view){
   if(!canSeeRunWork())return;
   const root=add(parent,"section","requestWork");
-  if(view==="tasks")parent.prepend(root);
+  if(view==="tasks"||view==="timeline")parent.prepend(root);
   const top=add(root,"div","flowBar");
-  const title={tasks:"Request tasks",documents:"Request documents",deliverables:"Request deliverables",overview:"Recent requests"};
+  const title={timeline:"Request timeline",tasks:"Request tasks",documents:"Request documents",deliverables:"Request deliverables",overview:"Recent requests"};
   add(top,"h3","",title[view]);
   add(top,"small","","Private · All weeks");
   const search=add(top,"input");
@@ -9663,9 +9838,36 @@ function mountRunWork(parent,view){
   show();
 }
 
+function requestTimeline(parent,item){
+  const group=add(parent,"details","requestGroup requestTimeline");
+  group.open=parent.children.length===1;
+  const head=add(group,"summary");
+  add(head,"strong","",item.input);
+  add(head,"small","",item.name+" · v"+item.workflowVersion+" · "+item.done+" of "+item.total+" done · "+item.status);
+  const start=item.startedAt.slice(0,10),end=item.tasks.map(t=>t.end).sort().at(-1);
+  const offset=date=>Math.round((Date.parse(date)-Date.parse(start))/86400000);
+  const total=offset(end)+1;
+  const header=add(group,"div","requestDates");
+  flowNav(header,"View run",()=>flowDetail(item.id));
+  add(header,"small","","Planned · "+start+(start===end?"":" – "+end));
+  for(const row of item.tasks){
+    const line=add(group,"div","requestSpan");
+    const label=add(line,"div");
+    flowNav(label,row.name,()=>workDetail(item,row));
+    add(label,"small","",row.assignee+" · "+row.status);
+    if(row.needs.length)add(label,"small","","After "+row.needs.map(id=>item.tasks.find(t=>t.id===id).name).join(", "));
+    const range=add(line,"div");
+    const track=add(range,"div","requestTrack");
+    track.style.backgroundSize=100/total+"% 100%";
+    const bar=add(track,"div",row.status==="Done"?"complete":"");
+    bar.style.left=100*offset(row.start)/total+"%";
+    bar.style.width=100*(offset(row.end)-offset(row.start)+1)/total+"%";
+    add(range,"small","",row.start===row.end?shortDate(row.start):rangeLabel(row));
+  }
+}
 function scheduleRunWork(chart,isList){
   chart.querySelector(".requestWork")?.remove();
-  if(isList)mountRunWork(chart,"tasks");
+  mountRunWork(chart,isList?"tasks":"timeline");
 }
 
 // Refresh after actions in the run drawer and when returning from a host.

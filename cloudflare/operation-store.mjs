@@ -1,5 +1,7 @@
 import {flowPage,flowReport,flowChange,flowResult,operationContext,operationRoute} from "../src/workflows.mjs";
 import {workflowTool} from "../src/workflow-tools.mjs";
+import {requestProject} from "../src/request-project.mjs";
+import {projectBatch,saveAttachment,readAttachment} from "./request-storage.mjs";
 import {checksum,maxRow} from "./storage.mjs";
 import {lifecycleColumn} from "./initiative-status.mjs";
 import {proofGuard} from "./remote-mcp/owner-identity.mjs";
@@ -82,8 +84,10 @@ async function insertRecord(db,row,actor,proof,record,receipt,source){
   const sql=`INSERT INTO operation_records(project,record,kind,version,document,actor,request_key,fingerprint,action)
     SELECT p.slug,?,?,?,?,?,?,?,? `+scope+` AND p.slug=? AND p.revision=? `+proof.sql+linked+reviewer+
     " ON CONFLICT DO NOTHING RETURNING record";
-  const saved=await db.prepare(sql).bind(record.id,receipt.kind,record.version,document,actor.sub,
-    receipt.key,receipt.fingerprint,receipt.name,actor.email,slug,revision,...proof.values,...(source??[]),...(receipt.reviewer?[receipt.reviewer]:[])).first();
+  const stmt=db.prepare(sql).bind(record.id,receipt.kind,record.version,document,actor.sub,
+    receipt.key,receipt.fingerprint,receipt.name,actor.email,slug,revision,...proof.values,...(source??[]),...(receipt.reviewer?[receipt.reviewer]:[]));
+  if(receipt.create)return projectBatch(db,actor,stmt,record,receipt);
+  const saved=await stmt.first();
   return saved?null:stale;
 }
 
@@ -124,6 +128,11 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   const prior=await lookup(db,slug,start?"workflow":kind,args.runId??args.workflowId);
   if(name==="runs_read"){
     if(!prior)return denied;
+    if(args.fileStep){
+      const file=prior.steps.find(step=>step.key===args.fileStep)?.file;
+      if(!file)return denied;
+      return answer({file:await readAttachment(env.FILES,slug,prior.id,file)});
+    }
     return answer({run:flowReport(plan,await withResults(env.FILES,slug,prior))});
   }
   if(held)return {error:"This Operation is paused or archived."};
@@ -143,16 +152,30 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   // A routine edit from the workflow builder has no schedule fields. Retain
   // the owner's reviewed timing requirement without activating a schedule.
   if(name==="workflows_save"&&prior?.timing)record.timing={...prior.timing,enabled:false};
+  let create;
+  if(name==="runs_update"&&args.action==="promote"){
+    if(env.sample)return denied;
+    record.project.slug="w-"+await hash(["request",slug,record.id]);
+    const copy=await withResults(env.FILES,slug,structuredClone(record));
+    create=requestProject(plan,copy,slug,true);
+  }
   if(args.preview)return answer({preview:true,...flowResult(plan,name,record)});
   const step=record.steps.find(s=>s.key===args.stepKey);
   if(step?.result){
+    if(step.file)step.file=await saveAttachment(env.FILES,slug,record.id,step.file);
     const bytes=encode(step.result);
     step.digest=await checksum(bytes);
     await env.FILES.put(artifact(slug,record.id,step.digest),bytes);
     delete step.result;
   }
-  const conflict=await insertRecord(db,row,actor,proof,record,{kind,key,fingerprint,name,reviewer:review?row.person:null},
+  const conflict=await insertRecord(db,row,actor,proof,record,{kind,key,fingerprint,name,create,sourceSlug:slug,files:env.FILES,reviewer:review?row.person:null},
     prior?[prior.id,prior.version]:null);
   if(conflict)return conflict;
+  if(create){
+    const made=await db.prepare("SELECT i.plan_uuid AS id FROM plan_ids i JOIN members m ON m.project=i.project WHERE m.enabled=1 AND m.role='owner' AND m.email=? AND i.project=?")
+      .bind(actor.email,record.project.slug).first();
+    if(!made)return stale;
+    record.project.id=made.id;
+  }
   return answer({recordId:record.id,appliedVersion:record.version,...flowResult(plan,name,record)});
 }

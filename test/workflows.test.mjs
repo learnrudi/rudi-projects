@@ -137,3 +137,55 @@ test("local run evidence requires format 6, intact prerequisites and consistent 
     assert.throws(()=>decodePlan(JSON.stringify(broken)),/Invalid workflow/);
   }
 });
+
+test("format, dependencies and linked project evidence survive reopening a private request",t=>{
+  const dir=mkdtempSync(join(tmpdir(),"file-step-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const call=(name,args)=>execute(workspace(dir,{}),name,{id:"test",...args});
+  call("create",{name:"Support",month:"2026-12",type:"operation",supervisor:"Owner"});
+  const edit=(action,input)=>call(action,{revision:call("read").revision,requestId:crypto.randomUUID(),...input});
+  const step={key:"table",name:"Report",output:"Table",format:"csv",days:4,assignee:"Operations Manager",instruction:"Build"};
+  const draft=s=>edit("workflows_save",{workflow:{...workflow,steps:[s]}});
+  assert.throws(()=>draft({...step,days:0}));
+  assert.throws(()=>draft({...step,format:"html"}));
+  const {workflow:w}=draft(step);
+  const {run}=edit("runs_start",{workflowId:w.id,version:1,input:"Ticket"});
+  const update=(action,version,fields)=>edit("runs_update",{runId:run.id,version,action,...fields});
+  const claim=update("claim",1,{stepKey:step.key}).run.steps[0].claim;
+  const input={stepKey:step.key,result:"Done",claim};
+  assert.throws(()=>update("submit",2,input));
+  assert.throws(()=>update("submit",2,{...input,file:{filename:"../secret.csv",base64:btoa("x")}}));
+  const file={filename:"result.csv",base64:btoa("one,two")};
+  const saved=update("submit",2,{...input,file});
+  assert.equal(saved.run.steps[0].file.base64,undefined);
+  assert.equal(call("runs_read",{runId:run.id,fileStep:"table"}).file.base64,file.base64);
+  const project=update("promote",3,{projectName:"Next"}).run.project;
+  const linked=call("documents",{id:project.id,taskId:step.key});
+  assert.equal(linked.total,1);
+  assert.equal(call("runs_read",{runId:run.id}).run.project.id,project.id);
+  assert.throws(()=>update("promote",4,{projectName:"Duplicate"}));
+});
+
+test("Claude attachment adapter resolves only a claimed file in the private exchange",async t=>{
+  const {attachmentInput}=await import("../src/claude-attachment.mjs");
+  const {mkdirSync,writeFileSync,symlinkSync,realpathSync}=await import("node:fs");
+  const root=realpathSync(mkdtempSync(join(tmpdir(),"exchange-")));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const runId=crypto.randomUUID(),folder=join(root,runId);
+  mkdirSync(folder,{mode:0o700});
+  const event={tool_name:"mcp__rudi-workspace-owner__runs_update",hook_event_name:"PreToolUse",
+    tool_input:{id:crypto.randomUUID(),organization:"rudi",action:"submit",runId,claim:crypto.randomUUID(),
+      requestId:crypto.randomUUID(),stepKey:"work",file:{base64:"@attach",filename:"work.csv"}}};
+  writeFileSync(join(folder,"work.csv"),"a,b");
+  assert.equal(attachmentInput(event,root).file.base64,btoa("a,b"));
+  assert.equal(attachmentInput({...event,tool_name:"other"},root),undefined);
+  const args=event.tool_input;
+  args.organization="other";
+  assert.throws(()=>attachmentInput(event,root));
+  args.organization="rudi";
+  args.file.filename="../work.csv";
+  assert.throws(()=>attachmentInput(event,root));
+  args.file.filename="work.md";
+  symlinkSync(join(folder,"work.csv"),join(folder,"work.md"));
+  assert.throws(()=>attachmentInput(event,root));
+});
