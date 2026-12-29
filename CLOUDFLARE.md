@@ -23,7 +23,38 @@ before saving labels. Keep earlier profile connector notes intact.
 
 Keep the existing Worker, Pages project, D1 database, R2 bucket, DNS records and registered Access audiences. The public dashboard, example editor and portfolio use the same Pages project and browser storage as before. Build the five files with `node scripts/package-demo.mjs <new-directory>` and test both the old bookmarks and the new sign-in destination. Verify the account, production branch and current deployment before an approved Pages release. Never upload a checkout or a private plan.
 
-The branded [public demo](https://demo.workspace.learnrudi.com/) uses a separate static-only deployment. In a fresh temporary directory copy only `cloudflare/demo-static.jsonc` to `wrangler.jsonc`. From the accepted source run `node scripts/package-demo.mjs <temporary-directory>/site --workspace-host`. Verify the same five filenames and sample content as Pages, with only the branded origin, save path and script hash changed. The branded response uses `public, no-cache, no-transform` to keep Cloudflare from injecting analytics into the script-hashed page. Test with a browser because the edge can vary the response by user agent. The configuration has no compute entry point, database, bucket, preview URL or private bindings. Check the RUDI account, prior deployment, routes and DNS before a dry run and an approved `wrangler deploy --config <temporary-directory>/wrangler.jsonc`. Keep the exact custom domain bound to that service only. Never override an existing destination.
+The branded [public demo](https://demo.workspace.learnrudi.com/) runs on a separate static service.
+From the current accepted main revision, copy only `cloudflare/demo-static.jsonc`
+to `wrangler.jsonc` in a fresh temporary directory. Run
+`node scripts/package-demo.mjs <temporary-directory>/site --workspace-host`.
+This command includes the dashboard, editor, portfolio, error page, headers
+and **every** company in `assets/company-demos/catalog.json`. Never deploy
+the five-file Pages build to this host. A static upload replaces the entire site.
+
+The catalog pins each public HTML digest. Each release keeps its own synthetic
+sample data and uses a shared, compressed editor identified by its hash.
+Packaging reinserts the pinned PDF asset and calculates each page's script
+policy and search exclusion rules. The build stops on changed, missing,
+unregistered or conflicting files. An editor or PDF upgrade that changes
+an approved page requires a new review. Search exclusion is not access control.
+
+For a new public company, review the generated fictional demo, its display
+name, documents, links and the exact SHA-256 before including it in Git.
+Use `node scripts/retain-demo.mjs <slug> <reviewed-demo.html> <approved-sha256>`.
+Review the new catalog row, synthetic JSON and any new editor archive in the
+same PR. Never import a private workspace, customer export or arbitrary HTML.
+For an approved replacement, compare the existing and revised page, preserve
+the other releases and update the reviewed digest alongside its source data.
+
+Before an approved deployment, compare the current live company list with
+the catalog, check the RUDI account, domain, routes, DNS and prior version,
+and dry-run the exact directory. Stop if a live page is missing from the
+candidate. Verify all catalog paths, their response headers and refresh in
+a browser before and after publishing. Retain the branded cache policy
+`public, no-cache, no-transform` to prevent injected analytics breaking the
+script hashes. Use `wrangler deploy --config <temporary-directory>/wrangler.jsonc`
+only for the approved revision and existing static service. Keep it free of
+compute, private bindings, preview URLs and additional routes.
 
 Both demo roots route to `/workspace`. Serve `workspace.html` as the dashboard and keep `index.html` for existing query-based example and draft URLs. Verify the dashboard, editor and portfolio with the generated script hashes. Never route the public demo through the private Worker.
 

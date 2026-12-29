@@ -1,0 +1,423 @@
+[
+  {
+    "type": "operation",
+    "label": "Operation",
+    "snapshot": {
+      "version": 7,
+      "edition": "demo-83c07b48d853e271e26ce91a9a9f3896",
+      "plan": {
+        "name": "Accounts payable",
+        "month": "2026-12",
+        "type": "role",
+        "objective": "Keep invoices moving while holding unsupported charges for human review.",
+        "strategy": "Start with INV-1048. Compare the two documents, inspect the $240 difference and review the draft vendor reply.",
+        "target": "Every invoice has supporting evidence, a named reviewer and a clear disposition before payment.",
+        "team": [
+          {
+            "name": "Alex Lane",
+            "type": "human",
+            "role": "Accounting manager"
+          },
+          {
+            "name": "Operations Manager",
+            "type": "agent",
+            "role": "Operations Manager · Adaptive team review",
+            "skills": "rudi-initiative-manager",
+            "connectors": "",
+            "context": "Reconcile the team with verified work on this initiative. Reuse matching expertise and distinguish recurring from occasional needs. Contributors can combine roles.",
+            "permissions": "A profile grants no access, execution or approval. Confirm supervision, scope and an authorized host before review. No automatic assignments.",
+            "supervisor": "Alex Lane"
+          },
+          {
+            "name": "Sam Ellis",
+            "type": "human",
+            "role": "Accounts payable coordinator"
+          },
+          {
+            "name": "Invoice Assistant",
+            "type": "agent",
+            "role": "Invoice review and draft replies",
+            "skills": "Document comparison · Exception summaries",
+            "connectors": "",
+            "context": "",
+            "permissions": "Use sample documents only. No posting, payment, filing or email access.",
+            "supervisor": "Sam Ellis"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "inbox",
+            "kind": "work",
+            "start": "2026-12-25",
+            "end": "2026-12-25",
+            "status": "Done",
+            "cadence": "weekdays",
+            "sources": "Sample AP inbox",
+            "needs": [],
+            "notes": "Three sample invoices received. Two have matching support. Route INV-1048 to review.",
+            "name": "Sort the AP inbox",
+            "group": "Invoice intake",
+            "assignee": "Invoice Assistant",
+            "lead": "Invoice review and draft replies"
+          },
+          {
+            "id": "match",
+            "kind": "work",
+            "start": "2026-12-28",
+            "end": "2026-12-28",
+            "status": "Done",
+            "sources": "Invoice and agreement · Library",
+            "needs": [
+              "inbox"
+            ],
+            "notes": "Cedar Office Supply billed $3,840 against a $3,600 agreement. The $240 delivery fee has no supporting order.",
+            "name": "Match INV-1048 to the vendor agreement",
+            "group": "Invoice intake",
+            "assignee": "Invoice Assistant",
+            "lead": "Invoice review and draft replies"
+          },
+          {
+            "id": "variance",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "Blocked",
+            "needs": [
+              "match"
+            ],
+            "notes": "Request the signed change order or a corrected invoice. Keep the full invoice on hold until the difference is resolved.",
+            "name": "Resolve the $240 delivery charge",
+            "group": "Exceptions",
+            "assignee": "Sam Ellis",
+            "lead": "Accounts payable coordinator"
+          },
+          {
+            "id": "reply",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "In progress",
+            "needs": [
+              "match"
+            ],
+            "notes": "Ask for support for the delivery charge. The coordinator reviews all outbound messages.",
+            "name": "Draft a reply to Cedar Office Supply",
+            "group": "Exceptions",
+            "assignee": "Invoice Assistant",
+            "lead": "Invoice review and draft replies"
+          },
+          {
+            "id": "review",
+            "kind": "meeting",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "Planned",
+            "cadence": "weekly",
+            "startTime": "10:00",
+            "endTime": "10:30",
+            "timeZone": "America/Chicago",
+            "needs": [],
+            "notes": "Decide whether to keep INV-1048 on hold and confirm who will follow up.",
+            "name": "Review open invoice exceptions",
+            "group": "Exceptions",
+            "assignee": "Alex Lane",
+            "lead": "Accounting manager"
+          },
+          {
+            "id": "coding",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2026-12-30",
+            "status": "Planned",
+            "needs": [
+              "variance"
+            ],
+            "notes": "Confirm department, expense category and supporting documents in the sample register. No live entry.",
+            "name": "Review coding for the NetSuite entry",
+            "group": "Approval and payment",
+            "assignee": "Sam Ellis",
+            "lead": "Accounts payable coordinator"
+          },
+          {
+            "id": "approve",
+            "kind": "decision",
+            "start": "2026-12-31",
+            "end": "2026-12-31",
+            "status": "Planned",
+            "needs": [
+              "coding"
+            ],
+            "notes": "Human decision. Confirm the evidence and record a reason. No funds move in this demo.",
+            "name": "Approve or hold INV-1048",
+            "group": "Approval and payment",
+            "assignee": "Alex Lane",
+            "lead": "Accounting manager"
+          },
+          {
+            "id": "batch",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-01",
+            "status": "Planned",
+            "needs": [
+              "approve"
+            ],
+            "notes": "List approved items only. A separate authorized person releases payments outside this demo.",
+            "name": "Prepare the approved payment list",
+            "group": "Approval and payment",
+            "assignee": "Sam Ellis",
+            "lead": "Accounts payable coordinator"
+          },
+          {
+            "id": "close",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2026-12-30",
+            "status": "In progress",
+            "sources": "Aging report and vendor statements",
+            "needs": [],
+            "notes": "Show the disputed invoice separately and explain any timing differences.",
+            "name": "Reconcile open invoices for month-end close",
+            "group": "Reporting",
+            "assignee": "Sam Ellis",
+            "lead": "Accounts payable coordinator"
+          },
+          {
+            "id": "report",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "In progress",
+            "cadence": "weekly",
+            "needs": [],
+            "notes": "Summarize the two matched invoices and the single exception. Flag items due this week.",
+            "name": "Prepare a vendor aging summary",
+            "group": "Reporting",
+            "assignee": "Invoice Assistant",
+            "lead": "Invoice review and draft replies"
+          },
+          {
+            "id": "tax",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2026-12-31",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Flag missing vendor documentation for the accounting manager. No tax IDs or filings are used.",
+            "name": "Review vendor records for annual 1099 preparation",
+            "group": "Reporting",
+            "assignee": "Sam Ellis",
+            "lead": "Accounts payable coordinator"
+          }
+        ],
+        "deliverables": [
+          {
+            "id": "message",
+            "name": "Vendor reply for approval",
+            "owner": "Invoice Assistant",
+            "due": "2026-12-29",
+            "status": "In review",
+            "criteria": "Sam verifies the reference, amount and request before sending.",
+            "link": "",
+            "notes": "Please send the signed change order for the $240 delivery charge on INV-1048 or a revised invoice with delivery included. Thank you."
+          },
+          {
+            "id": "summary",
+            "name": "Month-end exception report",
+            "owner": "Sam Ellis",
+            "due": "2026-12-30",
+            "status": "In review",
+            "criteria": "Tie open items to the register and record who owns each hold.",
+            "link": "",
+            "notes": "$5,970 open. $2,130 matched. $3,840 on hold pending evidence for $240."
+          }
+        ],
+        "tabs": [
+          {
+            "id": "deliverables",
+            "visible": true
+          },
+          {
+            "id": "analytics",
+            "visible": true
+          },
+          {
+            "id": "library",
+            "visible": true
+          }
+        ],
+        "automation": {
+          "workflows": [
+            {
+              "name": "Review a vendor invoice",
+              "trigger": "A new invoice arrives in the sample AP inbox",
+              "inputLabel": "Sample invoice reference",
+              "steps": [
+                {
+                  "key": "check",
+                  "kind": "work",
+                  "format": "text",
+                  "days": 1,
+                  "needs": [],
+                  "name": "Check the invoice",
+                  "assignee": "Invoice Assistant",
+                  "instruction": "Compare the sample invoice, statement and agreement.",
+                  "output": "Match report",
+                  "skill": "",
+                  "connector": ""
+                },
+                {
+                  "key": "resolve",
+                  "kind": "decision",
+                  "format": "text",
+                  "days": 1,
+                  "needs": [
+                    "check"
+                  ],
+                  "name": "Resolve discrepancies",
+                  "assignee": "Sam Ellis",
+                  "instruction": "Record supporting evidence or hold the invoice.",
+                  "output": "Exception decision",
+                  "skill": "",
+                  "connector": ""
+                },
+                {
+                  "key": "code",
+                  "kind": "work",
+                  "format": "text",
+                  "days": 1,
+                  "needs": [
+                    "resolve"
+                  ],
+                  "name": "Prepare the coding",
+                  "assignee": "Sam Ellis",
+                  "instruction": "Review the proposed department and account in a mock entry.",
+                  "output": "Coding worksheet",
+                  "skill": "",
+                  "connector": ""
+                },
+                {
+                  "key": "review",
+                  "kind": "decision",
+                  "format": "text",
+                  "days": 1,
+                  "needs": [
+                    "code"
+                  ],
+                  "name": "Approve or hold",
+                  "assignee": "Alex Lane",
+                  "instruction": "Review the evidence before any payment is considered.",
+                  "output": "Recorded human decision",
+                  "skill": "",
+                  "connector": ""
+                }
+              ],
+              "id": "invoice-review",
+              "version": 1
+            }
+          ],
+          "runs": []
+        },
+        "library": {
+          "folders": [],
+          "items": [
+            {
+              "id": "role-posting",
+              "title": "Accounts Payable Coordinator · Original job posting",
+              "folder": "",
+              "url": "https://careers.archwellhealth.com/job/nashville/finance-accounts-payable-coordinator/46631/104985559360"
+            },
+            {
+              "id": "role-summary",
+              "title": "Accounts Payable Coordinator · Role summary",
+              "folder": "",
+              "filename": "Role-summary.txt",
+              "data": "QWNjb3VudHMgUGF5YWJsZSBDb29yZGluYXRvcgpBcmNoV2VsbCBIZWFsdGggfCBGaW5hbmNlIHwgUmVtb3RlIHwgTmFzaHZpbGxlLCBUTgoKVGhlIGNvb3JkaW5hdG9yIGNoZWNrcyBpbnZvaWNlcyBhZ2FpbnN0IGNvbnRyYWN0cyBhbmQgdmVuZG9yIHN0YXRlbWVudHMsIGZvbGxvd3MgdXAgb24gZGlzY3JlcGFuY2llcyBhbmQgcm91dGVzIGNvZGVkIE5ldFN1aXRlIGVudHJpZXMgZm9yIGFwcHJvdmFsLiBUaGV5IGFsc28gYW5zd2VyIHZlbmRvciBxdWVzdGlvbnMsIGhlbHAgcHJlcGFyZSBwYXltZW50cyBhbmQgc3VwcG9ydCBtb250aC1lbmQgY2xvc2UsIHJlcG9ydGluZyBhbmQgYW5udWFsIDEwOTkgcHJlcGFyYXRpb24uCgpJbiB0aGlzIGZpY3Rpb25hbCBleGFtcGxlLCBjb21wYXJlIGludm9pY2UgSU5WLTEwNDggd2l0aCBpdHMgYWdyZWVtZW50LiBEZWNpZGUgd2hhdCBldmlkZW5jZSB5b3Ugd291bGQgbmVlZCBiZWZvcmUgYXBwcm92aW5nIHRoZSBleHRyYSAkMjQwIGRlbGl2ZXJ5IGNoYXJnZS4KClNvdXJjZQpBcmNoV2VsbCBIZWFsdGggY2FyZWVycywgam9iIDE1OTEwLCBwb3N0ZWQgRGVjZW1iZXIgMjMsIDIwMjYKaHR0cHM6Ly9jYXJlZXJzLmFyY2h3ZWxsaGVhbHRoLmNvbS9qb2IvbmFzaHZpbGxlL2ZpbmFuY2UtYWNjb3VudHMtcGF5YWJsZS1jb29yZGluYXRvci80NjYzMS8xMDQ5ODU1NTkzNjA="
+            },
+            {
+              "id": "invoice",
+              "title": "INV-1048 · Vendor invoice",
+              "folder": "",
+              "filename": "invoice.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KCkNlZGFyIE9mZmljZSBTdXBwbHkKU3VwcGxpZXMgJDMsNjAwCkRlbGl2ZXJ5ICQyNDAKVG90YWwgJDMsODQw"
+            },
+            {
+              "id": "terms",
+              "title": "Cedar Office Supply · Agreement",
+              "folder": "",
+              "filename": "terms.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KCk9mZmljZSBzdXBwbGllcyAkMyw2MDAuIERlbGl2ZXJ5IGluY2x1ZGVkLiBFeHRyYSBjb3N0cyByZXF1aXJlIGEgc2lnbmVkIGNoYW5nZSBvcmRlci4="
+            },
+            {
+              "id": "draft",
+              "title": "Reply awaiting review",
+              "folder": "",
+              "filename": "draft.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KClBsZWFzZSBzZW5kIHRoZSBzaWduZWQgY2hhbmdlIG9yZGVyIGZvciB0aGUgJDI0MCBkZWxpdmVyeSBjaGFyZ2Ugb24gSU5WLTEwNDggb3IgYSByZXZpc2VkIGludm9pY2Ugd2l0aCBkZWxpdmVyeSBpbmNsdWRlZC4gVGhhbmsgeW91Lg=="
+            },
+            {
+              "id": "aging",
+              "title": "Open items · AP register",
+              "folder": "",
+              "filename": "aging.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KCklOVi0xMDQ2ICAgICQxLDI1MCAgICBNYXRjaGVkCklOVi0xMDQ3ICAgICAgJDg4MCAgICBNYXRjaGVkCklOVi0xMDQ4ICAgICQzLDg0MCAgICBPbiBob2xkClRvdGFsICAgICAgICQ1LDk3MCAgICBPcGVu"
+            }
+          ],
+          "taskLinks": [
+            {
+              "taskId": "match",
+              "documentId": "invoice"
+            },
+            {
+              "taskId": "variance",
+              "documentId": "invoice"
+            },
+            {
+              "taskId": "coding",
+              "documentId": "invoice"
+            },
+            {
+              "taskId": "match",
+              "documentId": "terms"
+            },
+            {
+              "taskId": "variance",
+              "documentId": "terms"
+            },
+            {
+              "taskId": "approve",
+              "documentId": "terms"
+            },
+            {
+              "taskId": "reply",
+              "documentId": "draft"
+            },
+            {
+              "taskId": "variance",
+              "documentId": "draft"
+            },
+            {
+              "taskId": "close",
+              "documentId": "aging"
+            },
+            {
+              "taskId": "report",
+              "documentId": "aging"
+            },
+            {
+              "taskId": "batch",
+              "documentId": "aging"
+            }
+          ]
+        },
+        "branding": {
+          "name": "ArchWell Health · Demo",
+          "logo": "",
+          "header": "#19191f",
+          "foreground": "#ffffff",
+          "accent": "#994127"
+        }
+      }
+    }
+  }
+]
