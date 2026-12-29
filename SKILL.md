@@ -80,9 +80,9 @@ unit separately when `canChangeStatus` or `canAssignBusinessUnit` permits that
 action. Shared views stay read-only.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-## Local tool contract in 0.9.35
+## Local tool contract in 0.9.37
 
-The 0.9.35 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.37 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -124,6 +124,8 @@ update a Cloudflare record.
 See the [command reference](docs/cli-mcp.md) and [worked example](SHARING.md#library-and-connection-tools).
 
 ## Local workspace folders
+
+For a client that has adopted v2, select `workspace/initiatives/` as the categorized root. A `hosted.json` folder reserves the ID for the signed-in web editor. Keep its documents private. Never create a local plan for that ID or use the link as authorization.
 
 Select one verified private workspace with `--workspace-tree --direct --dir <root>` on **every** CLI or direct MCP call. Check the installed help for `--workspace-tree` first. Use `initiatives list` and `initiatives read` before editing. Only explicit `initiatives create` makes folders. A Project lives in `projects/<id>/initiative.rudi.json`, a Campaign in `campaigns/<id>/initiative.rudi.json` and an Operation in `operations/<id>/initiative.rudi.json`. Creation accepts `operation` and the compatible `role`. Saved operations still use `role`. Keep the ID unique across categories and equal to the saved `edition`. Supporting files stay outside the Library unless added explicitly.
 

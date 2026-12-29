@@ -22,14 +22,14 @@ const server=localServer({email:"owner@example.org"},"fixture",async(operator,in
     return {url:request.url,viewerURL:request.viewerURL};
   }
   if(request.plan.type==="campaign"){
-    if(request.members.length!==1||request.owner!==operator.email)throw Error("Unexpected access");
-    return {url:request.url,existing:false};
+    if(request.members.length!==1||request.owner!==operator.email||!input.clientFolders)throw Error("Unexpected access");
+    return {url:request.url,existing:false,folder:"workspace/initiatives/campaigns/outreach"};
   }
   if(request.members.length!==3)throw Error("Expected three grants");
   return {url:request.url,existing:false};
-},()=>{},client=>({read:()=>client==="old-studio"?{resources:{companySubdomain:client}}:undefined}));
+},()=>{},client=>({read:()=>client==="old-studio"?{resources:{companySubdomain:client}}:undefined}),process.argv[1]||null);
 server.listen(0,"127.0.0.1",()=>console.log("http://127.0.0.1:"+server.address().port));
-"""], stdout=PIPE, text=True, cwd=root)
+""", "sample-studio" if "--campaign" in sys.argv else ""], stdout=PIPE, text=True, cwd=root)
 try:
     origin = server.stdout.readline().strip()
     with sync_playwright() as pw:
@@ -54,14 +54,20 @@ try:
         expect(page.locator("#mark")).to_be_visible()
         page.locator("#project").fill("Building RUDI Projects")
         assert page.locator("#save").is_disabled()
-        assert "protected" in page.locator("#warning").inner_text()
+        warning = "organization open" if "--campaign" in sys.argv else "protected"
+        assert warning in page.locator("#warning").inner_text()
         expect(page.locator("#worker")).to_have_text("Reuse rudi-projects")
-        page.locator("#client").fill("Old Studio")
-        expect(page.locator("#bucket")).to_have_text("Reuse old-studio-projects-files")
-        expect(page.locator("#domain")).to_have_text("old-studio.learnrudi.com")
-        expect(page.locator("#hostStyle")).to_be_disabled()
-        expect(page.locator("#repoHint")).to_be_hidden()
-        page.locator("#client").fill("RUDI")
+        if "--campaign" in sys.argv:
+            response = page.request.get(origin+"/resources/old-studio", headers={"X-Launch-Session":"fixture"})
+            assert response.status == 403
+            expect(page.locator("#folderOption")).to_be_hidden()
+        else:
+            page.locator("#client").fill("Old Studio")
+            expect(page.locator("#bucket")).to_have_text("Reuse old-studio-projects-files")
+            expect(page.locator("#domain")).to_have_text("old-studio.learnrudi.com")
+            expect(page.locator("#hostStyle")).to_be_disabled()
+            expect(page.locator("#repoHint")).to_be_hidden()
+            page.locator("#client").fill("RUDI")
         if "--campaign" in sys.argv:
             page.locator("#project").fill("")
             page.locator("#loadDraft summary").click()
@@ -78,10 +84,16 @@ try:
             expect(page.locator("#bucket")).to_have_text("Create sample-studio-workspace-files")
             expect(page.locator("#repository")).to_have_text("sample-studio-workspace")
             page.locator("#review").check()
+            expect(page.locator("#folderOption")).to_be_visible()
+            page.locator("#folders").check()
+            assert not page.locator("#review").is_checked()
+            expect(page.locator("#folderPath")).to_contain_text("workspace/initiatives/campaigns/outreach")
             page.locator("#hostStyle").select_option("legacy")
             assert page.locator("#save").is_disabled()
             expect(page.locator("#domain")).to_have_text("sample-studio-projects.learnrudi.com")
+            expect(page.locator("#folderOption")).to_be_hidden()
             page.locator("#hostStyle").select_option("short")
+            page.locator("#folders").check()
             for width in (320,390,768,1280):
                 page.set_viewport_size({"width":width,"height":780})
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width

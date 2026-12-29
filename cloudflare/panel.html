@@ -41,7 +41,8 @@ textarea{width:100%;display:block;border-radius:7px;border:1px solid #c6c8c3;bac
 #loadDraft button{font-size:14px}
 #setupHint,#roster{white-space:pre-line;overflow-wrap:anywhere;font-size:14px}
 #setupHint{margin:-8px 0 20px}
-#inputs{overflow-wrap:anywhere}
+#inputs,#folderPath{overflow-wrap:anywhere}
+#folderInfo:not([hidden]){display:block;margin-bottom:8px}
 #inputs :is(input,select){max-width:100%;min-width:0}
 .row{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:720px){aside{position:static}.row{display:block}}
@@ -108,7 +109,10 @@ textarea{width:100%;display:block;border-radius:7px;border:1px solid #c6c8c3;bac
 <div><dt>Owner</dt><dd id="lead"></dd></div>
 <div><dt>Members</dt><dd><span id="rights"></span><small id="roster"></small></dd></div>
 </dl>
-<small>Workspace switching, MCP enrollment, client folders and GitHub are separate steps.</small>
+<label id="folderOption" hidden><input type="checkbox" id="folders"> Set up client folders
+<small id="folderPath"></small></label>
+<small id="folderInfo">To link files, start the launcher in the registered client workspace.</small>
+<small>Workspace switching, MCP enrollment and GitHub are separate steps.</small>
 <p id="summary">This will make live changes in the RUDI account. Cloudflare usage charges may apply.</p>
 <label><input type="checkbox" id="review" required> I’ve checked the address, owner and permissions.</label>
 <button id="save" type="submit" disabled>Launch project</button>

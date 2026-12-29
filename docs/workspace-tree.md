@@ -2,6 +2,16 @@
 
 Use one existing private directory per workspace. An initiative is a Project, Campaign or Operation. The workspace owns IDs and dependencies across its three categories. Local folders are separate from browser drafts, cloud storage and registered folders.
 
+## Client Workspace Standard v2
+
+In an adopted client directory, point `--workspace-tree --direct --dir` at the existing **workspace/initiatives** directory. The layout below begins at that directory. Keep earlier roots where they are until explicitly adopted. The client root, its parent and business units are never search roots.
+
+- `organization/` describes the company, objectives, strategy, brand, people, teams and business units. Reference stable unit IDs as attributes. Reorganizing a team does not move its initiatives.
+- `relationship/` holds private engagement material. `apps/` and `managed-ai/` retain their own source, access and lifecycle.
+- `workspace/programs/` groups initiatives by reference. `workspace/resources/` is for reusable material. Keep each initiative once in `projects/`, `campaigns/` or `operations/` below `workspace/initiatives/`.
+- A local initiative has a single `initiative.rudi.json`. An operator-verified hosted project or campaign has a `hosted.json` reference and a README linking to the signed-in editor. The reference reserves its ID across categories. Local lists skip it and local writes cannot replace it. The CLI never follows the link. A conflict with a local plan requires review.
+- Supporting documents, research, deliverables and activity remain private. Creating a directory or following a link does not upload files, enroll an MCP connection, copy a plan, grant access or move any historical material.
+
 ## Layout
 
 ```text

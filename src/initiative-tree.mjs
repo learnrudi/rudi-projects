@@ -22,7 +22,7 @@ function reservation(flat){
 // Do not follow directories through links or read the nested file here.
 export function guardFlatSave(root,id){
   const folder=join(root,id);
-  if(inspect(folder)?.isDirectory()&&inspect(join(folder,filename)))
+  if(inspect(folder)?.isDirectory()&&(inspect(join(folder,filename))||inspect(join(folder,"hosted.json"))))
     throw Error("Nested initiative present. Check the location and reopen with --initiative-tree.");
 }
 
@@ -40,6 +40,8 @@ export function initiativeTree(root){
     const folder=join(root,id);
     const child=inspect(folder);
     if(child?.isSymbolicLink())throw Error("Linked initiative directory.");
+    if(child?.isDirectory()&&inspect(join(folder,"hosted.json")))
+      throw Error("Hosted initiative. Check the verified workspace link and use the online editor.");
     const nested=join(folder,filename);
     const record=child?.isDirectory()&&inspect(nested);
     const legacy=inspect(flat);

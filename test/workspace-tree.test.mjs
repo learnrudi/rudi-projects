@@ -120,3 +120,23 @@ test("linked records, linked folders and flat shadows cannot become initiatives"
   writeFileSync(join(root,"third.rudi.json"),"legacy");
   assert.throws(()=>run("create",args("third","campaign")),/legacy/);
 });
+
+test("hosted links reserve IDs without becoming editable plans",t=>{
+  const {root,run}=fixture(t);
+  const folder=join(root,"campaigns","outreach");
+  mkdirSync(folder,{recursive:true});
+  const link={version:1,client:"sample",slug:"outreach",type:"campaign",registration:"a".repeat(64),
+    url:"https://sample.learnrudi.com/projects/outreach"};
+  writeFileSync(join(folder,"hosted.json"),JSON.stringify(link));
+  assert.deepEqual(run("list"),[]);
+  assert.throws(()=>run("read",{id:"outreach"}),/Hosted initiative/);
+  assert.throws(()=>run("create",args("outreach","project")),/exists/);
+  assert.throws(()=>workspace(root,{})("create",args("outreach","project")),/workspace-tree/);
+  assert.throws(()=>workspace(join(root,"campaigns"),{})("create",args("outreach","campaign")),/Nested initiative/);
+  run("create",args("other","project"));
+  assert.deepEqual(run("list").map(row=>row.id),["other"]);
+  writeFileSync(join(folder,"hosted.json"),JSON.stringify({...link,url:"https://example.org/"}));
+  assert.throws(()=>run("list"),/link mismatch/);
+  writeFileSync(join(folder,"initiative.rudi.json"),"{}");
+  assert.throws(()=>run("list"),/conflicting/);
+});

@@ -7,7 +7,7 @@ history.replaceState(null,"","/");
 const headers={"X-Launch-Session":key,"Content-Type":"application/json"};
 const people=(id,role)=>value(id).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean).map(email=>({email,role}));
 const note=(id,text)=>{field(id).textContent=text};
-let original,logo="",loading=false,snapshot="",snapshotMonth="",reading=false;
+let original,scope,logo="",loading=false,snapshot="",snapshotMonth="",reading=false;
 const selected=id=>Array.from(field(id).querySelectorAll("input:checked"),el=>el.value);
 function options(){
   return {snapshot,brief:value("brief"),tabs:selected("startTabs"),
@@ -119,7 +119,13 @@ function render(){
   field("hostStyle").disabled=Boolean(registered&&!newClient);
   const short=!pilot&&value("hostStyle")==="short";
   const host=(short?client:client+"-projects")+".learnrudi.com";
+  const eligible=scope===client&&short&&!portal&&!pilot&&names?.worker===client+"-workspace";
+  field("folderOption").hidden=!eligible;
+  field("folderInfo").hidden=eligible;
+  if(!eligible)field("folders").checked=false;
   const campaign=!pilot&&!portal&&value("initiative")==="campaign";
+  note("folderPath","Reuse the client’s existing directory and add missing v2 folders. Link workspace/initiatives/"+
+    (campaign?"campaigns/":"projects/")+(project||"…")+"/ to the online plan. No files are moved or uploaded.");
   field("typeChoice").hidden=pilot||portal;
   field("hostChoice").hidden=pilot;
   field("setupHint").hidden=!campaign;
@@ -159,7 +165,9 @@ function render(){
   note("lead",value("owner")||"Enter the owner’s email");
   note("rights",pilot?"RUDI pilot · Owner only":portal?viewers.length+" viewers · "+selected("startTabs").join(", "):contributors.length+" contributors · "+viewers.length+" viewers");
   note("roster",pilot?"":contributors.concat(viewers).map(person=>person.email+" · "+person.role).join("\n"));
-  const warning=pending?(names.error||"Checking the local registration…"):
+  const warning=scope&&client!==scope?"Select the organization open in this workspace.":
+    field("folders").checked&&project.length>64?"Choose a folder ID of at most 64 characters.":
+    pending?(names.error||"Checking the local registration…"):
     registered&&names.short!==short?"Select the address used at first launch.":
     !newClient&&client.length>=2&&!names?.registered?"No local registration found. Check the client name.":
     short&&(!validCompanyLabel(client)||/^xn--/i.test(value("client")))?"Choose a valid, non-reserved organization address.":
@@ -171,7 +179,8 @@ function render(){
   note("warning",value("project")?warning:"");
   field("review").disabled=pending;
   field("save").disabled=!original||loading||!!warning||!field("review").checked;
-  return {client:value("client"),project:value("project"),accent,action:value("mode"),reviewedWorker:names?.worker,
+  return {...(eligible&&field("folders").checked?{clientFolders:true}:{}),
+    client:value("client"),project:value("project"),accent,action:value("mode"),reviewedWorker:names?.worker,
     ...(short?{companySubdomain:client}:{}),...(campaign?{initiativeType:"campaign"}:{}),
     ...(portal?{portal:options(),header:value("headerColor")}:{}),
     ownerName:value("name"),owner:value("owner"),members:pilot?[]:contributors.concat(viewers),logo,month:value("month")};
@@ -186,6 +195,7 @@ field("inputs").oninput=event=>{
   }
   render();
 };
+field("folders").oninput=()=>{field("review").checked=false;render()};
 field("review").onchange=render;
 field("logo").onchange=async()=>{
   const file=field("logo").files[0];
@@ -213,7 +223,7 @@ field("setup").onsubmit=async event=>{
   const input=render();
   if(field("save").disabled)return;
   loading=true;
-  field("inputs").disabled=field("review").disabled=field("save").disabled=true;
+  field("folders").disabled=field("inputs").disabled=field("review").disabled=field("save").disabled=true;
   note("status","Checking Cloudflare resources, membership and sign-in…");
   try{
     const response=await fetch("/launch",{method:"POST",headers,body:JSON.stringify(input)});
@@ -221,6 +231,7 @@ field("setup").onsubmit=async event=>{
     if(!response.ok)throw Error(result.message);
     if(result.url!==field("address").textContent)throw Error("The returned address differs from the preview.");
     if(result.viewerURL)note("viewerAddress","Viewer page · "+result.viewerURL);
+    if(result.folder)note("folderPath","Connected · "+result.folder);
     note("status",result.existing?"Already live · Verified existing initiative":"Live · Sign-in required");
     note("result",input.initiativeType==="campaign"?"Open campaign ↗":"Open project ↗");
     field("result").href=result.url;
@@ -228,7 +239,7 @@ field("setup").onsubmit=async event=>{
     field("save").hidden=true;
   }catch(error){
     loading=false;
-    field("inputs").disabled=field("review").disabled=field("review").checked=false;
+    field("folders").disabled=field("inputs").disabled=field("review").disabled=field("review").checked=false;
     note("status","Launch paused. Check the details before retrying.");
     note("warning",error.message);
   }
@@ -237,7 +248,9 @@ field("setup").onsubmit=async event=>{
 try{
   const response=await fetch("/operator",{headers});
   if(!response.ok)throw Error();
-  original=(await response.json()).email;
+  const operator=await response.json();
+  original=operator.email;
+  scope=operator.scope;
   field("month").value=new Date().toISOString().slice(0,7);
   field("inputs").disabled=false;
   note("status","");

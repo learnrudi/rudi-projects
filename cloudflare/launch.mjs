@@ -1,3 +1,4 @@
+import {activeClient,prepareFolders} from "./client-folders.mjs";
 import {activatePortal} from "./portal-launch.mjs";
 import {pilot} from "./account.mjs";
 import {verifyPilot} from "./verify.mjs";
@@ -53,10 +54,18 @@ export async function activateProject(operator,request,anchor,store,probe=fetch)
 
 export async function launch(operator,input){
   const client=launchClient(input);
+  if(input.clientFolders!==undefined&&typeof input.clientFolders!=="boolean")
+    throw Error("Check the client folder selection.");
+  const scope=activeClient();
+  if((scope||input.clientFolders)&&client!==scope)throw Error("Open this client's registered workspace first.");
   return exclusive(".publish",()=>exclusive(client,async()=>{
     const store=journal(client);
     const request=prepare(input,operator.email,store.read());
+    const finish=input.clientFolders&&prepareFolders(request,scope,store.read());
     const anchor=await verifyPilot(operator);
-    return activateProject(operator,request,anchor,store);
+    const result=await activateProject(operator,request,anchor,store);
+    if(!finish)return result;
+    try{return {...result,folder:await finish(operator,store,anchor.access.issuer)}}
+    catch{throw Error("Online launch succeeded. Review the client folders with --plan-client-folders before connecting.")}
   }));
 }

@@ -1,3 +1,4 @@
+import {folderTarget,connectFolders,prepareFolders,verifyHosted} from "../client-folders.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -119,7 +120,7 @@ function provider(){
   const store={read:()=>structuredClone(receipt),write:value=>{receipt=structuredClone(value)}};
   const signIn=async url=>Response.redirect(anchor.access.issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302);
   const run=(request=input,probe=signIn)=>activateProject({...operator,api},prepare(request,email,store.read()),anchor,store,probe);
-  return {db,state,run,store};
+  return {db,state,run,store,api,signIn};
 }
 
 test("a branded portal needs both audiences and preserves existing choices when resumed",async t=>{
@@ -225,4 +226,41 @@ test("short host, owner campaign, retry and another initiative keep a single cus
   for(const key of ["db","buckets","workers","domains","apps","policies"])assert.equal(state[key].length,1);
   assert.equal(state.domains[0].hostname,"sample-studio.learnrudi.com");
   assert.equal(db.prepare("SELECT count(*) n FROM projects WHERE active=1").get().n,2);
+});
+
+test("v2 attachment verifies the live type, owner and receipt without changing the existing campaign, Worker or grants",async t=>{
+  const {run,state,db,store,api,signIn}=provider();
+  t.after(()=>db.close());
+  const req={...input,companySubdomain:"sample-studio",initiativeType:"campaign"};
+  const selection=folderTarget({client:input.client,type:"campaign",owner:email,slug:"first-pilot"},"sample-studio");
+  const opts={operator:{...operator,api},store,selection,issuer:anchor.access.issuer};
+  const verify=(...args)=>verifyHosted(...args,signIn);
+  let saved;
+  const folders=(link,approval)=>{
+    if(approval)saved=link;
+    return {folder:"workspace/initiatives/campaigns/first-pilot",identity:saved?{"hosted.json":"one"}:{},
+      missing:saved?[]:["hosted.json"],legacy:{}};
+  };
+  const finish=prepareFolders(prepare(req,email),"sample-studio",undefined,folders);
+  await run(req);
+  const before=state.writes.length;
+  const result=await connectFolders(opts,verify,folders);
+  assert.equal(saved,undefined);
+  const changed={...opts,store:{read:()=>({...store.read(),revision:crypto.randomUUID()})}};
+  await assert.rejects(connectFolders(changed,verify,folders),/Registration changed/);
+  await assert.rejects(connectFolders({...opts,apply:true,proof:"stale"},verify,folders),/changed/);
+  assert.equal(saved,undefined);
+  assert.equal((await connectFolders({...opts,apply:true,proof:result.proof},verify,folders)).status,"connected");
+  assert.equal(saved.url,selection.url);
+  const again=await connectFolders(opts,verify,folders);
+  assert.equal((await connectFolders({...opts,apply:true,proof:again.proof},verify,folders)).status,"current");
+  assert.equal(await finish(opts.operator,store,opts.issuer,verify),result.folder);
+  await assert.rejects(verify(opts.operator,store.read(),{...selection,type:"project"},opts.issuer),/type/);
+  db.exec("UPDATE members SET enabled=0 WHERE role='owner'");
+  await assert.rejects(connectFolders(opts,verify,folders),/active owner/);
+  assert.equal(state.writes.length,before);
+  assert.equal(db.prepare("SELECT count(*) n FROM projects").get().n,1);
+  assert.throws(()=>prepareFolders(prepare(req,email),"other",store.read(),folders),/selected client/);
+  assert.throws(()=>prepareFolders(prepare(input,email),"sample-studio",undefined,folders),/short address/);
+  assert.throws(()=>folderTarget({...selection,client:input.client,slug:"../escape"},"sample-studio"),/identity/);
 });
