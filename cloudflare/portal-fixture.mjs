@@ -13,21 +13,21 @@ export const guest="new+guest@example.org";
 const people=Array.from({length:10},(_,i)=>({type:"human",name:"Teammate "+(i+1),role:"Partner"}));
 const viewers=people.map((_,i)=>"viewer"+(i+1)+"@example.org");
 
-function sample(companySubdomain){
+function sample(companySubdomain,logo){
   const plan=createPlan("Sample","2026-12");
   plan.team=people;
   plan.tasks=[{id:"item",kind:"work",status:"Planned",start:"2026-12-01",end:"2026-12-10",needs:[],
     notes:"PRIVATE notes",name:"Site visit",group:"Launch",lead:"PRIVATE lead",assignee:""}];
   plan.library={folders:[],items:Array.from({length:5},(_,i)=>({id:"doc"+i,title:"Handout "+i,
     filename:"Guide"+i+".pdf",data:btoa("%PDF-1.4 file"+i)}))};
-  return prepare({action:"portal",companySubdomain,owner,ownerName:"Owner",client:"Example Studio",project:"Studio Launch",
+  return prepare({action:"portal",companySubdomain,logo,owner,ownerName:"Owner",client:"Example Studio",project:"Studio Launch",
     month:"2026-12",members:viewers.map(email=>({email,role:"viewer"})),accent:"#2451cc",header:"#213650",
     portal:{brief:"Studio review",snapshot:encodePlan(plan,"draft"),tasks:["item"],
       people:people.map(p=>p.name),files:plan.library.items.map(doc=>doc.id)}},owner);
 }
 
-export async function portalFixture({audience="guest",mail=true,shell,companySubdomain,alternate}={}){
-  const {plan,profile,target:{slug,host,client}}=sample(companySubdomain);
+export async function portalFixture({audience="guest",mail=true,shell,companySubdomain,alternate,logo}={}){
+  const {plan,profile,target:{slug,host,client}}=sample(companySubdomain,logo);
   if(shell)profile.colors.shell=shell;
   const bytes=new TextEncoder().encode(JSON.stringify(profile)),digest=await checksum(bytes);
   const origin="https://"+host,issuer="https://example.cloudflareaccess.com";
