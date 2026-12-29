@@ -20,7 +20,12 @@ import {testRudi} from "./rudi-check.mjs";
 try{
   if(!process.env.PROJECTS_ACCESS_TOKEN)throw Error("Missing Access credential");
   const mode=process.argv[2];
-  if(mode==="--verify")await verify();
+  if(["--plan-client-folders","--connect-client-folders"].includes(mode)){
+    const {folderOperator}=await import("./folder-operator.mjs");
+    const result=await folderOperator(JSON.parse(readFileSync(0,"utf8")),mode==="--connect-client-folders");
+    console.log(JSON.stringify(result));
+  }
+  else if(mode==="--verify")await verify();
   else if(["--plan-web-owner","--apply-web-owner"].includes(mode)){
     const result=await webOwner(connect(),JSON.parse(readFileSync(0,"utf8")),mode==="--apply-web-owner");
     console.log(JSON.stringify(result));
@@ -49,6 +54,7 @@ try{
   else if(mode==="--launch"){
     const input=JSON.parse(readFileSync(0,"utf8"));
     const result=await launch(connect(),input);
+    if(result.folder)console.log("Verified client folder",result.folder);
     console.log(result.existing?"Verified existing project":"Project active",result.url);
   }else throw Error("Unknown operator action");
 }catch(error){

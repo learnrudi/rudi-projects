@@ -11,7 +11,7 @@ unit separately when `canChangeStatus` or `canAssignBusinessUnit` permits that
 action. Shared views stay read-only.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-Use an authorized local plan with the 0.9.36 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.37 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-workspace --help tasks document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest

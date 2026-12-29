@@ -116,8 +116,24 @@ Verify both the root and initiative sign-in, reopen the saved campaign, check me
 and record the result before handoff. The short collaborative root routes the signed-in
 member to their first active initiative. Use the direct link for another initiative.
 Retry interrupted launches with identical reviewed values. Stop on a mismatched receipt.
-This step does not register a switcher entry, enroll MCP, create client folders, copy
-customer data or create a repository. Each needs its own supported and approved operation.
+This step leaves switcher registration, MCP enrollment, customer data and repository creation to their separate approved workflows.
+
+### Attach a client folder to a dedicated Workspace
+
+Start in the client's own registered Codex workspace on the operator Mac. Keep that original directory. Point `operator` at the absolute path of the approved application's `cloudflare/keychain.mjs`. The operator resolves the existing Clients share through the installed client helper. It requires the exact parent, a pre-existing `workspace/`, the approved operator account and the short collaborative address. A project name, arbitrary filesystem path or pasted URL cannot select a client. Portals, chapters and legacy addresses use their existing workflows.
+
+For a new launch, run `node "$operator" --serve` from this workspace. Select the v2 folder option, check the displayed destination and review the launch. The equivalent reviewed `--launch` request includes `"clientFolders":true`. The operator checks for conflicting local plans **before** provisioning, then verifies the completed registration before adding the missing folders. If the online launch succeeds but the local step stops, use the existing registration flow below. Do not launch a replacement.
+
+For an existing hosted project or campaign, preview the exact original client name, slug, type and current owner. This fictional example uses a campaign.
+
+```sh
+printf '%s\n' '{"client":"Sample Studio","slug":"outreach","type":"campaign","owner":"owner@example.org"}' |
+  node "$operator" --plan-client-folders
+```
+
+Review the URL, relative folder, legacy routing suggestions and missing paths. With approval to apply that plan, submit the same JSON with a `proof` field containing the returned digest to `node "$operator" --connect-client-folders`. The operator checks the registration, live Worker, private bucket, sign-in gate, D1 initiative and enabled owner again. A changed plan, conflicting ID, unsafe link or existing initiative folder without a verified link stops the operation. Preview again after any change. A repeat preview should have an empty `missing` list. Reopen the README link and verify the signed-in editor with the owner.
+
+This adds only missing v2 directories and the initiative's README and hosted reference. The hosted plan stays authoritative. No provider mutation, record migration, upload or access change is part of attachment. Preserve existing machine metadata and review historical records with their owner before adopting a new home. See the [local layout](docs/workspace-tree.md).
 
 ### Organize work by client
 

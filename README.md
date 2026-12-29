@@ -138,7 +138,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.36 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.37 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -169,6 +169,8 @@ Use the [CLI and MCP reference](docs/cli-mcp.md) for the shared local commands. 
 | [Contributor instructions](AGENTS.md) | Shared development rules for Codex and Claude Code |
 
 ## Local workspace folders
+
+For a client that has adopted v2, select `workspace/initiatives/` as the categorized root. A `hosted.json` folder reserves the ID for the signed-in web editor. Keep its documents private. Never create a local plan for that ID or use the link as authorization.
 
 Use the [workspace file tree](docs/workspace-tree.md) to create, list and edit Projects, Campaigns and Operations in one private folder. Each initiative has one `initiative.rudi.json`, a README and folders for documents, research, deliverables and activity. Use `--workspace-tree --direct --dir <root>` for this layout. Existing plans keep their original paths. Browser drafts and online saves stay separate.
 

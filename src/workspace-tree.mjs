@@ -1,11 +1,32 @@
 // A workspace is one explicitly selected owner. Search only these categories,
 // never the contents of documents, activity, or other neighboring folders.
-import {lstatSync,mkdirSync,readdirSync,realpathSync,unlinkSync,writeFileSync} from "node:fs";
+import {lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,unlinkSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {initiativeTree} from "./initiative-tree.mjs";
 
 const categories=new Map([["projects","project"],["campaigns","campaign"],["operations","role"]]);
-const areas=["documents","research","deliverables","activity","activity/handoffs","activity/reviews","activity/evidence"];
+const workspaceAreas=Object.freeze(["documents","research","deliverables","activity","activity/handoffs","activity/reviews","activity/evidence"]);
+
+// Hosted folders contain supporting material only. A link reserves the ID, but
+// cannot authorize network access or be interpreted as a writable local plan.
+export function hostedLink({client,slug,type,registration}){
+  if(typeof client!=="string"||client.length<2||client.length>47||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(client)||
+    typeof slug!=="string"||slug.length<2||slug.length>64||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||
+    !["project","campaign"].includes(type)||typeof registration!=="string"||!/^[a-f0-9]{64}$/.test(registration))
+    throw Error("Invalid hosted initiative identity.");
+  return {version:1,client,slug,type,registration,url:"https://"+client+".learnrudi.com/projects/"+slug};
+}
+
+function hosted(folder,slug,type){
+  const path=join(folder,"hosted.json"),stat=inspect(path);
+  if(!stat)return false;
+  if(!stat.isFile()||stat.nlink!==1n||stat.size>2048n||realpathSync(path)!==path||inspect(join(folder,"initiative.rudi.json")))
+    throw Error("Unsafe or conflicting hosted initiative.");
+  const raw=readFileSync(path,"utf8");
+  const expected=hostedLink({...JSON.parse(raw),slug,type});
+  if(raw!==JSON.stringify(expected)+"\n")throw Error("Hosted initiative link mismatch.");
+  return true;
+}
 const inspect=path=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
 const directoryOptions={mode:0o700};
 const exclusive={flag:"wx",mode:0o600};
@@ -24,7 +45,7 @@ export function guardGroupedSave(root,id){
     const parent=join(root,category);
     if(!inspect(parent)?.isDirectory())continue;
     const path=join(parent,id);
-    if(inspect(path)?.isDirectory()&&inspect(join(path,"initiative.rudi.json")))
+    if(inspect(path)?.isDirectory()&&(inspect(join(path,"initiative.rudi.json"))||inspect(join(path,"hosted.json"))))
       throw Error("Categorized initiative present. Reopen with --workspace-tree.");
   }
 }
@@ -52,7 +73,11 @@ export function workspaceTree(root){
       for(const entry of readdirSync(group.path,{withFileTypes:true})){
         if(entry.name.startsWith("."))continue;
         if(entry.isSymbolicLink())throw Error("Linked workspace entry.");
-        if(entry.isDirectory()&&valid(entry.name))result.push(entry.name);
+        if(entry.isDirectory()&&valid(entry.name)){
+          const folder=join(group.path,entry.name);
+          if(hosted(folder,entry.name,categories.get(category)))locate(entry.name); // still check duplicate IDs
+          else result.push(entry.name);
+        }
         else if(entry.isDirectory()&&!entry.name.endsWith(".rudi.json.lock"))
           throw Error("Invalid initiative directory name.");
         else if(entry.name.endsWith(".rudi.json"))throw Error("Unexpected flat file in workspace category.");
@@ -117,7 +142,7 @@ export function workspaceTree(root){
         if(locate(id))throw Error("Initiative already exists.");
         mkdirSync(folder,directoryOptions);
         const identity=directory(folder);
-        for(const area of areas)mkdirSync(join(folder,area),directoryOptions);
+        for(const area of workspaceAreas)mkdirSync(join(folder,area),directoryOptions);
         writeFileSync(join(folder,"README.md"),"# "+id+"\n\n"+
           "RUDI Workspace keeps the plan in initiative.rudi.json. Use the editor or CLI to update it.\n\n"+
           "Keep source documents in documents/, findings in research/ and outputs in deliverables/. "+

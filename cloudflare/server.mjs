@@ -2,6 +2,7 @@ import {createServer} from "node:http";
 import {execFile} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {mkdirSync,writeFileSync,readFileSync,rmSync} from "node:fs";
+import {activeClient} from "./client-folders.mjs";
 import {launch} from "./launch.mjs";
 import {journal} from "./journal.mjs";
 import {registeredTarget} from "./request.mjs";
@@ -28,7 +29,7 @@ async function body(req){
   return JSON.parse(Buffer.concat(chunks).toString());
 }
 
-export function localServer(operator,key,run=launch,onOpen=()=>{},store=journal){
+export function localServer(operator,key,run=launch,onOpen=()=>{},store=journal,scope=activeClient()){
   const page=panel(),script=read("panel.mjs");
   let busy=false,finished=false;
   const server=createServer(async(req,res)=>{
@@ -46,11 +47,12 @@ export function localServer(operator,key,run=launch,onOpen=()=>{},store=journal)
     if(req.headers["x-launch-session"]!==key||finished)return send(403,{message:"Reopen the launcher."});
     if(req.method==="GET"&&req.url==="/operator"){
       onOpen();
-      return send(200,{email:operator.email});
+      return send(200,{email:operator.email,scope});
     }
     const lookup=/^\/resources\/([a-z0-9][a-z0-9-]{0,46}[a-z0-9])$/.exec(req.url);
     if(req.method==="GET"&&lookup){
       const client=lookup[1];
+      if(scope&&scope!==client)return send(403,{message:"Select the organization open in this workspace."});
       try{
         const record=store(client).read();
         if(record===undefined)return send(200,{...organizationResources(client),registered:false});
