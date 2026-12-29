@@ -25,7 +25,7 @@ def exercise(browser,pipe,folder):
             req=route.request
             if req.url.split("?")[0] in (demo+"/",branded_demo+"/",demo+"/workspace",branded_demo+"/workspace") and req.method=="GET":
                 site_files=folder if req.url.startswith(demo+"/") else folder.parent/"branded"
-                headers=dict(row.strip().split(": ",1) for row in (site_files/"_headers").read_text().splitlines()[1:])
+                headers=dict(row.strip().split(": ",1) for row in (site_files/"_headers").read_text().split("\n/",1)[0].splitlines()[1:])
                 asset="workspace.html" if urlsplit(req.url).path=="/workspace" else "index.html"
                 return route.fulfill(path=site_files/asset,headers=headers,content_type="text/html; charset=utf-8")
             if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":

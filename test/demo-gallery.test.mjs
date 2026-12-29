@@ -58,7 +58,8 @@ test("the branded static build isolates its save handoff and contains the same p
   assert.match(branded._headers,/Cache-Control: public, no-cache, no-transform\n/);
   assert.match(files._headers,/Cache-Control: no-cache\n/);
   assert(branded._headers.includes("connect-src 'none'"));
-  assert.deepEqual(Object.keys(branded),Object.keys(files));
+  assert.deepEqual(Object.keys(branded).filter(name=>name in files),Object.keys(files));
+  assert.ok(branded["archwell.html"]&&branded["blavity.html"]);
   assert.equal(branded["portfolio.html"],portfolio);
   assert.equal(branded["workspace.html"],dashboard);
   assert.equal(branded["404.html"],files["404.html"]);

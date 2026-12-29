@@ -1,0 +1,999 @@
+[
+  {
+    "type": "project",
+    "label": "Project",
+    "snapshot": {
+      "version": 7,
+      "edition": "demo-c351318b2b70ab57b707edb70a5f91ee",
+      "plan": {
+        "name": "Creator conference",
+        "month": "2026-12",
+        "type": "project",
+        "objective": "Bring 240 creators together for a keynote, a studio workshop and an evening showcase.",
+        "strategy": "Reserve the studio for hands-on work. Keep a separate room ready for overflow.",
+        "target": "Confirm a room, host and accessible route for every session before rehearsal.",
+        "team": [
+          {
+            "name": "Jordan Vale",
+            "type": "human",
+            "role": "Event producer"
+          },
+          {
+            "name": "Project Manager",
+            "type": "agent",
+            "role": "Project Manager · Adaptive team review",
+            "skills": "rudi-initiative-manager",
+            "connectors": "",
+            "context": "Reconcile the team with verified work on this initiative. Reuse matching expertise and distinguish recurring from occasional needs. Contributors can combine roles.",
+            "permissions": "A profile grants no access, execution or approval. Confirm supervision, scope and an authorized host before review. No automatic assignments.",
+            "supervisor": "Jordan Vale"
+          },
+          {
+            "name": "Production Assistant",
+            "type": "agent",
+            "role": "Run of show planning",
+            "skills": "Run of show planning",
+            "connectors": "",
+            "context": "Fictional conference brief and sample work only.",
+            "permissions": "Draft for human review only. No provider access, publishing, outreach or spending.",
+            "supervisor": "Jordan Vale"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "capacity",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-27",
+            "status": "Done",
+            "needs": [],
+            "notes": "The hall seats 240. The studio seats 60 and has 84 requests.",
+            "name": "Compare room capacities",
+            "group": "Program",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "rotation",
+            "kind": "decision",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "In progress",
+            "needs": [
+              "capacity"
+            ],
+            "notes": "Choose two sessions of 42 or move the workshop to the hall. Check the draft schedule.",
+            "name": "Review two studio rotations",
+            "group": "Program",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "schedule",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2026-12-30",
+            "status": "Planned",
+            "needs": [
+              "rotation"
+            ],
+            "notes": "Keep the host and sponsor handoffs clear of the room change.",
+            "name": "Update the run of show",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "rehearsal",
+            "kind": "meeting",
+            "start": "2027-01-05",
+            "end": "2027-01-05",
+            "status": "Planned",
+            "needs": [
+              "schedule"
+            ],
+            "notes": "Time the transfer from the hall to the studio.",
+            "name": "Walk the accessible route with the stage team",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "meeting-0",
+            "kind": "meeting",
+            "start": "2026-12-27",
+            "end": "2026-12-27",
+            "status": "Done",
+            "startTime": "09:00",
+            "endTime": "09:45",
+            "timeZone": "America/New_York",
+            "needs": [],
+            "notes": "Fictional conference planning session.",
+            "name": "Editorial kickoff",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "meeting-1",
+            "kind": "meeting",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "Done",
+            "startTime": "09:30",
+            "endTime": "10:00",
+            "timeZone": "America/New_York",
+            "needs": [],
+            "notes": "Review the sample transcript and recap under Documents.",
+            "name": "Production huddle",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "meeting-2",
+            "kind": "meeting",
+            "start": "2026-12-30",
+            "end": "2026-12-30",
+            "status": "Planned",
+            "startTime": "11:00",
+            "endTime": "11:30",
+            "timeZone": "America/New_York",
+            "needs": [],
+            "notes": "Fictional conference planning session.",
+            "name": "Speaker briefing",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "meeting-3",
+            "kind": "meeting",
+            "start": "2027-01-01",
+            "end": "2027-01-01",
+            "status": "Planned",
+            "startTime": "14:00",
+            "endTime": "14:45",
+            "timeZone": "America/New_York",
+            "needs": [],
+            "notes": "Fictional conference planning session.",
+            "name": "Stage crew handoff",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-0-0",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-04",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Confirm speaker arrival times",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-0-1",
+            "kind": "work",
+            "start": "2027-01-02",
+            "end": "2027-01-05",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Pack spare microphone batteries",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-0-2",
+            "kind": "work",
+            "start": "2027-01-03",
+            "end": "2027-01-06",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Post studio signs",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-0-3",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-04",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Send rehearsal reminders",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-0-4",
+            "kind": "work",
+            "start": "2027-01-02",
+            "end": "2027-01-05",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Prepare name badges",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-0-5",
+            "kind": "work",
+            "start": "2027-01-03",
+            "end": "2027-01-06",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Label the equipment carts",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-0-6",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-04",
+            "status": "Planned",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Review stage lighting",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-1-0",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-31",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Build the check-in guide",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-1-1",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2027-01-01",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Draft the host introduction",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-1-2",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2027-01-02",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Map the creator lounge",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-1-3",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-31",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Collect speaker bios",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-1-4",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2027-01-01",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Prepare the closing slide",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-1-5",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2027-01-02",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Review caption timing",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-1-6",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-31",
+            "status": "In progress",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Print backstage passes",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-2-0",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2027-01-01",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Clear the keynote excerpt",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-2-1",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2027-01-02",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Check translation headsets",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-2-2",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-03",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Confirm the sponsor booth size",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-2-3",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2027-01-01",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Resolve the loading dock conflict",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-2-4",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2027-01-02",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Check the venue power limit",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-2-5",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-03",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Confirm the backup recording kit",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-2-6",
+            "kind": "work",
+            "start": "2026-12-30",
+            "end": "2027-01-01",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Approve the press riser location",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-3-0",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Reserve both studios",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-3-1",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Test registration codes",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-3-2",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Choose session moderators",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-3-3",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Collect headshots",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-3-4",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Assign green rooms",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          },
+          {
+            "id": "production-3-5",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Run sound checks",
+            "group": "Production",
+            "assignee": "Production Assistant",
+            "lead": "Run of show planning"
+          },
+          {
+            "id": "production-3-6",
+            "kind": "work",
+            "start": "2026-12-27",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Fictional production checklist for the creator conference.",
+            "name": "Select camera positions",
+            "group": "Production",
+            "assignee": "Jordan Vale",
+            "lead": "Event producer"
+          }
+        ],
+        "deliverables": [
+          {
+            "id": "program",
+            "name": "Draft run of show",
+            "owner": "Production Assistant",
+            "due": "2026-12-29",
+            "status": "In review",
+            "criteria": "Each attendee has a studio seat and time to change rooms.",
+            "link": "",
+            "notes": "10:00 keynote · 11:00 first studio group · 12:00 second studio group · 17:00 showcase."
+          }
+        ],
+        "tabs": [
+          {
+            "id": "library",
+            "visible": true
+          },
+          {
+            "id": "custom-decisions",
+            "name": "Decisions",
+            "visible": true,
+            "items": []
+          },
+          {
+            "id": "deliverables",
+            "visible": true
+          },
+          {
+            "id": "analytics",
+            "visible": true
+          }
+        ],
+        "endDate": "2027-01-12",
+        "library": {
+          "folders": [],
+          "items": [
+            {
+              "id": "brief",
+              "title": "Venue and registration brief",
+              "folder": "",
+              "filename": "brief.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KCkhhbGwgY2FwYWNpdHkgMjQwLiBTdHVkaW8gY2FwYWNpdHkgNjAuIFRoZXJlIGFyZSA4NCBzdHVkaW8gcmVxdWVzdHMuIEFsbG93IDE1IG1pbnV0ZXMgYmV0d2VlbiBncm91cHMu"
+            },
+            {
+              "id": "transcript",
+              "title": "Otter transcript · Production huddle",
+              "folder": "",
+              "filename": "transcript.txt",
+              "data": "RmljdGlvbmFsIG1lZXRpbmcgc2FtcGxlCgpKb3JkYW4gIDAwOjAwICAgQ2FuIHRoZSBmbG9vciB0ZWFtIG9wZW4gYm90aCByb29tcyBiZWZvcmUgdGhlIGZpcnN0IHdvcmtzaG9wPwpQcm9kdWN0aW9uICAwMDowNyAgIFllcy4gV2Ugd2lsbCBwb3N0IHNpZ25zIGFuZCByZXNlcnZlIHRoZSBmcm9udCByb3cgZm9yIGFjY2Vzc2libGUgc2VhdGluZy4KSm9yZGFuICAwMDoyMSAgIEkgd2lsbCBjb25maXJtIHRoZSBzdGFnZSBoYW5kb2ZmIHdpdGggdGhlIHNwZWFrZXJzLg=="
+            },
+            {
+              "id": "recap",
+              "title": "Production huddle · Recap",
+              "folder": "",
+              "filename": "recap.txt",
+              "data": "RmljdGlvbmFsIG1lZXRpbmcgc2FtcGxlCgpQb3N0IHRoZSByb29tIHNpZ25zIGJlZm9yZSBjaGVjay1pbi4gUmVzZXJ2ZSB0aGUgYWNjZXNzaWJsZSBzZWF0aW5nLiBDb25maXJtIHNwZWFrZXIgYXJyaXZhbCB0aW1lcyB3aXRoIHRoZSBzdGFnZSBsZWFkLg=="
+            }
+          ],
+          "taskLinks": [
+            {
+              "taskId": "capacity",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "rotation",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "schedule",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "meeting-1",
+              "documentId": "transcript"
+            },
+            {
+              "taskId": "meeting-1",
+              "documentId": "recap"
+            }
+          ]
+        },
+        "branding": {
+          "name": "Blavity · Demo",
+          "logo": "",
+          "header": "#19191f",
+          "foreground": "#ffffff",
+          "accent": "#994127"
+        }
+      }
+    }
+  },
+  {
+    "type": "campaign",
+    "label": "Campaign",
+    "snapshot": {
+      "version": 4,
+      "edition": "demo-fe226a00949334ef393e67f0e754c921",
+      "plan": {
+        "name": "Conference sponsorships",
+        "month": "2026-12",
+        "type": "campaign",
+        "objective": "Find a studio partner and a sponsor for creator travel.",
+        "strategy": "Match each request to a partner’s stated priorities. Have Casey review every proposed benefit.",
+        "target": "Prepare two distinct offers without promising editorial coverage.",
+        "team": [
+          {
+            "name": "Casey Brooks",
+            "type": "human",
+            "role": "Partnerships lead"
+          },
+          {
+            "name": "Campaign Manager",
+            "type": "agent",
+            "role": "Campaign Manager · Adaptive team review",
+            "skills": "rudi-initiative-manager",
+            "connectors": "",
+            "context": "Reconcile the team with verified work on this initiative. Reuse matching expertise and distinguish recurring from occasional needs. Contributors can combine roles.",
+            "permissions": "A profile grants no access, execution or approval. Confirm supervision, scope and an authorized host before review. No automatic assignments.",
+            "supervisor": "Casey Brooks"
+          },
+          {
+            "name": "Partnerships Assistant",
+            "type": "agent",
+            "role": "Sponsor research and drafting",
+            "skills": "Sponsor research and drafting",
+            "connectors": "",
+            "context": "Fictional conference brief and sample work only.",
+            "permissions": "Draft for human review only. No provider access, publishing, outreach or spending.",
+            "supervisor": "Casey Brooks"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "match",
+            "kind": "work",
+            "start": "2026-12-28",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "Juniper fits the recording studio. Lake Street supports travel.",
+            "name": "Match two partners to program needs",
+            "group": "Partner fit",
+            "assignee": "Partnerships Assistant",
+            "lead": "Sponsor research and drafting"
+          },
+          {
+            "id": "offer",
+            "kind": "decision",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "In progress",
+            "needs": [
+              "match"
+            ],
+            "notes": "Check the draft in Sequences against the benefits guide before deciding.",
+            "name": "Review the studio invitation",
+            "group": "Outreach",
+            "assignee": "Casey Brooks",
+            "lead": "Partnerships lead"
+          },
+          {
+            "id": "travel",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2026-12-31",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "The sample reply asks about lodging. The travel policy only covers fares.",
+            "name": "Confirm which travel costs qualify",
+            "group": "Partner fit",
+            "assignee": "Casey Brooks",
+            "lead": "Partnerships lead"
+          },
+          {
+            "id": "revise",
+            "kind": "work",
+            "start": "2027-01-01",
+            "end": "2027-01-01",
+            "status": "Planned",
+            "needs": [
+              "offer",
+              "travel"
+            ],
+            "notes": "Reflect both decisions in the offer sheet.",
+            "name": "Revise the sponsor brief",
+            "group": "Outreach",
+            "assignee": "Partnerships Assistant",
+            "lead": "Sponsor research and drafting"
+          }
+        ],
+        "prospects": [
+          {
+            "id": "studio",
+            "name": "Sam Lee",
+            "company": "Juniper Sound Lab",
+            "role": "Partnerships director",
+            "opening": "",
+            "tools": "",
+            "wave": "",
+            "priority": "",
+            "profile": "",
+            "jobUrl": "",
+            "email": "",
+            "notes": "",
+            "stage": "Qualified",
+            "nextAction": "Review the studio equipment proposal",
+            "followUp": "2026-12-30",
+            "owner": "Casey Brooks",
+            "history": []
+          },
+          {
+            "id": "travel",
+            "name": "Remy Chen",
+            "company": "Lake Street Travel Fund",
+            "role": "Program lead",
+            "opening": "",
+            "tools": "",
+            "wave": "",
+            "priority": "",
+            "profile": "",
+            "jobUrl": "",
+            "email": "",
+            "notes": "",
+            "stage": "Replied",
+            "nextAction": "Clarify scholarship eligibility",
+            "followUp": "2026-12-31",
+            "owner": "Casey Brooks",
+            "history": []
+          }
+        ],
+        "sequences": [
+          {
+            "id": "invitation",
+            "name": "Workshop equipment proposal",
+            "prospectId": "studio",
+            "connection": "",
+            "followup": "",
+            "subject": "A recording studio for emerging creators",
+            "email": "Hi Sam, would Juniper be interested in providing recording kits for two hands-on sessions at our creator conference? We expect 42 creators in each group.",
+            "notes": "Fictional draft for review. No message sent."
+          }
+        ],
+        "capabilities": [
+          "deliverables",
+          "outreach"
+        ],
+        "deliverables": [
+          {
+            "id": "benefits",
+            "name": "Partner offer sheet",
+            "owner": "Partnerships Assistant",
+            "due": "2027-01-01",
+            "status": "In review",
+            "criteria": "Casey verifies recognition terms and travel limits.",
+            "link": "",
+            "notes": "Studio equipment credit on the event sign. Travel fund acknowledgment in the program."
+          }
+        ],
+        "endDate": "2027-01-12",
+        "library": {
+          "folders": [],
+          "items": [
+            {
+              "id": "brief",
+              "title": "Sponsor benefits guide",
+              "folder": "",
+              "filename": "brief.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KCk9mZmVyIGV2ZW50IHNpZ25hZ2UgYW5kIHByb2dyYW0gY3JlZGl0cy4gRWRpdG9yaWFsIGNvdmVyYWdlIGlzIGluZGVwZW5kZW50LiBUcmF2ZWwgYXdhcmRzIGNvdmVyIGZhcmVzIG9ubHku"
+            }
+          ],
+          "taskLinks": [
+            {
+              "taskId": "offer",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "travel",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "revise",
+              "documentId": "brief"
+            }
+          ]
+        },
+        "branding": {
+          "name": "Blavity · Demo",
+          "logo": "",
+          "header": "#19191f",
+          "foreground": "#ffffff",
+          "accent": "#994127"
+        }
+      }
+    }
+  },
+  {
+    "type": "operation",
+    "label": "Operation",
+    "snapshot": {
+      "version": 4,
+      "edition": "demo-84c626dbfa44df969ab8708e2de09d97",
+      "plan": {
+        "name": "Editorial desk",
+        "month": "2026-12",
+        "type": "role",
+        "objective": "Review creator stories and keep sponsored material separate from newsroom coverage.",
+        "strategy": "Screen pitches each weekday. Flag missing consent and unverified claims for Avery. Prepare a weekly summary.",
+        "target": "Every story has an editor, a source check and a clear decision before publication.",
+        "team": [
+          {
+            "name": "Avery Reed",
+            "type": "human",
+            "role": "Managing editor"
+          },
+          {
+            "name": "Operations Manager",
+            "type": "agent",
+            "role": "Operations Manager · Adaptive team review",
+            "skills": "rudi-initiative-manager",
+            "connectors": "",
+            "context": "Reconcile the team with verified work on this initiative. Reuse matching expertise and distinguish recurring from occasional needs. Contributors can combine roles.",
+            "permissions": "A profile grants no access, execution or approval. Confirm supervision, scope and an authorized host before review. No automatic assignments.",
+            "supervisor": "Avery Reed"
+          },
+          {
+            "name": "Editorial Assistant",
+            "type": "agent",
+            "role": "Story triage and reporting",
+            "skills": "Story triage and reporting",
+            "connectors": "",
+            "context": "Fictional conference brief and sample work only.",
+            "permissions": "Draft for human review only. No provider access, publishing, outreach or spending.",
+            "supervisor": "Avery Reed"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "pitch",
+            "kind": "work",
+            "start": "2026-12-28",
+            "end": "2026-12-28",
+            "status": "Done",
+            "needs": [],
+            "notes": "One workshop profile and one sponsor announcement. Route the announcement to partnerships.",
+            "name": "Screen new story pitches",
+            "group": "Story desk",
+            "assignee": "Editorial Assistant",
+            "lead": "Story triage and reporting"
+          },
+          {
+            "id": "consent",
+            "kind": "work",
+            "start": "2026-12-29",
+            "end": "2026-12-29",
+            "status": "Blocked",
+            "needs": [],
+            "notes": "The subject approved the interview only. Hold the image pending a separate release.",
+            "name": "Check permission for the featured photograph",
+            "group": "Story desk",
+            "assignee": "Avery Reed",
+            "lead": "Managing editor"
+          },
+          {
+            "id": "review",
+            "kind": "decision",
+            "start": "2026-12-30",
+            "end": "2026-12-30",
+            "status": "Planned",
+            "needs": [
+              "pitch"
+            ],
+            "notes": "The draft excludes the photograph. Confirm the quote and decide whether to proceed.",
+            "name": "Decide whether to run the text-only profile",
+            "group": "Story desk",
+            "assignee": "Avery Reed",
+            "lead": "Managing editor"
+          },
+          {
+            "id": "weekly",
+            "kind": "work",
+            "start": "2026-12-31",
+            "end": "2026-12-31",
+            "status": "In progress",
+            "cadence": "weekly",
+            "needs": [],
+            "notes": "Summarize decisions and open permissions. Avery reviews the briefing.",
+            "name": "Prepare the weekly editorial briefing",
+            "group": "Leadership",
+            "assignee": "Editorial Assistant",
+            "lead": "Story triage and reporting"
+          }
+        ],
+        "deliverables": [
+          {
+            "id": "profile",
+            "name": "Creator profile for review",
+            "owner": "Editorial Assistant",
+            "due": "2026-12-30",
+            "status": "In review",
+            "criteria": "Avery checks the quote and image rights.",
+            "link": "",
+            "notes": "A first-time producer turns a crowded workshop into a recording session for emerging artists."
+          },
+          {
+            "id": "digest",
+            "name": "Weekly executive briefing",
+            "owner": "Editorial Assistant",
+            "due": "2026-12-31",
+            "status": "In review",
+            "criteria": "Include pitch counts, open decisions and owners.",
+            "link": "",
+            "notes": "Two pitches screened. One moved to partnerships. One profile awaits review. Avery is checking photo rights.",
+            "cadence": "weekly"
+          }
+        ],
+        "tabs": [
+          {
+            "id": "deliverables",
+            "visible": true
+          },
+          {
+            "id": "analytics",
+            "visible": true
+          },
+          {
+            "id": "library",
+            "visible": true
+          }
+        ],
+        "library": {
+          "folders": [],
+          "items": [
+            {
+              "id": "brief",
+              "title": "Story desk handoff",
+              "folder": "",
+              "filename": "brief.txt",
+              "data": "RmljdGlvbmFsIGRlbW8KClRoZSBpbnRlcnZpZXcgaXMgY2xlYXJlZCBmb3IgdGV4dC4gVGhlIHBob3RvIGhhcyBubyByZWxlYXNlLiBLZWVwIHNwb25zb3IgYW5ub3VuY2VtZW50cyBvdXQgb2YgdGhlIGVkaXRvcmlhbCBxdWV1ZS4="
+            }
+          ],
+          "taskLinks": [
+            {
+              "taskId": "pitch",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "consent",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "review",
+              "documentId": "brief"
+            },
+            {
+              "taskId": "weekly",
+              "documentId": "brief"
+            }
+          ]
+        },
+        "branding": {
+          "name": "Blavity · Demo",
+          "logo": "",
+          "header": "#19191f",
+          "foreground": "#ffffff",
+          "accent": "#994127"
+        }
+      }
+    }
+  }
+]

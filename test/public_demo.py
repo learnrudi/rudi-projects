@@ -445,6 +445,37 @@ def check_isolation(browser,files,first):
         assert first.get_by_label("Stage for Robin Ellis").input_value()==("Qualified" if confirm else "Do not contact")
     print("PASS separate anonymous sessions, three examples, reset and cancel")
 
+def check_company_releases(browser, folder):
+    run(["node","scripts/package-demo.mjs",folder,"--workspace-host"],cwd=root,check=True)
+    host="https://demo.workspace.learnrudi.com"
+    rules=(folder/"_headers").read_text()
+    for slug,title in [("archwell","Accounts payable"),("blavity","Creator conference")]:
+        url=host+"/"+slug
+        block=rules.split("\n/"+slug+"\n")[1].split("\n/")[0]
+        headers=dict(line.strip().split(": ",1) for line in block.splitlines() if ": " in line)
+        assert "noindex" in headers["X-Robots-Tag"]
+        page=browser.new_page(viewport={"width":390,"height":820},has_touch=True)
+        page.on("pageerror",lambda err:errors.append(str(err)))
+        def serve(route):
+            if route.request.method!="GET" or route.request.url!=url:
+                errors.append("Unexpected company request")
+                return route.abort()
+            route.fulfill(path=folder/(slug+".html"),headers=headers,content_type="text/html; charset=utf-8")
+        page.route("**/*",serve)
+        page.goto(url)
+        expect(page.locator("#title")).to_have_text(title)
+        page.reload()
+        expect(page.locator("#title")).to_have_text(title)
+        if slug=="archwell":
+            page.locator("#libraryTab").click()
+            expect(page.locator('a[href="https://careers.archwellhealth.com/job/nashville/finance-accounts-payable-coordinator/46631/104985559360"]').first).to_be_visible()
+            page.get_by_role("button",name="Preview Accounts Payable Coordinator · Role summary").click()
+            expect(page.locator(".previewText")).to_contain_text("NetSuite")
+        else:
+            expect(page.get_by_label("Demo initiative")).to_have_value("project")
+        page.close()
+    print("PASS branded company pages, reload, source posting and role summary")
+
 with TemporaryDirectory() as temp,sync_playwright() as pw:
     files=Path(temp)/"site"
     if not online:
@@ -453,6 +484,8 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         for name in ("index.html","portfolio.html"):
             assert "Cedar Bay Supply" in (files/name).read_text()
     browser=launch_chrome(pw)
+    if not online:
+        check_company_releases(browser,Path(temp)/"branded")
     check_dashboard(browser,files)
     check_workspace_demo(browser,files)
     check_profile(browser,files)

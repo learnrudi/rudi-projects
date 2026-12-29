@@ -1,4 +1,5 @@
-// Ship only the public dashboard, gallery, sample portfolio, headers and error page. Never copy a checkout, launch receipt or saved plan.
+// Keep Pages generic. Only the dedicated Workspace demo host includes reviewed company releases.
+import {withCompanyDemos} from "./retain-demo.mjs";
 import {createHash} from "node:crypto";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -45,7 +46,8 @@ export function demoFiles({branded=false}={}){
   Cache-Control: ${branded?"public, no-cache, no-transform":"no-cache"}
 `;
   const missing='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found</title><p>Page not found. <a href="/workspace">Open RUDI Workspace</a></p></html>';
-  return {"index.html":html,"workspace.html":workspace,"portfolio.html":portfolio.html,"_headers":headers,"404.html":missing};
+  const generic={"index.html":html,"workspace.html":workspace,"portfolio.html":portfolio.html,"_headers":headers,"404.html":missing};
+  return branded?withCompanyDemos(generic):generic;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
