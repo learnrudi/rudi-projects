@@ -797,6 +797,12 @@
       "merge_commit_sha": "4a090e7af29e89501ccc8734d8e29b15dad71103"
     },
     {
+      "number": 134,
+      "title": "Release 0.9.36 — Owner MCP tasks, milestones, dependencies and reports",
+      "merged_at": "2026-12-29T14:38:44Z",
+      "merge_commit_sha": "6fac61b15565334027eff697e7a703bbe796728b"
+    },
+    {
       "number": 135,
       "title": "Check Workforce and directory schemas together before Owner MCP rollout",
       "merged_at": "2026-12-29T14:28:30Z",
