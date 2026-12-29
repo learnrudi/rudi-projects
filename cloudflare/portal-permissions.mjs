@@ -14,15 +14,20 @@ export function selected(row,allowed){
   return valid(tabs,allowed)?tabs:[];
 }
 
-export async function viewerTabs(db,review,project,email,previewId,bits,guest){
+export async function viewerTabs(db,review,project,email,previewId,bits,guest,subject){
   // Existing portals without the guest binding do not require a schema change.
   // With sharing enabled, a valid sign-in for the wrong route grants no tabs.
   const scope=guest===undefined?"":` AND ${guest?"":"NOT"} EXISTS
     (SELECT 1 FROM portal_approvals WHERE viewer_id=viewer_access.id)`;
-  const row=previewId===undefined?
+  const row=subject?
+    await db.prepare(`SELECT v.member,v.tabs FROM viewer_access v
+      JOIN portal_memberships m ON v.id=m.id AND v.email=m.email AND m.enabled=1
+      WHERE v.project=? AND m.id=? AND m.email=? AND m.audience=?`)
+      .bind(project,subject.id,subject.email,subject.audience).first():previewId===undefined?
     await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND email=?"+scope).bind(project,email).first():
     await db.prepare("SELECT member,tabs FROM viewer_access WHERE project=? AND id=?").bind(project,previewId).first();
-  if(guest&&row?.tabs===null)return [];
+  if(subject&&!row&&bits===undefined)return [];
+  if((subject?subject.audience==="guest":guest)&&row?.tabs===null)return [];
   const allowed=available(review);
   if(previewId!==undefined){
     if(!row||bits&&bits.length!==allowed.length)return;
@@ -37,7 +42,9 @@ export async function permissions(request,env,actor,record,config){
   const allowed=available(review);
   if(request.method==="GET"){
     const {results}=await db.prepare(`SELECT v.id,v.email,l.member,l.link_id AS linkId,v.tabs,v.revision
-      FROM viewer_access v LEFT JOIN project_signin_links l ON l.project=v.project AND l.email=v.email
+      FROM viewer_access v
+      ${config.organization?"JOIN portal_memberships a ON a.id=v.id AND a.email=v.email AND a.enabled=1":""}
+      LEFT JOIN project_signin_links l ON l.project=v.project AND l.email=v.email
       WHERE v.project=? ORDER BY v.email`)
       .bind(record.slug).all();
     const viewers=results.map(row=>({...row,tabs:selected(row,allowed)}));

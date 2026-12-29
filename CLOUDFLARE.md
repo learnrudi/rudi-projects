@@ -328,15 +328,23 @@ The launch record stores the profile digest. The Worker reads only that version 
 
 ### Personal portfolios on a reviewed portal
 
-Use **Settings → Additional initiative access** as the owner. Choose an additional initiative, an approved sign-in and a specific human assignment. Review the names, roles, schedule and meetings before granting view-only access. The form sends no email. Check **Preview saved workspace** for the sign-in’s current view. Choose **Review removal** to revoke that initiative independently. A name match in Team never grants access.
+On a portal with organization membership enabled, open **Settings → Organization sign-ins and initiative access**. **Add organization sign-in** saves a guest email with no initiative access and sends no invitation. Use the approved sign-in for any additional initiative without first adding the person to the original project. Team profiles, assignments and groups alone grant no access.
+
+On an older portal use **Settings → Additional initiative access** as the owner. Choose an additional initiative, an approved sign-in and a specific human assignment. Review the names, roles, schedule and meetings before granting view-only access. The form sends no email. Check **Preview saved workspace** for the sign-in’s current view. Choose **Review removal** to revoke that initiative independently. A name match in Team never grants access.
 
 Use **People & permissions** for the original initiative. On an additional initiative choose **Edit tabs** for an existing grant. Overview, Team, Gantt, Tasks and Library are independently configurable. New additional grants start with the first four selected. Hiding all tabs removes the initiative from that viewer’s workspace. Editing tabs preserves the approved names, roles and schedule labels. Dates, dependencies among included tasks and status follow the approved work. New tasks, people and private notes stay hidden.
 
-For an additional Library, check individual PDFs to approve them. Enabling the tab alone shares no documents. Saving with Library hidden clears those file approvals. Removed, renamed or replaced documents stop matching the approval. The server checks the current sign-in, active assignment, Library permission and approved file version on each request. Removing a sign-in removes its grants.
+For an additional Library, check individual PDFs to approve them. Enabling the tab alone shares no documents. Saving with Library hidden clears those file approvals. Removed, renamed or replaced documents stop matching the approval. The server checks the current sign-in, active assignment, Library permission and approved file version on each request. Disabling organization membership blocks all of its grants. Removing one initiative grant leaves the others intact.
 
 Two or more visible initiatives open Portfolio. The viewer’s **Gantt** combines only initiatives with Gantt enabled. Tasks alone adds no timeline. **Library** groups approved PDFs by initiative, including an empty state for an enabled Library without shared documents. Views disappear when no initiative allows them. Confirm access from the owner’s saved preview and test the single-initiative landing page separately.
 
 On existing portals the scoped portfolio plan also reports `initiativeAccess`. A matching publication proof can create the empty `portal_initiative_access` table from `portal.sql`. This migration grants nobody access. Confirm `current` after release. The inventory includes all additional approvals, so a permission change requires a fresh plan.
+
+### Migrate portal sign-ins to the organization
+
+First verify a current directory. For the exact reviewed portal include `"people": {}` and `"membership": true` in both scoped portfolio requests. Check the owner, original viewer, guest and additional grant counts in the plan. Use its exact proof only after approval. The compatible Worker goes live first. The enrollment transaction creates the organization and its memberships, retains sign-in IDs and audience boundaries, and transfers additional grants after checking both directions for differences. A failed transfer rolls back the enrollment. Replan after an interruption. Confirm current membership, unchanged access and directory fingerprints and the saved viewer previews. Use an organization-aware Worker for recovery after enrollment.
+
+`portal_memberships` is the sign-in directory. Owner permissions in `members`, the original reviewed selection in `viewer_access` and additional reviewed snapshots in `portal_member_grants` remain initiative-specific. The legacy additional-grant table is empty and rejects new grants after enrollment. The organization migration sends no mail and makes no Access policy changes.
 
 ### View multiple projects on a single Gantt
 

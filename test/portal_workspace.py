@@ -26,7 +26,8 @@ try{
     if(path==="enroll-directory"){
       await db.prepare("UPDATE projects SET document=json_remove(document,'$.team[8]') WHERE slug='second'").run();
       const {migrate}=directoryFixture(f,[[[f.slug,"Teammate 3"],["second","Teammate 3"]]]);
-      console.log(JSON.stringify((await migrate()).directory.status==="current"));
+      if((await migrate()).directory.status!=="current")throw Error("Directory not ready");
+      console.log(JSON.stringify((await directoryFixture(f,[],true).migrate()).membership.status==="current"));
       continue;
     }
     if(path==="second-fixture"){
@@ -488,6 +489,25 @@ def exercise(browser, pipe):
     expect(page.locator("#libraryTab")).to_have_attribute("aria-pressed", "true")
     page.close()
     assert send(path="enroll-directory")
+    for width in (390, 768, 1280):
+        landing("alternate", width, "Portfolio")
+        landing("view", width, "Portfolio")
+        landing("guest", width, "Overview")
+        page = visit("owner", "/projects/workspace/home#settings", width)
+        page.get_by_role("button", name="Add organization sign-in").click()
+        panel = page.locator("dialog[open]")
+        expect(panel).to_contain_text("No invitation")
+        assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        panel.get_by_label("Sign-in email").fill("viewer1@example.org")
+        panel.get_by_role("button", name="Save sign-in").click()
+        expect(panel.get_by_role("alert")).to_contain_text("already exists")
+        if width == 768:
+            panel.get_by_label("Sign-in email").fill("independent@example.org")
+            with page.expect_navigation():
+                panel.get_by_role("button", name="Save sign-in").click()
+            page.get_by_label("Additional initiative", exact=True).select_option("second")
+            expect(page.get_by_label("Approved sign-in", exact=True)).to_contain_text("independent@example.org")
+        page.close()
     for width in (390, 768, 1280):
         page = visit("owner", "/projects/workspace/home#team", width, touch=width < 1280)
         page.get_by_role("button", name="2 initiatives for Teammate 1", exact=True).click()

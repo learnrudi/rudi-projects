@@ -23,7 +23,7 @@ export async function ownerProjects(db,email,client,schedule=false){
 
 export async function portfolioPage(db,email,config,template){
   const records=await ownerProjects(db,email,config.client,true);
-  if(records.length<2||!records.some(record=>record.slug===config.slug))return;
+  if(records.length<2||!config.organization&&!records.some(record=>record.slug===config.slug))return;
   const {branding}=config.review.workspace;
   const data=JSON.stringify({branding,projects:schedules(records),links:workspaceLinks}).replaceAll("<","\\u003c");
   return template?template.replace("~PORTFOLIO_DATA~",()=>data):data;

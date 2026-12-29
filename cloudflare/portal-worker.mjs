@@ -1,3 +1,4 @@
+import {addSignin,membership,organization} from "./portal-memberships.mjs";
 import {linkOwner} from "./workspace-summary.mjs";
 import {editPerson} from "./portal-directory.mjs";
 import {accountProfile} from "./workspace-profile.mjs";
@@ -118,24 +119,28 @@ async function ownerCard(request,env,actor,config){
     const length=Number(request.headers.get("content-length"));
     if(!Number.isSafeInteger(length)||length<=0||length>96000)return reply(413);
     try{input=await request.json()}catch{return reply(400)}
+    if(input?.action==="addSignin"){
+      const {status,data}=await addSignin(env,actor,config,input);
+      return json(data??{},status);
+    }
     if(["linkSelf","unlinkSelf"].includes(input?.action)){
       const {status,data}=await linkOwner(env,actor,input,config);
       return json(data||{},status);
     }
     if(["placePerson","renamePerson"].includes(input?.action)){
-      if(!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
+      if(!config.organization&&!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
       const {data,status}=await editPerson(env,actor,config,input);
       return json(data??{},status);
     }
     if(input?.action!=="saveProfile")return reply(400);
   }
-  if(!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
+  if(!config.organization&&!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
   const {status,data}=await accountProfile(env.DB,[env.ACCESS_ISSUER+"/"+config.client,actor.email],input);
   return data?json({...data,email:actor.email},status):reply(status);
 }
 async function serve(request,env){
   const url=new URL(request.url);
-  const config=await settings(env);
+  const config={...await settings(env)};
   const {slug,client}=config;
   const dest=route(url,config);
   const sharing=portalSharing(env,config);
@@ -146,14 +151,27 @@ async function serve(request,env){
   const actor=identity&&dest.private?webPrincipal(env,identity,env.ACCESS_AUD):identity;
   if(!actor)return reply(401);
   if(dest.private&&actor.email!==env.WORKSPACE_OWNER)return reply(403);
+  config.organization=await organization(env.DB,client,env.WORKSPACE_OWNER);
+  if(config.organization===null)return reply(403);
+  const preview=dest.viewer??dest.previewId;
+  let subject;
+  if(config.organization){
+    const ownerEntry=dest.entry&&actor.email===env.WEB_OWNER_ALTERNATE;
+    const account=await membership(env.DB,client,ownerEntry?env.WORKSPACE_OWNER:actor.email);
+    if(!account)return reply(403);
+    const audience=dest.private?"owner":dest.guest?"guest":"viewer";
+    const redirect=dest.entry&&(account.audience==="owner"||dest.guest&&account.audience==="viewer");
+    if(account.audience!==audience&&!redirect)return reply(403);
+    subject=preview?await membership(env.DB,client,null,preview):account;
+    if(!subject)return reply(403);
+  }
   // A verified address can select a destination, never a stronger session.
   // The destination verifies its own Access audience and current membership.
   if(dest.entry){
     if(actor.email===env.WORKSPACE_OWNER||actor.email===env.WEB_OWNER_ALTERNATE)
       return reply(302,null,undefined,{Location:"/projects/"});
-    if(dest.guest){
-      const reviewed=await viewerTabs(env.DB,config.review,slug,actor.email,undefined,undefined,false);
-      if(reviewed.length||(await sharedInitiatives(env,config,actor.email,false)).length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
+    if(dest.guest&&(!subject||subject.audience==="viewer")){
+      if(config.organization||(await viewerTabs(env.DB,config.review,slug,actor.email,undefined,undefined,false)).length||(await sharedInitiatives(env,config,actor.email,false)).length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
     }
     // Otherwise the ordinary dashboard checks below enforce the grant, active
     // project and tab selection for this audience, including on every refresh.
@@ -182,9 +200,10 @@ async function serve(request,env){
     if(snapshot&&html)return reply(200,html,"application/json; charset=utf-8");
     return html?reply(200,html,"text/html; charset=utf-8",{"content-security-policy":templates.portfolioCsp}):reply(403);
   }
-  const record=dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):
+  const separate=config.organization&&dest.project;
+  const record=separate?null:dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):
     await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
-  if(!record)return reply(403);
+  if(!record&&!(config.organization&&["dashboard","reader","initiative","access"].includes(dest.page)))return reply(403);
   const rendererType="application/vnd.rudi.pdf-engine";
   const engine=request.method==="GET"&&request.headers.get("Accept")===rendererType;
   const renderer=()=>reply(200,templates.pdfAsset,rendererType);
@@ -204,8 +223,8 @@ async function serve(request,env){
   }
   if(["dashboard","reader","initiative"].includes(dest.page)){
     const guest=sharing?!!dest.guest:undefined;
-    const email=dest.viewer?await env.DB.prepare("SELECT email FROM viewer_access WHERE project=? AND id=?")
-      .bind(slug,dest.viewer).first("email"):actor.email;
+    const email=subject?.email??(dest.viewer?await env.DB.prepare("SELECT email FROM viewer_access WHERE project=? AND id=?")
+      .bind(slug,dest.viewer).first("email"):actor.email);
     if(!email)return reply(403);
     const audience=dest.viewer?undefined:guest;
     if(dest.project){
@@ -220,14 +239,14 @@ async function serve(request,env){
       if(engine)return renderer();
       return reply(200,renderView(item.profile,item.record,!!dest.viewer,item.tabs,undefined,guest),"text/html; charset=utf-8");
     }
-    const visible=await viewerTabs(env.DB,config.review,slug,email,dest.viewer,undefined,audience);
+    const visible=record?await viewerTabs(env.DB,config.review,slug,email,dest.viewer,undefined,audience,subject):[];
     if(!visible)return reply(403);
     const data=await viewerDashboard(env,email,config,record,visible,audience,dest.viewer);
     return data?workspace(data):reply(403,"No access to this content. Contact the initiative owner.");
   }
   let tabs;
   if(!dest.private||dest.previewId!==undefined){
-    tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined);
+    tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined,subject);
     if(!tabs)return reply(404);
     if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the initiative or any files.");
     if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the initiative owner.");

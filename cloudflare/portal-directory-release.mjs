@@ -4,13 +4,16 @@ import {signature} from "./client-access.mjs";
 import {query} from "./provision.mjs";
 import {requireVersion} from "./release-version.mjs";
 
-const schema=readFileSync(new URL("portal-people.sql",import.meta.url),"utf8").trim().split(/;\n\n/).map(sql=>{
-  const [,kind,name]=sql.match(/^CREATE (TABLE|TRIGGER) (\w+)/);
-  return {name,type:kind.toLowerCase(),sql:sql.replace(/;$/,"")};
-});
+export function portalSchema(file){
+  return readFileSync(new URL(file,import.meta.url),"utf8").trim().split(/;\n\n/).map(sql=>{
+    const [,kind,name]=sql.match(/^CREATE (TABLE|TRIGGER) (\w+)/);
+    return {name,type:kind.toLowerCase(),sql:sql.replace(/;$/,"")};
+  });
+}
+const schema=portalSchema("portal-people.sql");
 const runFor=entry=>(sql,params=[])=>query(entry.operator.api,entry.receipt.db,sql,params);
 const normalize=sql=>sql.trim().replace(/\s+/g," ").replace(/;$/,"");
-async function missingSchema(run){
+export async function missingSchema(run,schema){
   const found=await run("SELECT name,type,sql FROM sqlite_master WHERE name COLLATE NOCASE IN ("+
     schema.map(()=>"?").join(",")+")",schema.map(item=>item.name));
   for(const row of found){
@@ -84,7 +87,7 @@ async function savedRows(run,client){
 
 export async function directoryPlan(entry,{matches=[]}){
   const run=runFor(entry),{slug,client}=entry.target;
-  const missing=await missingSchema(run);
+  const missing=await missingSchema(run,schema);
   const params=[slug,client];
   const [{snapshot}]=await run(roster,params);
   const rows=JSON.parse(snapshot);
@@ -105,7 +108,7 @@ export async function directoryPlan(entry,{matches=[]}){
     if(saved)return;
     await requireVersion(entry,entry.previous);
     for(const {sql} of missing)await run(sql);
-    if((await missingSchema(run)).length)throw Error("Directory schema verification failed");
+    if((await missingSchema(run,schema)).length)throw Error("Directory schema verification failed");
     const ids=rows.map(()=>randomUUID());
     const values=expected.map(([project,member,n,role,group])=>[project,member,ids[n],role,group]);
     await run(`INSERT INTO portal_directory(client,seed)
