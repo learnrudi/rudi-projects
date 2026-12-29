@@ -699,6 +699,12 @@
       "title": "Use a primary company sign-in and fallback for Workspace staging",
       "merged_at": "2026-12-28T23:36:59Z",
       "merge_commit_sha": "e23c95ccc67bfeddebd292f7914f67b5847e2ea8"
+    },
+    {
+      "number": 117,
+      "title": "Use Workspace and Initiatives across navigation, sharing and setup",
+      "merged_at": "2026-12-29T00:26:34Z",
+      "merge_commit_sha": "40b5b16aa91c851220eda05b76ba9245685bca8d"
     }
   ]
 }
