@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fixture,owner,origin} from "../workspace-fixture.mjs";
+import {separateTeam,fixture,owner,origin} from "../workspace-fixture.mjs";
 import {managePlan} from "../manager.mjs";
 import {examplePlans} from "../../scripts/examples.mjs";
 
@@ -11,7 +11,7 @@ async function setup(t){
   const {send,dispose,db}=await fixture(undefined,{manager:true});
   t.after(dispose);
   for(const plan of examplePlans()){
-    const result=await send(api,owner,{action:"save",plan});
+    const result=await send(api,owner,{action:"save",plan,teamChoices:separateTeam(plan)});
     assert.equal(result.status,200);
   }
   const {plans}=await (await send(api,owner,{action:"list"})).json();

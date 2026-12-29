@@ -4,6 +4,7 @@ import {validatePlan,memberTasks} from "../../src/plan.mjs";
 const person=z.string().min(1).max(100).regex(/^[^,]+$/);
 export const memberFields={
   profileId:z.uuid().optional().describe("Reuse an existing directory_list profile on creation only. Match member.name and member.type exactly. Set local role and agent supervision separately."),
+  distinctProfile:z.boolean().optional().describe("Only true after confirming a same-name teammate is a separate identity. Never use to bypass an uncertain match."),
   previous:person.optional().describe("Edit this exact existing name. Omit for creation."),
   member:z.strictObject({
     name:person.describe("Unique name without commas. Keep unchanged when editing."),

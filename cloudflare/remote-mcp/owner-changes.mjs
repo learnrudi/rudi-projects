@@ -25,9 +25,11 @@ const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:name.op
   appendNote:z.string().trim().min(1).max(600).optional().describe("Append evidence on an existing work task. Omit notes. Overflow becomes a comment.")});
 
 export const mutations=[
-  ["initiatives_create","Create one private initiative with a manager profile. Outreach is optional and off by default. No invitations or agent execution.",
+  ["initiatives_create","Check directory_list first. Create one private initiative with a manager profile. Supply supervisorProfileId for an existing human. Outreach is optional and off by default. No invitations or agent execution.",
     {...request,...brief,businessUnitId:unitId.optional(),businessUnitRevision:unitRevision,type:z.enum(["project","campaign","operation"]),name,month:z.string().regex(/^\d{4}-\d{2}$/),
-      supervisor:z.string().trim().min(1).max(100).optional()}],
+      supervisor:z.string().trim().min(1).max(100).optional(),
+      supervisorProfileId:z.uuid().optional().describe("Exact existing human supervisor ID from directory_list."),
+      managerProfileId:z.uuid().optional().describe("Choose one matching built-in manager ID if there are multiple profiles.")}],
   ["initiatives_update","Brief edits require writable. In RUDI use canAssignBusinessUnit for unit-only edits and canChangeStatus for status alone, even when writable is false. Automatic follows task completion for projects and campaigns. Operations stay active. Use the latest revision.",
     {...update,...brief,businessUnitId:unitId.nullable().optional().describe("Exact business unit id from business_units_list, or null to clear. Omit to preserve."),
       businessUnitRevision:unitRevision,

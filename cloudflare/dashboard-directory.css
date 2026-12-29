@@ -10,6 +10,8 @@
 .teamAdd::before{content:"+";margin-right:4px;font-size:17px;font-weight:400}
 .teamStatus,.teamUndo{font-size:13px;gap:0 14px}
 .teamStatus{overflow-wrap:anywhere}
+.teamArchive{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.teamArchive input{width:16px;height:16px;accent-color:var(--teal);margin:0}
 .teamUndo{display:flex;align-items:center;color:var(--teal);min-height:var(--control);margin-bottom:8px;overflow-wrap:anywhere}
 .teamUndo button{text-decoration:underline}
 .teamUndo:empty,.teamForm p:empty,.teamRoster .mobileLabel{display:none}

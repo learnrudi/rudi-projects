@@ -270,6 +270,24 @@ def exercise(browser, pipe, touch):
         expect(assignments).to_have_count(0)
     activate(page.get_by_role("link", name="Show all team members"))
     expect(visible).to_have_count(8)
+    # Archived-only placements leave the default directory but remain reachable.
+    def send_action(action, **fields):
+        print(json.dumps(dict(path="/workspace/api", email="owner@example.org", body=dict(action=action, **fields))),
+              file=pipe.stdin, flush=True)
+        response = json.loads(pipe.stdout.readline())
+        assert response["status"] == 200, response["status"]
+        return json.loads(response["body"])
+
+    target = next(p for p in send_action("list", dashboard=True)["plans"] if p["slug"] == "launch-verification")
+    send_action("setInitiativeStatus", slug=target["slug"], planRevision=target["planRevision"], status="Archived")
+    page.reload()
+    archive = page.get_by_role("checkbox", name="Include archived")
+    expect(archive).not_to_be_checked()
+    expect(visible.filter(has_text="Launch verification")).to_have_count(0)
+    activate(archive)
+    expect(visible.filter(has_text="Launch verification")).to_have_count(4)
+    activate(archive)
+    expect(visible.filter(has_text="Launch verification")).to_have_count(0)
     assert not errors, errors
     context.close()
     print("PASS", browser.browser_type.name, "directory, reuse, supervision, title, edit, undo, conflicts, filters")

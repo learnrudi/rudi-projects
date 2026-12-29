@@ -24,8 +24,14 @@ Use `outreach_prospects`, `outreach_sequences`, `outreach_pipeline` or `delivera
 
 Each initiative has its own responsible Team. During authorized hosted Team
 maintenance, the initiative manager checks the destination Team first. Before
-adding a specialist, search the RUDI directory for a suitable existing agent by
-name or role. Confirm the exact ID and fit, even when names match. If no agent
+creating a Team or adding a specialist, search across RUDI initiatives with
+`directory_list`. Check name, role, skill and connector labels. Review the
+source initiative, duties, supervision and configuration counts. Use the exact
+profile ID for a confirmed match. Matching labels never grant access or copy
+connector credentials, private instructions or approvals. Confirm ambiguous
+matches with the owner. Use `includeArchived: true` for historical placements.
+For duplicates, show `directory_merge_preview` before seeking explicit owner
+approval. Apply only the exact approved selection with `directory_merge_apply`. If no agent
 fits, create an ad hoc agent with a verified local human supervisor. A business
 unit can contain initiatives with different Teams. Its membership is never a
 staffing rule. Keep local-only sessions and narrower bindings in their scope.

@@ -1,4 +1,5 @@
 import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
+import {mergeProfiles} from "./profile-merge.mjs";
 import {unitChange} from "./unit-changes.mjs";
 import {workforce} from "./workforce.mjs";
 import {workflowTool} from "../../src/workflow-tools.mjs";
@@ -110,6 +111,11 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if(key==="directory_merge_preview"||key==="directory_merge_apply"){
+      if(!actor||organization!==base.id||env.ORGANIZATION)return denied;
+      return {...await mergeProfiles(env,actor,key,args),organization};
+    }
+    if(key==="directory_list"&&organization!==base.id&&(args.skill||args.connector||args.includeArchived!==undefined))return denied;
     if(key==="business_units_apply"||key==="business_units_preview"){
       if(!actor||organization!==base.id)return denied;
       return {...await unitChange(env,actor,key,args),organization};

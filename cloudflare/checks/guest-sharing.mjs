@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
-import {fixture,listed,owner,origin} from "../workspace-fixture.mjs";
+import {separateTeam,fixture,listed,owner,origin} from "../workspace-fixture.mjs";
 
 const guest="pat+design@client.example";
 const plan=examplePlans().find(p=>p.type==="project");
@@ -41,7 +41,7 @@ test("a guest can open only the invited project, with only the selected tabs",as
   assert.deepEqual(saved.plan.team,[]);
   assert.equal(saved.plan.library,undefined);
   assert.equal((await visit(path,guest,{revision:saved.edition,plan:saved.plan})).status,403);
-  const other=await (await admin("save",{plan:{...plan,name:"Private client"}})).json();
+  const other=await (await admin("save",{plan:{...plan,name:"Private client"},teamChoices:separateTeam(plan)})).json();
   assert.equal((await visit("/shared/plans/"+other.slug)).status,403);
   assert.equal((await send("/workspace/plans/"+slug,guest)).status,403);
   assert.equal((await admin("revoke",{slug,email:guest,code})).status,200);
@@ -51,7 +51,7 @@ test("a guest can open only the invited project, with only the selected tabs",as
 
 test("one guest has independent file access and revocation on two projects",async t=>{
   const {admin,invite,visit,join,path,slug,send}=await setup(t);
-  const second=await (await admin("save",{plan:{...plan,name:"Second engagement"}})).json();
+  const second=await (await admin("save",{plan:{...plan,name:"Second engagement"},teamChoices:separateTeam(plan)})).json();
   const {code}=await (await invite({tabs:["library"]})).json();
   const other=await (await invite({slug:second.slug,tabs:["tasks"]})).json();
   const secondPath="/shared/plans/"+second.slug;

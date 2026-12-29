@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {fixture,owner} from "../workspace-fixture.mjs";
+import {separateTeam,fixture,owner} from "../workspace-fixture.mjs";
 import {createPlan} from "../../src/plan.mjs";
 import {migrateDirectory,rosterDigest} from "../directory-migration.mjs";
 
@@ -16,7 +16,7 @@ async function setup(t,manager){
   for(const [name,person] of [["Start","Robin"],["Next","Robin A."],["Last","Alex"]]){
     const plan=createPlan(name,"2027-01");
     plan.team=[{name:person,type:"human",role:name},{type:"agent",name:"Scout",role:name,supervisor:person,context:"Private"}];
-    assert.equal((await post("save",{plan})).status,200);
+    assert.equal((await post("save",{plan,teamChoices:manager?separateTeam(plan):undefined})).status,200);
   }
   return {run,post};
 }

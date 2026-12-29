@@ -16,7 +16,7 @@ test("owner directory reuses verified IDs without copying other roles, grants or
   const b=await read("initiatives_create",create("Second","Morgan"));
   const lookup=()=>directoryCommand("list",{},read);
   const roster=await lookup();
-  assert.equal(roster.total,4);
+  assert.equal(roster.total,3);
   const assertion=await token();
   const env=process.env.RUDI_WORKSPACE_OWNER_TOKEN;
   process.env.RUDI_WORKSPACE_OWNER_TOKEN="fixture";
@@ -30,13 +30,13 @@ test("owner directory reuses verified IDs without copying other roles, grants or
     const page=await runDirectory(["list",JSON.stringify({limit:2}),"--owner"]);
     assert.equal(page.items.length,2);
     assert.equal(page.nextOffset,2);
-    assert.equal(page.total,4);
+    assert.equal(page.total,3);
   }finally{
     http.mock.restore();
     if(env===undefined)delete process.env.RUDI_WORKSPACE_OWNER_TOKEN;
     else process.env.RUDI_WORKSPACE_OWNER_TOKEN=env;
   }
-  assert.equal(roster.items.filter(p=>p.name==="Project Manager").length,2);
+  assert.equal(roster.items.filter(p=>p.name==="Project Manager").length,1);
   assert.ok((await call("directory_list",{organization:route.id})).isError);
   assert.ok((await call("directory_list",{})).isError);
   assert.ok((await call("directory_list",{organization,limit:26})).isError);
@@ -55,9 +55,9 @@ test("owner directory reuses verified IDs without copying other roles, grants or
   assert.equal((await read("teams_member_save",add)).duplicate,true);
   assert.ok((await call("teams_member_save",{...add,revision:saved.revision,requestId:crypto.randomUUID()})).isError);
   const updated=await lookup();
-  assert.equal(updated.total,4);
+  assert.equal(updated.total,3);
   assert.deepEqual(updated.items.find(p=>p.id===robin.id).memberships.map(m=>m.role).sort(),["Accountable owner","Reviewer"]);
-  assert.equal(await db.prepare("SELECT count(*) n FROM workforce_profiles").first("n"),4);
+  assert.equal(await db.prepare("SELECT count(*) n FROM workforce_profiles").first("n"),3);
   assert.equal(await db.prepare("SELECT count(*) n FROM project_signin_links").first("n"),0);
   const ai={name:"Analyst",type:"agent",role:"Reports",skills:"restricted",supervisor:"Robin"};
   await read("teams_member_save",{id:a.id,revision:a.revision,member:ai,requestId:crypto.randomUUID(),organization});

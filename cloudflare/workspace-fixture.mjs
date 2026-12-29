@@ -8,6 +8,9 @@ import {workerBundle} from "./bundle.mjs";
 
 export const host="rudi-projects.learnrudi.com";
 export const origin="https://"+host;
+// Fixtures with intentionally independent Teams choose distinct identities
+// explicitly, like a user reviewing same-name matches in the import screen.
+export const separateTeam=plan=>plan.team.map(m=>({name:m.name,profileId:null}));
 export const owner="owner@example.org";
 const issuer="https://example.cloudflareaccess.com";
 
