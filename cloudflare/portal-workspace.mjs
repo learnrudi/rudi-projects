@@ -19,8 +19,10 @@ function summary(row,team,tabs,finish){
 }
 function workspace(config,plans){
   const {name,logo,accent:color,header}=config.review.workspace.branding??{};
-  const accent=[color,header].find(value=>/^#[a-f0-9]{6}$/i.test(value)&&contrast(value,"#fbf8f1")>=4.5);
-  return {branding:{name,logo,accent},creator:false,plans,portfolio:plans.length>1?workspaceLinks.portfolio:false};
+  const readable=value=>/^#[a-f0-9]{6}$/i.test(value)&&contrast(value,"#fbf8f1")>=4.5;
+  const accent=[color,header].find(readable);
+  const logoInk=logo&&readable(header)?header:undefined;
+  return {branding:{name,logo,accent,logoInk},creator:false,plans,portfolio:plans.length>1?workspaceLinks.portfolio:false};
 }
 
 // Only the owner audience reaches this query. Bind the tenant and active membership

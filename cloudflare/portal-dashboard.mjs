@@ -7,7 +7,41 @@ const wordmark=document.querySelector(".workspaceLink img");
 const entry=["/","/projects/","/workspace/home","/shared/"].includes(home);
 wordmark.closest("a").href=entry?"/workspace/":home;
 document.querySelector("#accountMenu a").href="#settings";
+// A transparent mark designed for a dark initiative header can disappear on
+// the light dashboard. Only change white ink, retaining accent colors and alpha.
+function lightHeaderLogo(image,ink){
+  const {naturalWidth:width,naturalHeight:height}=image;
+  if(!width||!height||width*height>1024*1024)return;
+  const canvas=document.createElement("canvas");
+  canvas.width=width;
+  canvas.height=height;
+  const ctx=canvas.getContext("2d");
+  if(!ctx)return;
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,width,height);
+  const rgba=pixels.data;
+  const color=[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16));
+  let white=0,visible=0,transparent=0;
+  for(let i=0;i<rgba.length;i+=4){
+    const alpha=rgba[i+3];
+    if(!alpha){transparent++;continue}
+    // Preserve designs that already have dark lettering or a dark outline.
+    if(alpha>=128&&Math.max(rgba[i],rgba[i+1],rgba[i+2])<128)return;
+    visible+=alpha;
+    if(rgba[i]===255&&rgba[i+1]===255&&rgba[i+2]===255){
+      white+=alpha;
+      rgba.set(color,i);
+    }
+  }
+  // Leave ordinary artwork and logos on a solid background alone.
+  if(!transparent||white<=visible/2)return;
+  ctx.putImageData(pixels,0,0);
+  image.src=canvas.toDataURL();
+  image.style.height="24px";
+}
 if(brand?.logo?.startsWith("data:image/")){
+  if(brand.logoInk&&brand.logo.startsWith("data:image/png;base64,"))
+    wordmark.addEventListener("load",()=>lightHeaderLogo(wordmark,brand.logoInk),{once:true});
   wordmark.src=brand.logo;
   wordmark.alt=brand.name;
   wordmark.style.maxWidth="100px";
