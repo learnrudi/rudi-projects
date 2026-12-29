@@ -134,3 +134,28 @@ test("guest portfolio uses only guest routes and reviewed release inventory trac
   assert.equal((await send(home,guest,undefined,"view")).status,403);
   assert.equal((await send(data.plans[1].path,viewers[0],undefined,"guest")).status,403);
 });
+
+test("profile links are scoped to the approved Team and follow the sign-in across display names",async t=>{
+  const {db,send,json,viewers,change,slug}=await fixture(t);
+  const reader=viewers[0];
+  await db.prepare("UPDATE projects SET document=json_set(document,'$.team[0].name','Alternate name','$.team[0].teamGroup','PRIVATE group') WHERE slug='second'").run();
+  await db.prepare("INSERT INTO project_signin_links VALUES('second',?,'Teammate 2','owner-second')").bind(owner).run();
+  const input=await change(reader,"Alternate name");
+  assert.equal((await send(api,owner,input)).status,200);
+  const results=await json(home,reader,"view");
+  const [p,q]=results.plans;
+  assert.equal(p.slug,slug);
+  assert.equal(q.team[0].name,"Alternate name");
+  assert.ok(p.team[0].teamProfile);
+  assert.equal(p.team[0].teamProfile,q.team[0].teamProfile);
+  assert.notEqual(p.team[0].role,q.team[0].role);
+  assert(!p.team[1].teamProfile&&!q.team[1].teamProfile);
+  assert.ok(p.team[2].teamProfile&&p.team[2].teamProfile===q.team[2].teamProfile);
+  assert.doesNotMatch(JSON.stringify(results),/@example|PRIVATE|owner-second|verifiedLinks|visibleTabs|viewer_id/);
+  const sample=await json(preview+input.id);
+  assert.deepEqual(sample.plans.map(p=>p.team),results.plans.map(p=>p.team));
+  await db.prepare("UPDATE viewer_access SET tabs='[\"tasks\"]' WHERE id=?").bind(input.id).run();
+  const hidden=await json(home,reader,"view");
+  assert.deepEqual(hidden.plans[0].team,[]);
+  assert.doesNotMatch(JSON.stringify(hidden),/teamProfile|@example|PRIVATE/);
+});

@@ -2,28 +2,30 @@
 .portalAssignment+.portalAssignment{border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
 .portalAssignment .assignmentAccess{font-size:13px;color:var(--muted);line-height:1.45}
 .portalAssignment .assignmentRole{font-size:14px}
-.portalTeam .openPerson,.portalTeam .teamCount,.portalAssignment a{
+:is(.portalTeam,.viewerTeam) .openPerson,:is(.portalTeam,.viewerTeam) .teamCount,.portalAssignment a{
  display:inline-flex;align-items:center;justify-self:start;min-height:var(--control);max-width:100%;
  font-weight:550;overflow-wrap:anywhere;text-align:left
 }
-.portalTeam td.personPlan a{display:inline-flex;padding:0 0 3px}
+:is(.portalTeam,.viewerTeam) td.personPlan a{display:inline-flex;padding:0 0 3px}
 .portalAssignment a{align-items:end;padding-bottom:3px}
-.portalTeam .portalAssignment{padding-bottom:6px}
-.portalTeam .teamCount{gap:8px}
-.portalTeam .teamCount::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
-.portalTeam .portalAssignment a:hover,.workspacePanel .portalAssignment a:hover{text-decoration:underline}
+:is(.portalTeam,.viewerTeam) .portalAssignment{padding-bottom:6px}
+:is(.portalTeam,.viewerTeam) .teamCount{gap:8px}
+:is(.portalTeam,.viewerTeam) .teamCount::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+:is(.portalTeam,.viewerTeam) .portalAssignment a:hover,.workspacePanel .portalAssignment a:hover{text-decoration:underline}
 .portalAssignments .blockTop button{min-width:var(--control);min-height:var(--control)}
 .portalAssignments .portalAssignment{padding-block:6px}
 .dashboard .legacyFiling{display:inline-flex;align-items:center;min-height:var(--control);margin:0 0 6px;font-size:14px}
 @media(min-width:681px){
-  .portalTeam th.personPlan{width:34%}
-  .portalTeam th.memberGroup{width:19%}
-  .portalTeam th.memberType{width:78px}
-  .portalTeam:has(.supervisor) th.personPlan{width:25%}
-  .portalTeam:has(.supervisor) th.memberRole{width:18%}
-  .portalTeam:has(.supervisor) th.memberGroup,.portalTeam th.supervisor{width:15%}
-  .portalTeam td{padding-block:5px}
+  :is(.portalTeam,.viewerTeam) th.personPlan{width:34%}
+  :is(.portalTeam,.viewerTeam) th.memberGroup{width:19%}
+  :is(.portalTeam,.viewerTeam) th.memberType{width:78px}
+  :is(.portalTeam,.viewerTeam):has(.supervisor) th.personPlan{width:25%}
+  :is(.portalTeam,.viewerTeam):has(.supervisor) th.memberRole{width:18%}
+  :is(.portalTeam,.viewerTeam):has(.supervisor) th.memberGroup,:is(.portalTeam,.viewerTeam) th.supervisor{width:15%}
+  :is(.portalTeam,.viewerTeam) td{padding-block:5px}
 }
 @media(max-width:680px){
-  .portalTeam .personPlan{margin-top:2px}
+  :is(.portalTeam,.viewerTeam) .personPlan{margin-top:2px}
 }
+.portalAssignments .assignmentGroup,.portalAssignments .assignmentAlias{font-size:13px;color:var(--muted);line-height:1.5}
+.portalAssignments .assignmentRole{margin:3px 0}
