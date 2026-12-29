@@ -7,6 +7,7 @@ import {guardGroupedSave,workspaceTree} from "./workspace-tree.mjs";
 import {guardFlatSave,initiativeTree} from "./initiative-tree.mjs";
 import {documents,editDocument,setTaskDocument,documentReceipt} from "./workspace-documents.mjs";
 import {taskReport} from "./task-manager.mjs";
+import {requestProject} from "./request-project.mjs";
 import {operationRoute} from "./workflows.mjs";
 import {workflowTool} from "./workflow-tools.mjs";
 import {editBrief,newPlan,saveTask,localFlows} from "./initiative-actions.mjs";
@@ -473,6 +474,14 @@ function openWorkspace(directory,locations,selected,layout){
       checkDependencies(id,before,plan,()=>writeFileSync(lock,dependencyLock()));
       const raw=encodePlan(plan,id);
       if(Buffer.byteLength(raw)>4000000)throw Error("Plan exceeds 4 MB.");
+      if(action==="runs_update"&&args.action==="promote"){
+        const record=plan.automation.runs.find(r=>r.id===args.runId);
+        const destination=record.project.id;
+        if(!valid(destination)||routes.has(destination))throw Error("Invalid target for promotion.");
+        const draft=requestProject(before,record,id);
+        if(grouped)tree.create(destination,"project",encodePlan(draft,destination));
+        else run("initialize",{id:destination,plan:draft});
+      }
       if(tree)planFile(id); // Recheck the pinned destination before publishing.
       writeFileSync(tmp,raw,{flag:"wx",mode:0o600});
       renameSync(tmp,file);

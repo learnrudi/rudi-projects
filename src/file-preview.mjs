@@ -10,6 +10,7 @@ function libraryFile(item){
 }
 
 async function previewBytes(file,signal){
+  if(typeof file.loadRequest==="function")return file.loadRequest();
   if(file.data)return Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
   // A digest marks a file that the hosted page lists without its contents.
   const url=file.url||(file.digest&&onlineFileURL(file));

@@ -28,7 +28,13 @@ export async function inventory(query){
       if(!projects.some(p=>p.slug===project)||!/^[a-f0-9-]{36}$/.test(record))throw Error("Unknown operation reference");
       records.push(await checksum(new TextEncoder().encode(JSON.stringify(row))));
       if(row.kind!=="run")continue;
-      for(const {digest} of JSON.parse(document).steps){
+      for(const {digest,file} of JSON.parse(document).steps){
+        if(file){
+          if(!/^[a-f0-9]{64}$/.test(file.digest)||!Number.isSafeInteger(file.size)||file.size<1||file.size>1048576)
+            throw Error("Invalid request file reference");
+          const key="projects/"+project+"/runs/"+record+"/"+file.digest;
+          files.set(key,{key,digest:file.digest,size:file.size});
+        }
         if(digest===undefined)continue;
         if(!/^[a-f0-9]{64}$/.test(digest))throw Error("Invalid result reference");
         const key="projects/"+project+"/runs/"+record+"/"+digest;

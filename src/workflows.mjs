@@ -1,3 +1,4 @@
+import {requestFile,requestRequirement,requestSchedule,requestMetadata} from "./request-files.mjs";
 // Shared by the editor, the local stack and both Workers. No provider access.
 const flowText=(value,label,max=120,optional=false)=>{
   if(optional&&value===undefined)return "";
@@ -19,7 +20,7 @@ function flowSteps(items){
       throw Error("Choose each prerequisite once from earlier steps.");
     if(seen.has(key)||!["work","decision"].includes(kind))throw Error("Use unique step keys and valid step types.");
     seen.add(key);
-    return {key,kind,needs:[...needs],name:flowText(item.name,"step name"),
+    return {key,kind,...requestRequirement(item,kind),needs:[...needs],name:flowText(item.name,"step name"),
       assignee:flowText(item.assignee,"teammate",100),instruction:flowText(item.instruction,"instructions",1200),
       output:flowText(item.output,"expected output",600),skill:flowText(item.skill,"skill",120,true),
       connector:flowText(item.connector,"connector",120,true)};
@@ -38,6 +39,7 @@ function flowManager(team){
 function flowGap(team,step){
   const member=team.find(m=>m.name===step.assignee);
   if(!member)return "Missing teammate: "+step.assignee;
+  if(member.type==="human"&&(step.format??"text")!=="text")return "Assign required files to a work agent before human review.";
   if(step.kind==="decision"&&member.type!=="human")return "A decision needs a human reviewer.";
   if(member.type==="agent"&&!team.some(m=>m.type==="human"&&m.name===member.supervisor))
     return "Confirm a human supervisor for "+member.name+".";
@@ -135,6 +137,8 @@ function flowTransition(plan,run,args,humanAction){
     if(action!=="submit"||row.state!=="Claimed"||!row.claim||args.claim!==row.claim)
       throw Error("Claim this step first and submit the current claim ID.");
   }
+  if(action==="submit"&&(row.format??"text")!=="text")row.file=requestFile(row.format,args.file);
+  else if(args.file!==undefined)throw Error("This step expects a text result.");
   row.result=flowEvidence(args.result);
   if(action==="decline"){
     row.state="Declined";
@@ -142,7 +146,16 @@ function flowTransition(plan,run,args,humanAction){
   }else row.state="Done";
   delete row.claim;
 }
+function requestPromotion(plan,before,args){
+  if(!before||!flowManager(plan.team)||!flowFinished(before)||before.rejected||before.project||before.history.length>=500||
+    args.file||args.stepKey)throw Error("Choose an unpromoted completed run with a supervised manager.");
+  const name=flowText(args.projectName,"project name",90);
+  const updatedAt=new Date().toISOString();
+  return {...before,project:{name},version:before.version+1,updatedAt,history:[...before.history,{action:"promote",at:updatedAt}]};
+}
 export function flowUpdate(plan,before,args,humanAction=false){
+  if(args.action==="promote")return requestPromotion(plan,before,args);
+  if(args.file!==undefined&&args.action!=="submit")throw Error("Files require a claimed submission.");
   if(!["claim","submit","block","retry","pause","resume","review","decline"].includes(args.action))throw Error("Unknown run action.");
   if(before.rejected||flowFinished(before))throw Error("This run is complete.");
   if(!flowManager(plan.team))throw Error("Confirm one supervised Operations Manager.");
@@ -194,10 +207,14 @@ export function validFlowData(type,data){
       if(step.state==="Blocked")flowEvidence(step.reason);
       if(step.state==="Done"||step.state==="Declined")flowEvidence(step.result);
       if(step.state==="Claimed")flowKey(step.claim);
+      if(step.file||step.state==="Done"&&(step.format??"text")!=="text"){
+        if(step.state!=="Done")throw Error("Unexpected file.");
+        requestFile(step.format,step.file);
+      }
     }
     for(const event of run.history){
-      if(!["start","claim","submit","review","decline","block","retry","pause","resume","workflow_updated"].includes(event.action)||
-        (!["start","pause","resume","workflow_updated"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
+      if(!["start","claim","submit","review","decline","block","retry","pause","resume","promote","workflow_updated"].includes(event.action)||
+        (!["start","pause","resume","promote","workflow_updated"].includes(event.action)&&!run.steps.some(s=>s.key===event.stepKey)))
         throw Error("Invalid history event.");
       if(!Number.isFinite(Date.parse(event.at)))throw Error("Invalid history date.");
     }
@@ -220,24 +237,25 @@ function workState(step,run){
 
 export function operationWork(plan,record){
   const run=flowReport(plan,record);
-  const tasks=[],deliverables=[],documents=[];
+  const tasks=[],deliverables=[],documents=[],dates=requestSchedule(run);
   for(const step of run.steps){
     const id=run.id+":"+step.key;
     const status=workState(step,run);
     const needs=step.needs.map(key=>run.id+":"+key);
     const last=run.history.findLast(event=>event.stepKey===step.key);
     const updatedAt=last?.at??run.history[0].at;
-    const source={stepKey:step.key,assignee:step.assignee,updatedAt};
+    const {start,end}=dates.get(step.key);
+    const source={stepKey:step.key,assignee:step.assignee,updatedAt,format:step.format??"text",start,end};
     tasks.push({...source,id,name:step.name,needs,status,reason:step.reason||step.gap||""});
     const saved=!!(step.result||step.digest)&&["Done","Declined"].includes(step.state);
     const deliverable={...source,id:id+":output",taskId:id,name:step.name,expected:step.output,
       status:saved?"Submitted":status,available:saved};
     deliverables.push(deliverable);
     if(saved)documents.push({...source,id:id+":document",deliverableId:deliverable.id,taskId:id,
-      title:step.name,format:"text/plain",filename:step.key+".txt"});
+      title:step.file?.filename??step.name,format:step.file?step.format:"text/plain",filename:step.file?.filename??step.key+".txt",size:step.file?.size});
   }
   return {...flowSummary(plan,record),workflowVersion:run.workflowVersion,
-    startedAt:run.history[0].at,tasks,deliverables,documents};
+    startedAt:run.history[0].at,project:run.project,tasks,deliverables,documents};
 }
 
 // Routing discloses only the minimum catalog metadata needed to select an
@@ -255,7 +273,7 @@ export function flowPage(plan,name,items){
   return items.map(r=>flowSummary(plan,r));
 }
 export function flowResult(plan,name,record){
-  return name==="workflows_save"?{workflow:record,gaps:flowReadiness(plan,record)}:{run:flowReport(plan,record)};
+  return name==="workflows_save"?{workflow:record,gaps:flowReadiness(plan,record)}:{run:requestMetadata(flowReport(plan,record))};
 }
 export function flowChange(plan,name,args,prior,humanAction=false){
   if(plan.type!=="role")throw Error("Select an Operation.");
@@ -281,11 +299,18 @@ export function localFlows(plan,name,args,humanAction=false){
   const old=args.runId?runs.find(r=>r.id===args.runId):workflows.find(w=>w.id===args.workflowId);
   if(name==="runs_read"){
     if(!old)throw Error("Unknown run.");
-    return {run:flowReport(plan,old)};
+    const run=flowReport(plan,old);
+    if(args.fileStep){
+      const file=old.steps.find(s=>s.key===args.fileStep)?.file;
+      if(!file)throw Error("No saved file for this step.");
+      return {file};
+    }
+    return {run:requestMetadata(run)};
   }
   if(typeof args.requestId!=="string"||!/^[a-zA-Z0-9_-]{8,80}$/.test(args.requestId))throw Error("Supply a unique request ID.");
   if(name==="runs_start"&&runs.some(r=>r.requestId===args.requestId))throw Error("Request already used. Check existing runs.");
   const record=flowChange(plan,name,args,old,humanAction);
+  if(record.project)record.project.id="run-"+record.id.toLowerCase();
   const next=[record,...list.filter(r=>r.id!==record.id)];
   const automation=name==="workflows_save"?{workflows:next,runs}:{workflows,runs:next};
   return {next:{...plan,automation},...flowResult(plan,name,record)};

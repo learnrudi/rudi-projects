@@ -214,10 +214,13 @@ async function serve(request,env){
   const flow=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/workflows$/.exec(url.pathname);
   if(flow){
     if(!portfolioOwner||request.method!=="POST")return reply(403);
-    if(Number(request.headers.get("content-length"))>32768)return reply(413);
+    const length=Number(request.headers.get("content-length"));
+    if(length>1450000)return reply(413);
     let input;
     try{input=await changeBody(request)}catch{return reply(400)}
     if(!input?.args||typeof input.name!=="string")return reply(400);
+    if(length>32768&&(input.name!=="runs_update"||input.args.action!=="submit"||
+        typeof input.args.file?.base64!=="string"||length-input.args.file.base64.length>32768))return reply(413);
     const data=await operationRequest(env,actor,input.name,input.args,flow[1]);
     return reply(data.error?409:200,JSON.stringify(data),"application/json");
   }

@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.32. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.33. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-projects --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -233,7 +233,7 @@ First step for a new request, even a bare input. List authorized active Operatio
 
 ## operations_work
 
-List private request groups with stable task IDs, dependencies, assignees, deliverables and Library documents. Five runs per page. Read a result with runs_read using the run id and stepKey.
+List private Gantt dates and request groups with stable task IDs, dependencies, assignees, deliverables and Library documents. Five runs per page. Read a result with runs_read using the run id and stepKey.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -353,12 +353,13 @@ List independent runs and eligible step keys, newest first. Page by offset. Filt
 
 ## runs_read
 
-Get one run, exact steps, claims, results, human reviews and history. Check readiness again before executing.
+Get one run, exact steps, claims, results, human reviews and history. Check readiness again before executing. Supply fileStep only for an explicit file download (returns base64).
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
 | `id` | required | string |
 | `runId` | required | string |
+| `fileStep` | optional | string |
 
 ## runs_start
 
@@ -375,7 +376,7 @@ Start one Operation run for the given input at the selected workflow version. Re
 
 ## runs_update
 
-Use current run version. Claim an eligible step by stepKey only after verifying required skill and connector, naming both when required. Execute in this host. Submit claim and result or block with reason in result. Retry a blocked step. Pause or resume a run. Humans review in Workspace.
+Use current run version. Claim an eligible step by stepKey only after verifying required skill and connector, naming both when required. Execute in this host. Submit claim and result or block with reason in result. Retry a blocked step. Pause or resume a run. For non-text steps submit file with filename and standard base64 (1 MiB max) plus a text summary. Humans review in Workspace. Only with explicit permission use promote with projectName to create a linked private Project from a completed run.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -384,8 +385,12 @@ Use current run version. Claim an eligible step by stepKey only after verifying 
 | `requestId` | required | string |
 | `runId` | required | string |
 | `version` | required | integer ≥ 1 |
-| `action` | required | `claim` or `submit` or `block` or `retry` or `pause` or `resume` |
+| `action` | required | `claim` or `submit` or `block` or `retry` or `pause` or `resume` or `promote` |
 | `stepKey` | optional | string |
+| `projectName` | optional | string |
+| `file` | optional | object |
+| `file.filename` | required | string |
+| `file.base64` | required | string |
 | `claim` | optional | string |
 | `result` | optional | string |
 | `skill` | optional | string |
@@ -493,7 +498,7 @@ List reusable Operation workflows and staffing gaps. Supply workflowId for one v
 
 ## workflows_save
 
-Create a workflow or edit by workflowId and version. Steps have unique keys. needs references earlier keys. Decisions require a human. Never launches agents.
+Create a workflow or edit by workflowId and version. Steps have unique keys, days (1–90 calendar days) and format (text by default, or a required file). needs references earlier keys. Decisions require a human. Never launches agents.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -505,6 +510,8 @@ Create a workflow or edit by workflowId and version. Steps have unique keys. nee
 | `workflow.trigger` | required | string |
 | `workflow.inputLabel` | required | string |
 | `workflow.steps` | required | array of object |
+| `workflow.steps[].format` | optional | `text` or `xlsx` or `png` or `jpg` or `pdf` or `csv` or `md` |
+| `workflow.steps[].days` | optional | integer ≥ 1 and ≤ 90 |
 | `workflow.steps[].key` | required | string |
 | `workflow.steps[].name` | required | string |
 | `workflow.steps[].assignee` | required | string |

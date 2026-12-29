@@ -11,6 +11,17 @@ from browser import launch_chrome
 def verify_work(page, text, expected, steps, width):
     panel = page.locator("#panel")
     page.keyboard.press("Escape")
+    page.locator("#ganttTab").click()
+    timeline = page.locator("#chart .requestTimeline").first
+    expect(timeline).to_contain_text(text)
+    expect(timeline.locator(".requestTrack")).to_have_count(steps)
+    if steps > 1:
+        expect(timeline).to_contain_text("After ")
+    timeline.locator("summary").click()
+    expect(timeline.locator(".requestTrack").first).not_to_be_visible()
+    timeline.locator("summary").click()
+    expect(timeline.locator(".requestTrack").first).to_be_visible()
+    assert timeline.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     for tab, host in (("list", "#chart"), ("deliverables", "#records"), ("library", "#records")):
         page.locator("#"+tab+"Tab").click()
         work = page.locator(host+" .requestWork")
