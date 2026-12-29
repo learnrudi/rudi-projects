@@ -837,6 +837,12 @@
       "title": "RUDI Workspace 0.9.38 · Owner MCP Library, attachments, deliverables and Team fields",
       "merged_at": "2026-12-29T19:36:37Z",
       "merge_commit_sha": "e7eba9020d66604f92c2faa51b8932c8b10c9323"
+    },
+    {
+      "number": 141,
+      "title": "Compare assignment connectors and preserve agent identity on rename in Owner MCP 0.9.39",
+      "merged_at": "2026-12-29T19:53:21Z",
+      "merge_commit_sha": "06ad52be231b3e1bf18f605f3788403d34ceaf0c"
     }
   ]
 }
