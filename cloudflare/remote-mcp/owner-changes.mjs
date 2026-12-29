@@ -38,7 +38,7 @@ export const mutations=[
       businessUnitRevision:unitRevision,
       businessUnitAssignmentRevision:z.int().nonnegative().optional().describe("Required when setting or clearing a business unit. Copy from initiatives_read, including zero."),
       status:z.enum(["Paused","Archived","Automatic"]).optional()}],
-  ["teams_member_save","First check directory_list. Reuse a human or supervised AI with profileId and exact member.name and type. Omit profileId for a new identity or a local edit with previous. No access, invitations, notifications or execution.",
+  ["teams_member_save","First check directory_list. Reuse a human or supervised AI with profileId and exact member.name and type. For a RUDI single-project agent rename, preview with profileId, previous and only member.name and type. Omit profileId for other edits. No access, invitations, notifications or execution.",
     {...update,...memberFields}],
   ["tasks_save","Create with task.name and task.start, plus task.parentId for a subtask. Edit by task.id. Set task.needs to prerequisite IDs in this initiative, [] to clear, or omit to preserve. Preview shows dependencies and readiness. Read waitingFor before starting. Use task.comment for discussion or task.appendNote for evidence. Assign, reassign or share via task.assignee using exact comma-separated human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
     {...update,task}],

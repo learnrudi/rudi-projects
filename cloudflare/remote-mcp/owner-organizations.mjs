@@ -116,6 +116,7 @@ export function organizationRouter(env,user,actor,extra=[]){
     if(nativeContent(key,args)&&(organization!=="rudi"||!actor||env.ORGANIZATION))return denied;
     if(key==="documents_save"&&organization==="rudi"&&
       (!args.document||Object.keys(args).some(k=>!["id","revision","requestId","preview","document"].includes(k))))return denied;
+    if(key==="teams_member_save"&&args.profileId&&args.previous!==undefined&&organization!==base.id)return denied;
     if(workforceTools.includes(key)){
       if(!actor||organization!==base.id||env.ORGANIZATION)return denied;
       return {...await management(env,actor,key,args),organization};

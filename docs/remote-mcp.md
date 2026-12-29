@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.38 Owner Worker exposes 48 tools, including 31 reads or previews and 17 writes. Check the selected organization for the permitted subset.
+The 0.9.39 Owner Worker exposes 48 tools, including 31 reads or previews and 17 writes. Check the selected organization for the permitted subset.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -497,8 +497,8 @@ MCP permissions. The audit log retains the actual signing subject.
 2. After verifying the human, add an AI profile with
    `{"name":"Iris","type":"agent","supervisor":"Ari","skills":"Review"}`.
    Use `previous` outside `member` with the same exact `member.name` to edit
-   a role, responsibilities, teamGroup, agent skills or human supervisor. Hosted names and
-   types are fixed. Use the private RUDI agent fields above for context and descriptive limits.
+   a role, responsibilities, teamGroup, agent skills or human supervisor. For a single-project agent rename, follow the separate procedure below.
+   Types are fixed. Use the private RUDI agent fields above for context and descriptive limits.
    Real access requires separate authorization. Adding a human leaves pending manager setup alone.
 3. Use `tasks_save` with `task.assignee` set to `"Ari"`, `"Iris"` or
    `"Ari, Iris"`. Supply the complete replacement list, up to 120 characters.
@@ -572,6 +572,40 @@ Workspace only evaluates its policy. The host must verify the actual account,
 credentials and mapping for the exact resource separately. This service has
 no provider tokens, agent scheduler or ability to authorize arbitrary provider
 calls. Do not put secrets in a proposal or a Team field.
+
+### Compare connectors and rename a specialist
+
+On RUDI Owner 0.9.39, start with `directory_list` and verify the current
+Team. To compare a specialist across initiatives, call `workforce_catalog`
+with `organization: "rudi"`, `section: "profiles"`, the exact `profileId`
+and one initiative `id` from its memberships. Repeat for each assignment.
+Check the initiative revision against `teams_list`. Supplying just the
+profile ID retains the original summary.
+
+An exact pair returns separate `assignment` and `shared` objects. Each has
+a list of `connectors`, a `connectorCount` including duplicates and withheld
+entries, a `duplicates` count and a `withheld` count. Legacy labels may be
+separated by commas, semicolons, middle dots or line breaks. Short labels
+are deduplicated without regard to case. The comparison omits private
+instructions and withholds unsupported or credential-like strings. Never
+store credentials in Team fields. Report incomplete results when a count
+is withheld. Ownership and Team access are checked for each pair. Only
+writable RUDI initiatives qualify. Provider access remains unverified.
+
+For a supervised agent on exactly one RUDI project, preview a name change
+through `teams_member_save`. Supply the exact initiative and revision,
+`organization: "rudi"`, `profileId`, `previous`, `requestId`, `preview: true`
+and just `member: {"name":"Service Engineer","type":"agent"}`. Check the
+returned `rename` summary against the old and proposed names, profile ID,
+task count and owned record count. Apply only the approved change with the
+same inputs and preview off. On a stale revision read again and reconcile.
+Reuse the original request and payload for uncertain retries.
+
+The Worker updates assignees and record owners in the same transaction as
+the directory and project. Check the ID, Team, inbox and assignments again.
+Human, manager and multiple-placement renames are unavailable. An affected
+access policy, conflicting sign-in or occupied name blocks the rename.
+Never recreate a profile to work around a refusal.
 
 ### Directory and business units
 
