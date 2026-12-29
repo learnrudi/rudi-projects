@@ -873,6 +873,12 @@
       "title": "Review specialist reuse and support original agent capabilities in Owner MCP 0.9.41",
       "merged_at": "2026-12-29T22:05:02Z",
       "merge_commit_sha": "062efcf44540783ef8c4ddcbcffaaf50c7f419b3"
+    },
+    {
+      "number": 147,
+      "title": "Register approved company demos during the branded release build",
+      "merged_at": "2026-12-29T22:20:32Z",
+      "merge_commit_sha": "5f0c41d5aad6f93c8887c484cceabdddb6b3bc37"
     }
   ]
 }
