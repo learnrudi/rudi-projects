@@ -747,6 +747,12 @@
       "title": "Workspace 0.9.35 · Verify Owner MCP fields and preview task dependencies",
       "merged_at": "2026-12-29T02:21:45Z",
       "merge_commit_sha": "e8b6da2d9f673c8b7402c23977f40fc20025c2e4"
+    },
+    {
+      "number": 126,
+      "title": "Match Owner MCP business unit counts and status controls to Portfolio",
+      "merged_at": "2026-12-29T02:37:07Z",
+      "merge_commit_sha": "6a5becf056f7a8e1cd32228fefff260bbd689b46"
     }
   ]
 }
