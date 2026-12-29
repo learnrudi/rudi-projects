@@ -789,6 +789,12 @@
       "title": "Configure five viewer tabs per initiative and filter Portfolio Gantt and Library",
       "merged_at": "2026-12-29T13:48:41Z",
       "merge_commit_sha": "cb35981607f71a59a354ced1fc18c7af851c15cb"
+    },
+    {
+      "number": 133,
+      "title": "Manage reusable Workforce profiles, initiative policies and Programs through Owner MCP",
+      "merged_at": "2026-12-29T14:17:16Z",
+      "merge_commit_sha": "4a090e7af29e89501ccc8734d8e29b15dad71103"
     }
   ]
 }
