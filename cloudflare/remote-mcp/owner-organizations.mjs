@@ -1,4 +1,5 @@
 import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
+import {unitChange} from "./unit-changes.mjs";
 import {workforce} from "./workforce.mjs";
 import {workflowTool} from "../../src/workflow-tools.mjs";
 import {operationRequest} from "../operation-store.mjs";
@@ -109,6 +110,11 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if(key==="business_units_apply"||key==="business_units_preview"){
+      if(!actor||organization!==base.id)return denied;
+      return {...await unitChange(env,actor,key,args),organization};
+    }
+    if(key==="business_units_list"&&args.archived&&organization!==base.id)return denied;
     const selected=extra.find(d=>d.info.id===organization);
     if(selected){
       const result=await selected.run((target,identity)=>authorized(target,identity,key,args,write));

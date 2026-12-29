@@ -123,6 +123,26 @@ CREATE TABLE IF NOT EXISTS workspace_unit_plans (
   FOREIGN KEY(owner,unit_id) REFERENCES workspace_units(owner,id)
 );
 
+-- Retired labels have no assignments and cannot be selected by older writers.
+CREATE TABLE IF NOT EXISTS workspace_unit_archive (
+  id TEXT PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES workspace_unit_settings(owner),
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  archived_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS workspace_unit_receipts (
+  owner TEXT NOT NULL REFERENCES workspace_unit_settings(owner),
+  request_key TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+  recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(owner,request_key)
+);
+
 -- Directory labels belong to the owner, not to an Access identity or a grant.
 -- The directory may be enrolled later, so validate live membership on each write.
 CREATE TABLE IF NOT EXISTS workspace_team_titles (

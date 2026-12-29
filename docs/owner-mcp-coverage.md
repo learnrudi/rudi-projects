@@ -22,6 +22,15 @@ calculate summaries from the records it can read.
 | Customization and publishing | 0 | 0 | 6 |
 | **Total** | **26** | **36** | **62** |
 
+## Business unit cleanup candidate
+
+The 0.9.32 Owner Worker adds `business_units_preview` and `business_units_apply`
+for RUDI and extends `business_units_list` with writable assignment counts and
+an archive filter. It supports creating, renaming, merging, retiring, restoring
+and deleting empty archived labels. The original comparison above predates
+these controls. Verify availability in the connected session before editing.
+See the [review and approval process](remote-mcp.md#manage-rudi-business-units).
+
 ## Which tools to check
 
 The connected baseline advertised 16 tools. The 0.9.31 candidate has 29 tools with 21 reads and 8 writes.
@@ -56,7 +65,7 @@ plans. Its `documents_save` can add HTTPS links or edit metadata and
 Those edits stay in the local plan. The local tools also cover deliverables,
 outreach records and dependency editing.
 
-Unlinking, deleting documents, editing existing deliverables, renaming units and time estimates still require Workspace.
+Unlinking, deleting documents, editing existing deliverables and time estimates still require Workspace.
 
 ## Action checklist
 
