@@ -159,6 +159,7 @@ test("each additional tab is independent, survives preview and preserves the rev
     assert.equal(data.plans[0].slug,slug);
     const response=await send(direct,reader,undefined,"view");
     assert.equal(response.status,mask?200:403);
+    const html=await response.text();
     if(!mask){
       assert.equal(data.plans.length,1);
       assert(!data.plans[0].library);
@@ -171,7 +172,7 @@ test("each additional tab is independent, survives preview and preserves the rev
     assert.equal(!!p.library,tabs.includes("library"));
     assert.doesNotMatch(JSON.stringify(data),/PRIVATE|Handout|@example|digest/);
     assert.deepEqual((await json(preview+request.id)).plans[1].tasks,p.tasks);
-    const page=JSON.parse((await response.text()).split('id="schedule-data">')[1].split("</script>")[0]);
+    const page=JSON.parse(html.split('id="schedule-data">')[1].split("</script>")[0]);
     assert.deepEqual(portalTabs.filter(k=>page.tabs[k]==="view"),tabs);
     assert.equal(page.rows.length,p.tasks.length);
     assert.equal(page.workspace.team.length,p.team.length);
