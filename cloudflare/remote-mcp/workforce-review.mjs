@@ -24,9 +24,10 @@ export function bounded(value){
 export function reviewContext(env,actor,args){
   const db=env.DB.withSession("first-primary"),organization=env.ORGANIZATION??"rudi";
   const {email,sub}=actor,proof=proofGuard(actor);
-  const checks=[],writes=[],observed=[organization,env.WORKSPACE_ORIGIN,email,sub,proof.values,args.proposal];
+  const checks=[],reads=[],writes=[],observed=[organization,env.WORKSPACE_ORIGIN,email,sub,proof.values,args.proposal];
   const statement=(sql,...values)=>db.prepare(sql).bind(...values);
   function guard(sql,...values){
+    reads.push({sql,values});
     checks.push(statement("INSERT INTO workspace_preconditions(valid) SELECT ("+sql+")",...values));
   }
   if(proof.sql)guard("1"+proof.sql,...proof.values);
@@ -36,9 +37,13 @@ export function reviewContext(env,actor,args){
     guard("("+sql+") IS ?",...values,value);
     return value===null?null:JSON.parse(value);
   }
+  async function unchanged(){
+    const sql=reads.map(r=>"("+r.sql+")").join(" AND ");
+    return !!await statement("SELECT 1 AS ok WHERE "+sql,...reads.flatMap(r=>r.values)).first("ok");
+  }
   const write=(...params)=>writes.push(statement(...params));
   const stamp=new Date().toISOString();
-  return {db,organization,email,actor,observe,observed,guard,write,stamp,args,
+  return {db,organization,email,actor,observe,observed,guard,unchanged,write,stamp,args,
     audit:slug=>writes.push(audit(db,slug,actor,"create",null)),commit:()=>db.batch([...checks,...writes])};
 }
 

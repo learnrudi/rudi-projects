@@ -2,7 +2,8 @@
 // the D1 rollback. Never promote an old role or recreate a missing grant.
 import {createHash} from "node:crypto";
 
-const fixed=["workforce_profiles","workforce_members","mcp_identity_links","workspace_profiles","project_tab_access","project_signin_links","original_tab_layouts","portfolio_sources",
+const fixed=["workforce_capabilities","workforce_sources","workforce_policies","workforce_programs",
+  "workforce_profiles","workforce_members","mcp_identity_links","workspace_profiles","project_tab_access","project_signin_links","original_tab_layouts","portfolio_sources",
   "workspace_invites","workspace_memberships","workspace_unit_settings","workspace_units","workspace_unit_plans","workspace_unit_archive","workspace_unit_receipts",
   "workspace_team_titles","workspace_team_choices","workspace_clients","workspace_client_plans","library_delivery",
   "viewer_access","portal_approvals","portal_initiative_access","plan_ids","plan_sources","plan_github"];

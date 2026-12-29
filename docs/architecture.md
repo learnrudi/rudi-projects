@@ -81,6 +81,29 @@ separate. Check real provider authorization in the executing host. No label,
 assignment, repeated task or report starts an agent. An independently approved
 schedule such as a Compute job has its own scope, permissions and receipts.
 
+### Workforce and Programs
+
+RUDI Workspace is the application. Its Workforce is the organization's
+directory of people and agents. The RUDI Owner service uses the existing
+owner partition in the RUDI database and preserves the verified alternate
+sign-in mapping. A Team is the set of assignments on one initiative.
+A Program in `workforce_programs` groups related initiatives by stable ID.
+For example, a housing program can include a screening Operation, a build
+Project and an investor Campaign. A Program supplies coordination only.
+It creates no parent initiative, membership, policy or inherited manager.
+
+In D1, `workforce_profiles` holds stable identities, `workspace_team_titles`
+holds shared titles and `workforce_members` links the profiles to local Team
+names. `workspace_profiles` is the sign-in display profile. The legacy
+`projects.document` holds the plan including local skills, supervision,
+tasks and responsibilities. Reusable skills and connector labels live in
+`workforce_capabilities`. `workforce_sources` stores logical aliases.
+`workforce_policies` narrows the initiative ceiling per assignment, expiry
+and optional work item. No business unit, profile merge or recommendation
+propagates rights. Management receipts and automatic withdrawals use the
+existing owner-scoped `workspace_setups` ledger. File bytes remain in R2.
+See the [Owner MCP contract](remote-mcp.md#workforce-management-for-the-rudi-owner).
+
 ## Follow one handoff
 
 1. Confirm the organization, initiative and current revision. Inspect the
