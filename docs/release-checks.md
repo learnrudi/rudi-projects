@@ -129,6 +129,16 @@ and compare the detailed report with the other client's readback. Verify
 stale edits, access loss and cycles fail safely. Compare with the browser
 journeys in `test/interactive.py` and `test/prerequisites.py`.
 
+### Verify Owner assignment changes in 0.9.39
+
+Run `cloudflare/checks/remote-mcp-assignment.mjs` with the Worker suite.
+Compare two assignments on one profile and separate shared labels. Confirm
+that unrelated profile queries, withdrawn access and portal lookups reveal
+no assignment detail. Preview a supervised specialist rename, check the ID
+and task count, and verify conflict, policy, rollback and replay behavior.
+Use synthetic data for writes unless the owner approved the live operation.
+Check the live version, labels, profile ID, inbox and Team after delivery.
+
 ### Verify Owner content edits in 0.9.38
 
 Run `node --test cloudflare/checks/remote-mcp-content.mjs` with the locked

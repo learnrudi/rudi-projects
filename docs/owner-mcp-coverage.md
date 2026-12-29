@@ -1,6 +1,9 @@
 # RUDI Workspace Owner MCP coverage
 
-For 0.9.38, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
+Owner Worker 0.9.39 supports [assignment connector comparisons and single-project agent renames](remote-mcp.md#compare-connectors-and-rename-a-specialist).
+Both actions use existing tool inputs. The portable CLI and registry package remain on 0.9.38.
+
+For 0.9.38 and later, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
 The RUDI Owner context reports server version and management inputs. Use the
 selected initiative's permissions for access and check readiness separately.
 A preview with local task dependencies returns the proposed prerequisite IDs,
