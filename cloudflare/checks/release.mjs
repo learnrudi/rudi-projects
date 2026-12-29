@@ -474,7 +474,7 @@ test("never roll back over a concurrent deployment",async t=>{
 test("a reviewed portal accepts only recorded private projects with the original owner",async()=>{
   const email="owner@example.org",client="example";
   const site={target:{client,slug:"reviewed"},receipt:{viewerRoster:signature([])},defaults:[]};
-  const rows={projects:[],members:[],plan_ids:[],viewer_access:[],project_signin_links:[]};
+  const rows={projects:[],members:[],plan_ids:[],viewer_access:[],project_signin_links:[],sqlite_master:[]};
   const run=sql=>rows[sql.match(/FROM (\w+)/)[1]];
   function insert(slug){
     rows.projects.push({slug,client,revision:"v1",active:1});

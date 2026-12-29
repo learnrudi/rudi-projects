@@ -74,9 +74,13 @@ accountMenu(role,false,guestPortal?"Workspace guest":role);
 if(data.manageSlug)enablePersonalCard();
 // Share one bookmark. Keep the original audience-specific endpoint in home
 // for refreshes so an API response can never follow a sign-in redirect.
+if(!entry&&!data.manageSlug&&!location.hash&&data.plans.length>1)
+  history.replaceState(null,"",home+"#portfolio");
 if(entry){
   const tab=location.hash||(data.plans.length>1?"#portfolio":"");
   history.replaceState(null,"","/workspace/"+tab);
 }
 dashboard(data,{examples:false,portal:true,teamLayout:data.manageSlug?portalTeam:null});
+initiativeSettings();
+window.addEventListener("hashchange",initiativeSettings);
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});

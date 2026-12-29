@@ -1,0 +1,136 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {portalFixture,owner,guest} from "../portal-fixture.mjs";
+import {reviewedSnapshot} from "../reviewed-release.mjs";
+import {signature} from "../client-access.mjs";
+import {portalTabs} from "../portal-profile.mjs";
+
+const api="/projects/workspace/access/second",direct="/workspace/initiatives/second/";
+const home="/workspace/home",preview="/projects/workspace/viewers/";
+async function fixture(t,foreign=true){
+  const f=await portalFixture();
+  t.after(f.dispose);
+  const {db,send,slug,origin,viewers}=f;
+  for(const key of foreign?["second","excluded","foreign"]:["second","excluded"]){
+    await db.prepare(`INSERT INTO projects(slug,client,revision,document,active)
+      SELECT ?,?,'r2',json_set(document,'$.name',?,'$.tasks[0].name','Second task',
+      '$.team[0].role','Sponsor','$.team[0].email','PRIVATE email'),1 FROM projects WHERE slug=?`)
+      .bind(key,key==="foreign"?"elsewhere":f.client,key==="second"?"Second project":"PRIVATE other",slug).run();
+    await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(key,owner).run();
+  }
+  const json=async(path,email=owner,aud="owner")=>{
+    const reply=await send(path,email,undefined,aud,origin,"application/json");
+    assert.equal(reply.status,200);
+    return reply.json();
+  };
+  const change=async(email=viewers[0],member="Teammate 1")=>{
+    const data=await json(api);
+    const {id,revision,version}=data.viewers.find(v=>v.email===email);
+    const {review,meetings}=data.snapshot;
+    const selection=version?null:"1".repeat(review.workspace.team.length+review.rows.length+meetings.length);
+    return {selection,action:version?"remove":"grant",id,email,member,revision,version,projectRevision:data.revision};
+  };
+  return {...f,json,change};
+}
+
+test("only an owner can grant and revoke one approved sign-in without changing the primary or sending mail",async t=>{
+  const {change,send,read,json,db,viewers}=await fixture(t);
+  const before=await read(),[reader,other]=viewers;
+  const input=await change();
+  assert.equal((await send(api,reader,input,"view")).status,401);
+  assert.equal((await send(api,reader,input)).status,403);
+  assert.equal((await send(api,owner,input,"owner","https://elsewhere.example.org")).status,403);
+  assert.equal((await send("/projects/workspace/access/foreign",owner,input)).status,403);
+  for(const patch of [{projectRevision:"stale"},{email:other},{revision:-1},{member:"Missing"}])
+    assert.equal((await send(api,owner,{...input,...patch})).status,409);
+  for(const patch of [{role:"owner"},{sendInvite:true},{snapshot:{}},{selection:""},{selection:"0".repeat(input.selection.length)}])
+    assert.equal((await send(api,owner,{...input,...patch})).status,400);
+  assert.equal((await send(api,owner,input)).status,200);
+  assert.equal((await send(api,owner,input)).status,409);
+  assert.equal((await send(api,owner,await change(other))).status,409);
+  assert.deepEqual(await read(),before);
+  const dashboard=await json("/projects/workspace/home");
+  const first=dashboard.plans.find(p=>p.team[0].visibleTabs?.length===2);
+  const second=dashboard.plans.find(p=>p.slug==="second");
+  assert.equal(second.team[0].access,"viewer");
+  assert.equal(second.team[0].role,"Sponsor");
+  assert.ok(first.team[0].identity);
+  assert.equal(second.team[0].identity,first.team[0].identity);
+  assert.doesNotMatch(JSON.stringify(dashboard),/@example.org/);
+  const revoke=await change();
+  assert.equal((await send(api,owner,revoke)).status,200);
+  assert.equal((await send(direct,reader,undefined,"view")).status,403);
+  assert.equal((await json(home,reader,"view")).plans.length,1);
+  assert.equal((await send(api,owner,input)).status,200);
+  assert.equal((await send(api,owner,revoke)).status,409);
+  await db.prepare("DELETE FROM viewer_access WHERE id=?").bind(input.id).run();
+  assert.equal((await send(direct,reader,undefined,"view")).status,403);
+});
+
+test("a personal portfolio and every deep link honor independent tabs, approvals and active assignments",async t=>{
+  const {db,viewers,send,slug,json,change}=await fixture(t);
+  const [reader,other]=viewers;
+  const input=await change();
+  assert.equal((await send(direct,reader,undefined,"view")).status,403);
+  assert.equal((await send(api,owner,input)).status,200);
+  const read=()=>json(home,reader,"view");
+  const dashboard=await read();
+  assert.deepEqual(dashboard.plans.map(p=>p.slug),[slug,"second"]);
+  assert.ok(dashboard.plans.every(p=>p.role==="viewer"));
+  assert.equal(dashboard.portfolio,false);
+  assert.equal(dashboard.plans[1].path,direct);
+  assert.equal(dashboard.plans[1].tasks[0].name,"Second task");
+  assert.doesNotMatch(JSON.stringify(dashboard),/PRIVATE|@example|manageSlug|viewer_id|planRevision|Handout|approved|excluded/);
+  const sample=await json(preview+input.id);
+  assert.deepEqual(sample.plans.map(p=>p.name),dashboard.plans.map(p=>p.name));
+  assert.equal((await send(sample.plans[1].path)).status,200);
+  assert.equal((await send(preview+input.id,reader,undefined,"view")).status,401);
+  assert.equal((await json(home,other,"view")).plans.length,1);
+  assert.equal((await send(direct,other,undefined,"view")).status,403);
+  assert.equal((await send(direct,reader,{},"view")).status,405);
+  assert.equal((await send(direct,reader,undefined,"guest")).status,401);
+  assert.equal((await send("/projects/portfolio/gantt",reader,undefined,"view")).status,401);
+  assert.equal((await send(direct.replace("second","excluded"),reader,undefined,"view")).status,403);
+  await db.prepare(`UPDATE projects SET document=json_set(document,'$.name','PRIVATE rename',
+    '$.tasks[0].name','PRIVATE change','$.team[0].role','PRIVATE new role',
+    '$.tasks[#]',json('{"id":"extra","name":"PRIVATE work","kind":"work"}')) WHERE slug='second'`).run();
+  const response=await send(direct,reader,undefined,"view");
+  assert.equal(response.status,200);
+  const html=await response.text();
+  assert.doesNotMatch(html,/PRIVATE|Handout 0|@example.org|Guide0/);
+  assert.match(html,/Second task/);
+  await db.prepare("UPDATE viewer_access SET tabs='[]' WHERE id=?").bind(input.id).run();
+  assert.deepEqual((await read()).plans.map(p=>p.slug),["second"]);
+  assert.equal((await send("/shared/",reader,undefined,"guest")).status,302);
+  for(const sql of ["UPDATE projects SET active=0","UPDATE projects SET client='other'","UPDATE projects SET document=json_set(document,'$.team',json('[]'))"]){
+    await db.prepare(sql+" WHERE slug='second'").run();
+    assert.equal((await send(direct,reader,undefined,"view")).status,403);
+    assert.equal((await send(home,reader,undefined,"view")).status,403);
+    await db.prepare("UPDATE projects SET active=1,client=? WHERE slug='second'").bind((await db.prepare("SELECT client FROM projects WHERE slug=?").bind(slug).first()).client).run();
+  }
+});
+
+test("guest portfolio uses only guest routes and reviewed release inventory tracks the extra grant",async t=>{
+  const {grant,send,change,json,db,slug,client,viewers}=await fixture(t,false);
+  assert.equal((await grant({sendInvite:false})).status,200);
+  const inspect=()=>reviewedSnapshot(async sql=>(await db.prepare(sql).all()).results,
+    {target:{slug,client},receipt:{privateProjects:["second","excluded"],viewerRoster:signature([...viewers].sort())},
+      config:{bindings:[{name:"PORTAL_GUEST_AUD",type:"plain_text",text:"guest"}]},defaults:portalTabs},owner);
+  const before=await inspect();
+  const input=await change(guest,"Teammate 3");
+  input.selection="001"+"0".repeat(input.selection.length-3);
+  assert.equal((await send(api,owner,input)).status,200);
+  assert.notEqual((await inspect()).hash,before.hash);
+  const data=await json("/shared/",guest,"guest");
+  assert.equal(data.plans.length,2);
+  assert.equal(data.plans[0].scheduleVisible,false);
+  assert.equal(data.plans[1].path,"/shared/initiatives/second/");
+  assert.deepEqual(data.plans[1].team.map(p=>p.name),["Teammate 3"]);
+  assert.deepEqual(data.plans[1].tasks,[]);
+  const page=await (await send(data.plans[1].path,guest,undefined,"guest")).text();
+  assert.doesNotMatch(page,/Teammate 1|Second task|PRIVATE/);
+  assert.equal((await send(data.plans[1].path,guest,undefined,"guest")).status,200);
+  assert.equal((await send(direct,guest,undefined,"view")).status,403);
+  assert.equal((await send(home,guest,undefined,"view")).status,403);
+  assert.equal((await send(data.plans[1].path,viewers[0],undefined,"guest")).status,403);
+});

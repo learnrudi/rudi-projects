@@ -5,3 +5,13 @@ a,button,summary,#message,#accountMenu[open] summary,#accountMenu summary:hover{
 .dashboard a:focus-visible,.dashboard summary:focus-visible{outline-color:var(--teal)}
 .dashboard .accountOptions>*:is(:hover,:focus-visible){background:var(--soft)}
 .workLine:hover,.planRow:has(.planName:hover){background:color-mix(in srgb,var(--teal) 4%,transparent)}
+
+.initiativeAccess{overflow-wrap:anywhere}
+.initiativeAccess label{display:grid;gap:5px;font-weight:600;margin:14px 0;max-width:34rem}
+.initiativeAccess select{max-width:100%;width:100%;min-width:0;font-weight:400}
+.initiativeAccess summary{cursor:pointer;font-weight:600}
+.initiativeAccess details ul{line-height:1.6;padding-left:1.3em;max-height:35vh;overflow:auto}
+.initiativeAccess [role=alert]:empty{display:none}
+.initiativeAccess label.shareField{display:flex;align-items:flex-start;gap:9px;margin:8px 0;font-weight:400}
+.initiativeAccess .shareField input{flex:none;width:18px;height:18px;accent-color:var(--teal)}
+.initiativeAccess details ul{list-style:none;padding-left:0}

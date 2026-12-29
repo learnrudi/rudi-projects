@@ -18,3 +18,16 @@ CREATE TABLE IF NOT EXISTS portal_approvals (
   approved_by TEXT NOT NULL,
   approved_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS portal_initiative_access (
+  project TEXT NOT NULL REFERENCES projects(slug) ON DELETE CASCADE,
+  viewer_id INTEGER NOT NULL REFERENCES viewer_access(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  member TEXT NOT NULL,
+  snapshot TEXT NOT NULL CHECK (json_valid(snapshot)),
+  version TEXT NOT NULL,
+  approved_by TEXT NOT NULL,
+  approved_at TEXT NOT NULL,
+  PRIMARY KEY (project, viewer_id),
+  UNIQUE (project, member)
+);

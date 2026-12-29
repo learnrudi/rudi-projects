@@ -89,8 +89,22 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
   });
   const state=[plans,members,ids,viewers,access,links];
   if(approvals.length)state.push(approvals);
+  const extra=[];
+  if(receipt.privateProjects?.length){
+    const tables=await run("SELECT name FROM sqlite_master WHERE type='table' AND name='portal_initiative_access'");
+    if(tables.length){
+      const grants=await run("SELECT * FROM portal_initiative_access ORDER BY project,viewer_id");
+      for(const grant of grants){
+        if(!receipt.privateProjects.includes(grant.project)||!grant.version||!grant.approved_by||!grant.approved_at||
+          !viewers.some(v=>v.id===grant.viewer_id&&v.email===grant.email)||grant.email===email||
+          !JSON.parse(grant.snapshot).review.workspace.team.some(person=>person.name===grant.member))
+          throw Error("Unverified initiative access");
+      }
+      if(grants.length){extra.push(grants);state.push(grants)}
+    }
+  }
   const reviewed=signature([plans.find(p=>p.slug===target.slug),members.find(m=>m.project===target.slug),
-    ids.find(i=>i.project===target.slug),viewers,access,links,approvals]);
+    ids.find(i=>i.project===target.slug),viewers,access,links,approvals,...extra]);
   return {hash:signature(state),reviewed,viewers:viewers.length,
     configured:viewers.filter(v=>v.tabs!==null).length};
 }
@@ -101,7 +115,8 @@ async function challenges({target,receipt,pdf,request,defaults,registration}){
     "/projects/workspace/home","/projects/workspace/project",editor,editor+"/permissions",editor+"/activity",
     editor+"/preview",editor+"/preview/1",editor+"/preview/1/draft/"+"0".repeat(defaults.length),
     ...(receipt.privateProjects?.length?["/projects/portfolio/gantt"]:[]),
-    ...(receipt.privateProjects??[]).flatMap(slug=>["/projects/"+slug,"/projects/"+slug+"/activity"]),
+    ...(receipt.privateProjects??[]).flatMap(slug=>["/projects/"+slug,"/projects/"+slug+"/activity",
+      "/projects/workspace/access/"+slug,"/workspace/initiatives/"+slug+"/"]),"/projects/workspace/viewers/1",
     "/projects/task-manager/1",...Object.keys(pdf).flatMap(p=>[p,"/projects"+p])];
   await Promise.all(paths.map(async path=>{
     const res=await request("https://"+target.host+path,{redirect:"manual",signal:AbortSignal.timeout(15000)});
