@@ -1,4 +1,5 @@
 import {linkOwner} from "./workspace-summary.mjs";
+import {editPerson} from "./portal-directory.mjs";
 import {accountProfile} from "./workspace-profile.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
@@ -121,6 +122,11 @@ async function ownerCard(request,env,actor,config){
       const {status,data}=await linkOwner(env,actor,input,config);
       return json(data||{},status);
     }
+    if(["placePerson","renamePerson"].includes(input?.action)){
+      if(!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
+      const {data,status}=await editPerson(env,actor,config,input);
+      return json(data??{},status);
+    }
     if(input?.action!=="saveProfile")return reply(400);
   }
   if(!await ownerRecord(env.DB,actor,config.client,config.slug,null))return reply(403);
@@ -228,5 +234,9 @@ async function serve(request,env){
   return reply(404);
 }
 export default {async fetch(request,env){
-  try{return await whileAvailable(env,()=>serve(request,env))}catch{return reply(503,"Workspace temporarily unavailable.")}
+  try{return await whileAvailable(env,()=>serve(request,env))}
+  catch(error){
+    if(request.method==="POST"&&error.message?.includes("Review portal team"))return json({reason:"reviewTeam"},409);
+    return reply(503,"Workspace temporarily unavailable.");
+  }
 }};

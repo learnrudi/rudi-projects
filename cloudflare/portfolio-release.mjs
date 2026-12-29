@@ -7,6 +7,7 @@ import {selectPortal} from "./portal-guests.mjs";
 import {portalSite} from "./portal-store.mjs";
 import {applyReviewed,prepareReviewed} from "./reviewed-release.mjs";
 import {requireVersion} from "./release-version.mjs";
+import {directoryPlan} from "./portal-directory-release.mjs";
 import {query} from "./provision.mjs";
 
 // Limit Worker and schema changes to a portal whose complete project set has been reviewed.
@@ -37,7 +38,7 @@ export async function portfolioRelease({operator,store,issuer,input,apply,client
     checkPortfolio(input,clients,data);
     return prepareReviewed(operator,portalSite(store,data,source),issuer,fetch);
   }
-  return releaseReviewedPortfolio(review,apply,input.proof);
+  return releaseReviewedPortfolio(review,apply,input.proof,input.people);
 }
 
 // Reuse only the requested table definition. Never rerun project setup or
@@ -69,7 +70,7 @@ async function createSourceTable(entry,statement,name="portfolio_sources"){
     throw Error("Expected an empty portfolio source table");
 }
 
-export async function releaseReviewedPortfolio(review,apply,approvedProof){
+export async function releaseReviewedPortfolio(review,apply,approvedProof,people){
   const entry=await review();
   const projects=await summary(entry);
   const {build,before,previous,target,receipt}=entry;
@@ -81,14 +82,18 @@ export async function releaseReviewedPortfolio(review,apply,approvedProof){
   const profiles=await reviewedProfiles(entry);
   if(entry.profiles&&profiles!==entry.profiles)throw Error("Workspace profile schema changed");
   const worker=entry.change?"update":"current";
-  const proof=signature([target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement,profiles,profileStatement,initiativeAccess,accessStatement]);
+  if(people&&initiativeAccess!=="current")throw Error("Check initiative access before profile migration");
+  const directory=people?await directoryPlan(entry,people):null;
+  const proof=signature([directory?.proof,target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement,profiles,profileStatement,initiativeAccess,accessStatement]);
   const result={host:target.host,build,projects,inventory:before.hash,version:previous,worker,portfolioSources,profiles,initiativeAccess};
-  const change=entry.change||initiativeAccess==="missing"||portfolioSources==="missing"||profiles==="missing";
+  if(directory)result.directory=directory.report;
+  const change=directory?.report.status==="planned"||entry.change||initiativeAccess==="missing"||portfolioSources==="missing"||profiles==="missing";
   if(!apply)return {...result,proof,status:change?"planned":"current"};
   if(approvedProof!==proof)throw Error("Review this exact portfolio release before publishing");
   if(!change)return {...result,status:"current"};
   if(portfolioSources==="missing")await createSourceTable(entry,statement);
   if(initiativeAccess==="missing")await createSourceTable(entry,accessStatement,table);
+  await directory?.migrate();
   if(entry.change)await applyReviewed({...entry,profiles});
   else if(profiles==="missing")await createProfiles(entry);
   const after=await review();
@@ -96,5 +101,9 @@ export async function releaseReviewedPortfolio(review,apply,approvedProof){
     (!entry.change&&after.previous!==previous)||await sourceStatus(after,statement)!=="current"||
     !isDeepStrictEqual(await summary(after),projects))
     throw Error("Recheck the portal version and project inventory");
+  if(directory){
+    result.directory=(await directoryPlan(after,people)).report;
+    if(result.directory.status!=="current"||result.directory.grouping!==directory.report.grouping)throw Error("Directory verification failed");
+  }
   return {...result,version:after.previous,worker:"current",portfolioSources:"current",profiles:"current",initiativeAccess:"current",status:"published"};
 }

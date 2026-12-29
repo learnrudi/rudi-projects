@@ -14,7 +14,7 @@ export function workspacePage(name){
 export function workspaceAssets({reviewed=false}={}){
   const common=join(["workspace-controls.mjs","../src/team-table.mjs","dashboard.mjs","dashboard-overview.mjs",
     "dashboard-portfolio.mjs","dashboard-settings.mjs"]);
-  const script=reviewed?join(["../src/same-origin-post.mjs","dashboard-people.mjs","portal-team.mjs","portal-access-panel.mjs"])+"\n"+common+"\n"+read("portal-dashboard.mjs"):
+  const script=reviewed?join(["../src/same-origin-post.mjs","dashboard-people.mjs","portal-team.mjs","portal-person-panel.mjs","portal-access-panel.mjs"])+"\n"+common+"\n"+read("portal-dashboard.mjs"):
     read("../src/same-origin-post.mjs")+'\nconst PUBLIC_GALLERY=location.pathname==="/workspace/save/demo"?"https://demo.workspace.learnrudi.com":"https://rudi-projects-demo.pages.dev";\n'+common+"\n"+
     read("onboarding.mjs").replace(/^export /gm,"")+"\n"+
     join(["dashboard-people.mjs","dashboard-onboarding.mjs","dashboard-clients.mjs","dashboard-directory.mjs","dashboard-roster.mjs","dashboard-team-settings.mjs","workspace-switcher.mjs","share-panel.mjs","dashboard-progress.mjs","workspace-page.mjs"]);

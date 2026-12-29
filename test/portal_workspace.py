@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BRIDGE = """
 import {createInterface} from "node:readline";
 import {portalFixture,owner,guest} from "./cloudflare/portal-fixture.mjs";
+import {directoryFixture} from "./cloudflare/portal-directory-fixture.mjs";
 const f=await portalFixture({companySubdomain:"example-studio",reviewGroup:"Leadership",alternate:"viewer2@example.org"});
 try{
   const {origin,view,shared,editor,viewers,db}=f;
@@ -22,6 +23,12 @@ try{
   console.log(JSON.stringify({origin,view,shared,editor}));
   for await(const line of createInterface({input:process.stdin})){
     const {path,role,accept,tabs,body,aud}=JSON.parse(line);
+    if(path==="enroll-directory"){
+      await db.prepare("UPDATE projects SET document=json_remove(document,'$.team[8]') WHERE slug='second'").run();
+      const {migrate}=directoryFixture(f,[[[f.slug,"Teammate 3"],["second","Teammate 3"]]]);
+      console.log(JSON.stringify((await migrate()).directory.status==="current"));
+      continue;
+    }
     if(path==="second-fixture"){
       await db.prepare("INSERT INTO projects(slug,client,revision,document,active) SELECT 'second',client,'v2',json_set(document,'$.name','Second project','$.team[0].role','Coordinator'),1 FROM projects WHERE slug=?").bind(f.slug).run();
       const agent={name:"Studio assistant",type:"agent",role:"Project support",supervisor:"Teammate 1",teamGroup:"Partnerships"};
@@ -424,6 +431,39 @@ def exercise(browser, pipe):
     expect(page.locator(".ganttLink,.personalCard,.initiativeAccess")).to_have_count(0)
     check_viewer_profiles(page, 768)
     page.close()
+    assert send(path="enroll-directory")
+    for width in (390, 768, 1280):
+        page = visit("owner", "/projects/workspace/home#team", width, touch=width < 1280)
+        page.get_by_role("button", name="2 initiatives for Teammate 1", exact=True).click()
+        panel = page.locator("dialog[open]")
+        expect(panel.locator(".portalAssignment")).to_have_count(2)
+        panel.get_by_text("Edit profile", exact=True).click()
+        expect(panel.get_by_label("Display name")).to_have_value("Teammate 1")
+        assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        if width == 1280:
+            panel.get_by_label("Display name").fill("Directory name")
+            with page.expect_navigation():
+                panel.get_by_role("button", name="Save name").click()
+            expect(page.get_by_role("button", name="2 initiatives for Directory name")).to_be_visible()
+        page.close()
+    page = visit("owner", "/projects/workspace/home#team", 768, touch=True)
+    page.get_by_role("link", name="Teammate 9", exact=True).tap()
+    panel = page.locator("dialog[open]")
+    panel.get_by_text("Add to initiative", exact=True).tap()
+    panel.get_by_label("Initiative", exact=True).select_option("second")
+    panel.get_by_label("Role", exact=True).fill("Coordinator")
+    panel.get_by_label("Group", exact=True).fill("Planning")
+    with page.expect_navigation():
+        panel.get_by_role("button", name="Add assignment").tap()
+    page.get_by_role("button", name="2 initiatives for Teammate 9", exact=True).tap()
+    expect(panel.locator(".portalAssignment").filter(has_text="Planning")).to_contain_text("No linked sign-in")
+    page.close()
+    page = visit("view", "/workspace/home#team", 768)
+    page.get_by_role("button", name="2 initiatives for Teammate 1", exact=True).click()
+    expect(page.locator(".personEdit,.assignmentAccess")).to_have_count(0)
+    expect(page.locator("body")).not_to_contain_text("Directory name")
+    page.close()
+    print("PASS migrated profiles, assignment reuse, private edits and viewer separation")
     manage_extra(remove=True)
     landing("view", 768, "Overview")
     print("PASS owner grant, personal portfolio, viewer deep links, guest isolation and revocation")
