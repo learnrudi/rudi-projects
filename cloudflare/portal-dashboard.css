@@ -1,0 +1,7 @@
+/* The reviewed portal sets --teal to its contrast-checked workspace accent.
+   Match the shell's specificity so neutral text, status and warning colors win. */
+body.dashboard{--soft:color-mix(in srgb,var(--teal) 8%,var(--paper))}
+a,button,summary,#message,#accountMenu[open] summary,#accountMenu summary:hover{color:var(--teal)}
+.dashboard a:focus-visible,.dashboard summary:focus-visible{outline-color:var(--teal)}
+.dashboard .accountOptions>*:is(:hover,:focus-visible){background:var(--soft)}
+.workLine:hover,.planRow:has(.planName:hover){background:color-mix(in srgb,var(--teal) 4%,transparent)}

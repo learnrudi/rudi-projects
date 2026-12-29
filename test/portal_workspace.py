@@ -24,6 +24,8 @@ try{
     const {path,role,accept,tabs,body,aud}=JSON.parse(line);
     if(path==="second-fixture"){
       await db.prepare("INSERT INTO projects(slug,client,revision,document,active) SELECT 'second',client,'v2',json_set(document,'$.name','Second project','$.team[0].role','Coordinator'),1 FROM projects WHERE slug=?").bind(f.slug).run();
+      const agent={name:"Studio assistant",type:"agent",role:"Project support",supervisor:"Teammate 1",teamGroup:"Partnerships"};
+      await db.prepare("UPDATE projects SET document=json_set(document,'$.team[#]',json(?)) WHERE slug='second'").bind(JSON.stringify(agent)).run();
       await db.prepare("INSERT INTO members VALUES('second',?,'owner',1)").bind(owner).run();
       await db.prepare("INSERT INTO project_signin_links VALUES('second',?,'Teammate 2','owner-second')").bind(owner).run();
       console.log("true");
@@ -129,6 +131,10 @@ def exercise(browser, pipe):
         context.close()
         assert not errors, errors
 
+    def check_accent(page, selector):
+        for el in page.locator(selector).all():
+            expect(el).to_have_css("color", "rgb(36, 81, 204)")
+
     def check_vocabulary(page):
         # Check rendered text and accessibility labels, not scripts, routes or storage keys.
         labels = page.locator("[aria-label]:visible,[title]:visible,img[alt]:visible").evaluate_all(
@@ -164,6 +170,7 @@ def exercise(browser, pipe):
         expect(page.get_by_role("link", name="Portfolio", exact=True)).to_have_count(0)
         expect(page.locator(".ganttLink,.createActions,.projectPicker")).to_have_count(0)
         expect(page.locator("#brandName")).to_have_text("Example Studio")
+        check_accent(page, "nav [aria-current]")
         navigate(page, "Overview")
         page.get_by_role("button", name="Open tasks").click()
         page.locator("dialog[open] .workLine").click()
@@ -232,6 +239,7 @@ def exercise(browser, pipe):
     page.get_by_label("Manage people for").select_option(index=1)
     expect(page.get_by_text("You have full owner access.",exact=False)).to_be_visible()
     expect(page.locator(".peopleActions a")).to_have_count(3)
+    check_accent(page, ".peopleActions a,.unitLine button")
     expect(page.locator('a[href*="/members/"]')).to_have_count(0)
     page.locator("#accountMenu summary").click()
     page.locator("#openProfile").click()
@@ -272,15 +280,36 @@ def exercise(browser, pipe):
         landing("guest", width, "Overview")
     landing("owner", 1280, "Overview", "/workspace/#overview")
     print("PASS short address, owner pair, single and multiple initiatives, reviewer, guest, denial and reload")
-    for width in (1280, 1180, 768, 390, 320):
-        page = visit("owner", "/projects/workspace/home#team", width)
+    for width in (1280, 1180, 768, 681, 540, 390, 320):
+        page = visit("owner", "/projects/workspace/home#team", width, touch=width < 1280)
         navigate(page, "Team", multiple=True)
         table = page.locator(".portalTeam")
         row = table.locator("tr:visible").filter(has=page.get_by_role("link", name="Teammate 1", exact=True))
         expect(row).to_have_count(1)
-        expect(row.locator(".portalAssignment")).to_have_count(2)
-        expect(row.locator(".portalAssignment").filter(has_text="Coordinator")).to_contain_text("No linked sign-in")
-        expect(row.locator(".portalAssignment").filter(has_text="Partner")).to_contain_text("View only · Team, Gantt")
+        count = row.get_by_role("button", name="2 initiatives for Teammate 1")
+        expect(count).to_be_visible()
+        expect(row.locator(".memberRole")).to_have_text("2 roles")
+        expect(row.locator(".portalAssignment")).to_have_count(0)
+        check_accent(page, ".legacyFiling,.teamCount,.portalAssignment a")
+        if width >= 681:
+            assert row.bounding_box()["height"] < 80
+            expect(table.locator("th.supervisor")).to_be_visible()
+            table.locator("th.memberRole button").click()
+            expect(count).to_be_visible()
+        if width < 1280:
+            assert count.bounding_box()["height"] >= 44
+            count.tap()
+        else:
+            count.press("Enter")
+        items = page.locator("dialog[open] .portalAssignment")
+        expect(items).to_have_count(2)
+        expect(items.filter(has_text="Coordinator")).to_contain_text("No linked sign-in")
+        expect(items.filter(has_text="Partner")).to_contain_text("View only · Team, Gantt")
+        expect(items.filter(has_text="Coordinator").locator("a")).to_have_attribute("href", "/projects/second#team/0/v2")
+        check_accent(page, "dialog[open] .portalAssignment a")
+        page.keyboard.press("Escape")
+        if width == 1280:
+            expect(count).to_be_focused()
         # Same spelling with two different verified sign-ins must stay separate.
         expect(table.get_by_role("link", name="Teammate 2", exact=True)).to_have_count(2)
         row.locator(".openPerson").click()
@@ -291,7 +320,9 @@ def exercise(browser, pipe):
         expect(row.locator(".portalAssignment")).to_have_count(1)
         expect(row).not_to_contain_text("View only")
         page.get_by_role("button", name="Clear filters").click()
-        expect(row.locator(".portalAssignment")).to_have_count(2)
+        expect(count).to_be_visible()
+        page.get_by_label("Search team").fill("No matching team member")
+        expect(table).to_be_hidden()
         page.get_by_label("Search team").fill("Coordinator")
         expect(row.locator(".portalAssignment")).to_have_count(1)
         expect(row.locator(".personPlan a")).to_have_attribute("href", "/projects/second#team/0/v2")
