@@ -68,8 +68,10 @@ evidence. Read back the saved item. Browser refresh is optional for review.
 The hosted **RUDI Workspace Owner** connector lists the signed-in RUDI portfolio.
 Use `initiatives_list` with `status` set to `Current` (default, excludes archived),
 `Active`, `Completed`, `Paused`, `Archived` or `All`. Follow `nextOffset` until null,
-including empty pages. Check `writable` before an edit. Original projects,
-client-labeled RUDI plans and shared views are read-only in this connector.
+including empty pages. Check `writable` for content edits. On original projects
+and client-labeled RUDI plans, owners can change status or assign a business
+unit separately when `canChangeStatus` or `canAssignBusinessUnit` permits that
+action. Shared views stay read-only.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
 ## Local tool contract in 0.9.35

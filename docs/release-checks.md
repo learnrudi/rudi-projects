@@ -76,6 +76,13 @@ Verify the [owner MCP service](remote-mcp.md) and the
 [Codex connection](../tools/codex-progress/README.md) separately. Publishing
 the base app does not pair a plan or grant a reporting source.
 
+For an Owner portfolio release, run the synthetic original and client-label cases
+in `cloudflare/checks/remote-mcp{,-units}.mjs`. Compare owner assignment counts
+with Settings, including paused and archived assignments. Check previews for
+both metadata actions, stale revisions, denied mixed edits and revoked access.
+After release, verify both action flags, preview without saving and read back
+the same revisions in the connected client.
+
 Run `python3 -B test/operation_mcp.py` against the application. Repeat with
 the registry stack’s `src/projects.mjs` path as its argument to exercise the
 packaged stdio server and CLI. The property records in this check are synthetic.

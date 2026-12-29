@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {Conflict,digest,normalized,requireSetup,reviewContext} from "./workforce-review.mjs";
-import {scope} from "./owner-scope.mjs";
+import {portfolioOwner} from "./owner-scope.mjs";
 
 const label=z.string().max(56).regex(/^[^\u0000-\u001f\u007f]+$/);
 const existing={id:z.uuid(),revision:z.int().positive()};
@@ -45,7 +45,7 @@ async function affected(ctx,id){
   requireSetup(count<=100,"Reassign initiatives individually before changing a unit with more than 100 assignments.");
   const rows=await ctx.observe(`SELECT json_group_array(json_object('id',id,'name',name,'assignment',assignment)) AS value FROM (
     SELECT visible.id,visible.name,a.revision AS assignment FROM workspace_unit_plans a
-    JOIN (SELECT p.slug,i.plan_uuid AS id,p.document->>'$.name' AS name ${scope}) visible ON visible.slug=a.project
+    JOIN (SELECT p.slug,i.plan_uuid AS id,p.document->>'$.name' AS name ${portfolioOwner}) visible ON visible.slug=a.project
     WHERE a.owner=? AND a.unit_id=? ORDER BY visible.id)`,ctx.email,ctx.email,id);
   requireSetup(rows.length===count,"Some assignments are outside writable owner scope. No change saved.");
   return rows;

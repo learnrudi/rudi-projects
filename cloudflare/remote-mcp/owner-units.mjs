@@ -1,6 +1,5 @@
-import {scope} from "./owner-scope.mjs";
 // Owner-only classifications live in Portfolio. Never put them in plan documents or grants.
-export async function businessUnits(db,email,{offset=0,limit=25,archived=false}){
+export async function businessUnits(db,email,{offset=0,limit=25,archived=false},scope){
   const table=archived?"workspace_unit_archive":"workspace_units";
   const [settings,page]=await db.batch([
     db.prepare("SELECT enabled FROM workspace_unit_settings WHERE owner=?").bind(email),

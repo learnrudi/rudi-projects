@@ -39,6 +39,11 @@ and deleting empty archived labels. The original comparison above predates
 these controls. Verify availability in the connected session before editing.
 See the [review and approval process](remote-mcp.md#manage-rudi-business-units).
 
+The Owner MCP now counts all assignments visible to the RUDI owner, including
+originals and client-labeled RUDI plans. Check `canAssignBusinessUnit` and
+`canChangeStatus` for these two actions. `writable` continues to govern
+content edits. A client label never grants access to another organization.
+
 ## Which tools to check
 
 The connected baseline advertised 16 tools. The 0.9.31 candidate has 29 tools with 21 reads and 8 writes.

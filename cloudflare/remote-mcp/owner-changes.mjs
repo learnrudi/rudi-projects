@@ -28,7 +28,7 @@ export const mutations=[
   ["initiatives_create","Create one private initiative with a manager profile. Outreach is optional and off by default. No invitations or agent execution.",
     {...request,...brief,businessUnitId:unitId.optional(),businessUnitRevision:unitRevision,type:z.enum(["project","campaign","operation"]),name,month:z.string().regex(/^\d{4}-\d{2}$/),
       supervisor:z.string().trim().min(1).max(100).optional()}],
-  ["initiatives_update","Patch brief fields and business unit, or set status alone on a writable initiative. Automatic follows task completion for projects and campaigns. Operations stay active. Use the latest revision.",
+  ["initiatives_update","Brief edits require writable. In RUDI use canAssignBusinessUnit for unit-only edits and canChangeStatus for status alone, even when writable is false. Automatic follows task completion for projects and campaigns. Operations stay active. Use the latest revision.",
     {...update,...brief,businessUnitId:unitId.nullable().optional().describe("Exact business unit id from business_units_list, or null to clear. Omit to preserve."),
       businessUnitRevision:unitRevision,
       businessUnitAssignmentRevision:z.int().nonnegative().optional().describe("Required when setting or clearing a business unit. Copy from initiatives_read, including zero."),
