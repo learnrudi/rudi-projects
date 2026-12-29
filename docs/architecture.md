@@ -26,7 +26,11 @@ activity log. The event and guarded revision change commit in one batch.
 Regular plan saves leave this event intact. Restoring automatic status uses
 current task counts. The database active flag remains an access check.
 The organization dashboard groups initiatives by business unit when enabled.
-The Owner MCP reads and writes the same owner-scoped assignments. A dashboard
+The Owner MCP counts and edits assignments across the same owner portfolio,
+including original projects and RUDI initiatives filed under client labels.
+For these records only status and assignment edits are allowed. The Worker
+checks enabled owner membership on lookup, in the batch and on replay. It
+leaves the document untouched. Plan edits retain their existing scope. A dashboard
 edit can advance the assignment revision alone. A combined MCP save checks
 the destination, settings and assignment before writing the initiative,
 classification and activity receipt together in one D1 batch.

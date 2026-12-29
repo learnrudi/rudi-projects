@@ -296,3 +296,102 @@ test("concurrent retries produce one receipt, restore cannot replace an active n
   await reject({action:"restore",...ref(results[0].archived)});
   assert.equal((await list({archived:true})).items[0].id,a.id);
 });
+
+test("RUDI owner metadata matches Portfolio for originals and filed plans without extending content access",async t=>{
+  const f=await setup(t);
+  const {db,read,call,current,list,dashboard,units:[unit]}=f;
+  const run=(sql,...params)=>db.prepare(sql).bind(...params).run();
+  await run("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)",owner);
+  const original="pilot-1",filed="w-"+"a".repeat(64);
+  const stored=JSON.stringify({name:"Demo",month:"2027-01",tasks:[],team:[],custom:"preserve"},null,2);
+  for(const slug of [original,filed]){
+    await run("INSERT INTO projects(slug,client,revision,document,active) VALUES(?,?,'rev',?,1)",
+      slug,slug===original?"rudi":"rudi-online",stored);
+    await run("INSERT INTO members VALUES(?,?,'owner',1)",slug,owner);
+  }
+  await run("INSERT INTO workspace_client_plans VALUES(?,?,'fixture',1)",owner,filed);
+  const {items}=await read("initiatives_list",{organization});
+  assert.equal(items.length,2);
+  const actor={email:owner,sub:"fixture"};
+  const isolated=ownerStore({DB:db,ORGANIZATION:"other"},actor);
+  for(const item of items){
+    const {id,revision}=item;
+    const plan=await current(id);
+    for(const row of [item,plan]){
+      assert.equal(row.writable,false);
+      assert.equal(row.canChangeStatus,true);
+      assert.equal(row.canAssignBusinessUnit,true);
+      assert.equal(row.businessUnitAssignmentRevision,0);
+    }
+    const input=edit(plan,assign(unit));
+    const {organization:selected,...payload}=input;
+    assert.equal(selected,organization);
+    assert.ok((await isolated.write("initiatives_update",payload)).error);
+    assert.equal((await isolated.read("projects_read",{id})).businessUnitId,undefined);
+    for(const fields of [{name:"No"},{objective:"No"},{status:"Archived"},{businessUnitAssignmentRevision:5}]){
+      assert.ok((await call("initiatives_update",{...input,...fields})).isError);
+    }
+    assert.ok((await call("tasks_save",{organization,id,revision,requestId:crypto.randomUUID(),
+      task:{name:"No",start:"2027-01-01"}})).isError);
+    assert.equal((await read("initiatives_update",{...input,preview:true})).businessUnitName,unit.name);
+    assert.deepEqual(await current(id),plan);
+    const saved=await read("initiatives_update",input);
+    assert.ok((await read("initiatives_update",input)).duplicate);
+    const status={organization,id,revision:saved.revision,requestId:crypto.randomUUID(),status:"Archived"};
+    assert.ok((await call("initiatives_update",{...status,revision})).isError);
+    assert.ok((await call("initiatives_update",{...status,name:"No"})).isError);
+    assert.ok((await read("initiatives_update",{...status,preview:true})).preview);
+    await read("initiatives_update",status);
+    assert.ok((await read("initiatives_update",status)).duplicate);
+    const updated=await current(id);
+    assert.equal(updated.businessUnitName,unit.name);
+    assert.equal(updated.businessUnitAssignmentRevision,1);
+    assert.equal(updated.status,"Archived");
+    const web=(await dashboard()).plans.find(p=>p.planUuid===id);
+    assert.equal(web.status,updated.status);
+    assert.equal(web.unitId,updated.businessUnitId);
+    assert.equal(web.assignment,updated.businessUnitAssignmentRevision);
+    assert.equal(await db.prepare("SELECT document FROM projects WHERE slug=?").bind(web.slug).first("document"),stored);
+  }
+  assert.deepEqual(items.map(i=>i.contentRestriction).sort(),["client_filed","original"]);
+  const assignments=(await dashboard()).plans.filter(p=>p.unitId===unit.id);
+  assert.equal(assignments.length,2);
+  assert.equal((await list()).items[0].assignmentCount,assignments.length);
+  const {preview,reject}=actions(f);
+  const change={action:"rename",...ref(unit),name:"New"};
+  assert.deepEqual((await preview(change)).initiatives.map(i=>i.id),items.map(i=>i.id).sort());
+  await reject({action:"archive",...ref(unit)});
+  await run("UPDATE members SET role='viewer' WHERE project=?",filed);
+  assert.equal((await list()).items[0].assignmentCount,1);
+  await reject(change);
+  const viewerPlan=await current(items.find(i=>i.contentRestriction==="client_filed").id);
+  assert.equal(viewerPlan.canChangeStatus,false);
+  assert.equal(viewerPlan.canAssignBusinessUnit,false);
+  assert.equal(viewerPlan.businessUnitId,undefined);
+  assert.equal(viewerPlan.contentRestriction,"owner_required");
+});
+
+test("RUDI metadata rechecks ownership inside the batch and before replay",async t=>{
+  const {db,read,call,dashboard,current,units:[unit]}=await setup(t);
+  const {id}=await read("initiatives_create",create());
+  const {plans:[{slug}]}=await dashboard();
+  await db.prepare("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)").bind(owner).run();
+  await db.prepare("INSERT INTO workspace_client_plans VALUES(?,?,'fixture',1)").bind(owner,slug).run();
+  const plan=await current(id);
+  const input=edit(plan,assign(unit));
+  const saved=await read("initiatives_update",input);
+  const DB={withSession:()=>({
+    prepare:sql=>db.prepare(sql),
+    async batch(statements){
+      await db.prepare("UPDATE members SET enabled=0 WHERE email=?").bind(owner).run();
+      return db.batch(statements);
+    }
+  })};
+  const store=ownerStore({DB},{email:owner,sub:"fixture"});
+  const status={id,revision:saved.revision,requestId:crypto.randomUUID(),status:"Archived"};
+  assert.ok((await store.write("initiatives_update",status)).error);
+  assert.equal(await db.prepare("SELECT revision FROM projects").first("revision"),saved.revision);
+  assert.equal(await db.prepare("SELECT count(*) n FROM plan_activity").first("n"),2);
+  assert.ok((await call("initiatives_update",input)).isError);
+  assert.ok((await call("initiatives_update",{...status,organization,preview:true})).isError);
+});

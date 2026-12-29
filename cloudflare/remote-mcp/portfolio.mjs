@@ -29,7 +29,7 @@ const summary=`json_object('name',p.document->>'$.name','type',p.document->>'$.t
   (SELECT count(*) FROM json_each(p.document,'$.tasks')) AS total,
   (SELECT count(*) FROM json_each(p.document,'$.tasks') WHERE value->>'$.status'='Done') AS done`;
 
-function projection(row){
+function projection(row,rudi){
   if(!row||!validPortfolioSlug(row))return;
   const view=projectView(row);
   if(!view)return;
@@ -37,7 +37,13 @@ function projection(row){
     {total:view.tasks.length,done:view.tasks.filter(t=>t.status==="Done").length}:row;
   const status=initiativeStatus(view.schedule?progress:null,row.lifecycle,view.summary.type);
   const fields={status,writable:!!row.writable,revision:row.revision};
-  if(row.writable&&row.unitsEnabled){
+  const owner=row.role==="owner";
+  if(rudi){
+    fields.canChangeStatus=owner&&view.schedule;
+    fields.canAssignBusinessUnit=owner&&!!row.unitsEnabled;
+    if(!row.writable)fields.contentRestriction=!owner?"owner_required":row.client==="rudi"?"original":"client_filed";
+  }
+  if((rudi?owner:row.writable)&&row.unitsEnabled){
     fields.businessUnitId=row.unitId;
     fields.businessUnitName=row.unitName;
     fields.businessUnitAssignmentRevision=row.assignment??0;
@@ -49,18 +55,18 @@ function projection(row){
   return view;
 }
 
-export async function readPortfolio(db,email,name,args){
+export async function readPortfolio(db,email,name,args,rudi){
   if(name==="projects_list"){
     const {limit=10,offset=0,status="Current"}=args;
     const {results}=await db.prepare(columns+summary+from+" ORDER BY p.edited_at DESC,p.slug LIMIT ? OFFSET ?")
       .bind(email,1,limit+1,offset).all();
     // Page through the authorized query even when tab or status filters hide a page.
-    const items=results.slice(0,limit).map(projection).filter(Boolean).map(v=>v.summary)
+    const items=results.slice(0,limit).map(row=>projection(row,rudi)).filter(Boolean).map(v=>v.summary)
       .filter(p=>status==="All"||(status==="Current"?p.status!=="Archived":p.status===status));
     return {items,nextOffset:results.length>limit?offset+limit:null};
   }
   const row=await db.prepare(columns+"p.document"+from+" AND i.plan_uuid=?").bind(email,1,args.id).first();
-  const view=projection(row);
+  const view=projection(row,rudi);
   const data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
   if(!data)return {error:"Initiative or view unavailable."};
   if(name==="projects_read"&&row.role==="owner"){

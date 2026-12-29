@@ -14,9 +14,8 @@ import {taskReport} from "../../src/task-manager.mjs";
 import {hostedPrerequisites} from "./owner-prerequisites.mjs";
 import {inbox} from "./owner-team.mjs";
 
-import {scope} from "./owner-scope.mjs";
+import {scope,portfolioOwner,metadataOnly} from "./owner-scope.mjs";
 const columns="SELECT i.plan_uuid AS id,p.slug,p.revision,m.role,s.member AS linkedMember,";
-const one=columns+"p.document"+scope;
 const encoder=new TextEncoder();
 const hash=value=>checksum(encoder.encode(JSON.stringify(value)));
 const conflict={error:"Revision or request conflict. Read again and reconcile before retrying."};
@@ -38,14 +37,15 @@ export function projectResult(row,name,args){
 
 export function ownerStore(env,actor,source="Workspace MCP"){
   const proof=proofGuard(actor);
+  const rudi=!env.ORGANIZATION;
   const {email,sub}=actor;
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Edits require writable=true.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply"]:[])]};
-    if(name==="business_units_list")return businessUnits(primary(),email,args);
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply"]:[])]};
+    if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
-    return readPortfolio(primary(),email,name,args);
+    return readPortfolio(primary(),email,name,args,rudi);
   }
 
   // A stable request key is scoped to this owner and this initiative. The immutable
@@ -53,6 +53,9 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   async function write(name,args){
     const {requestId,preview,...changes}=args;
     const create=name==="initiatives_create";
+    const metadata=rudi&&metadataOnly(name,changes);
+    const access=metadata?portfolioOwner:scope;
+    const one=columns+"p.document"+access;
     const key=(source==="Workspace MCP"?"mcp:":"directory:")+await hash([email,requestId]);
     const fingerprint=await hash([name,changes]);
     const slug=create?"w-"+await hash(["mcp",email,requestId]):undefined;
@@ -60,7 +63,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       .bind(email,create?slug:args.id).first();
     const receipt=async row=>{
       if(!row)return;
-      const event=await primary().prepare("SELECT details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+scope+")")
+      const event=await primary().prepare("SELECT details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+access+")")
         .bind(row.slug,key,email).first();
       if(!event)return;
       const details=JSON.parse(event.details);
@@ -84,7 +87,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     if(unit.error)return unit;
     const {document,taskId,memberName}=change;
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
-    const details=change.lifecycle?statusEvent(change.lifecycle):create?{kind:"create"}:editSummary(row.document,document,"owner");
+    const details=change.lifecycle?statusEvent(change.lifecycle):create?{kind:"create"}:
+      metadata?{kind:"edit",role:"owner"}:editSummary(row.document,document,"owner");
     if(unit.statement){
       details.fields=[...(details.fields??[]),"Business unit"];
       details.changes=[...(details.changes??[]),changes.businessUnitId?"Assigned business unit":"Cleared business unit"];
@@ -113,9 +117,11 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       const guard=memberName?` AND NOT EXISTS (SELECT 1 FROM project_signin_links l
         WHERE l.project=p.slug AND NOT EXISTS (SELECT 1 FROM json_each(p.document,'$.team') t
           WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=l.member))`:"";
-      statements.push(db.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+scope+guard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
-        .bind(document,revision,sub,stamp,args.revision,email,args.id,...proof.values,...unit.values));
+      // Metadata actions must never replace the plan, even with a reserialized copy.
+      const content=metadata?"":"document=?,";
+      statements.push(db.prepare(`UPDATE projects SET ${content}revision=?,edited_by=?,edited_at=?
+        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
+        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,args.id,...proof.values,...unit.values));
     }
     if(unit.statement)statements.push(unit.statement(db,slug??row.slug,revision));
     if(reuse)statements.push(...reuseStatements(db,{email,slug:row.slug,revision,

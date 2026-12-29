@@ -10,8 +10,8 @@ import {baseStorage} from "./owner-deploy.mjs";
 import {identityBindings,identitySchema,checkPair,checkDedicated} from "./identity-policy.mjs";
 import {releaseOwner} from "./owner-release.mjs";
 
-const baseline={id:"dd01ccec-1ff1-488d-88f3-c60ebbb22aa8",
-  digest:"a76b6073adb5b28a4ab3f08cf16f69875c881af3314df91b51b012e80d7e98c3"};
+const baseline={id:"56b74803-5abc-4856-9c5f-42cad5a5ffd3",
+  digest:"53f5aa45851cf0eceb2b90329cbfbe0fe0bee1845e5d2ba1ea00228109659e0b"};
 
 const target={host:"workspace-mcp.learnrudi.com",worker:"rudi-workspace-mcp-owner"};
 const label="RUDI Workspace MCP owner";

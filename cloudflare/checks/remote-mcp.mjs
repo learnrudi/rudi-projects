@@ -177,10 +177,10 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await db.prepare("SELECT count(*) AS n FROM workspace_invites").first()).n,0);
 });
 
-test("owner MCP enforces live tab access and keeps new reads outside write and replay scope",async t=>{
+test("owner MCP enforces live tab access and separates owner status from content and replay",async t=>{
   const {db,call,read,mf,send,token}=await ownerFixture(t);
   const {id,revision}=await read("initiatives_create",firstPlan);
-  const readOnly=async visible=>{
+  const readOnly=async(visible,canChangeStatus=false)=>{
     const list=await read("initiatives_list");
     assert.equal(list.items.length,Number(visible));
     if(visible){
@@ -188,7 +188,10 @@ test("owner MCP enforces live tab access and keeps new reads outside write and r
       assert.equal((await read("initiatives_read",{id})).writable,false);
     }else assert.ok((await call("initiatives_read",{id})).isError);
     assert.ok((await call("teams_member_save",{id,revision,requestId:"test-member",member:{name:"Pat",type:"human"}})).isError);
-    assert.ok((await call("initiatives_update",{id,revision,status:"Archived",requestId:"test-denied"})).isError);
+    const status={id,revision,status:"Archived",requestId:"test-denied",preview:true};
+    if(canChangeStatus)assert.equal((await read("initiatives_update",status)).preview,true);
+    else assert.ok((await call("initiatives_update",status)).isError);
+    assert.ok((await call("initiatives_update",{id,revision,name:"No",requestId:"deny-brief"})).isError);
     assert.ok((await call("initiatives_create",firstPlan)).isError);
   };
   await db.prepare("UPDATE members SET enabled=0").run();
@@ -213,7 +216,7 @@ test("owner MCP enforces live tab access and keeps new reads outside write and r
   await db.prepare("UPDATE members SET role='owner'").run();
   await db.prepare("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)").bind(owner).run();
   await db.prepare("INSERT INTO workspace_client_plans SELECT ?,slug,'fixture',1 FROM projects").bind(owner).run();
-  await readOnly(true);
+  await readOnly(true,true);
   await db.prepare("UPDATE projects SET active=0").run();
   await readOnly(false);
   await db.prepare("UPDATE projects SET active=1,client='another'").run();

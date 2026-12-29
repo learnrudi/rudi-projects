@@ -37,7 +37,7 @@ organization. A local folder switch is separate from remote MCP selection.
 
 | Read | What to check |
 | --- | --- |
-| `business_units_list` | Enabled business units with stable IDs, names, revisions and writable assignment counts. Use `archived: true` for retired RUDI labels. Follow `nextOffset` until null. |
+| `business_units_list` | Enabled business units with stable IDs, names, revisions and owner assignment counts. Use `archived: true` for retired RUDI labels. Follow `nextOffset` until null. |
 | `directory_list` | Owner profiles in the selected organization with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
@@ -195,7 +195,14 @@ also includes `openTasks`. Without schedule access automatic status is null.
 An Operation stays Active between requests. An empty plan starts Active. A Project or Campaign with at least one task and no open tasks
 is Completed. Reopening a task restores Active unless an override applies.
 
-For an authorized change to a writable initiative use `initiatives_update`
+Check `writable` before editing content. In RUDI, check `canChangeStatus` and
+`canAssignBusinessUnit` independently on list and read. A false `writable`
+can have a `contentRestriction` of `original`, `client_filed` or `owner_required`.
+Owners of originals and RUDI plans filed under a client label can use each
+permitted action separately. Keep all brief fields out of those requests.
+A client label identifies filing within RUDI and grants no portal access.
+
+When authorized and `canChangeStatus` is true, use `initiatives_update`
 with the UUID, fresh revision, unique requestId and only one edit field,
 `status`. Use `Paused` or `Archived` to override automatic status. Use
 `Automatic` to restore it. Preview and read back as for any other change.
@@ -224,11 +231,12 @@ Check the connected tool list and the RUDI owner context. This workflow requires
 additional organizations cannot use these cleanup tools.
 
 1. Page through `business_units_list`. The default lists active labels.
-   Use `archived: true` to find a retired label. The count covers writable
-   initiatives only. A zero count cannot establish that a unit is empty.
+   Use `archived: true` to find a retired label. The count matches Settings across all
+   assigned initiatives in the owner's RUDI portfolio, including paused
+   and archived assignments. A zero count cannot establish that a unit is empty.
 2. Send `organization: "rudi"` and one `proposal` to `business_units_preview`.
    Show the action, label names, affected initiatives and consequence. Stop
-   if any source assignment is outside writable scope. For more than 100
+   if any source assignment is outside the owner portfolio. For more than 100
    source assignments, review individual moves before attempting cleanup.
 3. After explicit approval, send the same organization and proposal,
    `reviewVersion` from that preview and a new `requestId` to
@@ -263,7 +271,7 @@ grouping change through `workforce_preview`, or use Workspace settings.
 - **Create.** Pass the unit's `id` as `businessUnitId` on `initiatives_create`.
   Include its `revision` as `businessUnitRevision` to detect a rename.
   Omitting both creates an initiative without a unit.
-- **Update.** Get a fresh `initiatives_read` for the writable initiative.
+- **Update.** Get a fresh `initiatives_read` and check `canAssignBusinessUnit`.
   Pass the initiative `id` and `revision`, the current
   `businessUnitAssignmentRevision` (including zero) and the new unit fields
   to `initiatives_update`. This also works alongside brief changes. Omit
@@ -433,7 +441,7 @@ result with a new read. Never repeat a create with a different key to recover
 from a timeout.
 
 The owner endpoint checks its own Access audience, issuer and owner identity.
-RUDI reads follow enabled membership and tab grants, including owner-only originals and RUDI plans under client labels. RUDI writes and replays require owner membership on an unfiled online initiative.
+RUDI reads follow enabled membership and tab grants, including owner-only originals and RUDI plans under client labels. RUDI writes and replays require current owner membership. Content changes require an unfiled online initiative. Status-only and unit-only edits use the owner's RUDI portfolio and leave the plan document, Team, files and grants unchanged.
 The owner service uses D1 primary reads and guarded updates, appends an
 activity receipt in the write batch, and checks recovery markers in R2.
 Tool calls cannot invite people, change permissions, delete files or plans,
