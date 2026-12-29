@@ -815,6 +815,12 @@
       "merge_commit_sha": "81116691ee56d1e2b350c530ae7a71f88b3ff46e"
     },
     {
+      "number": 137,
+      "title": "Fix Owner MCP 0.9.36 schema discovery while preserving Unicode labels",
+      "merged_at": "2026-12-29T15:14:47Z",
+      "merge_commit_sha": "95ff43df7d0edab0f9bc981d3d1bc064e982e9b8"
+    },
+    {
       "number": 138,
       "title": "Scope reviewed portal sign-ins to the organization",
       "merged_at": "2026-12-29T15:10:43Z",
