@@ -39,14 +39,30 @@ For the online CLI run `rudi-workspace --help directory`. The separate `--owner`
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
 
-For a separately configured 0.9.36 remote owner MCP, use
+For a separately configured 0.9.38 remote owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
 Never substitute another organization on failure. The local CLI and stdio
 server keep their original folder boundaries and do not provide these tools.
 
-On the 0.9.36 RUDI Owner connection, read `sections` with `initiatives_read`
+For RUDI Owner 0.9.38, verify `workspace_context` and the loaded fields before
+using these edits on a writable initiative. Send `organization: "rudi"`, the
+initiative UUID, current revision and a unique request ID. Preview first and
+read back by ID. Reuse an unchanged request on retry.
+
+- Use `documents_save` with `document` for an HTTPS Library reference or a
+  metadata patch. Use `tasks_document` to link or unlink by task and document
+  IDs. Read `documents_list` by `recordId` or `taskId`. Upload files in the web
+  Library. Portal file saves require separate enrollment.
+- Use `deliverables_list` and `deliverables_save` for enabled outputs. For
+  Overview links use `initiatives_read` with `includeLinks` and `initiatives_link`.
+- Read `initiatives_connections` and edit `connections` on create or update.
+  Use `teams_list` with an exact `memberName` for private agent details. Keep
+  `connectors`, `context` and `permissions` on the supervised placement.
+  Labels confer no authority. Never copy private notes to another placement.
+
+On the 0.9.38 RUDI Owner connection, read `sections` with `initiatives_read`
 and use `initiatives_section` to create or rename a section. A task can move
 under another work parent or detach with an empty `parentId`. Use `kind`
 for work, meetings, estimates and milestones. A milestone reads back as
@@ -138,7 +154,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.37 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.38 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`

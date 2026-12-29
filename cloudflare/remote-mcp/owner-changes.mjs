@@ -2,10 +2,11 @@ import {z} from "zod";
 import {newPlan,editBrief} from "../../src/initiative-actions.mjs";
 import {withEvidence} from "./owner-tasks.mjs";
 import {patchTask,patchSection} from "./owner-task-edits.mjs";
+import {contentEdits,changeContent,connections} from "./owner-content.mjs";
 import {memberFields,patchMember} from "./owner-team.mjs";
 
 const text=z.string().max(600),name=z.string().trim().min(1).max(90);
-const brief={name:name.optional(),month:z.string().regex(/^\d{4}-\d{2}$/).optional(),
+const brief={connections:connections.optional(),name:name.optional(),month:z.string().regex(/^\d{4}-\d{2}$/).optional(),
   endDate:z.iso.date().optional(),domain:z.string().max(80).optional(),objective:text.optional(),
   strategy:text.optional(),target:text.optional(),
   capabilities:z.array(z.enum(["deliverables","outreach"])).min(1).max(2).optional()};
@@ -45,7 +46,8 @@ export const mutations=[
     {...update,name:z.string().trim().min(1).max(60),previous:z.string().min(1).max(60).optional()}],
   ["tasks_prerequisite","Edit a direct cross-initiative prerequisite on taskId. Use the source initiative UUID and task ID. Remove-unavailable clears only unverifiable direct links. Use tasks_save for local needs.",
     {...update,taskId:z.string().min(1).max(80),operation:z.enum(["add","remove","remove-unavailable"]).optional(),
-      prerequisite:z.strictObject({project:z.uuid(),task:z.string().min(1).max(80)}).optional()}]
+      prerequisite:z.strictObject({project:z.uuid(),task:z.string().min(1).max(80)}).optional()}],
+  ...contentEdits(update)
 ];
 
 function patchBrief(plan,args,document){
@@ -70,6 +72,8 @@ export function prepareChange(name,row,args,read){
   try{
     if(name==="initiatives_create")return {document:JSON.stringify(newPlan(args))};
     const plan=JSON.parse(row.document);
+    const content=changeContent(name,plan,args);
+    if(content)return content;
     if(name==="teams_member_save")return patchMember(plan,args);
     if(name==="initiatives_section")return patchSection(plan,args);
     if(name==="tasks_save"){
@@ -95,6 +99,9 @@ export function prepareChange(name,row,args,read){
       if(error.message==="This dependency is missing."||error.message==="Invalid dependencies.")
         return {error:"Use distinct, existing task IDs from this initiative in needs. No change saved."};
     }
+    if(["documents_save","tasks_document"].includes(name))return {error:"Check Library visibility, task and item IDs. Use HTTPS and choose one existing folder or section."};
+    if(name==="deliverables_save")return {error:"Check the enabled Deliverables view, ID, owner, date, status and link."};
+    if(name==="initiatives_link")return {error:"Use a valid Overview link, existing link ID or in-range move position."};
     if(name==="teams_member_save")return {error:"Use a unique name and type for creation. For edits keep the exact name and type. Agents need an existing human supervisor. Check fields and supply a change."};
     if(name==="tasks_save"&&args.task?.parentId)
       return {error:"Choose a top-level work task in this initiative and the same section. Check dates, assignees, status and inherited prerequisites. No change saved."};

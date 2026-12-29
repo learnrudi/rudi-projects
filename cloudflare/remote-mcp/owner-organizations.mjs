@@ -1,3 +1,4 @@
+import {nativeContent} from "./owner-content.mjs";
 import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
 import {workforceTools} from "./workforce-management.mjs";
 import {management} from "./workforce-catalog.mjs";
@@ -92,7 +93,6 @@ async function portalGuard(env,p,user,actor){
 }
 
 async function authorized(target,identity,key,args,write){
-  if(key==="documents_save")return denied;
   if(key.startsWith("workforce_"))return workforce(target,identity,key,args);
   if(workflowTool(key))return operationRequest(target,identity,key,args);
   const store=ownerStore(target,identity);
@@ -113,6 +113,9 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if(nativeContent(key,args)&&(organization!=="rudi"||!actor||env.ORGANIZATION))return denied;
+    if(key==="documents_save"&&organization==="rudi"&&
+      (!args.document||Object.keys(args).some(k=>!["id","revision","requestId","preview","document"].includes(k))))return denied;
     if(workforceTools.includes(key)){
       if(!actor||organization!==base.id||env.ORGANIZATION)return denied;
       return {...await management(env,actor,key,args),organization};

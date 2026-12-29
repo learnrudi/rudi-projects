@@ -1,6 +1,7 @@
 import {z} from "zod";
 import {validatePlan,memberTasks} from "../../src/plan.mjs";
 
+export const agentDetails=["connectors","context","permissions"];
 const person=z.string().min(1).max(100).regex(/^[^,]+$/);
 export const memberFields={
   profileId:z.uuid().optional().describe("Reuse an existing directory_list profile on creation only. Match member.name and member.type exactly. Set local role and agent supervision separately."),
@@ -11,13 +12,16 @@ export const memberFields={
     type:z.enum(["human","agent"]).optional().describe("Required for creation. Cannot change."),
     role:z.string().max(120).optional(),responsibilities:z.string().max(600).optional(),teamGroup:z.string().max(80).optional(),
     skills:z.string().max(600).optional().describe("Agent skill labels separated by · with spaces."),
+    connectors:z.string().max(600).optional().describe("Agent labels only. Never include credentials."),
+    context:z.string().max(600).optional().describe("Private assignment context for this supervised agent."),
+    permissions:z.string().max(600).optional().describe("Descriptive limits only. Grants no access."),
     supervisor:person.optional().describe("Exact name of the human supervising this agent.")
   })
 };
 export const inboxFields={id:z.uuid(),name:person,offset:z.int().min(0).max(1000000).optional(),
   limit:z.int().min(1).max(25).optional()};
 
-// Use only the same projected fields as teams_list and tasks_list. A named
+// Use only the public Team fields here, even on a detailed owner read. A named
 // inbox has no effect on the authenticated person's My work identity.
 export function inbox(view,{name,offset=0,limit=10}){
   if(!view?.team||!view.schedule)return;
@@ -44,7 +48,7 @@ export function patchMember(plan,{previous,member:input}){
   if(previous!==undefined&&(!old||member.name!==previous||member.type&&member.type!==old.type))
     throw Error("Identity change.");
   const profile={...old,...member};
-  if(profile.name.trim()!==profile.name||profile.type==="human"&&("skills" in member||"supervisor" in member))
+  if(profile.name.trim()!==profile.name||profile.type==="human"&&["skills","supervisor",...agentDetails].some(k=>k in member))
     throw Error("Invalid profile.");
   if(profile.type==="agent"&&!plan.team.some(m=>m.type==="human"&&m.name===profile.supervisor))
     throw Error("Human supervisor required.");

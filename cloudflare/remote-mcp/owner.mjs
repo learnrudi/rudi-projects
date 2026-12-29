@@ -14,10 +14,11 @@ import {tools} from "./server.mjs";
 import {mutations} from "./owner-changes.mjs";
 import {organizationRouter} from "./owner-organizations.mjs";
 import {identityPage,principal} from "./owner-identity.mjs";
+import {contentReads,contentWrites,extendedReads} from "./owner-content.mjs";
 import {inboxFields} from "./owner-team.mjs";
 
 // The Owner Worker ships independently of the installed Workspace stack.
-const ownerVersion="0.9.36";
+const ownerVersion="0.9.38";
 const host="https://workspace-mcp.learnrudi.com";
 const aliases={projects_list:"initiatives_list",projects_read:"initiatives_read",projects_team:"teams_list",
   projects_tasks:"tasks_list",projects_report:"initiatives_report",projects_documents:"documents_list"};
@@ -77,6 +78,11 @@ function createServer(route,writer){
         {...selector,...fields,id,commentOffset},true,args=>route(key,args));
       continue;
     }
+    if(extendedReads[key]){
+      const [help,more]=extendedReads[key];
+      register(aliases[key],help,{...selector,...fields,id,...more},true,args=>route(key,args));
+      continue;
+    }
     const help=key==="workspace_context"?"Check current scope and writes. In RUDI compare serverVersion and managementFields with the tools loaded in this chat. Refresh stale clients before editing.":description;
     register(aliases[key]??key,help,{...selector,...fields,...(fields.id?{id}:{})},true,args=>route(key,args));
   }
@@ -84,9 +90,12 @@ function createServer(route,writer){
     {organization:z.literal("rudi"),id:z.uuid(),taskId:z.string().min(1).max(80).optional()},true,args=>route("tasks_prerequisites",args));
   register("teams_inbox","List tasks directly assigned to one exact human or AI Team name, including shared and completed work. Use workspace_my_work for your linked supervision.",
     {...selector,...inboxFields},true,args=>route("teams_inbox",args));
+  const native={organization:z.literal("rudi")};
+  for(const [name,description,fields] of contentReads)
+    register(name,description,{...native,...fields},true,args=>route(name,args));
   for(const [name,description,fields] of mutations)
-    register(name,description,{...selector,...fields},false,args=>route(name,args,true));
-  if(writer)registerDocuments(register,route);
+    register(name,description,{...(contentWrites.includes(name)?native:selector),...fields},false,args=>route(name,args,true));
+  registerDocuments(register,route,writer);
   registerWorkflows(register,route,organization);
   registerSetup(register,route,organization);
   registerUnitChanges(register,route);

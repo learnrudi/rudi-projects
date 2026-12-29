@@ -11,7 +11,23 @@ unit separately when `canChangeStatus` or `canAssignBusinessUnit` permits that
 action. Shared views stay read-only.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-Use an authorized local plan with the 0.9.37 tools. Confirm the organization,
+For RUDI Owner 0.9.38, verify `workspace_context` and the loaded fields before
+using these edits on a writable initiative. Send `organization: "rudi"`, the
+initiative UUID, current revision and a unique request ID. Preview first and
+read back by ID. Reuse an unchanged request on retry.
+
+- Use `documents_save` with `document` for an HTTPS Library reference or a
+  metadata patch. Use `tasks_document` to link or unlink by task and document
+  IDs. Read `documents_list` by `recordId` or `taskId`. Upload files in the web
+  Library. Portal file saves require separate enrollment.
+- Use `deliverables_list` and `deliverables_save` for enabled outputs. For
+  Overview links use `initiatives_read` with `includeLinks` and `initiatives_link`.
+- Read `initiatives_connections` and edit `connections` on create or update.
+  Use `teams_list` with an exact `memberName` for private agent details. Keep
+  `connectors`, `context` and `permissions` on the supervised placement.
+  Labels confer no authority. Never copy private notes to another placement.
+
+Use an authorized local plan with the 0.9.38 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
 JSON inputs. Run `rudi-workspace --help tasks document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest

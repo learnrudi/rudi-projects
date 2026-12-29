@@ -15,6 +15,7 @@ import {taskReport} from "../../src/task-manager.mjs";
 import {hostedPrerequisites,changePrerequisite,prerequisiteReport} from "./owner-prerequisites.mjs";
 import {inbox} from "./owner-team.mjs";
 
+import {contentWrites,contentReceipt} from "./owner-content.mjs";
 import {scope,portfolioOwner,metadataOnly} from "./owner-scope.mjs";
 const columns="SELECT i.plan_uuid AS id,p.slug,p.revision,m.role,s.member AS linkedMember,";
 const encoder=new TextEncoder();
@@ -43,7 +44,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","tasks_prerequisite"].includes(n)),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply"]:[])]};
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?["documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply"]:[])]};
     if(name==="tasks_prerequisites")return prerequisiteReport(primary(),email,args);
     if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
@@ -70,7 +71,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       if(!event)return;
       const details=JSON.parse(event.details);
       if(details.fingerprint!==fingerprint)return conflict;
-      return {id:row.id,revision:row.revision,appliedRevision:event.applied,taskId:details.taskId,duplicate:true};
+      return {id:row.id,revision:row.revision,appliedRevision:event.applied,taskId:details.taskId,...contentReceipt(details),duplicate:true};
     };
     const row=await lookup();
     if(row){
@@ -123,7 +124,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       ...(name==="initiatives_section"?{sections:JSON.parse(document).sections}:{}),
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
-    if(external&&row.document===document)return {id:row.id,revision:row.revision,taskId,unchanged:true};
+    if((external||name==="tasks_document")&&row.document===document)
+      return {id:row.id,revision:row.revision,taskId,...contentReceipt(change),unchanged:true};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
     const statements=refs?.guards??intake?.guards??[];
     if(create){
@@ -149,7 +151,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     if(unit.statement)statements.push(unit.statement(db,slug??row.slug,revision));
     if(reuse)statements.push(...reuseStatements(db,{email,slug:row.slug,revision,
       profileId:reuse,member:changes.member}));
-    const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source,action:name,taskId,fingerprint}}]);
+    const event=appendEvents(slug??row.slug,revision,[{key,details:{...details,source,action:name,taskId,...contentReceipt(change),fingerprint}}]);
     statements.push(db.prepare(event.sql).bind(...event.params));
     await db.batch(statements);
     const saved=await lookup();

@@ -1,6 +1,6 @@
 # RUDI Workspace Owner MCP coverage
 
-For 0.9.36, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
+For 0.9.38, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
 The RUDI Owner context reports server version and management inputs. Use the
 selected initiative's permissions for access and check readiness separately.
 A preview with local task dependencies returns the proposed prerequisite IDs,
@@ -85,20 +85,11 @@ Other memberships, portals, tabs and initiative types can narrow the options.
 
 ## Documents
 
-Use `documents_list` to search by title with `query` or filter by `taskId`.
-It returns permitted metadata, including item IDs, titles, kinds and linked
-task IDs when the schedule is visible. Use the [web Library](../README.md#workspace-branding-and-library)
-to upload a file or open it. In a reviewed setup, `workforce_apply` can
-add an HTTPS link and attach a new or existing item to tasks.
-A URL in a comment stays in the thread and creates no Library entry.
-
-The [local MCP](../SHARING.md#library-and-connection-tools) operates on local
-plans. Its `documents_save` can add HTTPS links or edit metadata and
-`tasks_document` can link and unlink existing items. Neither uploads files.
-Those edits stay in the local plan. The local tools also cover deliverables,
-outreach records and dependency editing.
-
-Unlinking documents, deleting documents and editing existing deliverables still require the Workspace editor.
+In 0.9.38, writable RUDI initiatives support direct HTTPS Library references,
+metadata edits and task link or unlink by stable IDs. File bytes stay in place.
+Use the [private content guide](remote-mcp.md#manage-private-library-items-deliverables-and-links)
+for the inputs, portal boundaries, deliverables, Overview links, connection
+labels and placement fields. Use the web Library for RUDI uploads and removal.
 
 ## Historical action checklist
 

@@ -7,6 +7,8 @@ import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus} from
 import {projectView,readProject} from "./reads.mjs";
 import {hostedPrerequisites} from "./owner-prerequisites.mjs";
 import {ownerTasks} from "./owner-tasks.mjs";
+import {ownerContent} from "./owner-content-read.mjs";
+import {nativeContent,hasOutputs} from "./owner-content.mjs";
 import {inbox} from "./owner-team.mjs";
 
 // The owner endpoint authenticates the RUDI workspace owner. Per-plan access
@@ -69,8 +71,11 @@ export async function readPortfolio(db,email,name,args,rudi){
   }
   const row=await db.prepare(columns+"p.document"+from+" AND i.plan_uuid=?").bind(email,1,args.id).first();
   const view=projection(row,rudi);
-  const data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
-  if(!data)return {error:"Initiative or view unavailable."};
+  const privateOwner=rudi&&row?.writable===1&&view?.summary.role==="owner";
+  if(nativeContent(name,args)&&!privateOwner)return {error:"Initiative or view unavailable."};
+  let data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
+  if(privateOwner)data=ownerContent(row,view,name,args,data);
+  if(!data||data.error)return {error:"Initiative or view unavailable."};
   if(name==="projects_read"&&row.role==="owner"){
     const plan=JSON.parse(row.document);
     data.capabilities=capabilitiesFor(plan);
@@ -81,7 +86,7 @@ export async function readPortfolio(db,email,name,args,rudi){
         " AND p.slug IN (SELECT operation FROM workspace_support WHERE project=? UNION SELECT project FROM workspace_support WHERE operation=?) ORDER BY i.plan_uuid")
         .bind(email,row.slug,row.slug).all();
       if(links.results.length)data[plan.type==="role"?"setupProjects":"supports"]=links.results;
-      if(availableTabs(plan).includes("deliverables")&&plan.deliverables?.length)
+      if(hasOutputs(plan,availableTabs(plan))&&plan.deliverables?.length)
         data.deliverables=plan.deliverables.map(({id,name,owner,due,status,criteria})=>({id,name,owner,due,status,criteria}));
     }
   }
@@ -93,7 +98,7 @@ export async function readPortfolio(db,email,name,args,rudi){
     if(name==="projects_tasks")ownerTasks(row,data,args,refs);
     else{
       const plan=JSON.parse(row.document);
-      if(!availableTabs(plan).includes("deliverables"))delete plan.deliverables;
+      if(!hasOutputs(plan,availableTabs(plan)))delete plan.deliverables;
       const report=taskReport(plan,new Date(),refs.read);
       if(detailed){
         Object.assign(data,report,{id:row.id,type:view.summary.type});
