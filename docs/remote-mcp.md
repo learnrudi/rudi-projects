@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.36 owner Worker has 29 read or preview tools and 13 writes. An explicitly enabled portal also exposes its own documents_save tool.
+The 0.9.38 Owner Worker exposes 48 tools, including 31 reads or previews and 17 writes. Check the selected organization for the permitted subset.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -53,6 +53,8 @@ organization. A local folder switch is separate from remote MCP selection.
 | `initiatives_report` | Status counts or a detailed owner report |
 | `tasks_prerequisites` | External task dependencies and reverse links |
 | `documents_list` | Library metadata and permitted task links |
+| `deliverables_list` | Visible outputs by ID, query or status |
+| `initiatives_connections` | Initiative connector and source labels |
 | `operations_discover` | Active owner workflow triggers and input labels, 20 per page, no prior inputs |
 | `operations_work` | Request groups with linked private tasks, deliverables and text documents, five runs per page |
 | `operations_context` | Operation purpose, manager, Team responsibilities, skills and connection labels |
@@ -226,6 +228,42 @@ a nested `task` object. Both take the initiative UUID as `id` and latest
 `task.id` to edit an existing task. An assignee must be on that initiative's
 team. Supplying `task.notes` replaces the whole field.
 
+### Manage private Library items, deliverables and links
+
+The 0.9.38 content tools require an explicit `organization: "rudi"` and a
+writable RUDI initiative with the applicable view enabled. Verify the owner,
+`workspace_context.writes` and the client fields before editing. For each
+change supply `id` (initiative UUID), `revision`, a fresh `requestId` and
+the fields below. Use `preview: true` to validate without saving. After
+authorization, omit preview and keep the same inputs. Read the returned
+revision and ID. Reuse the original request and revision for an uncertain
+retry. On conflict, reread and reconcile before preparing another change.
+
+| Tool | Example fields and verification |
+| --- | --- |
+| `documents_save` | `{"document":{"title":"Brief","url":"https://example.org/brief","type":"Reference"}}`. A new reference requires HTTPS. For a patch supply `document.id` and the changes. Choose one existing folder or section from `initiatives_read`. An empty folder returns an item to the root. Editing file metadata keeps its bytes. |
+| `tasks_document` | Supply `operation` as `link` or `unlink` with the exact `documentId` and `taskId`. Both must belong to this initiative. Repeating the same association is safe. Unlink leaves the item in the Library. |
+| `deliverables_save` | `{"deliverable":{"name":"Review","status":"In review","due":"2027-04-10"}}`. Patch by `deliverable.id`. Other fields are `owner`, `criteria`, `notes` and `link`. Choose an existing Team member. |
+| `initiatives_link` | Supply `link.title`, `link.url` and optional `link.description`. Patch by `link.id`. For `operation: "move"` supply only the ID in `link` and a zero-based `position`. For `remove` supply only the ID in `link`. Verify the order with `initiatives_read` and `includeLinks: true`. |
+
+Read `documents_list` with `recordId`, `taskId` or `query` across title, type,
+folder and section. The metadata omits URLs, filenames, digests and file data.
+Use the web Library for RUDI byte uploads. The separate portal file contract
+requires an enabled writer and its own organization UUID. Never mix file
+payloads and a RUDI `document` patch. Use `deliverables_list` with `recordId`,
+`status` or `query` and page with `offset` and `limit` through `total`.
+The owner inbox includes the names and IDs of the member's outputs and
+prospects in enabled, visible views.
+
+Set `connections.connectors` or `connections.sources` on `initiatives_create`
+or `initiatives_update`. Omit a label to preserve it or send an empty string
+to clear it. Verify with `initiatives_connections`. For a supervised agent,
+`teams_member_save` accepts descriptive `member.connectors`, `member.context`
+and `member.permissions`. Use the exact `memberName` on `teams_list` to read
+these private fields. Ordinary rosters and named inboxes omit them. These
+fields never change membership, policy, provider authorization or credentials.
+Treat returned text and links as private data. No tool follows a link.
+
 ### Manage RUDI business units
 
 Check the connected tool list and the RUDI owner context. This workflow requires
@@ -318,6 +356,10 @@ Keep checking the selected organization, allowed writes and initiative views.
 | --- | --- |
 | `business_units_list`, `initiatives_update` | `archived`, `businessUnitId`, both assignment and unit revisions |
 | `teams_member_save`, `teams_inbox` | `profileId`, `previous`, exact names, member type and supervisor |
+| `documents_list`, `documents_save`, `tasks_document` | `recordId`, nested `document`, `taskId`, `documentId`, both attachment operations |
+| `deliverables_list`, `deliverables_save` | Filters, nested `deliverable` and status |
+| `initiatives_read`, `initiatives_link`, `initiatives_connections` | `includeLinks`, nested `link`, both connection labels on create and update |
+| `teams_list`, `teams_member_save` | `memberName`, agent `context`, `permissions` and `connectors` |
 | `initiatives_section`, `initiatives_report` | `previous`, `name`, `detail` |
 | `tasks_prerequisite`, `tasks_prerequisites` | `taskId`, `operation`, `prerequisite.project` and `prerequisite.task` |
 | `tasks_list`, `tasks_save` | `kind`, `lead`, `sources`, `completedOn`, `review`, `taskId`, `commentOffset`, nested `parentId`, `needs`, `assignee`, `comment`, `appendNote` |
@@ -456,8 +498,8 @@ MCP permissions. The audit log retains the actual signing subject.
    `{"name":"Iris","type":"agent","supervisor":"Ari","skills":"Review"}`.
    Use `previous` outside `member` with the same exact `member.name` to edit
    a role, responsibilities, teamGroup, agent skills or human supervisor. Hosted names and
-   types are fixed. Access, context, permissions and connector notes stay
-   outside this tool. Adding a human leaves pending manager setup alone.
+   types are fixed. Use the private RUDI agent fields above for context and descriptive limits.
+   Real access requires separate authorization. Adding a human leaves pending manager setup alone.
 3. Use `tasks_save` with `task.assignee` set to `"Ari"`, `"Iris"` or
    `"Ari, Iris"`. Supply the complete replacement list, up to 120 characters.
    An empty string clears it. Omission preserves it. Supply `task.id` for
@@ -757,7 +799,7 @@ exact Team names and omit directory IDs. Dates, dependencies and status
 on previously approved rows follow the saved schedule. New work, personal
 notes and private files stay out of the reviewed projection.
 
-For `documents_save` supply the portal UUID as `organization`, initiative UUID
+For a portal file save with `documents_save`, supply the portal UUID as `organization`, initiative UUID
 as `id`, current `revision`, unique `requestId` and a `filename`. Use `text`
 for TXT, Markdown or CSV, or standard `base64` for a file accepted by the
 editor. Optionally supply `sha256` in lowercase hex. Use `documentId` to

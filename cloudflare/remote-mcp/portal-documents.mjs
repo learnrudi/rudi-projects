@@ -1,14 +1,15 @@
 import {z} from "zod";
 import {validatePlan,libraryLimit,libraryFileLimit} from "../../src/plan.mjs";
+import {documentPatch} from "./owner-content.mjs";
 import {checksum,fileKey,readFileBytes,several} from "../storage.mjs";
 
 const encoder=new TextEncoder();
 const id=z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 export const fileBodyLimit=1_450_000;
 
-export function registerDocuments(register,route){
-  register("documents_save","Owner-enabled portals only. Supply filename and either text (.txt, .md, .csv) or standard base64 (up to 1 MiB). Optional documentId replaces that file and retains the previous bytes. To link an existing document, pass only documentId and taskId with the required fields. Never publishes a file.",{
-    organization:z.uuid(),id:z.uuid(),revision:z.string().min(1).max(100),
+export function registerDocuments(register,route,writer){
+  register("documents_save","In RUDI provide only document to add an HTTPS link or patch Library metadata by document.id. Use tasks_document for attachments. Owner-enabled portals only. Supply filename and either text (.txt, .md, .csv) or standard base64 (up to 1 MiB). Optional documentId replaces that file and retains the previous bytes. To link an existing document, pass only documentId and taskId with the required fields. Never publishes a file.",{
+    organization:writer?z.union([z.literal("rudi"),z.uuid()]):z.literal("rudi"),document:documentPatch.optional(),id:z.uuid(),revision:z.string().min(1).max(100),
     requestId:z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/),preview:z.boolean().optional(),
     documentId:id.optional(),taskId:z.string().min(1).max(100).optional(),
     filename:z.string().min(1).max(180).optional(),title:z.string().min(1).max(120).optional(),

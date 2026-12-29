@@ -129,6 +129,17 @@ and compare the detailed report with the other client's readback. Verify
 stale edits, access loss and cycles fail safely. Compare with the browser
 journeys in `test/interactive.py` and `test/prerequisites.py`.
 
+### Verify Owner content edits in 0.9.38
+
+Run `node --test cloudflare/checks/remote-mcp-content.mjs` with the locked
+Worker dependencies. In separate disposable projects, have both installed
+hosts discover 48 tools, preview and save a Library reference, link the item
+to a task, create a deliverable, save an Overview link, update connection
+labels and update a supervised agent's private fields. Check both clients'
+own and opposite records by ID and revision. Verify preview immutability,
+stale revisions, retry receipts, member revocation, hidden tabs, metadata
+redaction and preserved file digests. Use no production records or runs.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions

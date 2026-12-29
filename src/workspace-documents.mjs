@@ -1,4 +1,3 @@
-import {randomUUID} from "node:crypto";
 import {validatePlan,withTaskLinks} from "./plan.mjs";
 
 // Local tools expose relationships and display metadata only. Never include
@@ -34,12 +33,12 @@ export function documents(plan,{recordId,query,taskId,offset=0,limit=10}){
   return {total:found.length,offset,items:found.slice(offset,offset+limit).map(item=>describe(item,links))};
 }
 
-export function editDocument(plan,patch){
+export function editDocument(plan,patch,listed){
   const library=plan.library??{items:[],folders:[]};
   const items=library.items.slice();
   if(patch.id===undefined){
     if(!patch.title||!patch.url)throw Error("Supply a title and an HTTPS link.");
-    items.push({...patch,id:randomUUID()});
+    items.push({...patch,id:crypto.randomUUID()});
   }else{
     const index=items.findIndex(item=>item.id===patch.id);
     if(index<0)throw Error("Unknown document ID.");
@@ -50,10 +49,10 @@ export function editDocument(plan,patch){
     if(patch.section!==undefined)item.folder="";
     items[index]=item;
   }
-  return validatePlan({...plan,library:{...library,items}});
+  return validatePlan({...plan,library:{...library,items}},listed);
 }
 
-export function setTaskDocument(plan,{taskId,documentId,operation}){
+export function setTaskDocument(plan,{taskId,documentId,operation},listed){
   checkTask(plan,taskId);
   const library=plan.library;
   if(!library?.items.some(item=>item.id===documentId))throw Error("Unknown document ID.");
@@ -62,7 +61,7 @@ export function setTaskDocument(plan,{taskId,documentId,operation}){
   const match=link=>link.taskId===taskId&&link.documentId===documentId;
   if(current.some(match)===(operation==="link"))return plan;
   const links=operation==="link"?[...current,{taskId,documentId}]:current.filter(link=>!match(link));
-  return validatePlan({...plan,library:withTaskLinks(library,links)});
+  return validatePlan({...plan,library:withTaskLinks(library,links)},listed);
 }
 
 export function documentReceipt(plan,args){

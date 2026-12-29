@@ -11,14 +11,14 @@ test("a cached Owner client can compare its fields to the active server without 
   const {client,route}=await identityFixture(t,true);
   const {sdk,read,call}=await client();
   const context=await read("workspace_context",scope);
-  assert.equal(context.serverVersion,"0.9.36");
+  assert.equal(context.serverVersion,"0.9.38");
   assert.equal(context.serverVersion,sdk.getServerVersion().version);
   const fields=context.managementFields;
   const tools=new Map((await sdk.listTools()).tools.map(tool=>[tool.name,tool.inputSchema.properties]));
   for(const [name,signature] of Object.entries(fields)){
     const props=tools.get(name);
     assert.deepEqual(signature.fields??signature,Object.keys(props));
-    for(const key of ["task","member","file","prerequisite"])if(signature[key])
+    for(const key of ["task","member","file","prerequisite","document","deliverable","link"])if(signature[key])
       assert.deepEqual(signature[key],Object.keys(props[key].properties));
   }
   assert.deepEqual(fields.tasks_save.kinds,tools.get("tasks_save").task.properties.kind.enum);

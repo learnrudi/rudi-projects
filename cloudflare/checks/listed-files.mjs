@@ -75,11 +75,15 @@ test("a save keeps listed files, stores new ones and can restore a removed one",
   const added={...plan,library:{...plan.library,items:[...plan.library.items,small("map","Harbor map")]}};
   const second=await w.save(added,(await renamed.json()).revision);
   assert.equal(second.status,200);
+  // Consume each save receipt before another fixture request can drain it.
+  const {revision:addedRevision}=await second.json();
   assert.equal(await (await w.send(w.path+"/files/map")).text(),"Harbor map");
   assert.ok(!JSON.stringify(await w.stored()).includes('"data"'));
-  const removed=await w.save({...plan,library:{...plan.library,items:[plan.library.items[1]]}},(await second.json()).revision);
+  const removed=await w.save({...plan,library:{...plan.library,items:[plan.library.items[1]]}},addedRevision);
+  assert.equal(removed.status,200);
+  const {revision:removedRevision}=await removed.json();
   assert.equal((await w.send(w.path+"/files/brief")).status,404);
-  assert.equal((await w.save(plan,(await removed.json()).revision)).status,200);
+  assert.equal((await w.save(plan,removedRevision)).status,200);
   assert.equal(await (await w.send(w.path+"/files/brief")).text(),"Harbor brief");
 });
 
