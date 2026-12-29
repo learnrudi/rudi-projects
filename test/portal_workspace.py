@@ -1,6 +1,7 @@
 """Run real portal pages offline with a reviewed viewer, a guest and the owner."""
 import base64
 import json
+import re
 from pathlib import Path
 from subprocess import Popen, PIPE
 from urllib.parse import urlsplit
@@ -128,6 +129,15 @@ def exercise(browser, pipe):
         context.close()
         assert not errors, errors
 
+    def check_vocabulary(page):
+        # Check rendered text and accessibility labels, not scripts, routes or storage keys.
+        labels = page.locator("[aria-label]:visible,[title]:visible,img[alt]:visible").evaluate_all(
+            "els => els.flatMap(el => ['aria-label','title','alt'].map(k => el.getAttribute(k) || ''))")
+        copy = " ".join([page.title(), page.locator("body").inner_text(), *labels])
+        assert not re.search(r"workforce|rudi[ -]projects?\b|project guest|plan access", copy, re.I)
+        for href in page.locator("a[href]:visible").evaluate_all("els => els.map(el => el.href)"):
+            assert urlsplit(href).hostname != "rudi-projects.learnrudi.com"
+
     def navigate(page, name, multiple=False):
         nav = page.get_by_role("navigation", name="Workspace", exact=True)
         expected = ["Overview", "Portfolio", "Team", "Settings"] if multiple else ["Overview", "Team", "Settings"]
@@ -135,6 +145,7 @@ def exercise(browser, pipe):
         tab = nav.get_by_role("link", name=name, exact=True)
         tab.press("Enter")
         expect(tab).to_have_attribute("aria-current", "page")
+        check_vocabulary(page)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errors, errors
 
@@ -163,6 +174,7 @@ def exercise(browser, pipe):
         expect(page.locator("#teamTab")).to_have_attribute("aria-pressed", "true")
         page.go_back()
         navigate(page, "Settings")
+        expect(page.get_by_role("heading", name="Initiative access")).to_be_visible()
         expect(page.locator(".accessRow")).to_contain_text("View only")
         expect(page.locator(".accessLinks,main button,.peopleSelect,.personalCard")).to_have_count(0)
         page.goto(origin + "/workspace/#portfolio")
@@ -174,6 +186,19 @@ def exercise(browser, pipe):
         expect(page.locator("#ganttTab")).to_have_attribute("aria-pressed", "true")
         page.close()
         print("PASS reviewed workspace, keyboard, deep links and layout at", width)
+
+    for role, path in (("view", site["view"]), ("guest", site["shared"])):
+        assert send(role=role, tabs=["overview", "team", "tasks", "gantt", "library"])
+        for width in (390, 768, 1180, 1280):
+            page = visit(role, path, width)
+            for key in ("overview", "team", "gantt", "list", "library"):
+                tab = page.locator("#" + key + "Tab")
+                tab.click()
+                expect(tab).to_have_attribute("aria-pressed", "true")
+                check_vocabulary(page)
+            page.close()
+    assert send(role="guest", tabs=["team"])
+    print("PASS branding, accessibility labels and destinations on all five viewer and guest tabs")
 
     for tabs in (["tasks"], ["gantt"], ["tasks","gantt"]):
         send(role="view", tabs=tabs)
@@ -220,6 +245,11 @@ def exercise(browser, pipe):
     page.locator(".workspaceHome").click()
     page.wait_for_url(origin + site["shared"] + "workspace")
     expect(page.locator("a[href*='#portfolio'],.portalTeam,.assignmentAccess")).to_have_count(0)
+    page.locator("#accountMenu summary").click()
+    page.locator("#openProfile").click()
+    expect(page.locator("#profileRole")).to_have_text("Workspace guest")
+    check_vocabulary(page)
+    page.keyboard.press("Escape")
     navigate(page, "Team")
     expect(page.locator(".openPerson")).to_have_count(10)
     send(role="guest", tabs=["library"])

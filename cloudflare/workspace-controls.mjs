@@ -47,7 +47,7 @@ function accountMenu(email,creator,role){
   toggle.title=email;
   menu.hidden=false;
   document.querySelector("#profileEmail").textContent=email;
-  document.querySelector("#profileRole").textContent=role??(creator?"Workspace owner":guestPortal?"Project guest":"Workspace guest");
+  document.querySelector("#profileRole").textContent=role??(creator?"Workspace owner":"Workspace guest");
   function closeMenu(){
     menu.open=false;
     toggle.focus({preventScroll:true});

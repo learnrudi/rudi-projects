@@ -8,7 +8,7 @@ function mountProjectPicker(projects,links){
   }
   const canLeave=()=>{
     if(!unsaved&&!failed)return true;
-    notice("Finish saving before switching projects.",false);
+    notice("Finish saving before switching initiatives.",false);
     return false;
   };
   if(projects.length<2){

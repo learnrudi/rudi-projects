@@ -87,7 +87,7 @@ test("workspace home and updates enforce tenant, owner, membership and audience"
     [view+"workspace?owner=true",viewers[0],"view",404]]){
     const response=await send(path,user,undefined,aud,origin,"application/json");
     assert.equal(response.status,status);
-    assert.match(await response.text(),/^(?:No access to this content\. Contact the project owner\.)?$/);
+    assert.match(await response.text(),/^(?:No access to this content\. Contact the initiative owner\.)?$/);
   }
   const single=await db.prepare("UPDATE members SET enabled=0 WHERE project='allowed'").run();
   assert.equal(single.meta.changes,1);

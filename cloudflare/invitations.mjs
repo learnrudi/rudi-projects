@@ -56,7 +56,7 @@ export async function notifyMember(env,actor,slug,email,code){
     "Sign in with "+email+" and enter the one-time code Cloudflare sends you.";
   const delivery=await sendProjectEmail(env,{to:email,subject:"Your RUDI Workspace invitation",
     text:["You have access to "+plan.name+" in RUDI Workspace.",access,"",
-      "Open your project",url,"",signIn,
+      "Open the initiative",url,"",signIn,
       "This link requires an approved account. If you weren’t expecting this invitation, you can ignore it."].join("\n")});
   return result(200,{delivery});
 }

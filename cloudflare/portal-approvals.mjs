@@ -50,9 +50,9 @@ export async function approveViewer(env,actor,project,config,input,allowed){
   const url=origin+"/shared/"+slug+"/";
   let delivery="skipped";
   if(sendInvite){
-    const title=String(review.title??"").replace(/[\r\n]+/g," ").trim()||"your project";
-    const text=`You have view-only access to ${title}.\n\nOpen the project\n${url}\n\nSign in with ${email} and enter the verification code sent to that address.\n\nIf you weren't expecting this invitation, you can ignore it.`;
-    delivery=await sendProjectEmail(env,{to:email,subject:"You're invited to "+title,text});
+    const title=String(review.title??"").replace(/[\r\n]+/g," ").trim()||"the shared initiative";
+    const text=`You have view-only access to ${title} in RUDI Workspace.\n\nOpen the initiative\n${url}\n\nSign in with ${email} and enter the verification code sent to that address.\n\nIf you weren't expecting this invitation, you can ignore it.`;
+    delivery=await sendProjectEmail(env,{to:email,subject:"RUDI Workspace invitation · "+title,text});
   }
   return {status:200,data:{...saved.data,delivery,url}};
 }

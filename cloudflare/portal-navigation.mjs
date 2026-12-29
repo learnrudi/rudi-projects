@@ -10,7 +10,7 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
   menu.className="commands projectMenu";
   menu.id="projectMenu";
   menu.popover="auto";
-  menu.setAttribute("aria-label","Project navigation");
+  menu.setAttribute("aria-label","Initiative navigation");
   document.body.append(menu);
   const portfolio=links.portfolio??"/projects/portfolio/gantt";
   const destinations=[];
@@ -40,14 +40,14 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
   }
   const workspace=portfolio==="/workspace/portfolio";
   if(!workspace)destination(portfolio,"Portfolio Gantt").classList.add("allProjects");
-  const heading=append("div","commandLabel",links.sample?"Examples":"Projects");
+  const heading=append("div","commandLabel",links.sample?"Examples":"Initiatives");
   const search=projects.length>=8?append("input","projectSearch",""):null;
   const list=append("div","projectList","");
   for(const project of projects)list.append(destination(projectPath(project),project.name));
   const optionsList=Array.from(list.children);
   if(search){
     search.type="search";
-    search.placeholder="Search projects";
+    search.placeholder="Search initiatives";
     search.setAttribute("aria-label",search.placeholder);
     search.autocomplete="off";
     heading.setAttribute("aria-live","polite");
@@ -58,12 +58,12 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
         link.hidden=!link.textContent.toLowerCase().includes(query);
         if(!link.hidden)matches++;
       }
-      heading.textContent=matches?"Projects · "+matches:"No matching projects";
+      heading.textContent=matches?"Initiatives · "+matches:"No matching initiatives";
       list.scrollTop=0;
     };
   }
   if(edit){
-    const action=append("button","editBrief","Edit project brief and dates");
+    const action=append("button","editBrief","Edit initiative brief and dates");
     action.type="button";
     action.onclick=()=>{menu.hidePopover();edit()};
   }
@@ -76,7 +76,7 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
   jump.onclick=event=>{if(!canLeave())event.preventDefault()};
   const trigger=add(strip,"button","projectPicker");
   trigger.type="button";
-  trigger.setAttribute("aria-label","Choose a project");
+  trigger.setAttribute("aria-label","Choose an initiative");
   trigger.append(button.querySelector("svg").cloneNode(true));
   strip.prepend(jump,trigger);
   revealSelectedTab();
@@ -96,8 +96,8 @@ function projectMenu(projects,{gantt,canLeave,edit,links={}}){
     control.addEventListener("click",()=>{anchor=control});
   }
   const label=()=>{
-    button.title="Switch project";
-    button.setAttribute("aria-label","Switch project, "+title.textContent);
+    button.title="Switch initiative";
+    button.setAttribute("aria-label","Switch initiative, "+title.textContent);
   };
   label();
   new MutationObserver(label).observe(title,{childList:true});

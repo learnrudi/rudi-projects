@@ -142,6 +142,7 @@ test("only a committed, checked grant sends the canonical link to the selected a
   assert.equal(message.to,guest);
   assert.equal(message.from,env.INVITE_FROM);
   assert.ok(message.text.includes(plan.name));
+  assert.ok(message.text.includes("Open the initiative"));
   assert.ok(message.text.includes(origin+"/shared/plans/"+slug));
   assert.ok(message.text.includes("one-time code"));
   const [{code}]=await members();

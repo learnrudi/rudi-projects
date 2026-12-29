@@ -109,17 +109,16 @@ async function start(){
   const data=await request(path.length?"identity":"list",saving?{withClients:true}:path.length?{}:{dashboard:true});
   const {email,creator}=data;
   if(guestPortal){
-    document.title="Project invitation · RUDI Workspace";
+    document.title="Initiative invitation · RUDI Workspace";
     const brand=document.querySelector(".workspaceLink");
     brand.removeAttribute("href");
-    brand.lastChild.textContent="Shared project";
     document.querySelector("#accountMenu a").remove();
   }
   accountMenu(email,creator);
   if(path[0]==="members")return members(path[1]);
   if(path[0]==="join"){
-    heading(guestPortal?"Open your shared project":"Join a plan","Accept only if you expected an invitation for "+email+".");
-    if(guestPortal)node(root,"p","This link works once. Bookmark the project after you open it.");
+    heading(guestPortal?"Open your shared initiative":"Join an initiative","Accept only if you expected an invitation for "+email+".");
+    if(guestPortal)node(root,"p","This link works once. Bookmark the initiative after you open it.");
     return button(root,"Accept invitation",async()=>{
       const {slug}=await request("accept",{code:path[1]});
       location.replace(destination(slug));
