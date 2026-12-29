@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 
 const url="https://workspace-mcp.learnrudi.com/mcp";
 export const directoryHelp=[
-  "rudi-projects directory list|target|assign [JSON] --owner [--bridge]",
+  "rudi-workspace directory list|target|assign [JSON] --owner [--bridge]",
   "list accepts query, offset and limit (1–25). target accepts an initiative id.",
   "assign requires id, revision, requestId, profileId and member with exact name, type and local role.",
   "AI members need a human supervisor on the destination. Set preview to true to check first.",

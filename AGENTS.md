@@ -1,8 +1,8 @@
 # RUDI Workspace development
 
 Start with [architecture](docs/architecture.md) and the [release checks](docs/release-checks.md).
-Keep the public name **RUDI Workspace**. Retain `rudi-projects` for the CLI
-and stack slug, `initiatives_*` for initiative actions, `projects_*` for compatibility, `rudi-workforce` for the primary skill
+Keep the public name **RUDI Workspace**. Use `rudi-workspace` for the CLI
+and primary skill, `rudi-projects` for the stack slug and existing scripts, `initiatives_*` for initiative actions, `projects_*` for compatibility, `rudi-workforce` as the shortcut
 and `role` for stored Operations. Use `scripts/product-brand.json` for brand settings.
 
 - For UI changes, previews and reviews, read the [design guidelines](docs/design-system.md)

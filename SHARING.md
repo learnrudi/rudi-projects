@@ -9,9 +9,9 @@ including empty pages. Check `writable` before an edit. Original projects,
 client-labeled RUDI plans and shared views are read-only in this connector.
 The local CLI and stdio MCP keep their folder scope and existing arguments.
 
-Use an authorized local plan with the 0.9.33 tools. Confirm the organization,
+Use an authorized local plan with the 0.9.34 tools. Confirm the organization,
 folder and initiative before editing. The CLI and MCP server use the same
-JSON inputs. Run `rudi-projects --help tasks document` for a schema without
+JSON inputs. Run `rudi-workspace --help tasks document` for a schema without
 opening a folder. Replace the example IDs and each revision with the latest
 returned values. On conflict reread, check what changed and reconcile.
 
@@ -29,12 +29,12 @@ and link it to a task. Use `initiatives read` to verify the task ID. Use the doc
 in the save receipt. The examples assume a verified flat folder in `$plans`.
 
 ```sh
-rudi-projects initiatives connections '{"id":"example"}' --direct --dir "$plans"
-rudi-projects initiatives update '{"id":"example","revision":"<latest>","connections":{"sources":"Orders · Inbox"}}' --direct --dir "$plans"
-rudi-projects initiatives read '{"id":"example"}' --direct --dir "$plans"
-rudi-projects documents save '{"id":"example","revision":"<latest>","document":{"title":"Review guide","url":"https://example.org/guide"}}' --direct --dir "$plans"
-rudi-projects tasks document '{"id":"example","revision":"<latest>","taskId":"<task>","documentId":"<document>","operation":"link"}' --direct --dir "$plans"
-rudi-projects documents list '{"id":"example","taskId":"<task>"}' --direct --dir "$plans"
+rudi-workspace initiatives connections '{"id":"example"}' --direct --dir "$plans"
+rudi-workspace initiatives update '{"id":"example","revision":"<latest>","connections":{"sources":"Orders · Inbox"}}' --direct --dir "$plans"
+rudi-workspace initiatives read '{"id":"example"}' --direct --dir "$plans"
+rudi-workspace documents save '{"id":"example","revision":"<latest>","document":{"title":"Review guide","url":"https://example.org/guide"}}' --direct --dir "$plans"
+rudi-workspace tasks document '{"id":"example","revision":"<latest>","taskId":"<task>","documentId":"<document>","operation":"link"}' --direct --dir "$plans"
+rudi-workspace documents list '{"id":"example","taskId":"<task>"}' --direct --dir "$plans"
 ```
 
 For a categorized workspace include `--workspace-tree` on every call. For the single-level layout use `--initiative-tree`.
@@ -508,7 +508,7 @@ hyphens). A run update needs the current **run** `version`. On conflict read
 again and reconcile. Never retry an uncertain action with a new key. A claim
 coordinates participating hosts. It never proves provider access or execution.
 
-Local CLI and stdio MCP use the same JSON. See `rudi-projects --help runs start`.
+Local CLI and stdio MCP use the same JSON. See `rudi-workspace --help runs start`.
 Keep the verified directory options on every call. Local changes advance the
 file revision. A repeated start key is refused. Reopen the saved run after an
 interruption. Local Operations with workflows use file format 6 and the

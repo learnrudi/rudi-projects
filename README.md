@@ -28,7 +28,7 @@ profile ID. Pass `profileId`, the existing name and type, and a destination role
 Review the fresh initiative revision first. Do not infer identity from names or copy
 private context between initiatives. Check the new membership and the returned revision.
 
-For the online CLI run `rudi-projects --help directory`. The separate `--owner` commands
+For the online CLI run `rudi-workspace --help directory`. The separate `--owner` commands
 `directory list`, `directory target` and `directory assign` use the hosted owner connection.
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
@@ -110,9 +110,9 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.33 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.34 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
-commands with `rudi-projects --help initiatives create`. Prefer MCP names
+commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
 and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
 aliases for the same actions. Use only one name per edit. The restricted
@@ -131,7 +131,7 @@ and Pipeline. Older campaign records without capabilities keep Outreach.
 Changing the displayed tools preserves existing records. Tool visibility
 does not change access. Local commands never select a hosted plan by name.
 
-Use the [CLI and MCP reference](docs/cli-mcp.md) for the shared local commands. Read initiative labels, edit a connector or source description, group teammates, search the Library and link existing documents to tasks. The [worked example](SHARING.md#library-and-connection-tools) shows how to verify each edit. Use `rudi-projects --help <command>` to inspect the exact input schema without opening a plan.
+Use the [CLI and MCP reference](docs/cli-mcp.md) for the shared local commands. Read initiative labels, edit a connector or source description, group teammates, search the Library and link existing documents to tasks. The [worked example](SHARING.md#library-and-connection-tools) shows how to verify each edit. Use `rudi-workspace --help <command>` to inspect the exact input schema without opening a plan.
 
 | Guide | Use it for |
 | --- | --- |
@@ -166,15 +166,16 @@ For an enrolled working directory, the [Codex connection](tools/codex-progress/R
 
 | Example in Codex | What the agent does |
 | --- | --- |
-| `$rudi-workforce` | Lists initiatives in the active organization and routes follow-up requests. |
+| `$rudi-workspace` | Lists initiatives in the active organization and routes follow-up requests. |
 | `$rudi-initiatives open Launch Plan` | Verifies the match before opening it. Also supports list, find, create and edit. |
 | `$rudi-initiative-manager review the selected team` | Checks the adaptive team. Changes require authorized work and a verified selection. |
 | `$rudi-task-manager what is blocked?` | Reports on the selected initiative without editing it. |
 
 Workspace is the primary operator. Install companions with
-`rudi install stack:rudi-projects --with-related-skills`. Existing local
-`$rudi-project` and `$rudi-projects` shortcuts still route to Workspace.
-Use the `rudi-projects` CLI or the initiative and task MCP tools. Existing
+`rudi install stack:rudi-projects --with-related-skills`. Use
+`$rudi-workspace` or its shortcut `$rudi-workforce`. The older skill shortcuts
+`$rudi-project` and `$rudi-projects` are retired.
+The `rudi-workspace` CLI keeps `rudi-projects` available for existing scripts. Existing
 `projects_*` calls still work through compatibility aliases.
 The agent host runs these skills within the user's existing permissions.
 

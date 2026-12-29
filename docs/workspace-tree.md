@@ -53,7 +53,7 @@ The plan, team, schedule, tasks, structured deliverables and Library are saved i
 
 ## Try it with fictional data
 
-Run from the application checkout with Node 24. The example uses a fresh temporary folder. An installed CLI that lists `--workspace-tree` in its help can replace `node scripts/projects.mjs` with `rudi-projects`.
+Run from the application checkout with Node 24. The example uses a fresh temporary folder. An installed CLI that lists `--workspace-tree` in its help can replace `node scripts/projects.mjs` with `rudi-workspace`.
 
 ```sh
 root="$(mktemp -d)"
@@ -77,7 +77,7 @@ Only `create` builds a new initiative. It creates missing category directories a
 | Original owner folder with `<id>/initiative.rudi.json` | `--initiative-tree` | Open existing one-level and flat plans with the original folder identity |
 | Original folder with `<id>.rudi.json` | None | Use the existing flat workflow |
 
-Choose one layout per call. Neither tree mode follows registrations, uses the default MCP profile or falls back to another directory. Keep the root fixed for dependencies. Opening one category as an independent workspace can change which prerequisites are available. The CLI name `rudi-projects`, MCP prefix `projects_*`, skill ID `rudi-workforce`, existing links and saved `role` type remain compatible. In the interface **Role** still describes a person's job or assignment.
+Choose one layout per call. Neither tree mode follows registrations, uses the default MCP profile or falls back to another directory. Keep the root fixed for dependencies. Opening one category as an independent workspace can change which prerequisites are available. Use the `rudi-workspace` CLI and `$rudi-workspace` skill. The `rudi-projects` executable, `projects_*` tools, `$rudi-workforce` shortcut, existing links and saved `role` type remain compatible. In the interface **Role** still describes a person's job or assignment.
 
 Keep existing files where they are. This feature makes no automatic migration. A move across roots can break links, revisions, access checks and writer coordination. Before any separately approved migration, verify independent recovery, pause writers, check the folder identity and registrations, rehearse rollback and compare the reopened plan, team, dependencies, documents and revision in every consumer. Preserve `.rudi-workspace.json` and any permanent `<id>.rudi.json.lock/` reservations. The [earlier one-level migration procedure](k12-initiative-tree.md#guarded-migrations) applies only inside its original owner folder.
 

@@ -1,5 +1,5 @@
 ---
-name: rudi-workforce
+name: rudi-workspace
 description: Manage RUDI Workspace initiatives including Projects, Campaigns and Operations. Use RUDI Task Manager for read-only progress checks.
 ---
 
@@ -38,7 +38,7 @@ profile ID. Pass `profileId`, the existing name and type, and a destination role
 Review the fresh initiative revision first. Do not infer identity from names or copy
 private context between initiatives. Check the new membership and the returned revision.
 
-For the online CLI run `rudi-projects --help directory`. The separate `--owner` commands
+For the online CLI run `rudi-workspace --help directory`. The separate `--owner` commands
 `directory list`, `directory target` and `directory assign` use the hosted owner connection.
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
@@ -64,9 +64,9 @@ The local CLI and stdio MCP keep their folder scope and existing arguments.
 
 ## Local tool contract in 0.9.33
 
-The 0.9.33 CLI supports `rudi-projects initiatives list`, `initiatives read`,
+The 0.9.34 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
-commands with `rudi-projects --help initiatives create`. Prefer MCP names
+commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
 and `tasks_save`. The short CLI verbs and `projects_*` names are compatibility
 aliases for the same actions. Use only one name per edit. The restricted
