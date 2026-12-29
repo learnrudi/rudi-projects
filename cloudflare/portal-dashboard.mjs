@@ -59,10 +59,11 @@ async function request(action,fields={}){
     if(!response.ok)throw Error("Sign in again.");
     return response.json();
   }
-  if(!data.manageSlug||!["profile","saveProfile","linkSelf","unlinkSelf"].includes(action))throw Error("Unavailable in this workspace.");
+  if(!data.manageSlug||!["profile","saveProfile","renamePerson","placePerson","linkSelf","unlinkSelf"].includes(action))throw Error("Unavailable in this workspace.");
   const options=action==="profile"?{}:{...sameOriginPost,headers:{"Content-Type":"application/json"},
     body:JSON.stringify({...fields,action})};
   const response=await fetch("/projects/workspace/profile",{mode:"same-origin",cache:"no-store",redirect:"error",...options});
+  if(response.status===409&&["renamePerson","placePerson"].includes(action))throw Error("This profile or team has changed. Refresh and check the assignment.");
   if(response.status===409)throw Error("Your profile has changed. Close and reopen it to try again.");
   if(!response.ok)throw Error("Profile unavailable. Check your sign-in and try again.");
   const card=await response.json();

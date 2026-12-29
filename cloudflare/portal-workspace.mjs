@@ -1,3 +1,4 @@
+import {directoryProfiles} from "./portal-directory.mjs";
 import {connectProfiles,viewerProfiles} from "./portal-profiles.mjs";
 import {ownerGrants,initiativeTabs,sharedInitiatives} from "./portal-grants.mjs";
 import {selected} from "./portal-permissions.mjs";
@@ -73,7 +74,8 @@ export async function ownerDashboard(db,email,config){
     }
     return summary({...row,type,path:"/projects/"+row.slug},team,["team","gantt","tasks"],finish);
   }));
-  connectProfiles(data.plans,(_slug,p)=>p.identity??(p.access==="unlinked"?null:p));
+  if(!await directoryProfiles(db,config.client,data.plans,true))
+    connectProfiles(data.plans,(_slug,p)=>p.identity??(p.access==="unlinked"?null:p));
   return {...data,manageSlug:config.slug};
 }
 
@@ -102,6 +104,6 @@ export async function viewerDashboard(env,email,config,record,tabs,guest,preview
     const path=prefix?prefix+"/"+item.profile.slug:(guest?"/shared":"/workspace")+"/initiatives/"+item.profile.slug+"/";
     plans.push(await viewerSummary(env.DB,email,item.profile,item.record,item.tabs,guest,path));
   }
-  await viewerProfiles(env.DB,plans,config.slug);
+  if(!await directoryProfiles(env.DB,config.client,plans))await viewerProfiles(env.DB,plans,config.slug);
   if(plans.length)return workspace(config,plans);
 }

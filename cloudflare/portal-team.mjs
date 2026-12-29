@@ -5,11 +5,15 @@ function preparePortalTeam(plans){
   for(const {members} of plans)for(const person of members){
     if(!person.teamProfile)continue;
     const key=person.teamProfile;
-    if(!profiles.has(key))profiles.set(key,{name:person.name,assignments:[]});
+    if(!profiles.has(key))profiles.set(key,{name:person.directoryName||person.name,assignments:[]});
     const profile=profiles.get(key);
     profile.assignments.push(portalAssignmentData(person));
     person.directoryName=profile.name;
     person.displayGroup=profile;
+  }
+  for(const profile of profiles.values()){
+    const active=new Set(profile.assignments.map(a=>a.slug));
+    profile.destinations=plans.filter(p=>!active.has(p.slug)&&p.role==="owner");
   }
 }
 
@@ -50,25 +54,28 @@ function renderPortalPerson(group,owner){
     field.textContent=values.size===1?first[key]:values.has("")?"Varies":countLabel(values.size,key);
   }
   const main=first.tr.querySelector(".openPerson");
-  main.title=multiple?"View assignments for "+first.name:"Open "+first.name+" in "+first.initiative;
+  const editable=owner&&first.person.personId;
+  main.title=multiple||editable?"View assignments for "+first.name:"Open "+first.name+" in "+first.initiative;
   if(!multiple){
     main.onclick=null;
     main.removeAttribute("aria-haspopup");
     portalAssignment(cell,portalAssignmentData(first.person),owner);
-    return;
+    if(!editable)return;
   }
   function showAssignments(){
     const panel=panelFor(first.name+" · Assignments");
     panel.classList.add("portalAssignments");
     const visible=new Set(group.map(row=>row.person.slug));
     const assignments=first.person.displayGroup?.assignments??group.map(row=>portalAssignmentData(row.person));
-    for(const item of assignments)if(visible.has(item.slug))portalAssignment(panel,item,owner,first.name);
+    for(const item of assignments)if(editable||visible.has(item.slug))portalAssignment(panel,item,owner,first.name);
+    if(editable)personActions(panel,first.person);
   }
   main.setAttribute("aria-haspopup","dialog");
   main.onclick=event=>{
     event.preventDefault();
     showAssignments();
   };
+  if(!multiple)return;
   const label=countLabel(group.length,"initiative");
   const count=node(cell,"button",label,"teamCount");
   count.type="button";
@@ -96,7 +103,11 @@ function groupPortalRows(rows,owner){
 }
 
 const portalTeam={
-  prepare:preparePortalTeam,
+  prepare(plans){
+    preparePortalTeam(plans);
+    if(plans.some(p=>p.members.some(m=>m.personId)))
+      this.countNote="Each profile lists its assignments. Each initiative keeps its own permissions.";
+  },
   groupRows:rows=>groupPortalRows(rows,true),
   countNote:"Matching names are grouped for display unless their sign-ins differ. Each initiative keeps its own permissions.",
   decorate(parent){

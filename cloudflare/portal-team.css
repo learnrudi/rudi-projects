@@ -29,3 +29,11 @@
 }
 .portalAssignments .assignmentGroup,.portalAssignments .assignmentAlias{font-size:13px;color:var(--muted);line-height:1.5}
 .portalAssignments .assignmentRole{margin:3px 0}
+
+.personEdit{border-top:1px solid var(--rule);padding-block:5px}
+.personEdit summary{cursor:pointer;font-weight:550;line-height:var(--control)}
+.personEdit label{display:grid;gap:5px;margin:8px 0;font-weight:550}
+.personEdit :is(input,select){width:100%;min-width:0;min-height:var(--control);font-weight:400}
+.personEdit p{font-size:14px;line-height:1.5;color:var(--muted)}
+.personEdit [role=alert]:empty{display:none}
+.personEdit [role=alert]{color:var(--ink)}
