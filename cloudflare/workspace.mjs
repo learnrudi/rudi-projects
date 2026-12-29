@@ -5,6 +5,7 @@ import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setIn
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
 import {unitAction,unitQueries} from "./workspace-units.mjs";
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
+import {guestGrant,organizationSignins} from "./workspace-accounts.mjs";
 import {memberships} from "./workspace-memberships.mjs";
 import {effectiveTabs,availableTabs,hasSchedule} from "./permissions.mjs";
 import {appendEvents} from "./activity.mjs";
@@ -77,23 +78,15 @@ async function create(env,actor,input){
 
 // The dashboard reads summaries, never the library, notes, email grants or invitation codes.
 // Original projects still open under their own Access audience and require the pilot owner.
-async function listPlans(env,actor,creator,dashboard){
+async function listPlans(env,actor,creator,dashboard,{guest=false,library=false}={}){
   const includeOriginals=creator&&env.CLIENT==="rudi";
-  const ids=env.TASK_MANAGER==="1"&&creator;
-  const directory=directoryOwner(env,actor);
+  const ids=!library&&env.TASK_MANAGER==="1"&&creator;
+  const directory=!library&&directoryOwner(env,actor);
   const units=dashboard&&directory;
   // Preserve the existing dashboard while an additive rollout is pending.
   const profiles=units&&ids&&!!await env.DB.prepare(
     "SELECT 1 FROM sqlite_schema WHERE type='view' AND name='workforce_import'").first();
-  const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
-    CASE WHEN json_type(p.document,'$.tabs')='array' THEN
-      (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
-       FROM json_each(p.document,'$.tabs')) END AS layout,p.document->'$.capabilities' AS capabilities,
-    ${dashboard?dashboardColumns+lifecycleColumn+",":""}
-    ${units?"u.unit_id AS unitId,u.revision AS assignment,":""}
-    ${directory?"f.client_id AS clientId,f.revision AS filingRevision,":""}
-    ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
-    json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type,
+  const details=library?"":`,
     json_extract(p.document,'$.month') AS month,json_extract(p.document,'$.endDate') AS endDate,
     (SELECT json_group_array(json_patch(
       json_object('name',t.value->>'$.name','type',t.value->>'$.type','role',t.value->>'$.role'${profiles?directoryFields:""}),
@@ -103,7 +96,18 @@ async function listPlans(env,actor,creator,dashboard){
       'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j) AS progress,
     (SELECT json_object('name',j.value->>'$.name','due',j.value->>'$.end','id',j.value->>'$.id')
       FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.status'!='Done'
-      ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask
+      ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask`;
+  const titles=library?`(SELECT json_group_array(t.value->>'$.title') FROM json_each(p.document,'$.library.items') t) AS titles,`:"";
+  const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
+    ${titles}
+    CASE WHEN json_type(p.document,'$.tabs')='array' THEN
+      (SELECT json_group_array(json_object('id',value->>'$.id','name',value->>'$.name','visible',value->>'$.visible'))
+       FROM json_each(p.document,'$.tabs')) END AS layout,p.document->'$.capabilities' AS capabilities,
+    ${dashboard?dashboardColumns+lifecycleColumn+",":""}
+    ${units?"u.unit_id AS unitId,u.revision AS assignment,":""}
+    ${directory?"f.client_id AS clientId,f.revision AS filingRevision,":""}
+    ${ids?"i.plan_id AS planId,i.plan_uuid AS planUuid,":""}
+    json_extract(p.document,'$.name') AS name,coalesce(json_extract(p.document,'$.type'),'project') AS type${details}
     FROM projects p JOIN members m ON m.project=p.slug
     ${dashboard?"LEFT JOIN project_signin_links s ON s.project=p.slug AND s.email=m.email":""}
     ${units?"LEFT JOIN workspace_unit_plans u ON u.project=p.slug AND u.owner=m.email":""}
@@ -111,22 +115,28 @@ async function listPlans(env,actor,creator,dashboard){
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     LEFT JOIN original_tab_layouts l ON l.project=p.slug
     ${ids?"JOIN plan_ids i ON i.project=p.slug":""}
-    WHERE ${portfolioScope}
+    WHERE ${portfolioScope} ${guest?"AND "+guestGrant:""}
+      AND EXISTS(SELECT 1 FROM organization_accounts o WHERE o.organization='rudi' AND o.email=m.email AND o.enabled=1)
     ORDER BY p.edited_at DESC,p.slug`).bind(actor.email,Number(includeOriginals));
   const [rows,groups,configuration,catalog,choices]=directory?
     await env.DB.batch([query,clientsQuery(env.DB,actor),...(units?unitQueries(env.DB,actor.email):[]),
       ...(profiles?[teamChoices(env.DB,actor.email)]:[])]):[await query.all()];
   const settings=configuration?.results[0];
   const keys=new Map();
+  const documents=[];
   const plans=rows.results.flatMap(row=>{
     const original=row.client==="rudi";
     if(!validPortfolioSlug(row))return [];
     const {slug,name,role,type,month,endDate,edited_at}=row;
-    const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
     const allowed=availableTabs({type,tabs:JSON.parse(row.layout),capabilities:JSON.parse(row.capabilities)});
     const tabs=role==="owner"?allowed:effectiveTabs(allowed,row.selection,row.originalLayout,type);
     if(!tabs.length)return [];
+    if(library){
+      if(tabs.includes("library"))documents.push({slug,titles:JSON.parse(row.titles)});
+      return [{slug}];
+    }
+    const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const team=tabs.includes("team")?JSON.parse(row.team):[];
     const work=hasSchedule(tabs)?{...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}:
       {total:0,done:0,blocked:0,nextTask:null};
@@ -134,6 +144,8 @@ async function listPlans(env,actor,creator,dashboard){
       {clientId:row.clientId,filingRevision:row.filingRevision}:{};
     if(dashboard&&team.length)groupSignins(team,row,keys);
     const summary=dashboard?overviewFields(row,team,tabs,hasSchedule(tabs)):{};
+    if(dashboard&&!tabs.includes("gantt"))for(const task of summary.tasks)delete task.start;
+    if(dashboard&&tabs.includes("library"))summary.libraryVisible=true;
     if(dashboard)summary.status=initiativeStatus(summary.scheduleVisible?work:null,row.lifecycle,type);
     if(units&&role==="owner"&&settings?.enabled){
       summary.unitId=row.unitId;
@@ -141,7 +153,9 @@ async function listPlans(env,actor,creator,dashboard){
     }
     return [{...summary,...identity,slug,name,role,type,finish,edited_at,original,team,...work,...filing}];
   });
+  if(library)return {plans,catalog:documents};
   const result={plans};
+  if(directory&&dashboard&&!env.sample)result.organization=true;
   if(profiles){
     result.directory=true;
     result.teamChoices=choices.results;
@@ -152,6 +166,13 @@ async function listPlans(env,actor,creator,dashboard){
   return result;
 }
 
+// Only the distinct guest audience can use this projection. Restrict it to
+// explicitly accepted grants and never include the private workspace switcher.
+export async function guestSummary(env,actor,library=false){
+  const {plans,catalog}=await listPlans(env,actor,false,!library,{guest:true,library});
+  return {plans,catalog,creator:false};
+}
+
 export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
   if(["directoryAssign","directoryEdit","directoryTitle","directoryChoice"].includes(input?.action))
@@ -159,6 +180,12 @@ export async function workspaceAction(env,actor,input){
   if(input?.action==="setInitiativeStatus")return setInitiativeStatus(env,actor,input);
   if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();
+  if(["organizationSignins","addSignin"].includes(input?.action))
+    return directoryOwner(env,actor)&&!env.sample?organizationSignins(env,input):denied();
+  if(input?.action==="portfolioLibrary"){
+    const data=await listPlans(env,actor,canCreate(env,actor),false,{library:true});
+    return result(200,data.catalog);
+  }
   if(input?.action==="identity"||input?.action==="list"){
     const creator=canCreate(env,actor);
     const identity={email:actor.email,creator};

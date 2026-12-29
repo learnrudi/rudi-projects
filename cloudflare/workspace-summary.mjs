@@ -8,7 +8,7 @@ export const dashboardColumns=`
        WHERE v.project=p.slug AND a.enabled=1 AND (v.email=m.email OR m.role='owner')) AS verifiedLinks,
     p.revision AS planRevision,s.member AS linkedMember,s.link_id AS linkVersion,
     (SELECT json_group_array(json_object('id',t.value->>'$.id','name',t.value->>'$.name',
-       'end',t.value->>'$.end','kind',t.value->>'$.kind','status',t.value->>'$.status',
+       'start',t.value->>'$.start','end',t.value->>'$.end','kind',t.value->>'$.kind','status',t.value->>'$.status',
        'completedOn',t.value->>'$.completedOn','assignee',t.value->>'$.assignee')) FROM json_each(p.document,'$.tasks') t) AS scheduled,`;
 
 export function overviewFields(row,team,tabs,scheduled){

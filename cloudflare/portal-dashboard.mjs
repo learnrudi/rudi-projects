@@ -81,6 +81,16 @@ if(entry){
   const tab=location.hash||(data.plans.length>1?"#portfolio":"");
   history.replaceState(null,"","/workspace/"+tab);
 }
+async function portalLibrary(){
+  const response=await fetch("/projects/workspace/library",{mode:"same-origin",cache:"no-store",redirect:"error"});
+  if(!response.ok)throw Error();
+  return response.json();
+}
+
+function portalPortfolio(parent,plans,page,id,chart){
+  const rows=chart?plans.map(p=>({...p,libraryVisible:true})):plans;
+  return portfolioViews(parent,rows,page,id,{chart,loadLibrary:chart?portalLibrary:null,shared:!chart});
+}
 dashboard(data,{examples:false,portal:true,portfolioView:portalPortfolio,teamLayout:data.manageSlug?portalTeam:viewerTeam});
 initiativeSettings();
 window.addEventListener("hashchange",initiativeSettings);

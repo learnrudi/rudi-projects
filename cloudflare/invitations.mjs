@@ -73,12 +73,15 @@ export async function accept(env,actor,code){
     db.prepare(`INSERT INTO members(project,email,role,enabled)
       SELECT i.project,i.email,i.role,1 FROM workspace_invites i JOIN projects p ON i.project=p.slug
       WHERE p.client=? AND p.active=1 AND i.code=? AND i.email=? AND i.state='pending' AND i.expires>?
-      ON CONFLICT(project,email) DO UPDATE SET role=excluded.role,enabled=1 WHERE members.role!='owner' AND members.enabled=0`)
+      ON CONFLICT(project,email) DO UPDATE SET role=excluded.role,enabled=1 WHERE members.role!='owner' AND members.enabled=0
+      RETURNING project`)
       .bind(client,code,actor.email,Date.now()),
     db.prepare("UPDATE workspace_invites SET state='accepted' WHERE code=? AND changes()=1").bind(code),
     audit(db,row.project,actor,"accept",actor.email)
   ]);
-  return grant.meta.changes===1?result(200,{slug:row.project}):denied();
+  // The first grant also creates a sign-in. D1 counts trigger writes in
+  // metadata, so use the row actually accepted by this statement.
+  return grant.results?.[0]?.project===row.project?result(200,{slug:row.project}):denied();
 }
 
 function guestChoices(project){

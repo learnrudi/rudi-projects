@@ -28,6 +28,13 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     throw Error("Original RUDI owner not verified");
   const invites=rudi?await run("SELECT project,email,role,state,expires FROM workspace_invites ORDER BY project,email"):[];
   const workspaces=rudi&&has("workspace_memberships")?await run("SELECT * FROM workspace_memberships ORDER BY id"):[];
+  const accounts=rudi&&has("organization_accounts")?
+    await run("SELECT organization,email,enabled FROM organization_accounts ORDER BY organization,email"):[];
+  if(rudi&&has("organization_accounts")&&members.some(m=>m.enabled&&!accounts.some(a=>a.organization==="rudi"&&a.email===m.email)))
+    throw Error("Incomplete organization membership");
+  // Newly enrolled identities carry exactly their existing project access.
+  // Protect independent and suspended accounts across every subsequent release.
+  const independent=accounts.filter(a=>!a.enabled||a.organization!=="rudi"||!members.some(m=>m.email===a.email&&m.enabled));
   const grants=has("project_tab_access")?await run("SELECT * FROM project_tab_access ORDER BY project,email"):[];
   const links=has("project_signin_links")?await run("SELECT * FROM project_signin_links ORDER BY project,email"):[];
   const choices=new Map(grants.map(row=>[JSON.stringify([row.project,row.email]),row.tabs]));
@@ -49,7 +56,7 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
   // The plan's tools count through the views they open.
   const revisions=plans.map(({originalLayout,capabilities,...plan})=>plan);
   const slugs=plans.filter(p=>p.client===target.client).map(p=>p.slug).sort();
-  return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,links,views,workspaces])};
+  return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,links,views,workspaces,independent])};
 }
 
 export async function checkSnapshot(entry,requireSchema){

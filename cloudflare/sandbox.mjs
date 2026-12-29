@@ -3,7 +3,7 @@ import {whileAvailable} from "./recovery-gate.mjs";
 export const sampleOrigin="https://staging.workspace.learnrudi.com";
 export const sampleOwner="owner@example.org";
 export const isolated=env=>Object.keys(env).some(key=>key.startsWith("STAGE_"));
-const actions=new Set(["identity","list","profile","saveProfile","save","linkSelf","unlinkSelf",
+const actions=new Set(["identity","list","portfolioLibrary","profile","saveProfile","save","linkSelf","unlinkSelf",
   "configureUnits","createUnit","renameUnit","assignUnit","directoryAssign","directoryEdit",
   "directoryTitle","directoryChoice","setInitiativeStatus"]);
 export const sampleAction=name=>actions.has(name);

@@ -1,4 +1,4 @@
-// The two Access audiences have separate paths. Guests only see the invitation.
+// The two Access audiences have separate paths. Guests see only their own accepted grants and invitation.
 const guestPortal=location.pathname.startsWith("/shared/");
 const home=guestPortal?"/shared":"/workspace";
 const landing=["workspace.learnrudi.com","staging.workspace.learnrudi.com","localhost","127.0.0.1"].includes(location.hostname)?"/":home;
@@ -9,6 +9,7 @@ if(landing!==home){
 const path=location.pathname.slice(home.length).split("/").filter(Boolean);
 const destination=slug=>home+"/plans/"+slug;
 async function request(action,fields={}){
+  if(guestPortal&&action==="list")action="sharedPortfolio";
   const res=await fetch(home+"/api",{...sameOriginPost,credentials:"same-origin",
     headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})})
     .catch(()=>{throw Error("Connection interrupted. Sign in again or retry. Your local draft is safe.")});
@@ -125,10 +126,24 @@ function signInTip(){
   root.before(tip);
 }
 
+function workspacePortfolio(parent,plans,page,id,ownerChart){
+  if(plans.length<2)return false;
+  const chart=ownerChart&&!plans.some(p=>p.role!=="owner"&&p.scheduleTab==="gantt")?home+"/portfolio":null;
+  return portfolioViews(parent,plans,page,id,{chart,loadLibrary:()=>request("portfolioLibrary")});
+}
+
 async function start(){
   const recovered=location.search==="?__cf_access_message=membership_restricted"&&location.pathname===landing;
   if(recovered)history.replaceState(null,"",landing+location.hash);
   const saving=["import","save"].includes(path[0]);
+  if(guestPortal&&path[0]==="portfolio"){
+    const data=await request("sharedPortfolio");
+    document.querySelector(".workspaceLink").href="/shared/portfolio";
+    document.querySelector("#accountMenu a").href="#settings";
+    accountMenu("Shared access",false,"Shared access");
+    if(!location.hash)history.replaceState(null,"","#portfolio");
+    return dashboard(data,{examples:false,portal:true,portfolioView:workspacePortfolio});
+  }
   const data=await request(path.length?"identity":"list",saving?{withClients:true}:path.length?{}:{dashboard:true});
   const {email,creator}=data;
   if(guestPortal){
@@ -166,7 +181,7 @@ async function start(){
     menu.querySelector("#signOut").before(action);
   }
   enablePersonalCard();
-  dashboard(data,{progress:creator?monitorCodex:undefined});
+  dashboard(data,{progress:creator?monitorCodex:undefined,portfolioView:workspacePortfolio});
   if(recovered)signInTip();
 }
 // Revalidate the session when restoring a private page from browser history.

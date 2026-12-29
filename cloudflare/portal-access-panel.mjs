@@ -115,30 +115,6 @@ function showRecipients(parent,path,record){
   };
 }
 
-function newOrganizationSignin(){
-  const panel=panelFor("Add organization sign-in");
-  node(panel,"p","This saves an email address only. Choose an initiative and review access separately. No invitation will be sent.");
-  const field=node(node(panel,"label","Sign-in email"),"input");
-  field.type="email";
-  field.required=true;
-  field.autocomplete="off";
-  const status=node(panel,"p");
-  status.setAttribute("role","alert");
-  const save=button(panel,"Save sign-in",async()=>{
-    if(!field.reportValidity())return;
-    save.disabled=true;
-    try{
-      const body=JSON.stringify({action:"addSignin",email:field.value});
-      const response=await fetch("/projects/workspace/profile",{...sameOriginPost,headers:{"Content-Type":"application/json"},body});
-      if(response.status===409){status.textContent="That sign-in already exists. Select it under initiative access.";return}
-      if(!response.ok||!(await response.json()).id)throw Error();
-      location.reload();
-    }catch{status.textContent="Could not confirm the sign-in. Check the address and refresh."}
-    finally{save.disabled=false}
-  },"primary");
-  field.focus();
-}
-
 function initiativeSettings(){
   if(!data.manageSlug||!data.organization&&data.plans.length<2||location.hash!=="#settings"||root.querySelector(".initiativeAccess"))return;
   const plans=data.plans.filter(p=>p.slug!==data.manageSlug&&p.role==="owner");
@@ -148,7 +124,7 @@ function initiativeSettings(){
   root.querySelector(".workBlock").after(box);
   if(data.organization){
     node(box,"p","A sign-in belongs to this organization. Choose what each person can view on each initiative. People with access to two or more see their own Portfolio.");
-    button(box,"Add organization sign-in",newOrganizationSignin);
+    button(box,"Add organization sign-in",()=>newOrganizationSignin("/projects/workspace/profile"));
   }else node(box,"p","Give an approved sign-in view-only access to another initiative. People with two or more initiatives see their own Portfolio.");
   const select=grantSelect(box,"Additional initiative",plans.map(p=>[p.name,p.slug]));
   const result=node(box,"div");

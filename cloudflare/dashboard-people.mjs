@@ -125,3 +125,27 @@ function peopleSettings(parent,plans,reviewedSlug){
     }catch{status.textContent="Access unavailable. Refresh this workspace to check permissions again."}
   };
 }
+
+function newOrganizationSignin(endpoint){
+  const panel=panelFor("Add organization sign-in");
+  node(panel,"p","This saves an email address only. Choose an initiative and review access separately. No invitation will be sent.");
+  const field=node(node(panel,"label","Sign-in email"),"input");
+  field.type="email";
+  field.required=true;
+  field.autocomplete="off";
+  const status=node(panel,"p");
+  status.setAttribute("role","alert");
+  const save=button(panel,"Save sign-in",async()=>{
+    if(!field.reportValidity())return;
+    save.disabled=true;
+    try{
+      const body=JSON.stringify({action:"addSignin",email:field.value});
+      const response=await fetch(endpoint,{...sameOriginPost,headers:{"Content-Type":"application/json"},body});
+      if(response.status===409){status.textContent="That sign-in already exists. Select it under initiative access.";return}
+      if(!response.ok||!(await response.json()).id)throw Error();
+      location.reload();
+    }catch{status.textContent="Could not confirm the sign-in. Check the address and refresh."}
+    finally{save.disabled=false}
+  },"primary");
+  field.focus();
+}

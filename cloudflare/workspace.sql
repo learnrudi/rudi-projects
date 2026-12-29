@@ -214,3 +214,36 @@ CREATE TRIGGER IF NOT EXISTS workspace_guard INSTEAD OF INSERT ON workspace_prec
 BEGIN
   SELECT CASE WHEN NEW.valid IS NOT 1 THEN RAISE(ABORT,'Workforce preview changed') END;
 END;
+
+-- One sign-in per organization. The original and online partitions belong
+-- to the same organization. Never derive sign-ins from Team or a client label.
+CREATE TABLE IF NOT EXISTS organization_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  organization TEXT NOT NULL,
+  email TEXT NOT NULL CHECK(email=lower(email)),
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
+  UNIQUE(organization,email)
+);
+
+CREATE TRIGGER IF NOT EXISTS organization_join AFTER INSERT ON members
+WHEN NEW.enabled=1 AND EXISTS(SELECT 1 FROM projects
+  WHERE slug=NEW.project AND client IN ('rudi','rudi-online'))
+BEGIN
+  INSERT INTO organization_accounts(organization,email) VALUES('rudi',NEW.email)
+    ON CONFLICT(organization,email) DO NOTHING;
+END;
+
+CREATE TRIGGER IF NOT EXISTS organization_activate AFTER UPDATE OF enabled,email ON members
+WHEN NEW.enabled=1 AND EXISTS(SELECT 1 FROM projects
+  WHERE slug=NEW.project AND client IN ('rudi','rudi-online'))
+BEGIN
+  INSERT INTO organization_accounts(organization,email) VALUES('rudi',NEW.email)
+    ON CONFLICT(organization,email) DO NOTHING;
+END;
+
+-- Enrollment never rewrites a grant and cannot reactivate a suspended account.
+INSERT INTO organization_accounts(organization,email)
+  SELECT DISTINCT 'rudi',m.email FROM members m JOIN projects p ON p.slug=m.project
+    WHERE p.client IN ('rudi','rudi-online') AND m.enabled=1
+      AND NOT EXISTS(SELECT 1 FROM organization_accounts a WHERE a.organization='rudi' AND a.email=m.email)
+  ON CONFLICT(organization,email) DO NOTHING;

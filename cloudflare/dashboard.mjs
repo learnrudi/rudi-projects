@@ -283,7 +283,7 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout,po
     }
     if(tab==="settings"){
       if(local)return local.settings(root,plans);
-      if(hosted)return settingsSections(root,{plans,units,teamSettings,clients,creator,save,id,value,email});
+      if(hosted)return settingsSections(root,{plans,organization:data.organization,units,teamSettings,clients,creator,save,id,value,email});
       if(canManagePeople)peopleSettings(root,plans,manageSlug);
       if(units)businessSettings(root,plans,units,save);
       profileLinks(root,plans,canManagePeople,save);
