@@ -267,6 +267,14 @@ Choose **New branded client portal** in **Launch Project.command** for an organi
 
 The launch record stores the profile digest. The Worker reads only that version of the approved data from its own bucket. The publisher checks the live version, profile, login gates, owner, viewer roles, profile links, saved tab choices and file digests before and after publication. A missing or changed profile blocks rollout. Portal upgrades leave existing project data and Access policies untouched.
 
+### Personal portfolios on a reviewed portal
+
+Use **Settings → Additional initiative access** as the owner. Choose an additional initiative, an approved sign-in and a specific human assignment. Review the names, roles, schedule and meetings before granting view-only access. The form sends no email. Check **Preview saved workspace** for the sign-in’s current view. Choose **Review removal** to revoke that initiative independently. A name match in Team never grants access.
+
+The viewer sees only initiatives approved for that sign-in within the current portal. Each additional grant has Overview, Team, Gantt and Tasks. It contains a fixed selection of names, roles and schedule labels. Dates, dependencies among included tasks and status follow the approved work. Notes, attachments, new tasks, new team members and the owner’s combined Gantt stay private. Removing an assignment or disabling the initiative blocks the link. Removing the sign-in removes its grants. Existing tab settings on the original initiative remain independent.
+
+On existing portals the scoped portfolio plan also reports `initiativeAccess`. A matching publication proof can create the empty `portal_initiative_access` table from `portal.sql`. This migration grants nobody access. Confirm `current` after release. The inventory includes all additional approvals, so a permission change requires a fresh plan.
+
 ### View multiple projects on a single Gantt
 
 Choose **Workspace** in a single project or **Portfolio** when multiple initiatives are available. A saved Portfolio bookmark opens Overview for someone with only one initiative. The Initiatives count opens that project directly.
@@ -291,7 +299,7 @@ The plan reports `worker` and `portfolioSources` separately. A current Worker wi
 
 ### Add an owner-only project to a branded portal
 
-The reviewed project keeps its viewer page, approved files, sign-in links and tab selections. Additional projects use the existing owner sign-in at `/projects/<slug>`. Only the owner can switch projects from the title menu in the editor header. Switching from Gantt opens Gantt on the destination. A project can also open directly at `/projects/<slug>#gantt`. Private projects have no client page, invitations or viewer settings.
+The reviewed project keeps its viewer page, approved files, sign-in links and tab selections. Additional projects use the existing owner sign-in at `/projects/<slug>`. Only the owner can switch projects from the title menu in the editor header. Switching from Gantt opens Gantt on the destination. A project can also open directly at `/projects/<slug>#gantt`. Additional projects start private. The owner can later approve a read-only view for an existing sign-in through Additional initiative access.
 
 Use the configured release Mac. The linked checkout reads the primary checkout’s operator registration and keeps the existing publication locks and launch journal. Verify the destination, the approved plan, the clean release baseline and the browser tests first. This action can update the selected portal Worker. It never publishes the other organizations.
 

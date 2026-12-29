@@ -72,8 +72,7 @@ export function reviewedData(config,record,preview,tabs,bits,guest=false){
 export function renderView(config,record,preview,tabs,bits,guest=false){
   const data=reviewedData(config,record,preview,tabs,bits,guest);
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");
-  const home=guest||config.slug==="workspace"?(guest?"/shared":"")+"/"+config.slug+"/workspace":"/workspace/";
-  // A reviewed sign-in always has exactly one approved initiative.
+  const home=config.home??(guest||config.slug==="workspace"?(guest?"/shared":"")+"/"+config.slug+"/workspace":"/workspace/");
   const link=preview?"":'<a class="workspaceHome" href="'+home+'">Workspace</a>';
   return config.page.replace("<!-- WORKSPACE LINK -->",()=>link).replace("~REVIEWED_DATA~",()=>encoded);
 }
@@ -87,6 +86,12 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   if(path==="/projects/")return {page:"workspace",private:true};
   if(slug!=="workspace"&&["/workspace","/workspace/","/workspace/home"].includes(path))return {page:"dashboard"};
   if(path==="/projects/workspace/profile")return {page:"profile",private:true};
+  const extra=path.match(/^\/(workspace|shared)\/initiatives\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])\/$/);
+  if(extra&&extra[2]!==slug)return {page:"initiative",guest:extra[1]==="shared",project:extra[2]};
+  const access=path.match(/^\/projects\/workspace\/access\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/);
+  if(access&&access[1]!==slug)return {page:"access",private:true,project:access[1]};
+  const preview=path.match(/^\/projects\/workspace\/viewers\/([1-9]\d{0,14})(?:\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9]))?$/);
+  if(preview)return {page:"reader",private:true,viewer:Number(preview[1]),project:preview[2]};
   if(path===view+"workspace")return {page:"dashboard"};
   if(views.includes(path))return {page:"view"};
   if(slug!=="shared"&&path.startsWith("/shared/")){

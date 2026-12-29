@@ -63,7 +63,7 @@ def exercise(browser, pipe):
         def respond(route):
             req = route.request
             url = urlsplit(req.url)
-            profile_post = role=="owner" and url.path=="/projects/workspace/profile" and req.method=="POST"
+            profile_post = role=="owner" and url.path in ("/projects/workspace/profile", "/projects/workspace/access/second") and req.method=="POST"
             if not req.url.startswith(origin + "/") or (req.method != "GET" and not profile_post) or url.query:
                 errors.append("Unexpected request")
                 return route.abort()
@@ -119,6 +119,11 @@ def exercise(browser, pipe):
                 assert "/projects/" in visits
                 if expected == "Portfolio":
                     expect(page.locator(".planRow")).to_have_count(2)
+            elif expected == "Portfolio":
+                assert not any(path.startswith("/projects/") for path in visits)
+                expect(page.locator(".planRow")).to_have_count(2)
+                expect(page.locator(".ganttLink,.portalTeam,.personalCard,.initiativeAccess")).to_have_count(0)
+                expect(page.locator("main")).to_contain_text("Second project")
             else:
                 assert not any(path.startswith("/projects/") for path in visits)
                 expect(page.locator("a[href*='#portfolio'],.portalTeam,.personalCard")).to_have_count(0)
@@ -334,6 +339,48 @@ def exercise(browser, pipe):
         navigate(page, "Portfolio", multiple=True)
         expect(page.locator(".planRow")).to_have_count(2)
         page.close()
+    def manage_extra(remove=False):
+        page = visit("owner", "/projects/workspace/home#settings", 768, touch=True)
+        page.get_by_label("Additional initiative", exact=True).select_option("second")
+        page.get_by_label("Approved sign-in", exact=True).select_option("1")
+        if remove:
+            expect(page.locator(".initiativeAccess")).to_contain_text("Teammate 1 · View only")
+            page.get_by_role("button", name="Review removal").click()
+        else:
+            page.get_by_label("Team member on this initiative").select_option("Teammate 1")
+            page.get_by_role("button", name="Review access", exact=True).click()
+        panel = page.locator("dialog[open]")
+        expect(panel).to_contain_text("No invitation will be sent.")
+        expect(panel).to_contain_text("viewer1@example.org")
+        if not remove:
+            panel.get_by_label("Include all listed items").check()
+            expect(panel).to_contain_text("Site visit")
+            expect(panel).not_to_contain_text("PRIVATE")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        with page.expect_navigation():
+            panel.get_by_role("button", name="Remove view-only access" if remove else "Grant view-only access").click()
+        page.close()
+
+    manage_extra()
+    for width in (390, 768, 1280):
+        landing("view", width, "Portfolio")
+        landing("guest", width, "Overview")
+        page = visit("view", "/workspace/home", width, touch=width == 768)
+        expect(page.locator(".planRow")).to_have_count(2)
+        page.locator(".planName", has_text="Second project").click()
+        expect(page.locator("#ganttTab")).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("body")).not_to_contain_text("PRIVATE")
+        expect(page.locator(".portfolioLink")).to_have_count(0)
+        page.locator(".workspaceHome").click()
+        expect(page.locator(".planRow")).to_have_count(2)
+        page.close()
+    page = visit("owner", "/projects/workspace/viewers/1", 768, touch=True)
+    expect(page.locator(".planRow")).to_have_count(2)
+    expect(page.locator(".ganttLink,.personalCard,.initiativeAccess")).to_have_count(0)
+    page.close()
+    manage_extra(remove=True)
+    landing("view", 768, "Overview")
+    print("PASS owner grant, personal portfolio, viewer deep links, guest isolation and revocation")
     assert not errors, errors
     print("PASS single owner, guest isolation, permission refresh and revocation")
 

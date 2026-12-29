@@ -1,3 +1,4 @@
+import {ownerGrants,initiativeTabs,sharedInitiatives} from "./portal-grants.mjs";
 import {selected} from "./portal-permissions.mjs";
 import {portalTabs} from "./portal-profile.mjs";
 import {groupSignins} from "./workspace-profile.mjs";
@@ -22,14 +23,14 @@ function workspace(config,plans){
   const readable=value=>/^#[a-f0-9]{6}$/i.test(value)&&contrast(value,"#fbf8f1")>=4.5;
   const accent=[color,header].find(readable);
   const logoInk=logo&&readable(header)?header:undefined;
-  return {branding:{name,logo,accent,logoInk},creator:false,plans,portfolio:plans.length>1?workspaceLinks.portfolio:false};
+  return {branding:{name,logo,accent,logoInk},creator:false,plans,portfolio:plans.length>1&&plans.every(p=>p.role==="owner")?workspaceLinks.portfolio:false};
 }
 
 // Only the owner audience reaches this query. Bind the tenant and active membership
 // on every row, including the primary reviewed project that anchors the portal.
 export async function ownerDashboard(db,email,config){
   const {results}=await db.prepare(`SELECT p.slug,p.edited_at,m.role,${dashboardColumns}
-    (SELECT json_group_array(json_object('member',l.member,'tabs',v.tabs))
+    (SELECT json_group_array(json_object('member',l.member,'tabs',v.tabs,'email',v.email))
       FROM project_signin_links l JOIN viewer_access v ON v.project=l.project AND v.email=l.email
       WHERE l.project=p.slug AND p.slug=?) AS viewerLinks,
     json_extract(p.document,'$.name') AS name,json_extract(p.document,'$.type') AS type,
@@ -44,17 +45,27 @@ export async function ownerDashboard(db,email,config){
   const rows=results.filter(row=>/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug));
   if(!rows.some(row=>row.slug===config.slug))return;
   const keys=new Map();
+  const grants=rows.length>1?await ownerGrants(db,config,email):[];
   const data=workspace(config,rows.map(row=>{
     const type=row.type??"project";
     const finish=type==="role"?null:bounds({month:row.month,endDate:row.endDate??undefined})[1];
     const team=JSON.parse(row.team);
-    groupSignins(team,row,keys);
-    const viewers=new Map(JSON.parse(row.viewerLinks).map(link=>[link.member,link]));
+    const extra=grants.filter(g=>g.project===row.slug);
+    const primary=JSON.parse(row.viewerLinks);
+    const verified=JSON.parse(row.verifiedLinks);
+    if(row.slug===config.slug){
+      for(const link of primary)if(grants.some(g=>g.email===link.email))verified.push(link);
+    }
+    groupSignins(team,{verifiedLinks:JSON.stringify([...verified,...extra])},keys);
+    const viewers=new Map(primary.map(link=>[link.member,link]));
     const allowed=portalTabs.filter(tab=>config.review.tabs[tab]==="view");
     for(const person of team){
       if(person.type!=="human")continue;
       if(person.name===row.linkedMember)person.access="owner";
-      else if(viewers.has(person.name)){
+      else if(extra.some(g=>g.member===person.name)){
+        person.access="viewer";
+        person.visibleTabs=initiativeTabs;
+      }else if(viewers.has(person.name)){
         person.access="viewer";
         person.visibleTabs=selected(viewers.get(person.name),allowed);
       }else person.access="unlinked";
@@ -66,14 +77,28 @@ export async function ownerDashboard(db,email,config){
 
 // A reviewer never queries owner summaries. Derive even dates and totals from
 // the same tab-filtered snapshot as their project. Never forward raw documents.
-export async function viewerDashboard(db,email,config,record,tabs,guest){
+async function viewerSummary(db,email,config,record,tabs,guest,path){
   const {slug}=config;
   const data=reviewedData(config,record,false,tabs,undefined,guest);
   const team=(data.workspace.team??[]).map(({name,role,teamGroup})=>({name,role,teamGroup,type:"human"}));
-  const linkedMember=team.length?await db.prepare("SELECT member FROM project_signin_links WHERE project=? AND email=?")
-    .bind(slug,email).first("member"):null;
+  const linkedMember=record.member??(team.length?await db.prepare("SELECT member FROM project_signin_links WHERE project=? AND email=?")
+    .bind(slug,email).first("member"):null);
   const tasks=data.rows.map(({id,title,end,kind,status})=>({id,name:title,end,kind,status}));
-  const row={slug,path:(guest?"/shared":"")+"/"+slug+"/",name:data.title,type:"project",role:"viewer",
+  const row={slug,path,name:data.title,type:"project",role:"viewer",
     scheduled:JSON.stringify(tasks),linkedMember,edited_at:data.updated};
-  return workspace(config,[summary(row,team,tabs,data.last)]);
+  return summary(row,team,tabs,data.last);
+}
+
+export async function viewerDashboard(env,email,config,record,tabs,guest,preview){
+  const plans=[];
+  const prefix=preview?"/projects/workspace/viewers/"+preview:null;
+  if(tabs.length){
+    const path=prefix?config.editorPath+"/preview/"+preview:(guest?"/shared":"")+"/"+config.slug+"/";
+    plans.push(await viewerSummary(env.DB,email,config,record,tabs,guest,path));
+  }
+  for(const item of await sharedInitiatives(env,config,email,guest)){
+    const path=prefix?prefix+"/"+item.profile.slug:(guest?"/shared":"/workspace")+"/initiatives/"+item.profile.slug+"/";
+    plans.push(await viewerSummary(env.DB,email,item.profile,item.record,item.tabs,guest,path));
+  }
+  if(plans.length)return workspace(config,plans);
 }

@@ -7,6 +7,7 @@ import {recordSave,history} from "./activity.mjs";
 import {dropsSavedFields,encodePlan} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
+import {initiativeAccess,sharedInitiatives} from "./portal-grants.mjs";
 import {ownerDashboard,viewerDashboard} from "./portal-workspace.mjs";
 import {ownerProjects,portfolioPage,workspaceLinks} from "./portal-schedules.mjs";
 import {route,renderView} from "./portal-view.mjs";
@@ -134,7 +135,7 @@ async function serve(request,env){
   const sharing=portalSharing(env,config);
   if(!dest||dest.guest&&!sharing)return reply(404);
   const editor="/projects/"+(dest.ownerSlug??slug);
-  if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="permissions"||dest.page==="profile")))return reply(405);
+  if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="access"||dest.page==="permissions"||dest.page==="profile")))return reply(405);
   const identity=await authenticate(request,env,dest).catch(()=>null);
   const actor=identity&&dest.private?webPrincipal(env,identity,env.ACCESS_AUD):identity;
   if(!actor)return reply(401);
@@ -146,7 +147,7 @@ async function serve(request,env){
       return reply(302,null,undefined,{Location:"/projects/"});
     if(dest.guest){
       const reviewed=await viewerTabs(env.DB,config.review,slug,actor.email,undefined,undefined,false);
-      if(reviewed.length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
+      if(reviewed.length||(await sharedInitiatives(env,config,actor.email,false)).length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
     }
     // Otherwise the ordinary dashboard checks below enforce the grant, active
     // project and tab selection for this audience, including on every refresh.
@@ -186,6 +187,28 @@ async function serve(request,env){
     const result=await permissions(request,env,actor,record,config);
     return result.data?json(result.data,result.status):reply(result.status);
   }
+  if(dest.page==="access"){
+    const project=await ownerRecord(env.DB,actor,client,dest.project,null);
+    const result=await initiativeAccess(request,env,actor,config,project);
+    return result.data?json(result.data):reply(result.status);
+  }
+  if(["dashboard","reader","initiative"].includes(dest.page)){
+    const guest=sharing?!!dest.guest:undefined;
+    const email=dest.viewer?await env.DB.prepare("SELECT email FROM viewer_access WHERE project=? AND id=?")
+      .bind(slug,dest.viewer).first("email"):actor.email;
+    if(!email)return reply(403);
+    const audience=dest.viewer?undefined:guest;
+    if(dest.project){
+      const [item]=await sharedInitiatives(env,config,email,audience,dest.project);
+      if(!item)return reply(403);
+      if(engine)return renderer();
+      return reply(200,renderView(item.profile,item.record,!!dest.viewer,item.tabs,undefined,guest),"text/html; charset=utf-8");
+    }
+    const visible=await viewerTabs(env.DB,config.review,slug,email,dest.viewer,undefined,audience);
+    if(!visible)return reply(403);
+    const data=await viewerDashboard(env,email,config,record,visible,audience,dest.viewer);
+    return data?workspace(data):reply(403,"No access to this content. Contact the initiative owner.");
+  }
   let tabs;
   if(!dest.private||dest.previewId!==undefined){
     tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined);
@@ -193,7 +216,6 @@ async function serve(request,env){
     if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the initiative or any files.");
     if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the initiative owner.");
   }
-  if(dest.page==="dashboard")return workspace(await viewerDashboard(env.DB,actor.email,config,record,tabs,dest.guest));
   if(dest.page==="pdf"){
     const object=await env.FILES.get("projects/"+slug+"/files/"+dest.digest);
     if(!object||object.size>1048576)return reply(503);

@@ -40,19 +40,19 @@ export async function portfolioRelease({operator,store,issuer,input,apply,client
   return releaseReviewedPortfolio(review,apply,input.proof);
 }
 
-// Reuse just this table from the shared schema. Never rerun project setup or
+// Reuse only the requested table definition. Never rerun project setup or
 // populate source mappings from slugs on an existing reviewed portal.
-function sourceTable(){
-  const schema=readFileSync(new URL("./schema.sql",import.meta.url),"utf8");
-  const statement=schema.match(/^CREATE TABLE IF NOT EXISTS portfolio_sources \([^;]+\);$/m)?.[0];
+function sourceTable(name="portfolio_sources",file="schema.sql"){
+  const schema=readFileSync(new URL(file,import.meta.url),"utf8");
+  const statement=schema.match(/^CREATE TABLE IF NOT EXISTS \w+ \([^;]+\);$/gm)?.find(s=>s.startsWith("CREATE TABLE IF NOT EXISTS "+name+" ("));
   if(!statement)throw Error("Missing portfolio source schema");
   // A concurrent creation must stop this release, even with matching columns.
   return statement.replace(" IF NOT EXISTS","").slice(0,-1);
 }
 
-async function sourceStatus({operator,receipt},statement){
+async function sourceStatus({operator,receipt},statement,name="portfolio_sources"){
   const rows=await query(operator.api,receipt.db,
-    "SELECT type,sql FROM sqlite_master WHERE name='portfolio_sources' COLLATE NOCASE");
+    "SELECT type,sql FROM sqlite_master WHERE name=? COLLATE NOCASE",[name]);
   if(!rows.length)return "missing";
   const normalize=sql=>sql.trim().replace(/\s+/g," ");
   if(rows.length!==1||rows[0].type!=="table"||normalize(rows[0].sql)!==normalize(statement))
@@ -60,12 +60,12 @@ async function sourceStatus({operator,receipt},statement){
   return "current";
 }
 
-async function createSourceTable(entry,statement){
+async function createSourceTable(entry,statement,name="portfolio_sources"){
   await requireVersion(entry,entry.previous);
   const {operator,receipt}=entry;
   await query(operator.api,receipt.db,statement);
-  const rows=await query(operator.api,receipt.db,"SELECT 1 FROM portfolio_sources LIMIT 1");
-  if(rows.length||await sourceStatus(entry,statement)!=="current")
+  const rows=await query(operator.api,receipt.db,"SELECT 1 FROM "+name+" LIMIT 1");
+  if(rows.length||await sourceStatus(entry,statement,name)!=="current")
     throw Error("Expected an empty portfolio source table");
 }
 
@@ -75,22 +75,26 @@ export async function releaseReviewedPortfolio(review,apply,approvedProof){
   const {build,before,previous,target,receipt}=entry;
   const statement=sourceTable();
   const portfolioSources=await sourceStatus(entry,statement);
+  const table="portal_initiative_access";
+  const accessStatement=sourceTable(table,"portal.sql");
+  const initiativeAccess=await sourceStatus(entry,accessStatement,table);
   const profiles=await reviewedProfiles(entry);
   if(entry.profiles&&profiles!==entry.profiles)throw Error("Workspace profile schema changed");
   const worker=entry.change?"update":"current";
-  const proof=signature([target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement,profiles,profileStatement]);
-  const result={host:target.host,build,projects,inventory:before.hash,version:previous,worker,portfolioSources,profiles};
-  const change=entry.change||portfolioSources==="missing"||profiles==="missing";
+  const proof=signature([target,receipt.db,previous,build,before.hash,projects,worker,portfolioSources,statement,profiles,profileStatement,initiativeAccess,accessStatement]);
+  const result={host:target.host,build,projects,inventory:before.hash,version:previous,worker,portfolioSources,profiles,initiativeAccess};
+  const change=entry.change||initiativeAccess==="missing"||portfolioSources==="missing"||profiles==="missing";
   if(!apply)return {...result,proof,status:change?"planned":"current"};
   if(approvedProof!==proof)throw Error("Review this exact portfolio release before publishing");
   if(!change)return {...result,status:"current"};
   if(portfolioSources==="missing")await createSourceTable(entry,statement);
+  if(initiativeAccess==="missing")await createSourceTable(entry,accessStatement,table);
   if(entry.change)await applyReviewed({...entry,profiles});
   else if(profiles==="missing")await createProfiles(entry);
   const after=await review();
-  if(after.change||await reviewedProfiles(after)!=="current"||after.before.hash!==before.hash||after.receipt.db!==receipt.db||after.build!==build||
+  if(await sourceStatus(after,accessStatement,table)!=="current"||after.change||await reviewedProfiles(after)!=="current"||after.before.hash!==before.hash||after.receipt.db!==receipt.db||after.build!==build||
     (!entry.change&&after.previous!==previous)||await sourceStatus(after,statement)!=="current"||
     !isDeepStrictEqual(await summary(after),projects))
     throw Error("Recheck the portal version and project inventory");
-  return {...result,version:after.previous,worker:"current",portfolioSources:"current",profiles:"current",status:"published"};
+  return {...result,version:after.previous,worker:"current",portfolioSources:"current",profiles:"current",initiativeAccess:"current",status:"published"};
 }

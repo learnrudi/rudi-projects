@@ -86,3 +86,19 @@ test("portfolio repair stops on version drift, changed inventory or a conflictin
   await assert.rejects(release(plan.proof),/Unexpected portfolio source schema/);
   assert.deepEqual(writes,[]);
 });
+
+test("a legacy portal can add empty initiative grants only under a reviewed proof",async t=>{
+  const {db,release,writes,read}=await legacyPortal(t);
+  const original=await read();
+  const before=await release();
+  await db.prepare("DROP TABLE portal_initiative_access").run();
+  const plan=await release();
+  assert.equal(plan.initiativeAccess,"missing");
+  await assert.rejects(release(before.proof),/exact portfolio/);
+  assert.deepEqual(writes,[]);
+  assert.equal((await release(plan.proof)).initiativeAccess,"current");
+  assert.equal(writes.length,2);
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM portal_initiative_access").first("n"),0);
+  assert.deepEqual(await read(),original);
+  assert.equal((await release()).status,"current");
+});
