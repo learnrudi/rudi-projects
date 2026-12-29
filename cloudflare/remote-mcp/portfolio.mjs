@@ -1,3 +1,5 @@
+import {sectionNames} from "../../src/display.mjs";
+import {taskReport} from "../../src/task-manager.mjs";
 import {availableTabs} from "../permissions.mjs";
 import {scope} from "./owner-scope.mjs";
 import {capabilitiesFor} from "../../src/plan.mjs";
@@ -73,6 +75,7 @@ export async function readPortfolio(db,email,name,args,rudi){
     const plan=JSON.parse(row.document);
     data.capabilities=capabilitiesFor(plan);
     data.domain=plan.domain??"";
+    if(rudi&&row.writable&&view.schedule)data.sections=sectionNames(plan);
     if(row.writable){
       const links=await db.prepare("SELECT i.plan_uuid AS id,p.revision"+scope+
         " AND p.slug IN (SELECT operation FROM workspace_support WHERE project=? UNION SELECT project FROM workspace_support WHERE operation=?) ORDER BY i.plan_uuid")
@@ -82,7 +85,28 @@ export async function readPortfolio(db,email,name,args,rudi){
         data.deliverables=plan.deliverables.map(({id,name,owner,due,status,criteria})=>({id,name,owner,due,status,criteria}));
     }
   }
-  if(name==="projects_tasks"&&view.schedule&&row.writable===1)ownerTasks(row,data,args,(await hostedPrerequisites(db,email,row)).read);
+  const detailed=name==="projects_report"&&args.detail;
+  const inboxView=name==="teams_inbox"&&rudi;
+  if(detailed&&(!rudi||!row.writable||!view.schedule||!view.team))return {error:"Owner detail unavailable."};
+  if((name==="projects_tasks"||detailed||inboxView)&&view.schedule&&row.writable===1){
+    const refs=await hostedPrerequisites(db,email,row);
+    if(name==="projects_tasks")ownerTasks(row,data,args,refs);
+    else{
+      const plan=JSON.parse(row.document);
+      if(!availableTabs(plan).includes("deliverables"))delete plan.deliverables;
+      const report=taskReport(plan,new Date(),refs.read);
+      if(detailed){
+        Object.assign(data,report,{id:row.id,type:view.summary.type});
+        for(const task of data.tasks)if(task.prerequisites)task.prerequisites=task.prerequisites.map(refs.publicRef);
+      }else{
+        const byId=new Map(report.tasks.map(t=>[t.id,t]));
+        for(const task of data.items){
+          const {ready,waitingFor,prerequisites}=byId.get(task.id);
+          Object.assign(task,{ready,waitingFor,prerequisites:prerequisites?.map(refs.publicRef)});
+        }
+      }
+    }
+  }
   if(name==="projects_report")data.status=view.summary.status;
   return {...data,revision:row.revision};
 }

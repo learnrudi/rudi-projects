@@ -65,6 +65,11 @@ function createServer(route,writer){
       continue;
     }
     const id=z.uuid().describe("RUDI Workspace UUID from initiatives_list.");
+    if(key==="projects_report"){
+      register("initiatives_report","Count tasks by status. Use detail:true for an owner report covering blockers, handoffs, readiness, supervision and deliverables.",
+        {...selector,id,detail:z.boolean().optional()},true,args=>route(key,args));
+      continue;
+    }
     if(key==="projects_tasks"){
       const commentOffset=z.int().min(0).max(1000000).optional().describe("Earlier comments, from nextCommentOffset on an exact owner task.");
       register("tasks_list",description+" Writable RUDI tasks include dependencies and readiness. Pass taskId for notes and the latest five comments.",
@@ -74,6 +79,8 @@ function createServer(route,writer){
     const help=key==="workspace_context"?"Check current scope and writes. In RUDI compare serverVersion and managementFields with the tools loaded in this chat. Refresh stale clients before editing.":description;
     register(aliases[key]??key,help,{...selector,...fields,...(fields.id?{id}:{})},true,args=>route(key,args));
   }
+  register("tasks_prerequisites","Read external prerequisites, inherited holds and visible reverse dependencies. Filter by taskId. Source projects use initiative UUIDs.",
+    {organization:z.literal("rudi"),id:z.uuid(),taskId:z.string().min(1).max(80).optional()},true,args=>route("tasks_prerequisites",args));
   register("teams_inbox","List tasks directly assigned to one exact human or AI Team name, including shared and completed work. Use workspace_my_work for your linked supervision.",
     {...selector,...inboxFields},true,args=>route("teams_inbox",args));
   for(const [name,description,fields] of mutations)

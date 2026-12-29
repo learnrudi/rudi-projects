@@ -71,8 +71,8 @@ test("new and edited children cannot bypass hierarchy or inherited work holds",a
   for(const invalid of [{parentId:"missing"},{parentId:""},{parentId:child.taskId},{parentId:extra.taskId},
     {parentId,group:"Different"},{parentId,assignee:"Unknown"},{parentId,start:"2026-03-02"}])
     await reject(args(child.revision,work("Invalid",invalid)));
-  await reject(args(child.revision,{id:extra.taskId,parentId,name:"Move"}));
-  await reject(args(child.revision,{id:child.taskId,parentId:""}));
+  await reject(args(child.revision,{id:extra.taskId,parentId:child.taskId,name:"Move"}));
+  await reject(args(child.revision,{id:child.taskId,parentId:child.taskId}));
   assert.deepEqual(await stored(),plan);
   for(const hold of [{status:"Blocked"},{needs:[extra.taskId]},{hiddenPrerequisites:true}]){
     const held=structuredClone(plan);

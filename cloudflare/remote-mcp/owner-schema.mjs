@@ -13,8 +13,12 @@ export const managementFields=new Map([
   ["initiatives_update",keys],
   ["teams_member_save",fields=>({fields:keys(fields),member:nested(fields,"member")})],
   ["teams_inbox",keys],
+  ["initiatives_section",keys],
+  ["initiatives_report",keys],
   ["tasks_list",keys],
-  ["tasks_save",fields=>({fields:keys(fields),task:nested(fields,"task")})],
+  ["tasks_prerequisites",keys],
+  ["tasks_prerequisite",fields=>({fields:keys(fields),prerequisite:keys(fields.prerequisite.unwrap().shape)})],
+  ["tasks_save",fields=>({fields:keys(fields),task:nested(fields,"task"),kinds:fields.task.shape.kind.unwrap().options})],
   ["runs_read",keys],
   ["runs_update",fields=>({fields:keys(fields),actions:fields.action.options,file:keys(fields.file.unwrap().shape)})]
 ]);

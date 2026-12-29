@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The Owner Worker has 28 reads and eleven writes. An explicitly enabled portal also exposes its own documents_save tool.
+The 0.9.36 owner Worker has 29 read or preview tools and 13 writes. An explicitly enabled portal also exposes its own documents_save tool.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -50,7 +50,8 @@ organization. A local folder switch is separate from remote MCP selection.
 | `teams_list` | People, agents and supervision |
 | `teams_inbox` | Direct assignments for one exact Team `name`, including shared and Done tasks. Page with `offset` and `limit` (up to 25). |
 | `workspace_my_work` | Direct or supervised tasks for a linked profile |
-| `initiatives_report` | Counts by saved status |
+| `initiatives_report` | Status counts or a detailed owner report |
+| `tasks_prerequisites` | External task dependencies and reverse links |
 | `documents_list` | Library metadata and permitted task links |
 | `operations_discover` | Active owner workflow triggers and input labels, 20 per page, no prior inputs |
 | `operations_work` | Request groups with linked private tasks, deliverables and text documents, five runs per page |
@@ -317,7 +318,9 @@ Keep checking the selected organization, allowed writes and initiative views.
 | --- | --- |
 | `business_units_list`, `initiatives_update` | `archived`, `businessUnitId`, both assignment and unit revisions |
 | `teams_member_save`, `teams_inbox` | `profileId`, `previous`, exact names, member type and supervisor |
-| `tasks_list`, `tasks_save` | `taskId`, `commentOffset`, nested `parentId`, `needs`, `assignee`, `comment`, `appendNote` |
+| `initiatives_section`, `initiatives_report` | `previous`, `name`, `detail` |
+| `tasks_prerequisite`, `tasks_prerequisites` | `taskId`, `operation`, `prerequisite.project` and `prerequisite.task` |
+| `tasks_list`, `tasks_save` | `kind`, `lead`, `sources`, `completedOn`, `review`, `taskId`, `commentOffset`, nested `parentId`, `needs`, `assignee`, `comment`, `appendNote` |
 | `runs_read`, `runs_update` | `fileStep`, `file`, `promote` and `projectName` |
 
 Use an authorized private example. Create a human before supervising an
@@ -328,6 +331,39 @@ the second is ready from the other host, then complete the remaining work.
 Compare both inboxes, the calculated parent status and the browser. Keep
 cross-initiative prerequisites distinct. Owner MCP can read them when
 permitted, but `task.needs` writes only within one initiative.
+
+### Manage sections, task types and external prerequisites
+
+The 0.9.36 Owner tools below require a writable RUDI initiative. Check the
+current schedule, Team and revision before editing. Keep the existing
+organization, initiative UUID, revision, preview and request ID rules.
+An approved retry uses identical inputs. Use a fresh key after changing an edit.
+
+- Read `initiatives_read.sections`, including empty sections. Use
+  `initiatives_section` with `name` to create or add `previous` to rename.
+  Renaming keeps tasks and Library items together.
+- In `tasks_save.task`, use `kind` with `work`, `meeting`, `estimate` or
+  `decision`. The alias `milestone` is also accepted by this tool and Workforce
+  setup. Both store and return `decision`. Meetings and milestones use one date.
+  Set `lead` for the role and `sources` only on Operations. A completed task
+  accepts `completedOn` and `review` (`correct` or `error`). Clear the review
+  with an empty string. Reopening clears the completion fields.
+- Use `tasks_prerequisite` with the dependent initiative as `id`, its
+  `taskId`, and `prerequisite` containing the source initiative UUID as
+  `project` and its task ID as `task`. Use `operation` of `add` or `remove`.
+  Use `remove-unavailable` without a prerequisite only when explicitly
+  clearing all unavailable direct links on that task. Never clear a hold
+  just to start work. A child inherits its parent's links.
+- `tasks_prerequisites` returns external links and visible dependents in
+  other initiatives. Optionally select one `taskId`. Check `state` and
+  `met`. Unavailable links stay on hold and disclose no source identity.
+  Use the returned project UUIDs for edits. Preview before changing links
+  and verify both directions afterward. A source revision change can alter
+  readiness without a change to the dependent revision.
+- `initiatives_report` keeps its default status counts. Add `detail: true`
+  to request the owner task report with blockers, decisions, waiting and
+  ready work, Team supervision and deliverable reviews. Task notes and
+  comment text stay in the exact task view. A report never starts work.
 
 ### Read and update a work task
 
@@ -358,8 +394,9 @@ initiative. Omit `task.id` and let the subtask inherit the parent's section.
 ```
 
 Use the returned `taskId` to read the child. Confirm its `parentId` and
-check the parent's `children` and status. An existing task cannot be moved
-by passing `parentId`. A child inherits its parent's prerequisites and
+check the parent's `children` and status. For an existing task, supply its ID and
+set `parentId` to move it or use an empty string to detach it. Omit the
+section to inherit the new parent's section. A child inherits its parent's prerequisites and
 blockers. Completing the last child completes the parent. Adding unfinished
 work can reopen a completed parent.
 
