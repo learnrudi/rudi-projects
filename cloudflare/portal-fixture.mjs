@@ -76,6 +76,6 @@ export async function portalFixture({audience="guest",mail=true,shell,companySub
       email:guest,accessRole:"viewer",tabs:["team"],sendInvite:true};
     const grant=(patch={})=>send(access,owner,{...entry,...patch});
     const open=(path=shared,email=guest)=>send(path,email,undefined,"guest");
-    return {db,origin,slug,client,profile,editor,access,view,shared,viewers,send,read,grant,entry,open,dispose:()=>mf.dispose()};
+    return {db,files,origin,slug,client,profile,editor,access,view,shared,viewers,send,read,grant,entry,open,dispose:()=>mf.dispose()};
   }catch(error){await mf.dispose();throw error}
 }

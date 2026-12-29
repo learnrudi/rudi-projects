@@ -81,7 +81,7 @@ if(entry){
   const tab=location.hash||(data.plans.length>1?"#portfolio":"");
   history.replaceState(null,"","/workspace/"+tab);
 }
-dashboard(data,{examples:false,portal:true,teamLayout:data.manageSlug?portalTeam:viewerTeam});
+dashboard(data,{examples:false,portal:true,portfolioView:portalPortfolio,teamLayout:data.manageSlug?portalTeam:viewerTeam});
 initiativeSettings();
 window.addEventListener("hashchange",initiativeSettings);
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});

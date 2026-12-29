@@ -181,7 +181,7 @@ function workspaceAccess(parent,plans,creator,examples){
   if(creator)link(footer,"Import plan",home+"/import");
 }
 
-function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={}){
+function dashboard(data,{examples=true,local,progress,portal=false,teamLayout,portfolioView}={}){
   const {email,creator,manageSlug}=data;
   const canManagePeople=examples?creator:!!manageSlug;
   const hosted=examples&&!local;
@@ -291,6 +291,7 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout}={
       return workspaceAccess(root,plans,creator,examples);
     }
     if(tab==="portfolio"){
+      if(portfolioView?.(root,plans,page,id,canCombine))return;
       typeNav=portfolio(plans,page,creator,units,canCombine,save,id,draw,id==="unit"?value:undefined);
       typeNav.scrollLeft=offset;
       tabSizes.observe(typeNav);

@@ -36,24 +36,53 @@ function reviewFields(parent,{review,meetings},member){
   return ()=>picks.map(pick=>pick.checked?"1":"0").join("");
 }
 
-function confirmInitiative(path,record,viewer,member){
-  const remove=!!viewer.version;
-  const panel=panelFor(remove?"Remove access":"Confirm view-only access");
+const grantTitles={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",library:"Library"};
+function tabSelection(panel,record,viewer){
+  function group(title){
+    const box=node(panel,"fieldset");
+    node(box,"legend",title);
+    return box;
+  }
+  function check(parent,title,checked){
+    const label=node(parent,"label",undefined,"shareField");
+    const input=node(label,"input");
+    input.type="checkbox";
+    input.checked=checked;
+    node(label,"span",title);
+    return input;
+  }
+  const tabs=group("View-only tabs");
+  const choices=Object.entries(grantTitles).map(([key,title])=>[key,check(tabs,title,viewer.tabs.includes(key))]);
+  const documents=group("Approved PDFs");
+  node(documents,"p",record.files.length?"Only checked files are shared. Hiding Library clears these approvals when saved.":"No PDFs available to share.");
+  const files=record.files.map(({id,title})=>[id,check(documents,title,viewer.files.includes(id))]);
+  const selected=items=>items.filter(([,input])=>input.checked).map(([id])=>id);
+  tabs.onchange=()=>{documents.hidden=!selected(choices).includes("library")};
+  tabs.onchange();
+  return ()=>({tabs:selected(choices),files:documents.hidden?[]:selected(files)});
+}
+
+function confirmInitiative(path,record,viewer,member,action="grant"){
+  const remove=action==="remove",edit=action==="update";
+  const panel=panelFor(remove?"Remove access":edit?"Edit view-only tabs":"Confirm view-only access");
   panel.classList.add("initiativeAccess");
   node(panel,"p",member+" · "+viewer.email);
   node(panel,"strong",record.snapshot.review.title);
-  let selection=()=>null;
+  let selection=()=>null,choices=()=>({});
   if(remove)node(panel,"p","Access to other initiatives will stay the same.");
   else{
-    node(panel,"p","Shares Overview, Team, Gantt and Tasks. Dates, status and dependencies will stay current. Files, private notes and future additions stay hidden.");
-    selection=reviewFields(panel,record.snapshot,member);
+    node(panel,"p",edit?"Previously approved people and schedule items stay the same. Hide all tabs to block this initiative.":
+      "Choose the tabs and items to share. Dates and status stay current. Private notes and future additions stay hidden.");
+    choices=tabSelection(panel,record,viewer);
+    if(!edit)selection=reviewFields(panel,record.snapshot,member);
   }
   node(panel,"p","No invitation will be sent.");
   const status=node(panel,"p");
   status.setAttribute("role","alert");
-  button(panel,remove?"Remove view-only access":"Grant view-only access",async()=>{
+  button(panel,remove?"Remove view-only access":edit?"Save tabs":"Grant view-only access",async()=>{
     const {id,email,revision,version}=viewer;
-    const body={id,email,revision,version,member,selection:selection(),projectRevision:record.revision,action:remove?"remove":"grant"};
+    const body={id,email,revision,version,member,selection:selection(),projectRevision:record.revision,action,...choices()};
+    if(action==="grant"&&!body.tabs.length){status.textContent="Choose at least one tab.";return}
     try{
       const saved=await fetch(path,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       if(!saved.ok||!(await saved.json()).changed)throw Error();
@@ -73,8 +102,10 @@ function showRecipients(parent,path,record){
     preview.target="_blank";
     preview.rel="noopener";
     if(viewer.version){
-      node(controls,"p",viewer.assigned+" · View only · Overview, Team, Gantt, Tasks");
-      button(controls,"Review removal",()=>confirmInitiative(path,record,viewer,viewer.assigned));
+      const names=viewer.tabs.map(key=>grantTitles[key]).join(", ");
+      node(controls,"p",viewer.assigned+" · "+(names?"View only · "+names:"All tabs hidden"));
+      button(controls,"Edit tabs",()=>confirmInitiative(path,record,viewer,viewer.assigned,"update"));
+      button(controls,"Review removal",()=>confirmInitiative(path,record,viewer,viewer.assigned,"remove"));
       return;
     }
     const member=grantSelect(controls,"Team member on this initiative",record.people.map(name=>[name,name]));

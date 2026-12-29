@@ -32,7 +32,7 @@ export function publicPlan(config,plan,preview,guest=false){
   }
   reviewed.workspace.reviews=reviews;
   reviewed.meetings=Object.keys(reviews).sort();
-  if(preview||guest)for(const doc of reviewed.workspace.documents){
+  if(!config.scopedFiles&&(preview||guest))for(const doc of reviewed.workspace.documents){
     const url=new URL(doc.url);
     url.pathname=(preview?"/projects":"/shared")+url.pathname;
     doc.url=url.href;
@@ -85,7 +85,14 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   if(slug!=="shared"&&path==="/shared/")return {page:"dashboard",entry:true,guest:true};
   if(path==="/projects/")return {page:"workspace",private:true};
   if(slug!=="workspace"&&["/workspace","/workspace/","/workspace/home"].includes(path))return {page:"dashboard"};
+  if(path==="/projects/workspace/library")return {page:"ownerLibrary",private:true};
   if(path==="/projects/workspace/profile")return {page:"profile",private:true};
+  const attachment=path.match(/^\/(workspace\/initiatives|shared\/initiatives|projects\/workspace\/viewers\/([1-9]\d{0,14}))\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])\/library\/([a-zA-Z0-9_-]+)\.pdf$/);
+  if(attachment&&attachment[3]!==slug){
+    const [,audience,id,project,file]=attachment;
+    return id?{page:"reader",private:true,viewer:Number(id),project,file}:
+      {page:"initiative",guest:audience==="shared/initiatives",project,file};
+  }
   const extra=path.match(/^\/(workspace|shared)\/initiatives\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])\/$/);
   if(extra&&extra[2]!==slug)return {page:"initiative",guest:extra[1]==="shared",project:extra[2]};
   const access=path.match(/^\/projects\/workspace\/access\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/);

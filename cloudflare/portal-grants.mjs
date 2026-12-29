@@ -1,7 +1,5 @@
 import {bounds} from "../src/display.mjs";
-import {portalTabs} from "./portal-profile.mjs";
-
-export const initiativeTabs=portalTabs.filter(tab=>tab!=="library");
+import {applyChoices,availableFiles,approvedFiles,visibleTabs} from "./portal-grant-fields.mjs";
 
 // Freeze only the fields the owner reviewed. Subsequent edits may move existing
 // work or update its status, but cannot publish a new person, label, task or file.
@@ -38,12 +36,12 @@ const joined=` FROM portal_initiative_access g
 
 export async function ownerGrants(db,config,email){
   if(!await hasGrants(db))return [];
-  const {results}=await db.prepare("SELECT g.project,g.member,v.email"+joined)
+  const {results}=await db.prepare("SELECT g.project,g.member,v.email,json_extract(g.snapshot,'$.review.tabs') AS tabs"+joined)
     .bind(config.slug,config.client,email).all();
-  return results;
+  return results.map(g=>({...g,tabs:visibleTabs(JSON.parse(g.tabs))}));
 }
 
-export async function sharedInitiatives(env,config,email,guest,slug=null){
+export async function sharedInitiatives(env,config,email,guest,slug=null,preview){
   if(!await hasGrants(env.DB))return [];
   const scope=guest===undefined?"":` AND ${guest?"":"NOT"} EXISTS
     (SELECT 1 FROM portal_approvals a WHERE a.viewer_id=v.id) `+(guest?"AND v.tabs IS NOT NULL":"");
@@ -51,17 +49,23 @@ export async function sharedInitiatives(env,config,email,guest,slug=null){
     " AND v.email=? AND (? IS NULL OR p.slug=?)"+scope+" ORDER BY p.slug")
     .bind(config.slug,config.client,env.WORKSPACE_OWNER,email,slug,slug).all();
   return results.map(record=>{
-    const {review,meetings}=JSON.parse(record.snapshot);
+    const saved=JSON.parse(record.snapshot);
+    const {review,meetings}=saved;
+    const tabs=visibleTabs(review.tabs);
+    const files=tabs.includes("library")?approvedFiles(saved,availableFiles(record.document)):[];
+    const prefix=preview?"/projects/workspace/viewers/"+preview:(guest?"/shared":"/workspace")+"/initiatives";
+    review.workspace.documents=files.map(({id,title})=>({title,url:config.origin+prefix+"/"+record.slug+"/library/"+id+".pdf"}));
+    review.workspace.textDownloads=false;
     review.workspace.branding=config.review.workspace.branding;
-    const profile={slug:record.slug,page:config.page,review,meetings,
+    const profile={slug:record.slug,page:config.page,review,meetings,scopedFiles:true,
       home:guest?"/shared/"+config.slug+"/workspace":"/"+config.slug+"/workspace"};
-    return {record,profile,tabs:initiativeTabs};
-  });
+    return {record,profile,tabs,files};
+  }).filter(item=>item.tabs.length);
 }
 
 async function choices(env,config,project){
   const {results}=await env.DB.prepare(`SELECT v.id,v.email,v.revision,l.member,
-      g.member AS assigned,g.version
+      g.member AS assigned,g.version,g.snapshot
     FROM viewer_access v LEFT JOIN project_signin_links l ON l.project=v.project AND l.email=v.email
     LEFT JOIN portal_initiative_access g ON g.project=? AND g.viewer_id=v.id AND g.email=v.email
     WHERE v.project=? AND v.email NOT IN (?,?) ORDER BY v.email`)
@@ -70,7 +74,12 @@ async function choices(env,config,project){
   const {results:linked}=await env.DB.prepare("SELECT member FROM project_signin_links WHERE project=?").bind(project.slug).all();
   const taken=new Set([...linked.map(v=>v.member),...results.map(v=>v.assigned)]);
   const people=snapshot.review.workspace.team.filter(p=>!taken.has(p.name)).map(p=>p.name);
-  return {viewers:results,people,snapshot,revision:project.revision};
+  const files=availableFiles(project.document);
+  const viewers=results.map(({snapshot:raw,...viewer})=>{
+    const saved=raw?JSON.parse(raw):snapshot;
+    return {...viewer,tabs:visibleTabs(saved.review.tabs),files:approvedFiles(saved,files).map(f=>f.id)};
+  });
+  return {viewers,people,snapshot,revision:project.revision,files:files.map(({id,title})=>({id,title}))};
 }
 
 // Positions refer only to the server-built projection at the confirmed revision.
@@ -101,8 +110,10 @@ export async function initiativeAccess(request,env,actor,config,project){
   const size=Number(request.headers.get("content-length"));
   if(!Number.isSafeInteger(size)||size<1||size>4096)return {status:413};
   const input=await request.json().catch(()=>null);
-  if(!input||Object.keys(input).length!==fields.length||!fields.every(key=>Object.hasOwn(input,key))||
-    !["grant","remove"].includes(input.action)||!Number.isSafeInteger(input.id)||!Number.isSafeInteger(input.revision)||
+  const edit=input?.action==="update"||input?.action==="grant"&&Object.hasOwn(input,"tabs");
+  const expected=edit?[...fields,"tabs","files"]:fields;
+  if(!input||Object.keys(input).length!==expected.length||!expected.every(key=>Object.hasOwn(input,key))||
+    !["grant","remove","update"].includes(input.action)||!Number.isSafeInteger(input.id)||!Number.isSafeInteger(input.revision)||
     typeof input.member!=="string"||typeof input.email!=="string")return {status:400};
   const {action,id,email,revision,projectRevision,member,version}=input;
   const {viewers,people,snapshot}=await choices(env,config,project);
@@ -119,7 +130,7 @@ export async function initiativeAccess(request,env,actor,config,project){
   if(action==="grant"){
     if(version!==null||!people.includes(member))return {status:409};
     const approved=included(snapshot,input.selection,member);
-    if(!approved)return {status:400};
+    if(!approved||edit&&!applyChoices(approved,input,project.document))return {status:400};
     statement=env.DB.prepare(`INSERT INTO portal_initiative_access
       (project,viewer_id,email,member,snapshot,version,approved_by,approved_at)
       SELECT p.slug,v.id,v.email,?,?,?,?,?`+allowed+`
@@ -128,6 +139,21 @@ export async function initiativeAccess(request,env,actor,config,project){
       .bind(member,JSON.stringify(approved),crypto.randomUUID(),actor.sub,new Date().toISOString(),...keys,member);
   }else{
     if(input.selection!==null||!version||member!==viewer.assigned)return {status:409};
+    if(action==="update"){
+      const row=await env.DB.prepare("SELECT snapshot FROM portal_initiative_access WHERE project=? AND viewer_id=? AND version=?")
+        .bind(project.slug,id,version).first();
+      if(!row||!snapshot.review.workspace.team.some(p=>p.name===member))return {status:409};
+      // Preserve every previously reviewed field, even if the plan changed since approval.
+      const saved=JSON.parse(row.snapshot);
+      if(!applyChoices(saved,input,project.document))return {status:400};
+      const update=env.DB.prepare(`UPDATE portal_initiative_access SET snapshot=?,version=?,approved_by=?,approved_at=?
+        WHERE project=? AND viewer_id=? AND email=? AND member=? AND version=?
+        AND NOT EXISTS (SELECT 1 FROM project_signin_links WHERE project=? AND member=?)
+        AND EXISTS (SELECT 1`+allowed+") RETURNING version")
+        .bind(JSON.stringify(saved),crypto.randomUUID(),actor.sub,new Date().toISOString(),
+          project.slug,id,email,member,version,project.slug,member,...keys);
+      return await update.first()?{data:{changed:true}}:{status:409};
+    }
     statement=env.DB.prepare(`DELETE FROM portal_initiative_access
       WHERE project=? AND viewer_id=? AND email=? AND member=? AND version=? AND EXISTS (SELECT 1`+allowed+") RETURNING version")
       .bind(project.slug,id,email,member,version,...keys);

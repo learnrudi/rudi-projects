@@ -1,6 +1,6 @@
 import {directoryProfiles} from "./portal-directory.mjs";
 import {connectProfiles,viewerProfiles} from "./portal-profiles.mjs";
-import {ownerGrants,initiativeTabs,sharedInitiatives} from "./portal-grants.mjs";
+import {ownerGrants,sharedInitiatives} from "./portal-grants.mjs";
 import {selected} from "./portal-permissions.mjs";
 import {portalTabs} from "./portal-profile.mjs";
 import {groupSignins} from "./workspace-profile.mjs";
@@ -66,7 +66,7 @@ export async function ownerDashboard(db,email,config){
       if(person.name===row.linkedMember)person.access="owner";
       else if(extra.some(g=>g.member===person.name)){
         person.access="viewer";
-        person.visibleTabs=initiativeTabs;
+        person.visibleTabs=extra.find(g=>g.member===person.name).tabs;
       }else if(viewers.has(person.name)){
         person.access="viewer";
         person.visibleTabs=selected(viewers.get(person.name),allowed);
@@ -79,30 +79,51 @@ export async function ownerDashboard(db,email,config){
   return {...data,manageSlug:config.slug};
 }
 
+// Load titles only after the owner opens Library. Keep all private files and
+// file URLs out of both the dashboard payload and viewer endpoints.
+export async function ownerLibrary(db,email,config){
+  const {results}=await db.prepare(`SELECT p.slug,
+    (SELECT json_group_array(t.value->>'$.title') FROM json_each(p.document,'$.library.items') t) AS titles
+    FROM projects p JOIN members m ON p.slug=m.project JOIN plan_ids i ON i.project=p.slug
+    WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1 AND m.role='owner'`)
+    .bind(config.client,email).all();
+  if(results.length<2||!results.some(row=>row.slug===config.slug))return;
+  return results.map(row=>({slug:row.slug,titles:JSON.parse(row.titles)}));
+}
+
 // A reviewer never queries owner summaries. Derive even dates and totals from
 // the same tab-filtered snapshot as their project. Never forward raw documents.
-async function viewerSummary(db,email,config,record,tabs,guest,path){
+async function viewerSummary(db,email,config,record,tabs,guest,path,combined,preview){
   const {slug}=config;
   const data=reviewedData(config,record,false,tabs,undefined,guest);
   const team=(data.workspace.team??[]).map(({name,role,teamGroup})=>({name,role,teamGroup,type:"human"}));
   const linkedMember=record.member??(team.length?await db.prepare("SELECT member FROM project_signin_links WHERE project=? AND email=?")
     .bind(slug,email).first("member"):null);
-  const tasks=data.rows.map(({id,title,end,kind,status})=>({id,name:title,end,kind,status}));
+  const chart=combined&&tabs.includes("gantt");
+  const tasks=data.rows.map(({id,title,start,end,kind,status})=>({id,name:title,end,kind,status,...(chart?{start}:{})}));
   const row={slug,path,name:data.title,type:"project",role:"viewer",
     scheduled:JSON.stringify(tasks),linkedMember,edited_at:data.updated};
-  return summary(row,team,tabs,data.last);
+  const result=summary(row,team,tabs,data.last);
+  if(combined&&tabs.includes("library")){
+    result.library=data.workspace.documents.map(({title,url})=>({
+      title,url:preview&&!config.scopedFiles?config.origin+"/projects"+new URL(url).pathname:url
+    }));
+  }
+  return result;
 }
 
 export async function viewerDashboard(env,email,config,record,tabs,guest,preview){
   const plans=[];
+  const extra=await sharedInitiatives(env,config,email,guest,null,preview);
+  const combined=extra.length+Number(tabs.length>0)>1;
   const prefix=preview?"/projects/workspace/viewers/"+preview:null;
   if(tabs.length){
     const path=prefix?config.editorPath+"/preview/"+preview:(guest?"/shared":"")+"/"+config.slug+"/";
-    plans.push(await viewerSummary(env.DB,email,config,record,tabs,guest,path));
+    plans.push(await viewerSummary(env.DB,email,config,record,tabs,guest,path,combined,preview));
   }
-  for(const item of await sharedInitiatives(env,config,email,guest)){
+  for(const item of extra){
     const path=prefix?prefix+"/"+item.profile.slug:(guest?"/shared":"/workspace")+"/initiatives/"+item.profile.slug+"/";
-    plans.push(await viewerSummary(env.DB,email,item.profile,item.record,item.tabs,guest,path));
+    plans.push(await viewerSummary(env.DB,email,item.profile,item.record,item.tabs,guest,path,combined,preview));
   }
   if(!await directoryProfiles(env.DB,config.client,plans))await viewerProfiles(env.DB,plans,config.slug);
   if(plans.length)return workspace(config,plans);

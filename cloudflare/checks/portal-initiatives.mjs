@@ -135,6 +135,95 @@ test("guest portfolio uses only guest routes and reviewed release inventory trac
   assert.equal((await send(data.plans[1].path,viewers[0],undefined,"guest")).status,403);
 });
 
+test("each additional tab is independent, survives preview and preserves the reviewed fields",async t=>{
+  const {send,change,json,viewers,db,slug}=await fixture(t);
+  const [reader]=viewers;
+  const original=await change();
+  assert.equal((await send(api,owner,original)).status,200);
+  const snapshot=async()=>JSON.parse((await db.prepare("SELECT snapshot FROM portal_initiative_access").first()).snapshot);
+  const initial=await snapshot();
+  const options=async tabs=>({...await change(),action:"update",tabs,files:[]});
+  const request=await options(portalTabs);
+  for(const patch of [{tabs:["unknown"]},{files:["unknown"]},{tabs:["tasks","tasks"]},
+    {tabs:[],files:["doc0"]},{sendInvite:true},{selection:null,role:"owner"}])
+    assert.equal((await send(api,owner,{...request,...patch})).status,400);
+  assert.equal((await send(api,reader,request,"view")).status,401);
+  assert.equal((await send(api,owner,{...request,projectRevision:"old"})).status,409);
+  await db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].name','PRIVATE renamed') WHERE slug='second'").run();
+  for(let mask=0;mask<32;mask++){
+    const tabs=portalTabs.filter((key,i)=>mask&(1<<i));
+    assert.equal((await send(api,owner,await options(tabs))).status,200);
+    const saved=(await json(api)).viewers.find(v=>v.id===request.id);
+    assert.deepEqual(saved.tabs,tabs);
+    const data=await json(home,reader,"view");
+    assert.equal(data.plans[0].slug,slug);
+    const response=await send(direct,reader,undefined,"view");
+    assert.equal(response.status,mask?200:403);
+    const html=await response.text();
+    if(!mask){
+      assert.equal(data.plans.length,1);
+      assert(!data.plans[0].library);
+      continue;
+    }
+    const p=data.plans[1];
+    assert.equal(p.teamVisible,tabs.includes("team"));
+    assert.equal(p.scheduleVisible,tabs.includes("gantt")||tabs.includes("tasks"));
+    assert.equal(!!p.tasks[0]?.start,tabs.includes("gantt"));
+    assert.equal(!!p.library,tabs.includes("library"));
+    assert.doesNotMatch(JSON.stringify(data),/PRIVATE|Handout|@example|digest/);
+    assert.deepEqual((await json(preview+request.id)).plans[1].tasks,p.tasks);
+    const page=JSON.parse(html.split('id="schedule-data">')[1].split("</script>")[0]);
+    assert.deepEqual(portalTabs.filter(k=>page.tabs[k]==="view"),tabs);
+    assert.equal(page.rows.length,p.tasks.length);
+    assert.equal(page.workspace.team.length,p.team.length);
+  }
+  assert.equal((await send(api,owner,request)).status,409);
+  const after=await snapshot();
+  assert.deepEqual(after,{...initial,files:[],review:{...initial.review,tabs:{...initial.review.tabs,library:"view"}}});
+});
+
+test("only explicitly approved current PDFs open on each audience's route, even from a saved link",async t=>{
+  const {send,change,json,grant,viewers,db,files,origin,slug}=await fixture(t);
+  const [reader,other]=viewers;
+  const doc=JSON.parse((await db.prepare("SELECT document FROM projects WHERE slug='second'").first()).document).library.items[0];
+  const key="/files/"+doc.digest;
+  await files.put("projects/second"+key,await (await files.get("projects/"+slug+key)).arrayBuffer());
+  const input={...await change(),tabs:["library"],files:[doc.id]};
+  assert.equal((await send(api,owner,input)).status,200);
+  const path=direct+"library/"+doc.id+".pdf";
+  const sample=preview+input.id+"/second/library/"+doc.id+".pdf";
+  const dashboard=await json(home,reader,"view");
+  assert.deepEqual(dashboard.plans[1].library,[{title:doc.title,url:origin+path}]);
+  assert.doesNotMatch(JSON.stringify(dashboard),/Guide0|digest|Handout 1|Second task|PRIVATE/);
+  assert.equal((await json(preview+input.id)).plans[1].library[0].url,origin+sample);
+  assert.equal((await send(sample)).status,200);
+  assert.equal((await send(sample,reader,undefined,"view")).status,401);
+  const open=p=>send(p,reader,undefined,"view");
+  assert.equal((await open("/projects/workspace/library")).status,401);
+  const pdf=await open(path);
+  assert.equal(pdf.status,200);
+  assert.match(pdf.headers.get("cache-control"),/no-store/);
+  assert.match(await pdf.text(),/^%PDF/);
+  assert.equal((await open(path.replace("doc0","doc1"))).status,403);
+  assert.equal((await send(path,other,undefined,"view")).status,403);
+  assert.equal((await send(path,reader,{},"view")).status,405);
+  assert.equal((await grant({sendInvite:false,tabs:portalTabs})).status,200);
+  const extra={...await change(guest,"Teammate 3"),tabs:portalTabs,files:[doc.id]};
+  assert.equal((await send(api,owner,extra)).status,200);
+  const guestPath="/shared/initiatives/second/library/doc0.pdf";
+  const shared=await json("/shared/",guest,"guest");
+  assert(shared.plans.every(p=>p.library.every(d=>d.url.startsWith(origin+"/shared/"))));
+  assert.equal((await send(guestPath,guest,undefined,"guest")).status,200);
+  assert.equal((await send(guestPath,reader,undefined,"guest")).status,403);
+  assert.equal((await send(api,owner,{...await change(),action:"update",tabs:["tasks"],files:[]})).status,200);
+  assert.equal((await open(path)).status,403);
+  assert.equal((await send(sample)).status,403);
+  await db.prepare("UPDATE projects SET document=json_set(document,'$.library.items[0].digest',?) WHERE slug='second'")
+    .bind("0".repeat(64)).run();
+  assert.equal((await send(guestPath,guest,undefined,"guest")).status,403);
+  assert.deepEqual((await json("/shared/",guest,"guest")).plans[1].library,[]);
+});
+
 test("profile links are scoped to the approved Team and follow the sign-in across display names",async t=>{
   const {db,send,json,viewers,change,slug}=await fixture(t);
   const reader=viewers[0];
