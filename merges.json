@@ -753,6 +753,12 @@
       "title": "Match Owner MCP business unit counts and status controls to Portfolio",
       "merged_at": "2026-12-29T02:37:07Z",
       "merge_commit_sha": "6a5becf056f7a8e1cd32228fefff260bbd689b46"
+    },
+    {
+      "number": 127,
+      "title": "Onboard customers at short organization addresses with editable outreach campaigns",
+      "merged_at": "2026-12-29T02:53:27Z",
+      "merge_commit_sha": "5104ee9640ad902c5b72941354aa07d8e685b030"
     }
   ]
 }
