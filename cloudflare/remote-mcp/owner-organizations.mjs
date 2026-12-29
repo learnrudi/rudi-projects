@@ -1,3 +1,4 @@
+import {campaignDestination} from "./outreach-store.mjs";
 import {nativeContent} from "./owner-content.mjs";
 import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
 import {workforceTools} from "./workforce-management.mjs";
@@ -100,11 +101,13 @@ async function authorized(target,identity,key,args,write){
 }
 
 export function organizationRouter(env,user,actor,extra=[]){
-  const multiple=Boolean(extra.length||env.MCP_PORTAL_WRITER||env.MCP_PORTAL||env.PORTAL_DB||env.PORTAL_FILES);
+  const campaign=campaignDestination(env,user,actor,extra);
+  const multiple=Boolean(env.MCP_OUTREACH||env.MCP_OUTREACH_WRITER||extra.length||env.MCP_PORTAL_WRITER||env.MCP_PORTAL||env.PORTAL_DB||env.PORTAL_FILES);
   const directory=async()=>{
     const p=actor&&await registered(env,actor.email);
     const organizations=actor?[base]:[];
     if(p)organizations.push({id:p.id,name:p.name,readOnly:!p.writer});
+    if(campaign)organizations.push(campaign.info);
     return {organizations:[...organizations,...extra.map(d=>d.info)],explicitSelection:multiple};
   };
   async function route(key,{organization,...args},write=false){
@@ -113,6 +116,8 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if(campaign&&organization===campaign.info.id)return campaign.run(key,args);
+    if(key.startsWith("outreach_"))return denied;
     if(nativeContent(key,args)&&(organization!=="rudi"||!actor||env.ORGANIZATION))return denied;
     if(key==="documents_save"&&organization==="rudi"&&
       (!args.document||Object.keys(args).some(k=>!["id","revision","requestId","preview","document"].includes(k))))return denied;

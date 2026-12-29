@@ -7,7 +7,8 @@ import {routeRelease} from "./release-credentials.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 const mode=process.argv[2]??"--verify";
 const web=["--plan-stage-owners","--apply-stage-owners","--plan-web-staging","--setup-web-staging","--verify-web-staging"].includes(mode);
-const remote=["--plan-setup-owner","--migrate-setup-owner",
+const remote=["--inspect-outreach-owner","--plan-outreach-owner","--prepare-outreach-owner","--update-outreach-owner",
+  "--verify-outreach-owner","--rollback-outreach-owner","--plan-setup-owner","--migrate-setup-owner",
   "--plan-session-owner","--apply-session-owner","--diagnose-session-owner",
   "--plan-writer-owner","--update-writer-owner","--verify-writer-owner","--rollback-writer-owner",
   "--plan-directory-owner","--migrate-directory-owner","--inspect-maintenance-owner","--plan-maintenance-owner","--update-maintenance-owner",
@@ -21,6 +22,10 @@ const portal=["--plan-portfolio","--publish-portfolio","--plan-portal-project","
 if(process.argv.length>3||!web&&!remote&&!portal&&!folders&&!["--plan-web-owner","--apply-web-owner","--plan-workspace-branding","--apply-workspace-branding","--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",
   "--setup-portal-guests","--setup-guest-access","--plan-base","--publish-base","--plan-workspace-membership","--register-workspace-membership","--plan-base-invites","--publish-base-invites","--plan-workspace-domain","--setup-workspace-domain","--setup-file-sharing","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
   throw Error("Unknown Projects action. Use --plan-release to check the release inventory.");
+if(mode.endsWith("-outreach-owner")){
+  const {activeClient}=await import("./client-folders.mjs");
+  if(!activeClient())throw Error("Open the registered client workspace first.");
+}
 if(routeRelease(mode,primaryCheckout()))process.exit(0);
 const script=fileURLToPath(new URL(web?"./stage-setup.mjs":remote?"./remote-mcp/operator.mjs":portal?"./portal-operator.mjs":"./operator.mjs",import.meta.url));
 const file=new URL("private/cloudflare-operator.local.json",web||remote||portal||folders?primaryCheckout():new URL("../",import.meta.url));

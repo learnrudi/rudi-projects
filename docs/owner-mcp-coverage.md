@@ -1,5 +1,10 @@
 # RUDI Workspace Owner MCP coverage
 
+Owner Worker 0.9.40 adds [collaborative campaign outreach](remote-mcp.md#collaborative-campaign-enrollment)
+for an independently enrolled campaign owner. It supports prospects, draft
+sequences and pipeline moves. Only a separately approved writer can edit.
+The historical checklist below predates this route.
+
 Owner Worker 0.9.39 supports [assignment connector comparisons and single-project agent renames](remote-mcp.md#compare-connectors-and-rename-a-specialist).
 Both actions use existing tool inputs. The portable CLI and registry package remain on 0.9.38.
 

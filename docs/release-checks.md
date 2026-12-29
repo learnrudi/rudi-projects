@@ -46,6 +46,15 @@ release paths.
 
 ## Remote MCP and progress checks
 
+For the collaborative campaign route run
+`node --test cloudflare/checks/remote-mcp-outreach.mjs` with the existing
+Owner and release checks. Verify reader and writer isolation, no change to
+portal grants, visible tabs, current owner, immutable IDs, recovery blocks,
+reviewed Worker digest, stage history, retries and the editor's encoded
+revision. Check both transition baselines independently before release.
+Only the approved campaign can use the hosted outreach actions. The local
+stack and registry contracts stay unchanged.
+
 Run these checks from the app root with the locked Cloudflare dependencies.
 The Worker fixture uses local synthetic records.
 
