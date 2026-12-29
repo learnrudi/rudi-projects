@@ -42,7 +42,7 @@ After a separately approved base publication, run `node cloudflare/keychain.mjs 
 
 The base and reviewed portal plans declare the additive `workspace_profiles` table for private display cards. Inspect the table status and review the scoped portal proof before approval. A mismatched table stops the update. Each deployment stores its own authenticated cards. A profile never conveys permission. Owner self-linking checks active membership, the current project revision and an existing person. Unlinking verifies the saved link. The owner can review access for the approved plan only. Private projects have no viewer grants.
 
-For an approved company portal, use the exact verified company host and `/workspace/` for the viewer dashboard. A new portal request may set `companySubdomain` to its own normalized company ID. This never renames an existing host. The older project-specific viewer link remains supported. The private owner uses `/projects/workspace/home` and guests keep their separate shared paths. Only the authorized viewer tabs and reviewed fields are available on either viewer path.
+For an approved company portal, use the exact verified company host and `/workspace/` for the viewer dashboard. A new portal or collaborative organization request may set `companySubdomain` to its own normalized company ID. This never renames an existing host. The older project-specific viewer link remains supported. The private owner uses `/projects/workspace/home` and guests keep their separate shared paths. Only the authorized viewer tabs and reviewed fields are available on either viewer path.
 
 ## RUDI online pilot
 
@@ -75,6 +75,38 @@ In 0.9.28 the base app also creates `workspace_team_titles` and `workspace_team_
 Exercise these flows with `python3 -B test/workspace_directory.py` and `python3 -B test/workspace_dashboard.py` on sample plans. Confirm that a failed save keeps the user's input and that a stale revision leaves the latest assignment intact.
 
 Run `node --test cloudflare/checks/workspace-overview.mjs test/team.test.mjs` for access, profile links, unit conflicts and file compatibility. Run `python3 -B test/workspace_overview.py output/playwright/organization-core` for an isolated browser walkthrough with screenshots. The test uses a disposable Worker, synthetic identities and local storage.
+
+### Onboard a customer
+
+From the owner’s **Settings → Manage existing client labels** page, select **Onboard customer**.
+Choose an outreach campaign for prospects, draft sequences, pipeline and follow-up work.
+Choose an editable project for project work or a read-only portal for a reviewed client view.
+Enter the organization and initiative names and starting month. Review the proposed address
+and dedicated resources. Edit or cancel to discard the preview. No records, memberships or
+invitations are created. **Copy setup** copies only these form values and the format version.
+The text contains names. Treat it as private and use only the authorized operator device.
+
+In **Launch Project.command**, open **Use setup from Workspace → Clients** and paste the
+settings. Check the exact address, owner name and email, branding, membership, charges and
+sign-in scope. An empty contributor and viewer list starts a collaborative campaign with
+only the owner. Only the owner can change prospects and drafts. Contributors can update
+shared schedule items. This launcher sends no outreach or invitations. The reviewed portal
+still requires a viewer and an approved brief. Check the proposed short hostname separately
+for conflicts before authorizing launch. The preview has no provider access.
+
+The operator can also enter these settings directly. New organizations default to
+`<company>.learnrudi.com`. The Worker, database and bucket keep their existing
+`<company>-projects` naming scheme. Select the originally registered address on reuse.
+An existing hostname cannot be renamed in this flow. Programmatic requests opt in by
+passing the normalized client ID in `companySubdomain`. Use `initiativeType: "campaign"`
+for a collaborative campaign. Older requests without these fields retain project defaults.
+
+Verify both the root and initiative sign-in, reopen the saved campaign, check member denial
+and record the result before handoff. The short collaborative root routes the signed-in
+member to their first active initiative. Use the direct link for another initiative.
+Retry interrupted launches with identical reviewed values. Stop on a mismatched receipt.
+This step does not register a switcher entry, enroll MCP, create client folders, copy
+customer data or create a repository. Each needs its own supported and approved operation.
 
 ### Organize work by client
 
@@ -327,7 +359,7 @@ The local page accepts a private session for 15 minutes or one successful launch
 
 ## Account and deployment layout
 
-Use `<company>-projects.learnrudi.com/projects/<slug>`. The first project for each company creates one Worker, a [D1 database](https://developers.cloudflare.com/d1/), a [private R2 bucket](https://developers.cloudflare.com/r2/buckets/public-buckets/), a hostname, a [self-hosted Access application](https://developers.cloudflare.com/api/resources/zero_trust/subresources/access/subresources/applications/methods/create/) and an email allow policy. Further projects reuse these with distinct membership rows, document prefixes and revisions.
+Older organizations retain `<company>-projects.learnrudi.com/projects/<slug>`. The first project for each company creates one Worker, a [D1 database](https://developers.cloudflare.com/d1/), a [private R2 bucket](https://developers.cloudflare.com/r2/buckets/public-buckets/), a hostname, a [self-hosted Access application](https://developers.cloudflare.com/api/resources/zero_trust/subresources/access/subresources/applications/methods/create/) and an email allow policy. Further projects reuse these with distinct membership rows, document prefixes and revisions.
 
 For new clients the launcher can [extend the managed policy](https://developers.cloudflare.com/api/resources/zero_trust/subresources/access/subresources/policies/methods/update/) with the emails required by another project. It checks the existing policy, app and attachment first. The Worker still requires an enabled grant for the exact project on every request. Membership changes and revocation for existing projects require separate administration. Disable the project membership immediately for a revocation, then reconcile Access and the operator receipt before further launches.
 

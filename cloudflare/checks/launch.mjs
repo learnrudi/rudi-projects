@@ -154,3 +154,24 @@ test("DNS conflicts leave a disabled project and never claim an existing hostnam
   state.conflicts=[];
   assert.equal((await run()).existing,false);
 });
+
+test("short host, owner campaign, retry and another initiative keep a single customer store",async t=>{
+  const {run,state,db,store}=provider();
+  t.after(()=>db.close());
+  const start={...input,members:[],companySubdomain:"sample-studio",initiativeType:"campaign"};
+  await assert.rejects(run(start,async url=>new URL(url).pathname==="/"?new Response(""):
+    Response.redirect(anchor.access.issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302)),/redirect/);
+  assert.equal(db.prepare("SELECT active FROM projects").get().active,0);
+  assert.equal(store.read().resources.companySubdomain,"sample-studio");
+  await assert.rejects(run(input),/cannot change hosts/);
+  assert.equal((await run(start)).url,"https://sample-studio.learnrudi.com/projects/first-pilot");
+  const writes=state.writes.length;
+  assert.equal((await run(start)).existing,true);
+  assert.equal(state.writes.length,writes);
+  assert.equal(JSON.parse(db.prepare("SELECT document FROM projects").get().document).type,"campaign");
+  assert.equal(db.prepare("SELECT count(*) n FROM members").get().n,1);
+  await run({...start,action:"reuse",project:"Second",initiativeType:"project"});
+  for(const key of ["db","buckets","workers","domains","apps","policies"])assert.equal(state[key].length,1);
+  assert.equal(state.domains[0].hostname,"sample-studio.learnrudi.com");
+  assert.equal(db.prepare("SELECT count(*) n FROM projects WHERE active=1").get().n,2);
+});

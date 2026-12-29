@@ -114,7 +114,9 @@ function movePlan(refresh,p,clients){
 }
 
 function clientIndex(top,clients,groups,refresh){
-  button(top,"New client",()=>editClient(refresh),"primary");
+  const controls=node(top,"div",undefined,"clientActions");
+  button(controls,"New client",()=>editClient(refresh));
+  button(controls,"Onboard customer",onboardCustomer,"primary");
   const tools=node(root,"div",undefined,"clientTools");
   node(tools,"p","These labels group RUDI’s own plans. Open a client’s workspace to see their initiatives.");
   const search=node(tools,"input");

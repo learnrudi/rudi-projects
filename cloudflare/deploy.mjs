@@ -134,7 +134,11 @@ export async function attach({api,target=pilot},{state,save},zone){
 }
 
 export async function verifyGate(target,access,probe=fetch){
-  const address=projectURL(target);
+  await checkLogin(projectURL(target),target,access,probe);
+  if(target.host===target.client+"."+pilot.zone)await checkLogin("https://"+target.host+"/",target,access,probe);
+}
+
+async function checkLogin(address,target,access,probe){
   const result=await operatorRequest(address,{redirect:"manual"},probe);
   const to=result.headers.get("location");
   if(![302,303,307].includes(result.status)||!to||new URL(to).origin!==access.issuer||

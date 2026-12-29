@@ -16,7 +16,7 @@ const issuer="https://example.cloudflareaccess.com";
 export const listed=({library,...plan})=>library?{...plan,library:{...library,items:library.items.map(({data,...item})=>
   data===undefined?item:{...item,digest:createHash("sha256").update(Buffer.from(data,"base64")).digest("hex")})}}:plan;
 
-export async function fixture(github,{manager=false,shared,mail=false,alternate}={}){
+export async function fixture(github,{manager=false,shared,mail=false,alternate,customer}={}){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
   const mf=new Miniflare(convertV4MiniflareOptions({
@@ -24,7 +24,8 @@ export async function fixture(github,{manager=false,shared,mail=false,alternate}
     d1Databases:["DB"],r2Buckets:["FILES"],
     ...(mail?{email:{send_email:[{name:"PROJECT_INVITES",allowed_sender_addresses:["projects@example.org"],
       ...(Array.isArray(mail)?{allowed_destination_addresses:mail}:{})}]}}:{}),
-    bindings:{...(mail?{INVITE_FROM:"projects@example.org"}:{}),...(shared?{SHARED_AUD:shared}:{}),TASK_MANAGER:manager?"1":"0",HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
+    bindings:customer?{PROJECT_ROLES:"v1",HOST:customer+".learnrudi.com",CLIENT:customer,
+      ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot"}:{...(mail?{INVITE_FROM:"projects@example.org"}:{}),...(shared?{SHARED_AUD:shared}:{}),TASK_MANAGER:manager?"1":"0",HOST:host,CLIENT:"rudi",ACCESS_ISSUER:issuer,ACCESS_AUD:"pilot",
       ...(alternate?{WEB_OWNER_ALTERNATE:alternate}:{}),WORKSPACE_AUD:"online",WORKSPACE_OWNER:owner,WORKSPACE_DOMAIN:"example.org"},
     outboundService(request){
       if(github&&request.url.startsWith("https://raw.githubusercontent.com/"))return Response.json(github(request.url));
@@ -33,7 +34,7 @@ export async function fixture(github,{manager=false,shared,mail=false,alternate}
     }
   }));
   const db=await mf.getD1Database("DB");
-  for(const file of ["schema","workspace","activity","profile",...(manager?["manager","directory"]:[])]){
+  for(const file of customer?["schema"]:["schema","workspace","activity","profile",...(manager?["manager","directory"]:[])]){
     const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
     for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
   }

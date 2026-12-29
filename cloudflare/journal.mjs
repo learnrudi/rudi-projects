@@ -1,5 +1,6 @@
 import {readdirSync,mkdirSync,readFileSync,renameSync,writeFileSync,unlinkSync} from "node:fs";
 import {signature} from "./client-access.mjs";
+import {clientTarget} from "./request.mjs";
 import {pilot} from "./account.mjs";
 
 const directory=new URL("../private/launch/",import.meta.url);
@@ -51,8 +52,11 @@ export function openLaunch(connection,request,original,store){
   if(data?.portal)throw Error("A client portal has its own approved project and sign-in settings.");
   if(!data){
     if(!rudi&&action!=="create")throw Error("No matching client deployment receipt");
-    data={key,resources:rudi?{...original}: {},projects:[]};
+    const short=target.host===client+"."+pilot.zone;
+    data={key,resources:rudi?{...original}:short?{companySubdomain:client}:{},projects:[]};
   }
+  if(clientTarget(client,slug,data.resources.companySubdomain).host!==target.host)
+    throw Error("Select the address used at first launch. Existing organizations cannot change hosts here.");
   if(data.key!==key)throw Error("Client or operator mismatch");
   if(rudi){
     if(slug===pilot.slug)throw Error("Building RUDI Projects is protected. Choose a new project.");

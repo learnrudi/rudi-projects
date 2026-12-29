@@ -1,9 +1,10 @@
+import {companyLabel as slug,customerDraft,validCompanyLabel} from "./onboarding.mjs";
+
 const field=id=>document.getElementById(id);
 const value=id=>field(id).value.trim();
 const key=location.hash.slice(1);
 history.replaceState(null,"","/");
 const headers={"X-Launch-Session":key,"Content-Type":"application/json"};
-const slug=text=>text.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const people=(id,role)=>value(id).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean).map(email=>({email,role}));
 const note=(id,text)=>{field(id).textContent=text};
 let original,logo="",loading=false,snapshot="",snapshotMonth="",reading=false;
@@ -68,20 +69,51 @@ field("snapshot").onchange=async()=>{
   }
 };
 
+field("applyDraft").onclick=()=>{
+  try{
+    const {draft}=customerDraft(JSON.parse(value("draft")));
+    if((value("project")||value("viewers")||value("contributors")||value("brief")||logo||snapshot)&&
+      !confirm("Replace the current form, including members and attachments, with the reviewed settings?"))return;
+    field("inputs").form.reset();
+    snapshot=logo=snapshotMonth="";
+    reading=false;
+    choices();
+    field("mode").value=draft.mode==="portal"?"portal":"create";
+    field("initiative").value=draft.mode==="campaign"?"campaign":"project";
+    field("hostStyle").value="short";
+    for(const id of ["client","project","month"])field(id).value=draft[id];
+    field("owner").value=original;
+    field("loadDraft").open=false;
+    note("draftError","");
+    note("status","Settings loaded. Review the owner and access before launching.");
+    render();
+  }catch(err){note("draftError",err instanceof SyntaxError?"Paste the complete setup text from Clients.":err.message)}
+};
+
 function render(){
   const client=slug(value("client")),project=slug(value("project"));
   const worker=client+"-projects";
   const portal=value("mode")==="portal",newClient=portal||value("mode")==="create";
+  const pilot=client==="rudi";
+  const short=!pilot&&value("hostStyle")==="short";
+  const host=(short?client:worker)+".learnrudi.com";
+  const campaign=!pilot&&!portal&&value("initiative")==="campaign";
+  field("typeChoice").hidden=pilot||portal;
+  field("hostChoice").hidden=pilot;
+  field("setupHint").hidden=!campaign;
+  note("setupHint","The owner can manage prospects, sequences and pipeline. Contributors edit shared tasks. Nothing is sent.");
+  note("kind",campaign?"Outreach campaign":portal?"Read-only portal":"Private project");
+  note("domain",client?host:"—");
+  note("save",campaign?"Launch campaign":portal?"Launch portal":"Launch project");
   field("portalSettings").hidden=!portal;
   field("writers").hidden=field("preset").hidden=portal;
   field("brief").required=portal;
   field("month").readOnly=portal&&!!snapshot;
   field("viewerAddress").hidden=!portal;
   if(snapshot&&portal)field("month").value=snapshotMonth;
-  note("viewerAddress","Viewer page · https://"+worker+".learnrudi.com/"+project+"/");
+  note("viewerAddress","Viewer page · https://"+host+"/"+project+"/");
   note("viewerNote",portal?"Enter at least one viewer. Each starts with the selected tabs.":"Start with standard tabs and files. Owners share additional tabs in Team.");
   const action=newClient?"Create ":"Reuse ";
-  const pilot=client==="rudi";
   const contributors=portal?[]:people("contributors","contributor");
   const viewers=people("viewers","viewer");
   field("owner").readOnly=pilot||portal;
@@ -97,13 +129,15 @@ function render(){
   document.documentElement.style.setProperty("--accent",portal?value("headerColor"):accent||"#116c62");
   note("brand",value("client")||"Client");
   note("title",value("project")||"Project");
-  note("address",client&&project?"https://"+worker+".learnrudi.com/projects/"+project:"Enter a client and project name");
+  note("address",client&&project?"https://"+host+"/projects/"+project:"Enter a client and project name");
   note("worker",client?action+worker:"—");
   note("db",client?action+worker+"-db":"—");
   note("bucket",client?action+worker+"-files":"—");
   note("lead",value("owner")||"Enter the owner’s email");
   note("rights",pilot?"RUDI pilot · Owner only":portal?viewers.length+" viewers · "+selected("startTabs").join(", "):contributors.length+" contributors · "+viewers.length+" viewers");
-  const warning=portal&&reading?"Reading project…":
+  note("roster",pilot?"":contributors.concat(viewers).map(person=>person.email+" · "+person.role).join("\n"));
+  const warning=short&&(!validCompanyLabel(client)||/^xn--/i.test(value("client")))?"Choose a valid, non-reserved organization address.":
+    portal&&reading?"Reading project…":
     portal&&(!viewers.length||!selected("startTabs").length||!value("brief"))?"Add a client brief, starting tabs and at least one viewer.":
     pilot&&(newClient||value("client")!=="RUDI")?"Use the existing RUDI workspace.":
     pilot&&project==="building-rudi-projects"?"The original pilot is protected. Choose another name.":
@@ -111,12 +145,14 @@ function render(){
   note("warning",value("project")?warning:"");
   field("save").disabled=!original||loading||!!warning||!field("review").checked;
   return {client:value("client"),project:value("project"),accent,action:value("mode"),
+    ...(short?{companySubdomain:client}:{}),...(campaign?{initiativeType:"campaign"}:{}),
     ...(portal?{portal:options(),header:value("headerColor")}:{}),
     ownerName:value("name"),owner:value("owner"),members:pilot?[]:contributors.concat(viewers),logo,month:value("month")};
 }
 
 field("inputs").oninput=event=>{
   field("review").checked=false;
+  if(event.target===field("mode"))field("hostStyle").value=value("mode")==="reuse"?"legacy":"short";
   if(event.target===field("client")&&slug(value("client"))!=="rudi"&&field("owner").readOnly&&value("mode")!=="portal"){
     field("owner").value="";
     field("name").value="";
@@ -158,7 +194,8 @@ field("setup").onsubmit=async event=>{
     if(!response.ok)throw Error(result.message);
     if(result.url!==field("address").textContent)throw Error("The returned address differs from the preview.");
     if(result.viewerURL)note("viewerAddress","Viewer page · "+result.viewerURL);
-    note("status",result.existing?"Already live · Verified existing project":"Project live · Sign-in required");
+    note("status",result.existing?"Already live · Verified existing initiative":"Live · Sign-in required");
+    note("result",input.initiativeType==="campaign"?"Open campaign ↗":"Open project ↗");
     field("result").href=result.url;
     field("result").hidden=false;
     field("save").hidden=true;

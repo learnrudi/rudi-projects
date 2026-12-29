@@ -38,6 +38,7 @@ export function localServer(operator,key,run=launch,onOpen=()=>{}){
     }
     if(req.headers.host!==host)return send(403,{});
     if(req.method==="GET"&&req.url==="/")return send(200,page,"text/html");
+    if(req.method==="GET"&&req.url==="/onboarding.mjs")return send(200,read("onboarding.mjs"),"text/javascript");
     if(req.method==="GET"&&req.url==="/panel.mjs")return send(200,script,"text/javascript");
     if(req.headers["x-launch-session"]!==key||finished)return send(403,{message:"Reopen the launcher."});
     if(req.method==="GET"&&req.url==="/operator"){

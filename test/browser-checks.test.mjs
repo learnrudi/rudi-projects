@@ -10,7 +10,7 @@ test("every standalone browser script runs and only Cloud-backed suites are left
     .filter(name=>!listed.has("test/"+name));
   deepStrictEqual(skipped.sort(),["managed_permissions.py","task_permissions.py"]);
   for(const name of skipped)ok(readFileSync("test/"+name,"utf8").includes("cloud = Path(sys.argv[1])"),name);
-  deepStrictEqual(checks().filter(([file])=>file.endsWith("panel.py")).map(entry=>entry.slice(1)),[[],["--portal"]]);
+  deepStrictEqual(checks().filter(([file])=>file.endsWith("panel.py")).map(entry=>entry.slice(1)),[[],["--portal"],["--campaign"]]);
 });
 
 test("shards cover each check exactly once",()=>{

@@ -54,9 +54,10 @@ function deployment(t,target){
   return {target,db,data,store,config,app,policy,access,version:"before",staged:0};
 }
 
-export function fleet(t,{guests=false,legacyMail=false,approve=async()=>{}}={}){
-  const clients=[pilot,clientTarget("one","sample"),clientTarget("two","sample")].map(target=>deployment(t,target));
+export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async()=>{}}={}){
+  const clients=[pilot,clientTarget("one","sample",short?"one":undefined),clientTarget("two","sample")].map(target=>deployment(t,target));
   const [base,one,two]=clients;
+  if(short)one.data.resources.companySubdomain="one";
   const lookup=id=>clients.find(c=>c.target.client===id);
   const domains=clients.map(({target})=>({id:target.client,hostname:target.host,service:target.worker}));
   const workApp={...base.app,id:"workspace",name:"RUDI Projects online workspace",domain:pilot.host+"/workspace",
