@@ -209,7 +209,8 @@ def visit(root, link, write=False):
         if folder is not None:
             require(not info(folder, "initiative.rudi.json"), "Existing local initiative. Review before connecting.")
             if not info(folder, "hosted.json"):
-                require(not os.listdir(folder), "Unlinked folder contains files. Review before connecting.")
+                require(write and leaf + "/" in missing and not os.listdir(folder),
+                        "Existing folder has no authority marker. Review before connecting.")
         document(folder, "hosted.json", link_text(link))
         for area in AREAS:
             tree(leaf + "/" + area)
@@ -250,7 +251,7 @@ def main():
     require(all(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) for key in (client, slug)) and
             2 <= len(client) <= 47 and 2 <= len(slug) <= 64 and link["type"] in ("campaign", "project")
             and link["version"] == 1 and re.fullmatch("[0-9a-f]{64}", link["registration"])
-            and set(link) == {"client", "slug", "type", "registration", "url", "version"}
+            and list(link) == ["version", "client", "slug", "type", "registration", "url"]
             and link["url"] == "https://" + client + ".learnrudi.com/projects/" + slug,
             "Invalid workspace link.")
     print(json.dumps(operate(location(client), link, data.get("approved"))))

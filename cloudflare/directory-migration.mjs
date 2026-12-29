@@ -5,7 +5,11 @@ import {query} from "./provision.mjs";
 
 const ddl=readFileSync(new URL("directory.sql",import.meta.url),"utf8").trim().split(/;\n\n/);
 const normalize=s=>s.replace(" IF NOT EXISTS","").replace(/;$/,"").replace(/\s+/g," ").trim();
-const expected=new Map(ddl.map(s=>[s.match(/IF NOT EXISTS (\w+)/)[1],s]));
+// The setup migration owns these additional objects in the same namespace.
+// Verify every present definition, while directory enrollment creates only its own DDL.
+const supplemental=readFileSync(new URL("workforce.sql",import.meta.url),"utf8")
+  .replace(/^--.*$/gm,"").trim().split(/;\n\n/);
+const expected=new Map([...ddl,...supplemental].map(s=>[s.match(/IF NOT EXISTS (\w+)/)[1],s]));
 
 export async function directorySchema(run,apply=false){
   const list=()=>run("SELECT name,sql FROM sqlite_schema WHERE name GLOB 'workforce_*' AND sql IS NOT NULL");

@@ -131,7 +131,7 @@ printf '%s\n' '{"client":"Sample Studio","slug":"outreach","type":"campaign","ow
   node "$operator" --plan-client-folders
 ```
 
-Review the URL, relative folder, legacy routing suggestions and missing paths. With approval to apply that plan, submit the same JSON with a `proof` field containing the returned digest to `node "$operator" --connect-client-folders`. The operator checks the registration, live Worker, private bucket, sign-in gate, D1 initiative and enabled owner again. A changed plan, conflicting ID, unsafe link or unrecognized nonempty destination stops the operation. Preview again after any change. A repeat preview should have an empty `missing` list. Reopen the README link and verify the signed-in editor with the owner.
+Review the URL, relative folder, legacy routing suggestions and missing paths. With approval to apply that plan, submit the same JSON with a `proof` field containing the returned digest to `node "$operator" --connect-client-folders`. The operator checks the registration, live Worker, private bucket, sign-in gate, D1 initiative and enabled owner again. A changed plan, conflicting ID, unsafe link or existing initiative folder without a verified link stops the operation. Preview again after any change. A repeat preview should have an empty `missing` list. Reopen the README link and verify the signed-in editor with the owner.
 
 This adds only missing v2 directories and the initiative's README and hosted reference. The hosted plan stays authoritative. No provider mutation, record migration, upload or access change is part of attachment. Preserve existing machine metadata and review historical records with their owner before adopting a new home. See the [local layout](docs/workspace-tree.md).
 

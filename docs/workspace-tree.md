@@ -12,6 +12,8 @@ In an adopted client directory, point `--workspace-tree --direct --dir` at the e
 - A local initiative has a single `initiative.rudi.json`. An operator-verified hosted project or campaign has a `hosted.json` reference and a README linking to the signed-in editor. The reference reserves its ID across categories. Local lists skip it and local writes cannot replace it. The CLI never follows the link. A conflict with a local plan requires review.
 - Supporting documents, research, deliverables and activity remain private. Creating a directory or following a link does not upload files, enroll an MCP connection, copy a plan, grant access or move any historical material.
 
+The operator writes `hosted.json` as one compact JSON line with a final newline. The fields, in order, are `version`, `client`, `slug`, `type`, `registration` and `url`. Only the verified operator may create the reference. A slug identifies a route within its registration. Operations that need a hosted plan UUID or an enrolled connection must resolve those independently. A pre-existing initiative folder with neither authority marker needs review, even when empty.
+
 ## Layout
 
 ```text

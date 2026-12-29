@@ -86,6 +86,13 @@ class ClientFolders(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "links"):
             self.preview()
 
+    def test_unmarked_empty_directory_is_not_adopted(self):
+        self.leaf.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "authority marker"):
+            self.apply()
+        self.assertEqual(list(self.leaf.iterdir()), [])
+        self.assertFalse((self.root / "organization").exists())
+
     def test_legacy_collision(self):
         (self.workspace / "04-projects-work/outreach").mkdir(parents=True)
         with self.assertRaisesRegex(ValueError, "existing initiative"):

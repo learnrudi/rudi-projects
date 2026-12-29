@@ -127,7 +127,8 @@ test("hosted links reserve IDs without becoming editable plans",t=>{
   mkdirSync(folder,{recursive:true});
   const link={version:1,client:"sample",slug:"outreach",type:"campaign",registration:"a".repeat(64),
     url:"https://sample.learnrudi.com/projects/outreach"};
-  writeFileSync(join(folder,"hosted.json"),JSON.stringify(link));
+  const save=value=>writeFileSync(join(folder,"hosted.json"),JSON.stringify(value)+"\n");
+  save(link);
   assert.deepEqual(run("list"),[]);
   assert.throws(()=>run("read",{id:"outreach"}),/Hosted initiative/);
   assert.throws(()=>run("create",args("outreach","project")),/exists/);
@@ -135,7 +136,11 @@ test("hosted links reserve IDs without becoming editable plans",t=>{
   assert.throws(()=>workspace(join(root,"campaigns"),{})("create",args("outreach","campaign")),/Nested initiative/);
   run("create",args("other","project"));
   assert.deepEqual(run("list").map(row=>row.id),["other"]);
-  writeFileSync(join(folder,"hosted.json"),JSON.stringify({...link,url:"https://example.org/"}));
+  save({url:link.url,...link});
+  assert.throws(()=>run("list"),/link mismatch/);
+  save({...link,extra:"unsupported"});
+  assert.throws(()=>run("list"),/link mismatch/);
+  save({...link,url:"https://example.org/"});
   assert.throws(()=>run("list"),/link mismatch/);
   writeFileSync(join(folder,"initiative.rudi.json"),"{}");
   assert.throws(()=>run("list"),/conflicting/);

@@ -22,9 +22,9 @@ function hosted(folder,slug,type){
   if(!stat)return false;
   if(!stat.isFile()||stat.nlink!==1n||stat.size>2048n||realpathSync(path)!==path||inspect(join(folder,"initiative.rudi.json")))
     throw Error("Unsafe or conflicting hosted initiative.");
-  const value=JSON.parse(readFileSync(path,"utf8"));
-  const expected=hostedLink({...value,slug,type});
-  if(Object.keys(value).length!==Object.keys(expected).length||Object.keys(expected).some(key=>value[key]!==expected[key]))throw Error("Hosted initiative link mismatch.");
+  const raw=readFileSync(path,"utf8");
+  const expected=hostedLink({...JSON.parse(raw),slug,type});
+  if(raw!==JSON.stringify(expected)+"\n")throw Error("Hosted initiative link mismatch.");
   return true;
 }
 const inspect=path=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
