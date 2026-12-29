@@ -19,7 +19,7 @@ export function workspaceAssets({reviewed=false}={}){
     join(["dashboard-people.mjs","dashboard-clients.mjs","dashboard-directory.mjs","dashboard-roster.mjs","dashboard-team-settings.mjs","workspace-switcher.mjs","share-panel.mjs","dashboard-progress.mjs","workspace-page.mjs"]);
   if(/<\/script/i.test(script))throw Error("Unsafe workspace script");
   const hash=createHash("sha256").update(script).digest("base64");
-  const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-portfolio.css","dashboard-people.css","dashboard-clients.css","workspace-switcher.css",...(reviewed?["portal-team.css"]:["dashboard-directory.css","dashboard-team-settings.css"])]);
+  const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-portfolio.css","dashboard-people.css","dashboard-clients.css","workspace-switcher.css",...(reviewed?["portal-dashboard.css","portal-team.css"]:["dashboard-directory.css","dashboard-team-settings.css"])]);
   const html=workspacePage("workspace-page.html").replace("DASHBOARD_CSS",()=>styles).replace("PORTAL_SCRIPT",()=>script);
   if(!reviewed)return {html,hash};
   const csp="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-"+hash+

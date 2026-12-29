@@ -1,16 +1,29 @@
-.portalAssignment{display:grid;gap:3px;overflow-wrap:anywhere}
+.portalAssignment{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;overflow-wrap:anywhere}
 .portalAssignment+.portalAssignment{border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
 .portalAssignment .assignmentAccess{font-size:13px;color:var(--muted);line-height:1.45}
-.portalAssignment .assignmentRole{font-size:13px}
-.portalTeam td.personPlan a{padding:0;justify-self:start}
+.portalAssignment .assignmentRole{font-size:14px}
+.portalTeam .openPerson,.portalTeam .teamCount,.portalAssignment a{
+ display:inline-flex;align-items:center;justify-self:start;min-height:var(--control);max-width:100%;
+ font-weight:550;overflow-wrap:anywhere;text-align:left
+}
+.portalTeam td.personPlan a{display:inline-flex;padding:0 0 3px}
+.portalAssignment a{align-items:end;padding-bottom:3px}
+.portalTeam .portalAssignment{padding-bottom:6px}
+.portalTeam .teamCount{gap:8px}
+.portalTeam .teamCount::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
 .portalTeam .portalAssignment a:hover,.workspacePanel .portalAssignment a:hover{text-decoration:underline}
-.workspacePanel .portalAssignment{padding-block:10px}
+.portalAssignments .blockTop button{min-width:var(--control);min-height:var(--control)}
+.portalAssignments .portalAssignment{padding-block:6px}
+.dashboard .legacyFiling{display:inline-flex;align-items:center;min-height:var(--control);margin:0 0 6px;font-size:14px}
 @media(min-width:681px){
-  .portalTeam th.personPlan{width:39%}
-  .portalTeam td{vertical-align:top}
+  .portalTeam th.personPlan{width:34%}
+  .portalTeam th.memberGroup{width:19%}
+  .portalTeam th.memberType{width:78px}
+  .portalTeam:has(.supervisor) th.personPlan{width:25%}
+  .portalTeam:has(.supervisor) th.memberRole{width:18%}
+  .portalTeam:has(.supervisor) th.memberGroup,.portalTeam th.supervisor{width:15%}
+  .portalTeam td{padding-block:5px}
 }
 @media(max-width:680px){
-  .portalTeam .personPlan{margin-top:5px}
-  .portalTeam tr:has(.assignmentRole) :is(.memberRole,.memberGroup){display:none}
-  .portalTeam td.personPlan a{padding-block:5px}
+  .portalTeam .personPlan{margin-top:2px}
 }
