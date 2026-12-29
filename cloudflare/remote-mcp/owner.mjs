@@ -1,5 +1,6 @@
 import {registerDocuments,fileBodyLimit} from "./portal-documents.mjs";
 import {destinations} from "./destinations.mjs";
+import {registerUnitChanges} from "./unit-changes.mjs";
 import {registerSetup} from "./workforce-schema.mjs";
 import {registerWorkflows} from "./workflows.mjs";
 import {createMcpHandler,McpServer} from "@modelcontextprotocol/server";
@@ -36,8 +37,8 @@ function createServer(route,writer){
   register("workspace_switch","Select an organization for this conversation. Return its verified scope and ID. Repeat the ID on each tool call. No global preference is saved.",
     {organization},true,args=>route("workspace_context",args));
   const selector={organization:organization.optional()};
-  register("business_units_list","List enabled business units by name. Follow nextOffset and use the exact id and revision for initiative edits. Disabled units stay hidden.",
-    {organization,offset:z.int().min(0).max(1000000).optional(),limit:z.int().min(1).max(25).optional()},true,
+  register("business_units_list","List enabled business units by name with writable assignment counts. Zero visible assignments does not establish that a unit can be removed. Follow nextOffset and use the exact id and revision for initiative edits. Disabled units stay hidden.",
+    {organization,archived:z.boolean().optional().describe("List retired labels instead of active ones."),offset:z.int().min(0).max(1000000).optional(),limit:z.int().min(1).max(25).optional()},true,
     args=>route("business_units_list",args));
   register("directory_list","Find existing people and AI teammates by name or role, with stable IDs and current initiative roles. Reuse profileId with teams_member_save. Does not grant access.",
     {organization,query:z.string().max(100).optional(),
@@ -67,6 +68,7 @@ function createServer(route,writer){
   if(writer)registerDocuments(register,route);
   registerWorkflows(register,route,organization);
   registerSetup(register,route,organization);
+  registerUnitChanges(register,route);
   return server;
 }
 

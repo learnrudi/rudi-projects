@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 
-const names=["workspace_owners","workspace_setups","workspace_support","workspace_preconditions","workspace_guard"];
+const names=["workspace_owners","workspace_setups","workspace_support","workspace_preconditions","workspace_guard","workspace_unit_archive","workspace_unit_receipts"];
 const source=readFileSync(new URL("../workspace.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");
 const statements=source.trim().split(/;\n\n/).map(sql=>sql.trim());
 const normalize=sql=>sql.replace(" IF NOT EXISTS","").replace(/;$/,"").replace(/\s+/g," ").trim();
@@ -8,7 +8,7 @@ const normalize=sql=>sql.replace(" IF NOT EXISTS","").replace(/;$/,"").replace(/
 // Provision just the existing owner's setup objects. Never create a grant,
 // touch a portal database or replace an existing object with a different shape.
 export async function setupSchema(run,apply=false){
-  const rows=await run("SELECT name,sql FROM sqlite_schema WHERE name COLLATE NOCASE IN (?,?,?,?,?)",names);
+  const rows=await run("SELECT name,sql FROM sqlite_schema WHERE name COLLATE NOCASE IN (?,?,?,?,?,?,?)",names);
   const missing=[];
   for(const name of names){
     const found=statements.filter(sql=>sql.match(/^CREATE (?:TABLE|TRIGGER|VIEW) IF NOT EXISTS (\w+)/)?.[1]===name);

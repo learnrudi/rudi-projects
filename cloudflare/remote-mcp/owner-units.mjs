@@ -1,10 +1,15 @@
+import {scope} from "./owner-scope.mjs";
 // Owner-only classifications live in Portfolio. Never put them in plan documents or grants.
-export async function businessUnits(db,email,{offset=0,limit=25}){
+export async function businessUnits(db,email,{offset=0,limit=25,archived=false}){
+  const table=archived?"workspace_unit_archive":"workspace_units";
   const [settings,page]=await db.batch([
     db.prepare("SELECT enabled FROM workspace_unit_settings WHERE owner=?").bind(email),
-    db.prepare(`SELECT u.id,u.name,u.revision FROM workspace_units u
+    db.prepare(`SELECT u.id,u.name,u.revision,
+      (SELECT count(*) FROM workspace_unit_plans a WHERE a.owner=u.owner AND a.unit_id=u.id
+        AND a.project IN (SELECT p.slug ${scope})) AS assignmentCount
+      FROM ${table} u
       JOIN workspace_unit_settings s ON s.owner=u.owner AND s.enabled=1
-      WHERE u.owner=? ORDER BY u.name_key,u.id LIMIT ? OFFSET ?`).bind(email,limit+1,offset)
+      WHERE u.owner=? ORDER BY u.name_key,u.id LIMIT ? OFFSET ?`).bind(email,email,limit+1,offset)
   ]);
   return {enabled:!!settings.results[0]?.enabled,items:page.results.slice(0,limit),
     nextOffset:page.results.length>limit?offset+limit:null};

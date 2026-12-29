@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {identityFixture} from "../identity-fixture.mjs";
 import {owner,viewer} from "../mcp-fixture.mjs";
 import {workspaceAction} from "../workspace.mjs";
+import {unitChange} from "../remote-mcp/unit-changes.mjs";
 import {ownerStore} from "../remote-mcp/owner-store.mjs";
 
 const organization="rudi";
@@ -167,4 +168,131 @@ test("a dashboard write between MCP validation and the D1 batch wins without a p
   assert.equal(after.revision,first.revision);
   assert.equal(after.name,first.name);
   assert.equal(await db.prepare("SELECT count(*) n FROM plan_activity").first("n"),1);
+});
+
+const ref=({id,revision})=>({id,revision});
+function actions({call,read}){
+  const preview=proposal=>read("business_units_preview",{organization,proposal});
+  const input=async proposal=>({organization,proposal,requestId:crypto.randomUUID(),reviewVersion:(await preview(proposal)).reviewVersion});
+  const apply=async proposal=>read("business_units_apply",await input(proposal));
+  const reject=async proposal=>assert.ok((await call("business_units_preview",{organization,proposal})).isError);
+  return {preview,input,apply,reject};
+}
+
+test("owner unit changes require exact preview, scope and revision, with retries",async t=>{
+  const f=await setup(t);
+  const {list,call,read,route,units:[a],sdk}=f;
+  const {input,apply,reject}=actions(f);
+  const tools=(await sdk.listTools()).tools;
+  assert.equal(tools.find(x=>x.name==="business_units_preview").annotations.readOnlyHint,true);
+  assert.equal(tools.find(x=>x.name==="business_units_apply").annotations.destructiveHint,true);
+  const proposal={action:"create",name:"  New   Unit "};
+  for(const org of [undefined,route.id])assert.ok((await call("business_units_preview",{organization:org,proposal})).isError);
+  for(const name of [" ","All business units","No business unit",a.name.toUpperCase(),"A\nB"])
+    await reject({action:"create",name});
+  const request=await input(proposal);
+  assert.equal((await list()).items.length,4);
+  const save=fields=>call("business_units_apply",{...request,...fields});
+  assert.ok((await save({organization:route.id})).isError);
+  assert.ok((await save({proposal:{...proposal,name:"Changed"}})).isError);
+  const result=await read("business_units_apply",request);
+  assert.equal(result.destination.name,"New Unit");
+  assert.equal((await read("business_units_apply",request)).duplicate,true);
+  assert.ok((await save({proposal:{...proposal,name:"Changed"}})).isError);
+  const renamed=await apply({action:"rename",...ref(result.destination),name:"New division"});
+  assert.equal(renamed.destination.revision,2);
+  await reject({action:"archive",...ref(result.destination)});
+  await reject({action:"delete",...ref(renamed.destination)});
+  const retired=await apply({action:"archive",...ref(renamed.destination)});
+  assert.equal((await list()).items.length,4);
+  assert.equal((await list({archived:true})).items[0].id,retired.archived.id);
+  const restored=await apply({action:"restore",...ref(retired.archived)});
+  assert.equal(restored.destination.revision,4);
+  assert.equal((await list({archived:true})).items.length,0);
+  const again=await apply({action:"archive",...ref(restored.destination)});
+  await apply({action:"delete",...ref(again.archived)});
+  await reject({action:"restore",...ref(again.archived)});
+  assert.equal((await list({archived:true})).items.length,0);
+});
+
+test("merge previews the complete assignment set and rolls back on conflict or receipt failure",async t=>{
+  const f=await setup(t);
+  const {db,read,call,current,units:[a,b],list,dashboard,web}=f;
+  const {preview,input,reject}=actions(f);
+  const merge={action:"merge",...ref(a),target:ref(b)};
+  const {id}=await read("initiatives_create",create(assign(a)));
+  const before=await current(id);
+  assert.equal((await list()).items[0].assignmentCount,1);
+  await reject({action:"archive",...ref(a)});
+  await reject({...merge,target:ref(a)});
+  await reject({...merge,target:{id:crypto.randomUUID(),revision:1}});
+  const review=await preview(merge);
+  assert.deepEqual(review.initiatives.map(x=>x.id),[id]);
+  const stale=await input(merge);
+  const {plans:[plan],units}=await dashboard();
+  const move=(unit,assignment)=>web("assignUnit",{...ref(unit),assignment,slug:plan.slug,version:units.version});
+  await move(b,1);
+  await move(a,2);
+  assert.ok((await call("business_units_apply",stale)).isError);
+  const request=await input(merge);
+  await db.prepare("CREATE TRIGGER reject_receipt BEFORE INSERT ON workspace_unit_receipts BEGIN SELECT RAISE(ABORT,'test'); END").run();
+  assert.ok((await call("business_units_apply",request)).isError);
+  assert.equal((await current(id)).businessUnitId,a.id);
+  assert.equal((await list({archived:true})).items.length,0);
+  await db.prepare("DROP TRIGGER reject_receipt").run();
+  const result=await read("business_units_apply",request);
+  assert.equal(result.affectedCount,1);
+  const after=await current(id);
+  assert.equal(after.businessUnitId,b.id);
+  assert.equal(after.businessUnitAssignmentRevision,4);
+  assert.equal(after.revision,before.revision);
+  assert.equal((await dashboard()).plans[0].unitId,b.id);
+  assert.equal((await list({archived:true})).items[0].id,a.id);
+  assert.equal((await read("business_units_apply",request)).duplicate,true);
+  assert.equal((await current(id)).businessUnitAssignmentRevision,4);
+  assert.equal(await db.prepare("SELECT count(*) n FROM workspace_invites").first("n"),0);
+});
+
+test("a revoked assignment stays private and blocks cleanup even between review and commit",async t=>{
+  const f=await setup(t);
+  const {db,read,call,units:[a,b],list,web,dashboard}=f;
+  const {input,reject}=actions(f);
+  await read("initiatives_create",create(assign(a)));
+  const merge={action:"merge",...ref(a),target:ref(b)};
+  const DB={withSession:()=>({
+    prepare:sql=>db.prepare(sql),
+    async batch(statements){
+      await db.prepare("UPDATE members SET enabled=0 WHERE email=?").bind(owner).run();
+      return db.batch(statements);
+    }
+  })};
+  const actor={email:owner,sub:"fixture"};
+  const proposal=merge;
+  const review=await unitChange({DB},actor,"business_units_preview",{proposal});
+  assert.equal(review.initiatives.length,1);
+  const request=await input(merge);
+  await assert.rejects(unitChange({DB},actor,"business_units_apply",{
+    proposal,reviewVersion:review.reviewVersion,requestId:crypto.randomUUID()
+  }),/Workforce preview changed/);
+  assert.equal(await db.prepare("SELECT unit_id FROM workspace_unit_plans").first("unit_id"),a.id);
+  assert.equal((await list()).items[0].assignmentCount,0);
+  assert.ok((await call("business_units_apply",request)).isError);
+  await reject(merge);
+  await reject({action:"archive",...ref(a)});
+  await web("configureUnits",{version:(await dashboard()).units.version,enabled:false});
+  await reject({action:"create",name:"Disabled"});
+  assert.equal(await db.prepare("SELECT count(*) n FROM workspace_unit_receipts").first("n"),0);
+});
+
+test("concurrent retries produce one receipt, restore cannot replace an active name",async t=>{
+  const f=await setup(t);
+  const {db,read,units:[a],list}=f;
+  const {input,apply,reject}=actions(f);
+  const request=await input({action:"archive",...ref(a)});
+  const results=await Promise.all([read("business_units_apply",request),read("business_units_apply",request)]);
+  assert.equal(results.filter(x=>x.duplicate).length,1);
+  assert.equal(await db.prepare("SELECT count(*) n FROM workspace_unit_receipts").first("n"),1);
+  await apply({action:"create",name:a.name});
+  await reject({action:"restore",...ref(results[0].archived)});
+  assert.equal((await list({archived:true})).items[0].id,a.id);
 });
