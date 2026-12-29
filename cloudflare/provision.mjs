@@ -112,7 +112,7 @@ export async function provision(connection,receipt){
 export async function seedProject({api,target=pilot},{state,save},root,plan,grants){
   const run=(sql,params)=>query(api,state.db,sql,params);
   const {slug,client}=target;
-  const {document,files}=await decompose(plan,slug);
+  const {document,files}=await decompose(plan,slug,plan.type==="campaign"&&client!==pilot.client?"campaign":"project");
   const [row]=await run("SELECT client,revision,active,document FROM projects WHERE slug=?",[slug]);
   if(row&&(row.client!==client||!state.initial))throw Error("Project ownership mismatch");
   if(!state.initial)save({initial:crypto.randomUUID()});

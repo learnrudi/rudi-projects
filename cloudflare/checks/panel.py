@@ -20,6 +20,10 @@ const server=localServer({email:"owner@example.org"},"fixture",async(operator,in
       throw Error("Wrong preview");
     return {url:request.url,viewerURL:request.viewerURL};
   }
+  if(request.plan.type==="campaign"){
+    if(request.members.length!==1||request.owner!==operator.email)throw Error("Unexpected access");
+    return {url:request.url,existing:false};
+  }
   if(request.members.length!==3)throw Error("Expected three grants");
   return {url:request.url,existing:false};
 });
@@ -49,6 +53,33 @@ try:
         page.locator("#project").fill("Building RUDI Projects")
         assert page.locator("#save").is_disabled()
         assert "protected" in page.locator("#warning").inner_text()
+        if "--campaign" in sys.argv:
+            page.locator("#project").fill("")
+            page.locator("#loadDraft summary").click()
+            draft = dict(version=1, client="Sample Studio", project="Outreach", month="2027-01", mode="campaign")
+            page.locator("#draft").fill(json.dumps(dict(draft, owner="other@example.org")))
+            page.locator("#applyDraft").click()
+            expect(page.locator("#draftError")).to_contain_text("format")
+            page.locator("#draft").fill(json.dumps(draft))
+            page.locator("#applyDraft").click()
+            expect(page.locator("#owner")).to_have_value("owner@example.org")
+            expect(page.locator("#domain")).to_have_text("sample-studio.learnrudi.com")
+            expect(page.locator("#initiative")).to_have_value("campaign")
+            page.locator("#review").check()
+            page.locator("#hostStyle").select_option("legacy")
+            assert page.locator("#save").is_disabled()
+            expect(page.locator("#domain")).to_have_text("sample-studio-projects.learnrudi.com")
+            page.locator("#hostStyle").select_option("short")
+            for width in (320,390,768,1280):
+                page.set_viewport_size({"width":width,"height":780})
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+            page.locator("#review").check()
+            page.locator("#save").click()
+            expect(page.locator("#result")).to_have_attribute("href","https://sample-studio.learnrudi.com/projects/outreach")
+            assert not errors, errors
+            print("PASS owner-only outreach campaign handoff, refused extra fields, address review and 320–1280px")
+            browser.close()
+            sys.exit(0)
         page.locator("#mode").select_option("portal")
         page.locator("#client").fill("Sample Studio")
         page.locator("#project").fill("Design pilot")
@@ -56,7 +87,7 @@ try:
         page.locator("#viewers").fill("reader@example.org")
         expect(page.locator("#writers")).to_be_hidden()
         expect(page.locator("#owner")).to_have_value("owner@example.org")
-        expect(page.locator("#viewerAddress")).to_contain_text("sample-studio-projects.learnrudi.com/design-pilot/")
+        expect(page.locator("#viewerAddress")).to_contain_text("sample-studio.learnrudi.com/design-pilot/")
         page.locator("#review").check()
         page.locator("#startTabs input[value=team]").check()
         assert not page.locator("#review").is_checked()
@@ -74,7 +105,7 @@ try:
             page.locator("#review").check()
             page.locator("#save").click()
             page.locator("#result").wait_for()
-            expect(page.locator("#viewerAddress")).to_contain_text("sample-studio-projects.learnrudi.com/design-pilot/")
+            expect(page.locator("#viewerAddress")).to_contain_text("sample-studio.learnrudi.com/design-pilot/")
             assert not errors, errors
             print("PASS portal intake, approval reset, separate viewer address, owner and starting selections")
             browser.close()
@@ -99,7 +130,7 @@ try:
         page.locator("#review").check()
         page.locator("#save").click()
         page.locator("#result").wait_for()
-        assert page.locator("#result").get_attribute("href")=="https://sample-studio-projects.learnrudi.com/projects/design-pilot"
+        assert page.locator("#result").get_attribute("href")=="https://sample-studio.learnrudi.com/projects/design-pilot"
         assert not errors, errors
         browser.close()
         print("PASS operator session, protected pilot, layout 320–1280px, duplicate prevention, corrected launch and link")

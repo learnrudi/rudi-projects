@@ -46,3 +46,13 @@ section>.clientField{margin:18px 0;max-width:420px}
 @media(max-width:650px),(any-pointer:coarse){
  .clientTools input{height:44px;font-size:16px}
 }
+
+.onboardingFields:not([hidden]){display:grid;gap:12px;min-width:0}
+.onboardingFields textarea{width:100%;min-height:98px;resize:vertical;font:13px/1.5 ui-monospace,monospace;
+  padding:10px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:inherit}
+.onboardingFields :is(input,select){min-width:0;max-width:100%}
+.onboardingFields dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 15px;margin:0;font-size:14px}
+.onboardingFields dd{margin:0}
+.onboardingFields dt{color:var(--muted)}
+.onboardingFields summary{font-size:14px;cursor:pointer;color:var(--teal)}
+.clientDialog [hidden]{display:none!important}

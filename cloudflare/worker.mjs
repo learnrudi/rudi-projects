@@ -63,7 +63,8 @@ async function save(request,env,actor,project,tabs){
     if(input.revision!==project.revision)return reply(409);
     const saved=JSON.parse(project.document);
     if(project.role==="owner"&&dropsSavedFields(saved,input))return reply(409);
-    const expectedType=env.CLIENT==="rudi-online"?saved.type:"project";
+    const campaign=env.PROJECT_ROLES==="v1"&&env.CLIENT!=="rudi"&&saved.type==="campaign";
+    const expectedType=env.CLIENT==="rudi-online"||campaign?saved.type:"project";
     const plan=project.role==="owner"?{...input.plan,tasks:keepPrerequisites(saved.tasks,input.plan.tasks,true)}:input.plan;
     next=await decompose(plan,project.slug,expectedType,env.CLIENT==="rudi-online",true);
   }catch{return reply(400)}
@@ -154,6 +155,22 @@ async function managerRequest(request,env,actor,id){
   return reply(status,data?JSON.stringify(data):null,"application/json");
 }
 
+// A company address opens the first active initiative this person can use.
+// The editor rechecks membership, role and tab permissions on the next request.
+async function organizationHome(request,env){
+  const actor=await identify(request,env,env.ACCESS_AUD).catch(()=>null);
+  if(!actor)return reply(401);
+  const row=await env.DB.prepare(
+    `SELECT p.slug FROM projects p JOIN members m ON m.project=p.slug
+      LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
+      WHERE p.client=? AND p.active=1 AND m.email=? AND m.enabled=1
+        AND (m.role='owner' OR a.tabs IS NULL OR json_array_length(a.tabs)>0)
+      ORDER BY p.rowid LIMIT 1`
+  ).bind(env.CLIENT,actor.email).first();
+  if(!row||!/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(row.slug))return reply(403);
+  return new Response(null,{status:302,headers:{...security,Location:"/projects/"+row.slug}});
+}
+
 async function serve(request,env){
   const url=new URL(request.url);
   const alias=env.sample||url.origin==="https://workspace.learnrudi.com";
@@ -167,6 +184,8 @@ async function serve(request,env){
     }
     if(url.pathname!=="/workspace"&&!url.pathname.startsWith("/workspace/"))return reply(404);
   }else if(url.origin!=="https://"+env.HOST)return deliverFiles(request,env,url,changeBody);
+  if(url.pathname==="/"&&request.method==="GET"&&!url.search&&env.PROJECT_ROLES==="v1"&&
+    env.CLIENT!=="rudi"&&env.HOST===env.CLIENT+".learnrudi.com")return organizationHome(request,env);
   const workspaceHome=request.method==="GET"&&url.pathname==="/workspace";
   // Access can keep this marker on the return URL after a successful email login.
   if(url.search&&!(workspaceHome&&url.search==="?__cf_access_message=membership_restricted"))return reply(404);

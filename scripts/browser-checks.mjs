@@ -15,7 +15,8 @@ export function checks(){
     .filter(name=>name.endsWith(".py")&&!cloud.has(name))
     .filter(name=>readFileSync(new URL("test/"+name,root),"utf8").includes("sync_playwright()"))
     .map(name=>["test/"+name]);
-  return [...local,["cloudflare/checks/panel.py"],["cloudflare/checks/panel.py","--portal"]];
+  return [...local,["cloudflare/checks/panel.py"],["cloudflare/checks/panel.py","--portal"],
+    ["cloudflare/checks/panel.py","--campaign"],["cloudflare/checks/customer_campaign.py"]];
 }
 
 export function parseShard(value){

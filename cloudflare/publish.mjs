@@ -42,7 +42,7 @@ function readRecord(client,store,anchor){
     throw Error("Unexpected invitation sender registration");
   if((registration&&!rudi)||(state.sharedApp&&state.sharedApp!==registration?.app))
     throw Error("Unexpected change to guest registration");
-  const target=rudi?pilot:clientTarget(client,projects[0].slug);
+  const target=rudi?pilot:clientTarget(client,projects[0].slug,state.companySubdomain);
   function save(changes,previous){
     if(!same(store.read(),data))throw Error("Launch receipt changed during release");
     if(previous)data.previousEditor={version:previous,workerTag:state.workerTag};
@@ -169,8 +169,8 @@ async function applyEntry(entry,source){
   }
 }
 
-async function verifyRegistry(api,clients,reviewed){
-  const targets=[...clients.map(client=>clientTarget(client)),...reviewed.map(site=>site.target)];
+async function verifyRegistry(api,clients,reviewed,store){
+  const targets=[...clients.map(client=>clientTarget(client,undefined,store(client).read()?.resources?.companySubdomain)),...reviewed.map(site=>site.target)];
   const expected=new Set(targets.map(target=>target.host));
   if(expected.size!==targets.length||new Set(targets.map(target=>target.worker)).size!==targets.length)
     throw Error("Duplicate deployment in release registry");
@@ -185,7 +185,7 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
   if(enableInvites&&!baseOnly)throw Error("Enable invitation email only during a base release");
   if(clients[0]!==pilot.client||new Set(clients).size!==clients.length)throw Error("Expected RUDI first and unique deployments");
   const {access}=await verify(operator);
-  await verifyRegistry(operator.api,clients,reviewed);
+  await verifyRegistry(operator.api,clients,reviewed,store);
   const entries=[];
   for(const client of baseOnly?[pilot.client]:clients){
     const record=readRecord(client,store(client),anchor);
