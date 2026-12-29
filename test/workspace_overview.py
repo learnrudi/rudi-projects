@@ -142,6 +142,16 @@ def exercise(browser, pipe, touch):
     loc(".statusSummary a").filter(has_text="Paused").click()
     page.reload()
     expect(state).to_have_value("Paused")
+
+    def check_scope():
+        selection=loc(".planName").all_text_contents()
+        assert len(selection)==1
+        for mode,selector in [("gantt",".timelineProject"),("library",".combinedLibrary h2"),("list",".planName")]:
+            loc(".portfolioMode").select_option(mode)
+            expect(loc(selector)).to_have_text(selection)
+            expect(loc(".fullChart")).to_have_count(0)
+
+    check_scope()
     page.set_viewport_size(dict(width=320, height=840))
     shot("paused")
     state.select_option("Archived")
@@ -301,15 +311,12 @@ def exercise(browser, pipe, touch):
         }"""),width
         if width<=930:
             assert loc(".portfolioHeading").bounding_box()["height"]<=46
-            views = loc(".combinedViews")
-            expect(views.locator("a")).to_have_text(["Initiatives","Gantt","Library"])
-            assert views.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), width
-            height = views.bounding_box()["height"]
-            assert 44 <= height <= 56, (width, height)
-            assert loc(".planName").first.bounding_box()["y"] - height < 205, width
+            expect(loc(".combinedViews")).to_have_count(0)
+            expect(loc(".portfolioMode option")).to_have_text(["List", "Gantt", "Library"])
+            assert loc(".planName").first.bounding_box()["y"] < 205, width
             assert loc(".planSearch,.portfolioHeading nav,.statusFilter,.ganttLink,.unitFilter").evaluate_all(
                 "els=>els.every(el=>!el.getClientRects().length)")
-            assert loc(".viewPicker,.findPlans,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
+            assert loc(".viewPicker,.portfolioMode,.findPlans,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
                 const box=el.getBoundingClientRect()
                 const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)
                 return box.height>=44 && box.width>=44 && el.contains(hit)
@@ -337,9 +344,9 @@ def exercise(browser, pipe, touch):
             expect(assignment).to_be_visible()
             expect(loc(".planInfo").first).to_be_hidden()
             expect(loc(".planContext").first).to_have_text("Project · Owner")
-            expect(loc(".combinedViews a[aria-label='Portfolio Gantt']")).to_be_visible()
+            expect(loc(".portfolioMode")).to_be_visible()
             expect(loc(".ganttLink")).to_be_hidden()
-            assert loc(".planSearch,.unitFilter select,.statusFilter select").evaluate_all("""
+            assert loc(".portfolioMode,.planSearch,.unitFilter select,.statusFilter select").evaluate_all("""
                 controls=>controls.every((el,i)=>{
                     const box=el.getBoundingClientRect()
                     const first=controls[0].getBoundingClientRect()
@@ -364,6 +371,7 @@ def exercise(browser, pipe, touch):
     sheet.locator('[type="submit"]').click()
     expect(loc(".planName")).to_have_count(1)
     expect(loc(".viewCaption")).to_have_text("Field work")
+    check_scope()
     sheet=view_sheet(page)
     sheet.get_by_role("button",name="Reset").click()
     sheet.locator('[type="submit"]').click()

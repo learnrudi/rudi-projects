@@ -126,10 +126,10 @@ function signInTip(){
   root.before(tip);
 }
 
-function workspacePortfolio(parent,plans,page,id,ownerChart){
+function workspacePortfolio(plans,ownerChart){
   if(plans.length<2)return false;
   const chart=ownerChart&&!plans.some(p=>p.role!=="owner"&&p.scheduleTab==="gantt")?home+"/portfolio":null;
-  return portfolioViews(parent,plans,page,id,{chart,loadLibrary:()=>request("portfolioLibrary")});
+  return {chart,loadLibrary:()=>request("portfolioLibrary")};
 }
 
 async function start(){

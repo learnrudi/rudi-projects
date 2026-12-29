@@ -87,9 +87,8 @@ async function portalLibrary(){
   return response.json();
 }
 
-function portalPortfolio(parent,plans,page,id,chart){
-  const rows=chart?plans.map(p=>({...p,libraryVisible:true})):plans;
-  return portfolioViews(parent,rows,page,id,{chart,loadLibrary:chart?portalLibrary:null,shared:!chart});
+function portalPortfolio(plans,chart){
+  return {chart,loadLibrary:chart?portalLibrary:null,shared:!chart,ownerLibraries:!!chart};
 }
 dashboard(data,{examples:false,portal:true,portfolioView:portalPortfolio,teamLayout:data.manageSlug?portalTeam:viewerTeam});
 initiativeSettings();
