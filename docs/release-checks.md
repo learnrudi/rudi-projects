@@ -95,7 +95,7 @@ claiming client adoption. SDK fixture names alone cannot verify installed hosts.
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions
-on each authorized machine separately. Check `rudi-projects --help initiatives create`, `rudi-projects --help documents`
+on each authorized machine separately. Check `rudi-workspace --help initiatives create`, `rudi-workspace --help documents`
 and the host’s MCP tool list after installation. Confirm the current plan finder
 recognizes formats 1 through 6 and that it rejects unknown formats. Confirm the
 four operator skills and any host-specific wrappers separately. For a host

@@ -48,10 +48,10 @@ try{
     if(!tool)throw Error("Unknown tool. Use --help to list commands.");
     console.log(JSON.stringify(tool,null,2));
   }else if(!command||command==="--help"){
-    console.log("rudi-projects <command> [JSON or stdin] --dir <plan folder>\n"+
-      "rudi-projects serve <id> --dir <plan folder>\nrudi-projects mcp --dir <plan folder>\n"+
+    console.log("rudi-workspace <command> [JSON or stdin] --dir <plan folder>\n"+
+      "rudi-workspace serve <id> --dir <plan folder>\nrudi-workspace mcp --dir <plan folder>\n"+
       directoryHelp+"\n"+
-      "rudi-projects portfolio <id> <id> [...] --dir <plan folder>\n"+
+      "rudi-workspace portfolio <id> <id> [...] --dir <plan folder>\n"+
       "--direct: Use only the selected --dir (default).\n"+
       "--workspace-tree: Create and open projects/, campaigns/ and operations/ with --direct --dir <workspace root>.\n"+
       "--initiative-tree: Open existing <id>/initiative.rudi.json and flat plans with --direct --dir.\n"+
@@ -60,7 +60,7 @@ try{
       "mcp --report-only <id> --direct --dir <plan folder>: Offer a single read-only project tool.\n"+
       "export: Write an approved viewer to a new HTML file using id, profile and output.\n"+
       "confirm-folder: State whether a copied, restored or remounted plan folder is the original or a copy, as {\"as\":\"original\"} or {\"as\":\"copy\"}.\n"+
-      "rudi-projects --help <command> prints the shared JSON schema without opening a plan.\n"+
+      "rudi-workspace --help <command> prints the shared JSON schema without opening a plan.\n"+
       tools.map(t=>(t.name.startsWith("projects_")?actionFor(t.name):t.name.replace("_"," "))+" ("+t.name+"): "+t.description).join("\n"));
   }else if(command==="mcp"&&!directory&&pos<0&&!direct&&!registered){
     await stdio(hostWorkspace());
