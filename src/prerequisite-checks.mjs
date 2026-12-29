@@ -6,18 +6,8 @@ import {readFileSync,statSync} from "node:fs";
 import {planHasPrerequisites,prerequisiteKey} from "./prerequisites.mjs";
 import {PrerequisiteError} from "./folder-identity.mjs";
 
-// What each task waits for: its own and its parent's dependencies, and a parent for its subtasks.
-export function waitingIndex(plan){
-  const tasks=new Map(plan.tasks.map(t=>[t.id,t])),index=new Map();
-  for(const task of plan.tasks){
-    const parent=tasks.get(task.parentId);
-    const local=new Set([...task.needs,...(parent?.needs??[])]);
-    local.delete(task.id);
-    index.set(task.id,{local,refs:[...(task.prerequisites??[]),...(parent?.prerequisites??[])]});
-  }
-  for(const task of plan.tasks)index.get(task.parentId)?.local.add(task.id);
-  return index;
-}
+import {waitingIndex} from "./initiative-actions.mjs";
+export {waitingIndex};
 const edges=entry=>entry?[...entry.local,...entry.refs.map(prerequisiteKey)]:[];
 
 export function addedPrerequisites(before,after){

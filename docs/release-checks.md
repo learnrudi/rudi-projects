@@ -92,6 +92,15 @@ identities and reopening the receipt links in the web app. Repeat from
 Codex to Claude and in reverse on an approved, provisioned sample before
 claiming client adoption. SDK fixture names alone cannot verify installed hosts.
 
+### Verify the Owner tool fields
+
+Follow the [host verification guide](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
+Run `node --test cloudflare/checks/remote-mcp-management.mjs` for the
+synthetic two-client check. Separately record the actual fields loaded in
+Codex and Claude, successful calls, failures and cross-host readback.
+A fresh server version in the response does not prove a host refreshed its
+tool schema.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions

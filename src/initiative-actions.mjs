@@ -31,5 +31,38 @@ export function saveTask(plan,input){
   }
   if(input.assignee&&input.assignee.split(",").some(n=>!plan.team.some(m=>m.name===n.trim())))
     throw Error("Add the team member before assigning work.");
-  return updateTask(plan,task);
+  const next=updateTask(plan,task);
+  if(input.needs!==undefined||input.parentId!==undefined)checkNewWaits(plan,next);
+  return next;
+}
+
+// What each task waits for: its own and its parent's dependencies, and a parent for its subtasks.
+export function waitingIndex(plan){
+  const tasks=new Map(plan.tasks.map(t=>[t.id,t])),index=new Map();
+  for(const task of plan.tasks){
+    const parent=tasks.get(task.parentId);
+    const local=new Set([...task.needs,...(parent?.needs??[])]);
+    local.delete(task.id);
+    index.set(task.id,{local,refs:[...(task.prerequisites??[]),...(parent?.prerequisites??[])]});
+  }
+  for(const task of plan.tasks)index.get(task.parentId)?.local.add(task.id);
+  return index;
+}
+
+// An explicit dependency can close a loop through parent rollups or
+// inherited prerequisites even when the direct needs arrays are acyclic.
+// Check only added edges so an unrelated edit can still repair a legacy plan.
+function checkNewWaits(before,after){
+  const old=waitingIndex(before),current=waitingIndex(after);
+  for(const [id,{local}] of current){
+    const added=[...local].filter(key=>!old.get(id)?.local.has(key));
+    const seen=new Set();
+    while(added.length){
+      const next=added.pop();
+      if(next===id)throw Error("These dependencies create a cycle through a parent or subtask.");
+      if(seen.has(next))continue;
+      seen.add(next);
+      for(const key of current.get(next).local)added.push(key);
+    }
+  }
 }

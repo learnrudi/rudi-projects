@@ -10,6 +10,7 @@ import {audit} from "../invitations.mjs";
 import {capabilitiesFor} from "../../src/plan.mjs";
 import {projectView,readProject} from "./reads.mjs";
 import {mutations,prepareChange} from "./owner-changes.mjs";
+import {taskReport} from "../../src/task-manager.mjs";
 import {hostedPrerequisites} from "./owner-prerequisites.mjs";
 import {inbox} from "./owner-team.mjs";
 
@@ -88,7 +89,13 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       details.fields=[...(details.fields??[]),"Business unit"];
       details.changes=[...(details.changes??[]),changes.businessUnitId?"Assigned business unit":"Cleared business unit"];
     }
-    if(preview)return {preview:true,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+    let dependencies;
+    if(preview&&changes.task?.needs!==undefined){
+      const report=taskReport(JSON.parse(document),new Date(),refs.read);
+      const {needs,waitingFor,ready}=report.tasks.find(item=>item.id===taskId);
+      dependencies={needs,waitingFor,ready};
+    }
+    if(preview)return {preview:true,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
