@@ -1,7 +1,7 @@
 import {pilot} from "./account.mjs";
 import {registeredClients,journal} from "./journal.mjs";
 import {verifyPilot} from "./verify.mjs";
-import {clientTarget} from "./request.mjs";
+import {registeredTarget} from "./request.mjs";
 
 // Only return aggregate counts. Never print policies, identities or token values.
 export function accessCounts(apps,entries){
@@ -26,7 +26,7 @@ export function accessCounts(apps,entries){
 
 function registeredRoutes(client){
   const {resources:state,portal,sharedAccess}=journal(client).read();
-  const host=portal?.target.host??(client===pilot.client?pilot.host:clientTarget(client,undefined,state.companySubdomain).host);
+  const host=portal?.target.host??(client===pilot.client?pilot.host:registeredTarget(client,undefined,state).host);
   const routes=[{suffix:"",app:state.app,aud:portal&&state.viewerAud}];
   if(client===pilot.client)routes.push({suffix:"/workspace",app:state.workspaceApp});
   if(portal)routes.push({suffix:"/projects",app:state.editorApp,aud:state.editorAud});

@@ -59,7 +59,7 @@ const read=(name,format='utf8')=>readFileSync(new URL(name,import.meta.url),form
 const launch=read('launch-preview.html')
   .replace('</style>',()=>read('../src/select.css')+'</style>')
   .replace('__WORDMARK__',()=>read('../assets/rudi-wordmark.svg','base64'))
-  .replace('__PREVIEW__',()=>read('launch-form.mjs'));
+  .replace('__PREVIEW__',()=>read('../cloudflare/onboarding.mjs')+'\n'+read('launch-form.mjs'));
 const server=createServer((req,res)=>{
   const sample=examples.get(req.url);
   const gallery=req.url==='/'||req.url.startsWith('/?');

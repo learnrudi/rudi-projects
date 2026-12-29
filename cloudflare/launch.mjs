@@ -1,7 +1,7 @@
 import {activatePortal} from "./portal-launch.mjs";
 import {pilot} from "./account.mjs";
 import {verifyPilot} from "./verify.mjs";
-import {prepare} from "./request.mjs";
+import {prepare,launchClient} from "./request.mjs";
 import {clientAccess} from "./client-access.mjs";
 import {journal,openLaunch,exclusive} from "./journal.mjs";
 import {inspect,ensureStorage,initialize,query,seedProject} from "./provision.mjs";
@@ -52,10 +52,11 @@ export async function activateProject(operator,request,anchor,store,probe=fetch)
 }
 
 export async function launch(operator,input){
-  const request=prepare(input,operator.email);
-  const {client}=request.target;
+  const client=launchClient(input);
   return exclusive(".publish",()=>exclusive(client,async()=>{
+    const store=journal(client);
+    const request=prepare(input,operator.email,store.read());
     const anchor=await verifyPilot(operator);
-    return activateProject(operator,request,anchor,journal(client));
+    return activateProject(operator,request,anchor,store);
   }));
 }

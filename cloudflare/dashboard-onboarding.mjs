@@ -48,15 +48,15 @@ function onboardCustomer(){
     e.preventDefault();
     if(fields.hidden)return;
     try{
-      const {draft,host,worker}=customerDraft({version:1,client:client.value.trim(),mode:mode.value,
+      const {draft,host,worker,database,bucket}=customerDraft({version:1,client:client.value.trim(),mode:mode.value,
         project:project.value.trim(),month:month.value});
       show(true);
       node(review,"strong",host);
       node(review,"p",mode.selectedOptions[0].text+" · "+draft.project+" · "+draft.month);
       const resources=node(review,"dl");
-      for(const [label,suffix] of [["Worker",""],["D1","-db"],["Private R2","-files"]]){
+      for(const [label,name] of [["Worker",worker],["D1",database],["Private R2",bucket],["Optional private repository",worker]]){
         node(resources,"dt",label);
-        node(resources,"dd",worker+suffix);
+        node(resources,"dd",name);
       }
       node(review,"p","Copy these settings into Launch Project on the operator Mac. Review branding, owner, access and usage charges there. MCP and repository access need separate approval.");
       const details=node(review,"details");

@@ -10,6 +10,15 @@ export function validCompanyLabel(client){
     !client.endsWith("-projects")&&!client.startsWith("xn--");
 }
 
+// Keep host selection independent from the provider resource names.
+export function organizationResources(client,style="workspace"){
+  if(style!=="workspace"&&style!=="projects")throw Error("Unknown resource naming in launch receipt.");
+  const worker=client+"-"+style;
+  const bucket=worker+"-files";
+  if(bucket.length>63)throw Error("Use at most 47 URL characters for a new organization.");
+  return {worker,database:worker+"-db",bucket};
+}
+
 export function customerDraft(input){
   const {client,project,month,mode,version}=input??{};
   if(version!==1||Object.keys(input).sort().join()!=="client,mode,month,project,version"||
@@ -23,5 +32,5 @@ export function customerDraft(input){
   if(/^xn--/i.test(client)||!validCompanyLabel(label))throw Error("This organization address is reserved. Choose another name.");
   if(mode==="portal"&&["projects","task-manager","cdn-cgi"].includes(companyLabel(project)))
     throw Error("Choose another name for the portal project.");
-  return {draft:{version,client,project,month,mode},host:label+".learnrudi.com",worker:label+"-projects"};
+  return {draft:{version,client,project,month,mode},host:label+".learnrudi.com",...organizationResources(label)};
 }

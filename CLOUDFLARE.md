@@ -95,11 +95,22 @@ still requires a viewer and an approved brief. Check the proposed short hostname
 for conflicts before authorizing launch. The preview has no provider access.
 
 The operator can also enter these settings directly. New organizations default to
-`<company>.learnrudi.com`. The Worker, database and bucket keep their existing
-`<company>-projects` naming scheme. Select the originally registered address on reuse.
+`<company>.learnrudi.com`. New collaborative workspaces and read-only portals use
+`<company>-workspace` for the Worker, `<company>-workspace-db` for D1 and
+`<company>-workspace-files` for private R2. The same Worker name is suggested
+for an optional private repository. No repository is created by this flow.
+Use at most 47 URL characters in a new company ID so the bucket name fits.
+
+The first launch saves the resource naming convention in the local receipt.
+Keep that receipt for retries, reuse and releases. Unversioned receipts retain
+their original `-projects` resources, even on a short host. The existing RUDI
+deployment keeps its original names. If old resources exist without a receipt,
+stop and reconcile the registration. Never create replacements by renaming.
+Select the originally registered address on reuse.
 An existing hostname cannot be renamed in this flow. Programmatic requests opt in by
 passing the normalized client ID in `companySubdomain`. Use `initiativeType: "campaign"`
-for a collaborative campaign. Older requests without these fields retain project defaults.
+for a collaborative campaign. Omitting `companySubdomain` retains the older `<company>-projects.learnrudi.com`
+address format independently of storage naming. The default initiative is a project.
 
 Verify both the root and initiative sign-in, reopen the saved campaign, check member denial
 and record the result before handoff. The short collaborative root routes the signed-in

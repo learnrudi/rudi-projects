@@ -4,6 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {releaseInventory} from "../portal-store.mjs";
 import {prepare} from "../request.mjs";
 import {activateProject} from "../launch.mjs";
+import {signature} from "../client-access.mjs";
 import {openLaunch} from "../journal.mjs";
 
 const email="owner@example.org";
@@ -12,6 +13,47 @@ const input={client:"Sample Studio",project:"First pilot",owner:email,ownerName:
 const anchor={receipt:{state:{}},access:{issuer:"https://example.cloudflareaccess.com"}};
 const operator={email,account:"verified"};
 const zone={name:"learnrudi.com",id:"zone",account:{id:"verified"},status:"active"};
+
+test("unversioned launch checkpoints retain Projects storage for both host styles and portals",async t=>{
+  for(const portal of [false,true])for(const short of [false,true]){
+    const {run,state,db,store}=provider();
+    t.after(()=>db.close());
+    const args={...input,...(short?{companySubdomain:"sample-studio"}:{}),
+      ...(portal?{action:"portal",portal:{brief:"Reviewed brief"}}:{})};
+    const resources=short&&!portal?{companySubdomain:"sample-studio"}:{};
+    const request=prepare(args,email,{resources});
+    const {target,clientName}=request;
+    const {account}=operator;
+    assert.equal(target.worker,"sample-studio-projects");
+    store.write(portal?{portal:{target},fingerprint:signature([account,email,request]),resources}:
+      {key:signature([account,email,target.client,clientName]),resources,projects:[{slug:target.slug,fingerprint:signature(request)}]});
+    const gate=portal?url=>Response.redirect(anchor.access.issuer+"/login?kid="+
+      (new URL(url).pathname.startsWith("/projects/")?"private":"audience")):undefined;
+    assert.throws(()=>run({...args,reviewedWorker:"sample-studio-workspace"},gate),/Resource names changed/);
+    assert.equal(state.writes.length,0);
+    assert.equal((await run(args,gate)).url,request.url);
+    const before=state.writes.length;
+    assert.equal((await run(args,gate)).existing,true);
+    assert.equal(state.writes.length,before);
+    if(!portal)await run({...args,action:"reuse",project:"Later"});
+    assert.equal(store.read().resources.resourceStyle,undefined);
+    assert.deepEqual(state.workers.map(w=>w.id),["sample-studio-projects"]);
+    assert.deepEqual(state.db.map(d=>d.name),["sample-studio-projects-db"]);
+    assert.deepEqual(state.buckets.map(b=>b.name),["sample-studio-projects-files"]);
+  }
+});
+
+test("a missing receipt never creates a second workspace over legacy resources",async t=>{
+  for(const [key,item] of [["db",{name:"sample-studio-projects-db"}],["buckets",{name:"sample-studio-projects-files"}],
+      ["workers",{id:"sample-studio-projects"}],["domains",{service:"sample-studio-projects"}]]){
+    const {run,state,db,store}=provider();
+    t.after(()=>db.close());
+    state[key].push(item);
+    await assert.rejects(run({...input,companySubdomain:"sample-studio"}),/original launch receipt/);
+    assert.equal(state.writes.length,0);
+    assert.equal(store.read(),undefined);
+  }
+});
 
 test("validated names, branding, unique human grants and RUDI-only protections",()=>{
   for(const change of [{client:".."}, {project:"/"}, {logo:"javascript:unsafe"}, {owner:"*"},
@@ -61,9 +103,9 @@ function provider(){
     if(path==="/access/apps")return add(state.apps,{...body,id:state.apps.length?"editor":"app",aud:state.apps.length?"private":"audience"});
     if(path==="/access/apps/editor")return state.apps[1];
     if(path==="/access/apps/app")return state.apps[0];
-    if(path==="/workers/scripts/sample-studio-projects"){
+    if(["/workers/scripts/sample-studio-projects","/workers/scripts/sample-studio-workspace"].includes(path)){
       state.metadata=JSON.parse(body.get("metadata"));
-      const worker={id:"sample-studio-projects",etag:state.workers.length?"v1":"stage"};
+      const worker={id:path.split("/").at(-1),etag:state.workers.length?"v1":"stage"};
       state.workers[0]=worker;
       return worker;
     }
@@ -76,7 +118,7 @@ function provider(){
   let receipt;
   const store={read:()=>structuredClone(receipt),write:value=>{receipt=structuredClone(value)}};
   const signIn=async url=>Response.redirect(anchor.access.issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302);
-  const run=(request=input,probe=signIn)=>activateProject({...operator,api},prepare(request,email),anchor,store,probe);
+  const run=(request=input,probe=signIn)=>activateProject({...operator,api},prepare(request,email,store.read()),anchor,store,probe);
   return {db,state,run,store};
 }
 
@@ -88,6 +130,10 @@ test("a branded portal needs both audiences and preserves existing choices when 
   await assert.rejects(run(launch,()=>Response.redirect(anchor.access.issuer+"/login?kid=audience")),/challenge/);
   assert.equal(db.prepare("SELECT active FROM projects").get().active,0);
   assert.equal(state.apps.length,2);
+  assert.equal(store.read().portal.target.worker,"sample-studio-workspace");
+  assert.equal(store.read().resources.resourceStyle,"workspace");
+  assert.equal(state.db[0].name,"sample-studio-workspace-db");
+  assert.equal(state.buckets[0].name,"sample-studio-workspace-files");
   assert.equal((await run(launch,gate)).viewerURL,"https://sample-studio-projects.learnrudi.com/first-pilot/");
   assert.deepEqual(db.prepare("SELECT role FROM members").all().map(m=>m.role),["owner"]);
   assert.equal(db.prepare("SELECT tabs FROM viewer_access").get().tabs,'["overview"]');
@@ -113,6 +159,7 @@ test("a new client stays disabled on failed login, retries safely, then reuses i
   const created=await run();
   assert.equal(created.url,"https://sample-studio-projects.learnrudi.com/projects/first-pilot");
   assert.equal(created.existing,false);
+  assert.equal(state.workers[0].id,"sample-studio-workspace");
   const writes=state.writes.length;
   assert.equal((await run()).existing,true);
   assert.equal(state.writes.length,writes);
@@ -163,6 +210,10 @@ test("short host, owner campaign, retry and another initiative keep a single cus
     Response.redirect(anchor.access.issuer+"/cdn-cgi/access/login/"+new URL(url).hostname,302)),/redirect/);
   assert.equal(db.prepare("SELECT active FROM projects").get().active,0);
   assert.equal(store.read().resources.companySubdomain,"sample-studio");
+  assert.equal(store.read().resources.resourceStyle,"workspace");
+  assert.equal(state.workers[0].id,"sample-studio-workspace");
+  assert.equal(state.db[0].name,"sample-studio-workspace-db");
+  assert.equal(state.buckets[0].name,"sample-studio-workspace-files");
   await assert.rejects(run(input),/cannot change hosts/);
   assert.equal((await run(start)).url,"https://sample-studio.learnrudi.com/projects/first-pilot");
   const writes=state.writes.length;

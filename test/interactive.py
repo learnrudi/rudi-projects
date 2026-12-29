@@ -413,6 +413,10 @@ def check_launch(page, launch):
         page.set_viewport_size({"width":width,"height":760})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert page.locator("#db").inner_text()=="Create rudi-projects-db"
+    page.get_by_label("Client",exact=True).fill("Sample Studio")
+    assert page.locator("#db").inner_text()=="Create sample-studio-workspace-db"
+    assert page.locator("#bucket").inner_text()=="Create sample-studio-workspace-files"
+    assert page.locator("#address").inner_text().startswith("https://sample-studio.learnrudi.com/")
     page.get_by_role("combobox",name="Workspace",exact=True).select_option("reuse")
     page.get_by_label("Client",exact=True).fill("Sample Studio")
     page.get_by_label("Project",exact=True).fill("Pilot one")

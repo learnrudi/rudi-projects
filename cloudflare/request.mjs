@@ -1,5 +1,5 @@
 import {createPlan,validatePlan} from "../src/plan.mjs";
-import {companyLabel,validCompanyLabel} from "./onboarding.mjs";
+import {companyLabel,validCompanyLabel,organizationResources} from "./onboarding.mjs";
 import {portalRequest} from "./portal-request.mjs";
 import {pilot} from "./account.mjs";
 
@@ -34,22 +34,42 @@ function grants(owner,members){
   return list.sort((a,b)=>a.email.localeCompare(b.email));
 }
 
-export function clientTarget(client,slug,companySubdomain){
+// Unversioned receipts predate the Workspace naming convention, including
+// organizations already using a short host. Never infer ownership from DNS.
+export function launchStyle(client,registration){
+  if(client===pilot.client)return "projects";
+  if(registration===undefined)return "workspace";
+  if(!registration?.resources)throw Error("Incomplete launch receipt.");
+  const {resourceStyle="projects"}=registration.resources;
+  return resourceStyle;
+}
+
+export function registeredTarget(client,slug,state){
+  return clientTarget(client,slug,state?.companySubdomain,launchStyle(client,{resources:state}));
+}
+
+export function clientTarget(client,slug,companySubdomain,style=launchStyle(client)){
   if(!/^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(client))throw Error("Invalid client identifier");
-  const worker=client+"-projects";
+  const {worker,database,bucket}=organizationResources(client,style);
   if(companySubdomain!==undefined&&(companySubdomain!==client||!validCompanyLabel(client)))throw Error("Invalid organization subdomain");
-  const host=(companySubdomain??worker)+"."+pilot.zone;
+  const host=(companySubdomain??client+"-projects")+"."+pilot.zone;
   // The brand configurator updates this origin independently of the initial reserved labels.
   if(host==="workspace.learnrudi.com"||host==="project-files.learnrudi.com")
     throw Error("Invalid organization subdomain");
-  return {client,slug,worker,host,zone:pilot.zone,database:worker+"-db",bucket:worker+"-files"};
+  return {client,slug,worker,host,zone:pilot.zone,database,bucket};
 }
 
-export function prepare(input,operator){
+export function launchClient(input){
+  return slugify(label(input.client,48),48);
+}
+
+export function prepare(input,operator,registration){
   const name=label(input.client,48),project=label(input.project,80);
   const client=slugify(name,48),slug=slugify(project,80);
   if(input.companySubdomain!==undefined&&/^xn--/i.test(name))throw Error("Invalid organization subdomain");
-  const target=clientTarget(client,slug,input.companySubdomain);
+  const target=clientTarget(client,slug,input.companySubdomain,launchStyle(client,registration));
+  if(input.reviewedWorker!==undefined&&input.reviewedWorker!==target.worker)
+    throw Error("Resource names changed. Review the workspace again.");
   if(client==="rudi-online")throw Error("Reserved workspace identifier");
   const type=input.initiativeType??"project";
   if(type!=="project"&&(type!=="campaign"||input.action==="portal"||client===pilot.client))

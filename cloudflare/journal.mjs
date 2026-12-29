@@ -1,6 +1,6 @@
 import {readdirSync,mkdirSync,readFileSync,renameSync,writeFileSync,unlinkSync} from "node:fs";
 import {signature} from "./client-access.mjs";
-import {clientTarget} from "./request.mjs";
+import {registeredTarget} from "./request.mjs";
 import {pilot} from "./account.mjs";
 
 const directory=new URL("../private/launch/",import.meta.url);
@@ -53,9 +53,13 @@ export function openLaunch(connection,request,original,store){
   if(!data){
     if(!rudi&&action!=="create")throw Error("No matching client deployment receipt");
     const short=target.host===client+"."+pilot.zone;
-    data={key,resources:rudi?{...original}:short?{companySubdomain:client}:{},projects:[]};
+    const resources=rudi?{...original}:{resourceStyle:"workspace",...(short?{companySubdomain:client}:{})};
+    data={key,resources,projects:[]};
   }
-  if(clientTarget(client,slug,data.resources.companySubdomain).host!==target.host)
+  const registered=registeredTarget(client,slug,data.resources);
+  if(registered.worker!==target.worker||registered.database!==target.database||registered.bucket!==target.bucket)
+    throw Error("Workspace resources differ from the launch receipt.");
+  if(registered.host!==target.host)
     throw Error("Select the address used at first launch. Existing organizations cannot change hosts here.");
   if(data.key!==key)throw Error("Client or operator mismatch");
   if(rudi){

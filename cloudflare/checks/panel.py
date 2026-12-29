@@ -14,6 +14,7 @@ import {localServer} from './cloudflare/server.mjs';
 import {prepare} from './cloudflare/request.mjs';
 const server=localServer({email:"owner@example.org"},"fixture",async(operator,input)=>{
   const request=prepare(input,operator.email);
+  if(input.reviewedWorker!=="sample-studio-workspace")throw Error("Unexpected Worker review");
   if(request.action==="portal"){
     if(request.members.length!==2||request.tabs.join(",")!=="overview,team"||!request.viewerURL||
       request.profile.review.workspace.team.length!==1||request.plan.branding.header!=="#20364c")
@@ -26,7 +27,7 @@ const server=localServer({email:"owner@example.org"},"fixture",async(operator,in
   }
   if(request.members.length!==3)throw Error("Expected three grants");
   return {url:request.url,existing:false};
-});
+},()=>{},client=>({read:()=>client==="old-studio"?{resources:{companySubdomain:client}}:undefined}));
 server.listen(0,"127.0.0.1",()=>console.log("http://127.0.0.1:"+server.address().port));
 """], stdout=PIPE, text=True, cwd=root)
 try:
@@ -38,6 +39,7 @@ try:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         assert page.request.get(origin+"/operator").status == 403
+        assert page.request.get(origin+"/resources/old-studio").status == 403
         headers = {"X-Launch-Session":"fixture","Origin":"https://other.example.org"}
         assert page.request.post(origin+"/launch",headers=headers,data={}).status == 403
         page.goto(origin+"/#fixture")
@@ -53,6 +55,13 @@ try:
         page.locator("#project").fill("Building RUDI Projects")
         assert page.locator("#save").is_disabled()
         assert "protected" in page.locator("#warning").inner_text()
+        expect(page.locator("#worker")).to_have_text("Reuse rudi-projects")
+        page.locator("#client").fill("Old Studio")
+        expect(page.locator("#bucket")).to_have_text("Reuse old-studio-projects-files")
+        expect(page.locator("#domain")).to_have_text("old-studio.learnrudi.com")
+        expect(page.locator("#hostStyle")).to_be_disabled()
+        expect(page.locator("#repoHint")).to_be_hidden()
+        page.locator("#client").fill("RUDI")
         if "--campaign" in sys.argv:
             page.locator("#project").fill("")
             page.locator("#loadDraft summary").click()
@@ -65,6 +74,9 @@ try:
             expect(page.locator("#owner")).to_have_value("owner@example.org")
             expect(page.locator("#domain")).to_have_text("sample-studio.learnrudi.com")
             expect(page.locator("#initiative")).to_have_value("campaign")
+            expect(page.locator("#worker")).to_have_text("Create sample-studio-workspace")
+            expect(page.locator("#bucket")).to_have_text("Create sample-studio-workspace-files")
+            expect(page.locator("#repository")).to_have_text("sample-studio-workspace")
             page.locator("#review").check()
             page.locator("#hostStyle").select_option("legacy")
             assert page.locator("#save").is_disabled()
@@ -81,8 +93,13 @@ try:
             browser.close()
             sys.exit(0)
         page.locator("#mode").select_option("portal")
+        page.locator("#client").fill("x" * 48)
+        expect(page.locator("#warning")).to_contain_text("47 URL")
+        assert page.locator("#save").is_disabled()
         page.locator("#client").fill("Sample Studio")
         page.locator("#project").fill("Design pilot")
+        expect(page.locator("#db")).to_have_text("Create sample-studio-workspace-db")
+        page.locator("#name").fill("Sample Owner")
         page.locator("#brief").fill("Initial brief")
         page.locator("#viewers").fill("reader@example.org")
         expect(page.locator("#writers")).to_be_hidden()
