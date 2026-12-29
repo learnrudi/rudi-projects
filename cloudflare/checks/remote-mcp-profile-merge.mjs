@@ -12,6 +12,7 @@ const input=(name,supervisor)=>({organization,name,supervisor,requestId:key(),mo
 async function setup(t){
   const {db,client,route}=await identityFixture(t);
   for(const sql of readFileSync(new URL("../directory.sql",import.meta.url),"utf8").trim().split(/;\n\n/))await db.prepare(sql).run();
+  for(const sql of readFileSync(new URL("../workforce.sql",import.meta.url),"utf8").trim().split(/;\n\n/))await db.prepare(sql).run();
   const {read,call}=await client();
   const list=async args=>(await read("directory_list",{organization,...args})).items;
   const create=(name,supervisor)=>read("initiatives_create",input(name,supervisor));

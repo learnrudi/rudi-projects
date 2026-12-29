@@ -1,8 +1,10 @@
+import {workforceTools} from "./workforce-management.mjs";
 // A stale host can still call workspace_context. Derive these field lists
 // from the live registrations, including the nested inputs hosts may cache.
 const keys=fields=>Object.keys(fields);
 const nested=(fields,key)=>keys(fields[key].shape);
 export const managementFields=new Map([
+  ...workforceTools.map(key=>[key,keys]),
   ["business_units_list",keys],
   ["directory_list",keys],
   ["directory_merge_preview",keys],
