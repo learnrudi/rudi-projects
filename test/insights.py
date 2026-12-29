@@ -39,6 +39,7 @@ try:
             assert find(".contributions tbody tr").count()>0
         find(".reviewList summary").click()
         find(".reviewList .activityRow").first.click()
+        find("#panel .taskDetails > summary").click()
         page.get_by_label("Review outcome").select_option("error")
         page.get_by_label("Completed on").fill("2026-12-18")
         find("#panel .saveEdit").click()
@@ -48,6 +49,7 @@ try:
         expect(find(".errorRate")).to_have_text("100%")
         find(".reviewList summary").click()
         find(".reviewList .activityRow").first.click()
+        find("#panel .taskDetails > summary").click()
         expect(page.get_by_label("Completed on")).to_have_value("2026-12-18")
         page.get_by_label("Review outcome").select_option("correct")
         find("#panel .saveEdit").click()
