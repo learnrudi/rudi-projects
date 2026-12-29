@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.36 owner Worker has 24 read or preview tools and 12 writes. An explicitly enabled portal also exposes its own documents_save tool.
+The 0.9.36 owner Worker has 29 read or preview tools and 13 writes. An explicitly enabled portal also exposes its own documents_save tool.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -487,6 +487,50 @@ Tool calls cannot invite people, change permissions, delete files or plans,
 send messages or execute agents. The dedicated browser Access grant
 is separate from the three-tool desktop review.
 
+### Workforce management for the RUDI owner
+
+Use `organization: "rudi"` on every management call. The RUDI organization
+uses its existing authenticated owner directory. The primary owner and a
+verified alternate use the same IDs. These tools do not expose client stores
+or grant another sign-in access. Check `workspace_context.managementFields`
+after refreshing the client. The hosted tools have a separate contract from
+the portable CLI and local MCP.
+
+| Read | What to check |
+| --- | --- |
+| `workforce_catalog` | Choose `section` of `profiles`, `sources`, `programs` or `policies`. Supply the exact initiative `id` for policies. Page through `nextOffset`. Profiles include archived placements and an optional exact `profileId` filter. |
+| `teams_recommend` | Send the destination `id`, requested `role`, `skills` and `connectors` arrays. Inspect the local manager, human supervisor, available candidates and gaps. Prior use matches only requested labels on individual assignments. It never promotes them to the shared profile. |
+| `workforce_manage_preview` | Supply a single `proposal` below. Show the current values, the proposed replacement, affected policies and review version to the owner. |
+| `workforce_access_check` | Check the exact `id`, `profileId`, `sourceId`, `action` and any task or run restriction immediately before use. Require `policyAllows: true` and independent authorization of the executing identity for that provider resource and action. Deny on error, missing evidence, ambiguity or revocation. |
+| `workforce_history` | Review management receipts and policy withdrawals. Filter by `id`, `profileId` or `sourceId`. Recheck current access before acting. Expiry is evaluated at use, without a scheduled job. |
+
+Use `workforce_manage_apply` only after approval of the exact preview. Send
+the same proposal and `reviewVersion` plus a new unique `requestId`. Retry an
+uncertain save only with that exact payload. A changed version needs a new
+preview and approval. Read back the catalog, history and effective policy.
+
+| Proposal kind | Required choices and scope |
+| --- | --- |
+| `title` | Set a shared title or agent specialty by exact `profileId`. Use an empty title to clear it. Initiative responsibilities remain local. |
+| `capabilities` | Choose the exact agent `profileId`, shared `skills` and supported `connectors`. These are labels. Empty arrays clear both. Shared capabilities are selected deliberately. They never absorb private assignment notes. |
+| `source` | Supply a unique `sourceId`, `connector`, logical `resource` alias and `enabled`. For example, use `git` and `example/services`. Never supply secrets, URLs or login details. Disabling removes policies. Re-enabling requires fresh policy reviews. Use a new alias for another destination. |
+| `initiative` | Set the maximum `actions` for one initiative `id` and `sourceId`. Read and write are independent. An optional `expiresAt` limits the window. Replacing a ceiling clears all its assignment policies. |
+| `assignment` | Choose a supervised agent `profileId` on the destination Team, `id`, `sourceId`, a subset of the initiative actions, and an expiry in UTC with milliseconds. Optional `taskId` requires open work assigned to this member. Optional `runId` requires a claimed Operation step. Choose at most one. Empty actions revoke a policy without expiry or work filters. |
+| `program` | Supply `programId`, `name` and a complete set of two or more existing `initiativeIds`. An empty set retires the grouping. A Program links related Projects, Campaigns and Operations across units. Each keeps its own manager, data policies, tasks and Team. |
+
+Use the destination Team and a verified profile ID when preparing a
+`teams_member_save` preview. Specify the local role, duties, selected skills
+and supervisor there. Only save authorized changes. Check the Team and the
+unchanged source assignment. For several new initiatives use the existing
+`workforce_preview` workflow. A recommendation never starts or staffs work.
+Review capability conflicts before consolidation. Preserve matching shared
+configuration on the retained ID. A merge does not pool initiative policies.
+
+Workspace only evaluates its policy. The host must verify the actual account,
+credentials and mapping for the exact resource separately. This service has
+no provider tokens, agent scheduler or ability to authorize arbitrary provider
+calls. Do not put secrets in a proposal or a Team field.
+
 ### Directory and business units
 
 Each initiative has its own responsible Team. During authorized hosted Team
@@ -589,7 +633,7 @@ Worker rollback. Never delete a profile, infer a match or restore a grant.
 Use `node cloudflare/keychain.mjs` with `--inspect-maintenance-owner` for the
 active version and digest. Compare the retained pair in `owner-maintenance.mjs`
 and the reviewed bundle digest in `owner-release.mjs`. Run
-`--plan-setup-owner` to check the seven additive setup objects, including the unit archive and receipts, against the
+`--plan-setup-owner` to check the seventeen additive setup objects, including the Workforce tables and withdrawal triggers, against the
 paired RUDI database. If missing, use `--migrate-setup-owner` with release
 authority and repeat the plan. This never creates grants or updates a portal.
 Keep these objects on rollback. Then run `--plan-maintenance-owner` and the separately authorized

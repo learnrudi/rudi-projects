@@ -50,11 +50,22 @@ async function review(ctx){
   requireSetup(new Set(rows.map(r=>r.id)).size===rows.length,"Two profiles are on the same Team. Review their assignments separately.");
   const titles=[...new Set(rows.map(r=>r.title).filter(Boolean))];
   requireSetup(titles.length<=1,"Resolve different directory titles before merging.");
+  const shared=await ctx.observe(`SELECT json_group_array(json_object('id',profile_id,'skills',json(skills),
+    'connectors',json(connectors),'revision',revision)) AS value FROM workforce_capabilities
+    WHERE owner=? AND profile_id IN (SELECT value FROM json_each(?))`,ctx.email,encoded);
+  const retained=shared.find(r=>r.id===keep);
+  requireSetup(shared.every(r=>retained&&JSON.stringify([r.skills,r.connectors])===JSON.stringify([retained.skills,retained.connectors])),
+    "Review shared capabilities before merging. Preserve them on the retained profile and resolve conflicts separately.");
+  const policies=await ctx.observe(`SELECT json_group_array(json_array(i.plan_uuid,a.source_id,a.actions,a.expires,
+    a.task_id,a.run_id,a.revision)) AS value FROM workforce_policies a
+    JOIN workforce_members w ON w.owner=a.owner AND w.project=a.project AND w.member=a.member
+    JOIN plan_ids i ON i.project=w.project WHERE w.owner=? AND w.profile_id IN (SELECT value FROM json_each(?))`,
+    ctx.email,encoded);
   const moves=rows.filter(r=>r.profileId!==keep);
-  return {keepProfileId:keep,sourceProfileIds:sources,name:target.name,type:target.kind,title:titles[0],
+  return {sharedCapabilities:shared,keepProfileId:keep,sourceProfileIds:sources,name:target.name,type:target.kind,title:titles[0],
     keepTitle:!!target.title,moveCount:moves.length,
     placements:rows.map(({profileId,id,initiative,role,supervisor,member,lifecycle,personal})=>({
-      profileId,id,initiative,member,role,supervisor,archived:lifecycle==="Archived",personal:!!personal
+      profileId,id,initiative,member,role,supervisor,policyCount:policies.filter(p=>p[0]===id).length,archived:lifecycle==="Archived",personal:!!personal
     }))};
 }
 
@@ -85,6 +96,7 @@ export async function mergeProfiles(env,actor,key,args){
     const {keepProfileId:keep,sourceProfileIds:sources,moveCount,title,keepTitle,placements}=change;
     const ids=JSON.stringify(sources);
     if(title&&!keepTitle)ctx.write("INSERT INTO workspace_team_titles(owner,profile_id,title) VALUES(?,?,?)",ctx.email,keep,title);
+    ctx.write("DELETE FROM workforce_capabilities WHERE owner=? AND profile_id IN (SELECT value FROM json_each(?))",ctx.email,ids);
     ctx.write("DELETE FROM workspace_team_titles WHERE owner=? AND profile_id IN (SELECT value FROM json_each(?))",ctx.email,ids);
     // workforce_temporary retires empty non-personal IDs. No project or
     // sign-in is written. A failed receipt rolls the whole batch back.

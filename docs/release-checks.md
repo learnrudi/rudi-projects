@@ -65,6 +65,13 @@ For identity changes, verify primary and alternate sign-ins, revocation,
 identical IDs in separate stores, denied portal writes, and mobile and desktop
 linking. Keep portal enrollment and live verification separately scoped.
 
+Run the hosted Workforce management fixture with
+`node --test cloudflare/checks/remote-mcp-resources.mjs`. Verify the scoped
+migration plan, reviewed bundle and retained build before updating the Owner
+Worker. Confirm the catalog, a supervised recommendation, deny-by-default
+access check and unchanged Team on production. Use synthetic data for apply,
+withdrawal, rollback and merge cases. Keep real provider actions separate.
+
 For an owner MCP release, check the retained version and candidate digest,
 then exercise the [guarded update and recovery procedure](remote-mcp.md#save-and-verify).
 In an approved private sample, verify profile creation and editing, direct

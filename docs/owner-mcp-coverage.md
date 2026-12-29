@@ -181,12 +181,16 @@ Unlinking documents, deleting documents and editing existing deliverables still 
 - Create or edit a profile
 - Reuse a directory profile
 - Read a teammate’s inbox
+- Review skills and suggested teammates with `workforce_catalog` and `teams_recommend`
+- Preview and apply [Workforce management](remote-mcp.md#workforce-management-for-the-rudi-owner) with explicit review
+- Group related initiatives into Programs
+- Check assignment policies, source lifetimes and withdrawal history
 
 **Outside the Owner MCP**
 
-- Invite or grant access
+- Invite or grant sign-in or provider access
 - Change tab permissions
-- Revoke access
+- Revoke a provider login
 
 ### Library
 
