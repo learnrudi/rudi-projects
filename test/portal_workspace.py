@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BRIDGE = """
 import {createInterface} from "node:readline";
 import {portalFixture,owner,guest} from "./cloudflare/portal-fixture.mjs";
-const f=await portalFixture({companySubdomain:"example-studio",alternate:"viewer2@example.org"});
+const f=await portalFixture({companySubdomain:"example-studio",reviewGroup:"Leadership",alternate:"viewer2@example.org"});
 try{
   const {origin,view,shared,editor,viewers,db}=f;
   const actors={owner,alternate:viewers[1],view:viewers[0],guest,unknown:"unknown@example.org"};
@@ -361,12 +361,57 @@ def exercise(browser, pipe):
             panel.get_by_role("button", name="Remove view-only access" if remove else "Grant view-only access").click()
         page.close()
 
+    def check_viewer_profiles(page, width):
+        navigate(page, "Team", multiple=True)
+        table = page.locator(".viewerTeam")
+        expect(page.locator(".directoryStatus [role=status]")).to_have_text("12 members")
+        expect(table.locator("tbody tr:visible")).to_have_count(12)
+        expect(table.get_by_role("link", name="Teammate 2", exact=True)).to_have_count(2)
+        who = table.get_by_role("link", name="Teammate 1", exact=True)
+        expect(who).to_have_count(1)
+        count = table.get_by_role("button", name="2 initiatives for Teammate 1", exact=True)
+        expect(count).to_be_visible()
+        if width == 768:
+            count.tap()
+        else:
+            who.press("Enter")
+        panel = page.locator("dialog[open]")
+        assignments = panel.locator(".portalAssignment")
+        expect(assignments).to_have_count(2)
+        first = assignments.filter(has_text="Studio Launch")
+        expect(first.locator(".assignmentRole")).to_have_text("Partner")
+        expect(first.locator(".assignmentGroup")).to_have_text("Group · Leadership")
+        second = assignments.filter(has_text="Second project")
+        expect(second.locator(".assignmentRole")).to_have_text("Coordinator")
+        expect(second.locator(".assignmentGroup")).to_have_text("No group listed")
+        expect(page.locator(".assignmentAccess,.accessLinks,.portalTeam,.personalCard")).to_have_count(0)
+        expect(panel).not_to_contain_text("@example.org")
+        assert page.evaluate("document.querySelector('dialog[open]').scrollWidth <= document.querySelector('dialog[open]').clientWidth + 1")
+        page.keyboard.press("Escape")
+        page.get_by_label("Filter by team group").select_option("Leadership")
+        expect(table.locator("tr:visible .openPerson")).to_have_count(1)
+        expect(who).to_have_attribute("href", re.compile(r"studio-launch(?:/|/preview/1)#team$"))
+        page.get_by_role("button", name="Clear filters").click()
+        page.get_by_label("Search team").fill("Coordinator")
+        expect(table.locator("tr:visible .openPerson")).to_have_count(1)
+        expect(who).to_have_attribute("href", re.compile(r"second/?#team$"))
+        expect(count).to_have_count(0)
+        page.get_by_role("button", name="Clear filters").click()
+        expect(count).to_be_visible()
+        if width >= 768:
+            table.locator("th.memberRole button").click()
+        expect(who).to_have_count(1)
+        navigate(page, "Overview", multiple=True)
+        expect(page.locator(".metric").filter(has_text="People").locator("strong")).to_have_text("12")
+        navigate(page, "Portfolio", multiple=True)
+
     manage_extra()
     for width in (390, 768, 1280):
         landing("view", width, "Portfolio")
         landing("guest", width, "Overview")
         page = visit("view", "/workspace/home", width, touch=width == 768)
         expect(page.locator(".planRow")).to_have_count(2)
+        check_viewer_profiles(page, width)
         page.locator(".planName", has_text="Second project").click()
         expect(page.locator("#ganttTab")).to_have_attribute("aria-pressed", "true")
         expect(page.locator("body")).not_to_contain_text("PRIVATE")
@@ -377,6 +422,7 @@ def exercise(browser, pipe):
     page = visit("owner", "/projects/workspace/viewers/1", 768, touch=True)
     expect(page.locator(".planRow")).to_have_count(2)
     expect(page.locator(".ganttLink,.personalCard,.initiativeAccess")).to_have_count(0)
+    check_viewer_profiles(page, 768)
     page.close()
     manage_extra(remove=True)
     landing("view", 768, "Overview")
