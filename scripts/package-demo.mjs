@@ -1,8 +1,8 @@
 // Keep Pages generic. Only the dedicated Workspace demo host includes reviewed company releases.
-import {withCompanyDemos} from "./retain-demo.mjs";
+import {companyFolder,companyRelease,withCompanyDemos} from "./retain-demo.mjs";
 import {createHash} from "node:crypto";
-import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
-import {join} from "node:path";
+import {closeSync,mkdirSync,openSync,readFileSync,realpathSync,rmdirSync,unlinkSync,writeFileSync} from "node:fs";
+import {dirname,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {galleryPage,exampleStyles} from "./package.mjs";
 import {demoSamples} from "./demo-samples.mjs";
@@ -12,7 +12,7 @@ import {pdfPolicy} from "../src/pdf-assets.mjs";
 import {planReader} from "../src/shell.mjs";
 import {pickerScript,pickerStyles,portfolioAssets} from "../cloudflare/portfolio-assets.mjs";
 
-export function demoFiles({branded=false}={}){
+function genericFiles(branded){
   const navigation=readFileSync(new URL("./demo-navigation.mjs",import.meta.url),"utf8");
   const samples=readFileSync(new URL("./demo-plans.mjs",import.meta.url),"utf8");
   const theme=readFileSync(new URL("./demo-home.css",import.meta.url),"utf8");
@@ -46,16 +46,48 @@ export function demoFiles({branded=false}={}){
   Cache-Control: ${branded?"public, no-cache, no-transform":"no-cache"}
 `;
   const missing='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found</title><p>Page not found. <a href="/workspace">Open RUDI Workspace</a></p></html>';
-  const generic={"index.html":html,"workspace.html":workspace,"portfolio.html":portfolio.html,"_headers":headers,"404.html":missing};
-  return branded?withCompanyDemos(generic):generic;
+  return {"index.html":html,"workspace.html":workspace,"portfolio.html":portfolio.html,"_headers":headers,"404.html":missing};
+}
+
+export function demoFiles({branded=false,folder}={}){
+  const generic=genericFiles(branded);
+  return branded?withCompanyDemos(generic,folder):generic;
+}
+
+function release(options,folder){
+  if(!options.length)return {files:demoFiles()};
+  const [host,flag,slug,source,approved]=options;
+  if(host!=="--workspace-host")throw Error("Expected --workspace-host");
+  if(options.length===1)return {files:demoFiles({branded:true,folder})};
+  if(options.length!==5||flag!=="--company"||!slug||!source||!approved)
+    throw Error("Expected --workspace-host --company <slug> <reviewed.html> <approved-sha256>");
+  return companyRelease(genericFiles(true),{slug,source,approved},folder);
+}
+
+export function packageDemo([directory,...options],folder=companyFolder){
+  if(!directory)throw Error("Provide a new output directory for the public demo.");
+  if(options.length&&realpathSync(dirname(directory))===realpathSync(folder))
+    throw Error("Build the site outside the company catalog");
+  const {files,register,slug}=release(options,folder);
+  mkdirSync(directory);
+  const created=[];
+  try{
+    for(const [name,contents] of Object.entries(files)){
+      const path=join(directory,name);
+      const fd=openSync(path,"wx");
+      created.push(path);
+      try{writeFileSync(fd,contents);}finally{closeSync(fd);}
+    }
+    register?.();
+  }catch(error){
+    for(const path of created)unlinkSync(path);
+    rmdirSync(directory);
+    throw error;
+  }
+  return slug;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const directory=process.argv[2];
-  if(!directory)throw Error("Provide a new output directory for the public demo.");
-  const option=process.argv[3];
-  if(process.argv.length>4||option!==undefined&&option!=="--workspace-host")throw Error("Expected --workspace-host");
-  const files=demoFiles({branded:option==="--workspace-host"});
-  mkdirSync(directory);
-  for(const [name,contents] of Object.entries(files))writeFileSync(join(directory,name),contents,{flag:"wx"});
+  const added=packageDemo(process.argv.slice(2));
+  if(added)console.log("Registered /"+added+". Include the assets/company-demos changes in the release PR.");
 }

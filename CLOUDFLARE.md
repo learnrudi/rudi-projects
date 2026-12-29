@@ -38,11 +38,27 @@ policy and search exclusion rules. The build stops on changed, missing,
 unregistered or conflicting files. An editor or PDF upgrade that changes
 an approved page requires a new review. Search exclusion is not access control.
 
-For a new public company, review the generated fictional demo, its display
-name, documents, links and the exact SHA-256 before including it in Git.
-Use `node scripts/retain-demo.mjs <slug> <reviewed-demo.html> <approved-sha256>`.
-Review the new catalog row, synthetic JSON and any new editor archive in the
-same PR. Never import a private workspace, customer export or arbitrary HTML.
+### Publish a new company demo
+
+Review the generated fictional demo, its display name, documents, links
+and exact SHA-256. In the feature checkout, build the company release once.
+
+```sh
+node scripts/package-demo.mjs "$site" --workspace-host --company "$slug" "$reviewed_html" "$approved_sha256"
+```
+
+This builds the complete branded site and automatically registers the
+approved page in `assets/company-demos/`. Repeating the same input with a
+fresh output directory leaves the catalog unchanged. A different page for
+an existing path stops the build. Never import a private workspace, customer
+export or arbitrary HTML. The separate Pages build rejects company inputs.
+
+Include the resulting catalog, sample JSON and any new editor archive in
+the same PR. Once merged, build the site from accepted main using the normal
+`--workspace-host` command above. The source HTML is no longer required.
+Packaging makes no network calls. Only deploy the reviewed build from main.
+Do not copy extra pages into the output directory or upload them separately.
+
 For an approved replacement, compare the existing and revised page, preserve
 the other releases and update the reviewed digest alongside its source data.
 
