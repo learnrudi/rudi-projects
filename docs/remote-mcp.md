@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.31 owner Worker has 21 reads and eight writes. An explicitly enabled portal also exposes its own documents_save tool.
+The 0.9.32 owner Worker has 22 reads and nine writes. An explicitly enabled portal also exposes its own documents_save tool.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -37,7 +37,7 @@ organization. A local folder switch is separate from remote MCP selection.
 
 | Read | What to check |
 | --- | --- |
-| `business_units_list` | Enabled business units with stable IDs, names and revisions. Follow `nextOffset` until null. |
+| `business_units_list` | Enabled business units with stable IDs, names, revisions and writable assignment counts. Use `archived: true` for retired RUDI labels. Follow `nextOffset` until null. |
 | `directory_list` | Owner profiles in the selected organization with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
@@ -215,6 +215,41 @@ a nested `task` object. Both take the initiative UUID as `id` and latest
 `revision`. Omit `task.id` to create a task with name and start date. Include
 `task.id` to edit an existing task. An assignee must be on that initiative's
 team. Supplying `task.notes` replaces the whole field.
+
+### Manage RUDI business units
+
+Check the connected tool list and the RUDI owner context. This workflow requires
+`business_units_apply` in the returned writes and grouping enabled in
+[Settings](https://workspace.learnrudi.com/#settings). Registered portals and
+additional organizations cannot use these cleanup tools.
+
+1. Page through `business_units_list`. The default lists active labels.
+   Use `archived: true` to find a retired label. The count covers writable
+   initiatives only. A zero count cannot establish that a unit is empty.
+2. Send `organization: "rudi"` and one `proposal` to `business_units_preview`.
+   Show the action, label names, affected initiatives and consequence. Stop
+   if any source assignment is outside writable scope. For more than 100
+   source assignments, review individual moves before attempting cleanup.
+3. After explicit approval, send the same organization and proposal,
+   `reviewVersion` from that preview and a new `requestId` to
+   `business_units_apply`. A changed proposal requires a new preview.
+   Repeat an interrupted request unchanged to recover the saved receipt.
+   Check the unit lists and reread each affected initiative after saving.
+
+| Action | Proposal fields besides `action` | Effect |
+| --- | --- | --- |
+| `create` | `name` | Add an empty active label. |
+| `rename` | `id`, `revision`, `name` | Keep the ID and existing assignments. |
+| `merge` | Source `id`, `revision` and `target` containing its own `id` and `revision` | Move all source assignments to the active destination and archive the empty source. |
+| `archive` | Active `id`, `revision` | Retire an empty unit. |
+| `restore` | Archived `id`, `revision` | Restore the empty label under its original ID if the name is available. Earlier merges stay in effect. |
+| `delete` | Archived `id`, `revision` | Permanently remove an empty retired label. The audit receipt remains. |
+
+The Worker checks owner scope, settings, revisions and assignment membership
+again in one D1 batch. A conflict leaves the batch unapplied. These operations
+preserve initiative documents, Team, permissions, activity and Library files.
+Use the approved setup migration below before deploying this Worker. Keep
+the two new tables during rollback and use the matching recovery tools.
 
 ### Choose a business unit
 
@@ -424,7 +459,7 @@ Worker rollback. Never delete a profile, infer a match or restore a grant.
 Use `node cloudflare/keychain.mjs` with `--inspect-maintenance-owner` for the
 active version and digest. Compare the retained pair in `owner-maintenance.mjs`
 and the reviewed bundle digest in `owner-release.mjs`. Run
-`--plan-setup-owner` to check the five additive setup objects against the
+`--plan-setup-owner` to check the seven additive setup objects, including the unit archive and receipts, against the
 paired RUDI database. If missing, use `--migrate-setup-owner` with release
 authority and repeat the plan. This never creates grants or updates a portal.
 Keep these objects on rollback. Then run `--plan-maintenance-owner` and the separately authorized

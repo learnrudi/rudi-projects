@@ -171,3 +171,15 @@ test("recovery includes setup receipts and never restores a revoked organization
   assert.equal(await reconcile(io.query,current),1);
   assert.equal(db.prepare("SELECT enabled FROM workspace_owners").get().enabled,0);
 });
+
+test("recovery checks archived unit identities and cleanup receipts",async t=>{
+  const {db,io}=await setup(t);
+  const {permissions}=await import("../recovery-access.mjs");
+  db.exec("INSERT INTO workspace_unit_settings VALUES('unit-owner',1,'enabled')");
+  const before=await permissions(io.query);
+  db.exec("INSERT INTO workspace_unit_archive(id,owner,name,name_key,revision) VALUES('retired','unit-owner','Old','old',2)");
+  db.exec("INSERT INTO workspace_unit_receipts(owner,request_key,actor,fingerprint,receipt) VALUES('unit-owner','request','sub','digest','{}')");
+  const after=await permissions(io.query);
+  assert.notDeepEqual(after.workspace_unit_archive,before.workspace_unit_archive);
+  assert.notDeepEqual(after.workspace_unit_receipts,before.workspace_unit_receipts);
+});

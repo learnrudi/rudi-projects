@@ -336,7 +336,9 @@ def exercise(browser,pipe,folder):
         heading=tab.get_by_role("heading",level=1,name=name,exact=True)
         heading.wait_for()
         expect(heading).to_be_visible()
-        assert heading.bounding_box()["height"]==1,(name,heading.get_attribute("class"),heading.bounding_box())
+        # A hash change redraws the heading. Resolve and measure it in the same browser turn.
+        heights=heading.evaluate_all("els=>els.map(e=>e.getBoundingClientRect().height)")
+        assert heights==[1],(name,heights)
     def check_tablet(email, can_create):
         tablet=session(email,touch=True)
         page=tablet.new_page()
