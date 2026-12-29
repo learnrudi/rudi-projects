@@ -795,6 +795,12 @@
       "title": "Manage reusable Workforce profiles, initiative policies and Programs through Owner MCP",
       "merged_at": "2026-12-29T14:17:16Z",
       "merge_commit_sha": "4a090e7af29e89501ccc8734d8e29b15dad71103"
+    },
+    {
+      "number": 135,
+      "title": "Check Workforce and directory schemas together before Owner MCP rollout",
+      "merged_at": "2026-12-29T14:28:30Z",
+      "merge_commit_sha": "22711d58b6d32e74a39610d4f3d14edd4f3b786e"
     }
   ]
 }
