@@ -759,6 +759,12 @@
       "title": "Onboard customers at short organization addresses with editable outreach campaigns",
       "merged_at": "2026-12-29T02:53:27Z",
       "merge_commit_sha": "5104ee9640ad902c5b72941354aa07d8e685b030"
+    },
+    {
+      "number": 128,
+      "title": "Show one Team profile per person across reviewed initiatives",
+      "merged_at": "2026-12-29T03:14:34Z",
+      "merge_commit_sha": "5cdd35f529083284114bf0f360ac1095515a621a"
     }
   ]
 }
