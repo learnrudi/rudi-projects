@@ -783,6 +783,12 @@
       "title": "Persist people and reuse their assignments across reviewed portal initiatives",
       "merged_at": "2026-12-29T03:44:34Z",
       "merge_commit_sha": "87abfaf89330e0d66aa2a1a2a4e221219f2ec8e4"
+    },
+    {
+      "number": 132,
+      "title": "Configure five viewer tabs per initiative and filter Portfolio Gantt and Library",
+      "merged_at": "2026-12-29T13:48:41Z",
+      "merge_commit_sha": "cb35981607f71a59a354ced1fc18c7af851c15cb"
     }
   ]
 }
