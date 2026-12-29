@@ -855,6 +855,12 @@
       "title": "Review deliverables and navigate visible tasks in the Workspace sidebar",
       "merged_at": "2026-12-29T20:52:47Z",
       "merge_commit_sha": "72405957467930663deb9bfa2bd0a3748e73cc35"
+    },
+    {
+      "number": 145,
+      "title": "Keep approved company demos in every branded Workspace build",
+      "merged_at": "2026-12-29T21:02:02Z",
+      "merge_commit_sha": "31c67f0b5c726234a2e345f307bec4e45814b6c1"
     }
   ]
 }
