@@ -1,4 +1,4 @@
-import {companyLabel as slug,customerDraft,validCompanyLabel} from "./onboarding.mjs";
+import {companyLabel as slug,customerDraft,validCompanyLabel,organizationResources} from "./onboarding.mjs";
 
 const field=id=>document.getElementById(id);
 const value=id=>field(id).value.trim();
@@ -90,13 +90,35 @@ field("applyDraft").onclick=()=>{
   }catch(err){note("draftError",err instanceof SyntaxError?"Paste the complete setup text from Clients.":err.message)}
 };
 
+// The session can look up only the selected slug. Ignore late replies when
+// the operator changes the organization while the lookup is in flight.
+let lookup;
+function resources(client){
+  if(client.length<2)return lookup=undefined;
+  if(client===lookup?.client)return lookup;
+  const current=lookup={client};
+  if(client==="rudi")return Object.assign(current,{registered:true,...organizationResources(client,"projects")});
+  fetch("/resources/"+client,{headers}).then(async response=>{
+    const result=await response.json();
+    if(!response.ok)throw Error(result.message);
+    Object.assign(current,result);
+  }).catch(error=>{current.error=error.message}).finally(()=>{
+    if(current===lookup)render();
+  });
+  return current;
+}
+
 function render(){
   const client=slug(value("client")),project=slug(value("project"));
-  const worker=client+"-projects";
+  const names=resources(client);
+  const pending=client.length>=2&&!names?.worker;
   const portal=value("mode")==="portal",newClient=portal||value("mode")==="create";
   const pilot=client==="rudi";
+  const registered=!pilot&&names?.registered;
+  if(registered&&!newClient)field("hostStyle").value=names.short?"short":"legacy";
+  field("hostStyle").disabled=Boolean(registered&&!newClient);
   const short=!pilot&&value("hostStyle")==="short";
-  const host=(short?client:worker)+".learnrudi.com";
+  const host=(short?client:client+"-projects")+".learnrudi.com";
   const campaign=!pilot&&!portal&&value("initiative")==="campaign";
   field("typeChoice").hidden=pilot||portal;
   field("hostChoice").hidden=pilot;
@@ -113,7 +135,7 @@ function render(){
   if(snapshot&&portal)field("month").value=snapshotMonth;
   note("viewerAddress","Viewer page · https://"+host+"/"+project+"/");
   note("viewerNote",portal?"Enter at least one viewer. Each starts with the selected tabs.":"Start with standard tabs and files. Owners share additional tabs in Team.");
-  const action=newClient?"Create ":"Reuse ";
+  const action=names?.registered?"Reuse ":"Create ";
   const contributors=portal?[]:people("contributors","contributor");
   const viewers=people("viewers","viewer");
   field("owner").readOnly=pilot||portal;
@@ -130,21 +152,26 @@ function render(){
   note("brand",value("client")||"Client");
   note("title",value("project")||"Project");
   note("address",client&&project?"https://"+host+"/projects/"+project:"Enter a client and project name");
-  note("worker",client?action+worker:"—");
-  note("db",client?action+worker+"-db":"—");
-  note("bucket",client?action+worker+"-files":"—");
+  for(const [id,key] of [["worker","worker"],["db","database"],["bucket","bucket"]])
+    note(id,names?.worker?action+names[key]:"—");
+  field("repoHint").hidden=!newClient||!names?.worker||names.registered;
+  note("repository",names?.worker??"");
   note("lead",value("owner")||"Enter the owner’s email");
   note("rights",pilot?"RUDI pilot · Owner only":portal?viewers.length+" viewers · "+selected("startTabs").join(", "):contributors.length+" contributors · "+viewers.length+" viewers");
   note("roster",pilot?"":contributors.concat(viewers).map(person=>person.email+" · "+person.role).join("\n"));
-  const warning=short&&(!validCompanyLabel(client)||/^xn--/i.test(value("client")))?"Choose a valid, non-reserved organization address.":
+  const warning=pending?(names.error||"Checking the local registration…"):
+    registered&&names.short!==short?"Select the address used at first launch.":
+    !newClient&&client.length>=2&&!names?.registered?"No local registration found. Check the client name.":
+    short&&(!validCompanyLabel(client)||/^xn--/i.test(value("client")))?"Choose a valid, non-reserved organization address.":
     portal&&reading?"Reading project…":
     portal&&(!viewers.length||!selected("startTabs").length||!value("brief"))?"Add a client brief, starting tabs and at least one viewer.":
     pilot&&(newClient||value("client")!=="RUDI")?"Use the existing RUDI workspace.":
     pilot&&project==="building-rudi-projects"?"The original pilot is protected. Choose another name.":
     client.length<2||project.length<2?"Choose names with at least two URL characters.":"";
   note("warning",value("project")?warning:"");
+  field("review").disabled=pending;
   field("save").disabled=!original||loading||!!warning||!field("review").checked;
-  return {client:value("client"),project:value("project"),accent,action:value("mode"),
+  return {client:value("client"),project:value("project"),accent,action:value("mode"),reviewedWorker:names?.worker,
     ...(short?{companySubdomain:client}:{}),...(campaign?{initiativeType:"campaign"}:{}),
     ...(portal?{portal:options(),header:value("headerColor")}:{}),
     ownerName:value("name"),owner:value("owner"),members:pilot?[]:contributors.concat(viewers),logo,month:value("month")};

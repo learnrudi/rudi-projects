@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture,owner} from "../workspace-fixture.mjs";
 import {customerDraft} from "../onboarding.mjs";
-import {prepare} from "../request.mjs";
+import {prepare,registeredTarget} from "../request.mjs";
 import {fleet} from "../release-fixture.mjs";
 
 const draft={version:1,client:"Sample Studio",project:"Outreach",mode:"campaign",month:"2027-01"};
@@ -13,6 +13,10 @@ test("onboarding accepts only setup fields and preview matches the exact custome
   const request=prepare(input,owner);
   assert.equal(request.target.host,host);
   assert.equal(request.target.worker,worker);
+  assert.equal(worker,"sample-studio-workspace");
+  assert.equal(request.target.database,"sample-studio-workspace-db");
+  assert.equal(request.target.bucket,"sample-studio-workspace-files");
+  assert.equal(host,"sample-studio.learnrudi.com");
   assert.equal(request.plan.type,"campaign");
   assert.deepEqual(request.members,[{email:owner,role:"owner"}]);
   for(const extra of [{owner},{members:[]},{host:"example.org"},{mode:"admin"},{month:"2027-14"}])
@@ -23,6 +27,19 @@ test("onboarding accepts only setup fields and preview matches the exact custome
   }
   for(const patch of [{companySubdomain:"other"},{initiativeType:"role"},{action:"portal"}])
     assert.throws(()=>prepare({...input,...patch},owner));
+});
+
+test("new resource names respect bucket limits without shortening existing identifiers",()=>{
+  const client="a".repeat(48);
+  assert.equal(customerDraft({...draft,client:client.slice(1)}).bucket.length,63);
+  assert.throws(()=>customerDraft({...draft,client}),/47 URL/);
+  assert.throws(()=>prepare({...input,client,companySubdomain:client},owner),/47 URL/);
+  const old=prepare({...input,client,companySubdomain:client},owner,{resources:{companySubdomain:client}});
+  assert.equal(old.target.bucket,client+"-projects-files");
+  assert.equal(prepare({...input,resourceStyle:"projects"},owner).target.worker,"sample-studio-workspace");
+  assert.deepEqual(registeredTarget(client,old.target.slug,{companySubdomain:client}),old.target);
+  for(const resourceStyle of ["other",null,"",false])
+    assert.throws(()=>registeredTarget("sample","test",{resourceStyle}),/Unknown resource/);
 });
 
 test("customer campaign opens at the short address and persists outreach without losing access checks",async t=>{
@@ -63,7 +80,9 @@ test("customer campaign opens at the short address and persists outreach without
 
 test("shared release retains registered short host and rejects a mismatched label",async t=>{
   t.mock.method(console,"log",()=>{});
-  const {run,one}=fleet(t,{short:true});
+  const {run,one,two}=fleet(t,{short:true});
+  assert.equal(one.target.worker,"one-workspace");
+  assert.equal(two.target.worker,"two-projects");
   assert.equal(one.target.host,"one.learnrudi.com");
   assert.deepEqual((await run()).map(row=>row.status),["published","published","published"]);
   assert.equal(one.candidate.bindings.find(b=>b.name==="HOST").text,one.target.host);

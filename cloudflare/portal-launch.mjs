@@ -48,8 +48,9 @@ export async function activatePortal(operator,request,anchor,store,probe){
   const {slug,client}=target,{api,account,email}=operator;
   const connection={...operator,target};
   const fingerprint=signature([account,email,request]);
-  const data=store.read()??{portal:{target},fingerprint,resources:{}};
+  const data=store.read()??{portal:{target},fingerprint,resources:{resourceStyle:"workspace"}};
   if(data.fingerprint!==fingerprint||!data.portal)throw Error("Choose an unused client or resume the original portal request.");
+  if(signature(data.portal.target)!==signature(target))throw Error("Portal target differs from the launch receipt.");
   const state=data.resources;
   const save=fields=>{Object.assign(state,fields);store.write(data)};
   const receipt={state,save};

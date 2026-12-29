@@ -239,6 +239,9 @@ test("a client from before tab controls upgrades without replacing members",asyn
 test("all targets pass preflight before any changes, including custom deployments and drift",async t=>{
   for(const change of [
     f=>f.domains.push({hostname:"missing-projects.learnrudi.com"}),
+    f=>f.domains.push({hostname:"missing.learnrudi.com",service:"missing-workspace"}),
+    f=>f.one.data.resources.resourceStyle="workspace",
+    f=>f.one.data.resources.resourceStyle="unknown",
     f=>f.two.config.bindings.push({type:"plain_text",name:"CUSTOM_VIEWER",text:"1"}),
     f=>f.two.policy.include.pop(),
     f=>f.two.data.projects[0].live=false,

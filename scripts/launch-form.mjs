@@ -1,6 +1,6 @@
 // This demo has no network access or live account identifiers.
 const field=id=>document.getElementById(id);
-const slug=name=>name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const slug=companyLabel;
 const rights={
   none:"Owner only",
   viewer:"Read approved tabs and files",
@@ -12,15 +12,15 @@ function preview(){
   const project=field("project").value.trim();
   const host=slug(client);
   const path=slug(project);
-  const ready=Boolean(host&&path);
+  const legacy=host==="rudi"||field("mode").value==="reuse";
+  const tooLong=!legacy&&host.length>47;
+  const ready=Boolean(host&&path&&!tooLong);
   const action=field("mode").value;
   const verb=action==="reuse"?"Reuse":"Create";
   const accent=field("accent").value;
   const role=field("role").value;
-  const worker=host+"-projects";
-  const address="https://"+worker+".learnrudi.com/projects/"+path;
-  const database=worker+"-db";
-  const bucket=worker+"-files";
+  const {worker,database,bucket}=ready?organizationResources(host,legacy?"projects":"workspace"):{};
+  const address="https://"+(legacy?worker:host)+".learnrudi.com/projects/"+path;
   const prefix="projects/"+path+"/";
   field("sample").classList.toggle("standard",!accent);
   field("wordmark").src=document.querySelector(".identity img").src;
@@ -36,7 +36,7 @@ function preview(){
   field("prefix").textContent=ready?"Suggested folder · "+prefix:"";
   field("rights").textContent=rights[role];
   field("save").disabled=!ready;
-  field("warning").textContent=ready?"":"Include an English letter or number in each name to preview a URL.";
+  field("warning").textContent=tooLong?"Use at most 47 URL characters for a new organization.":ready?"":"Include an English letter or number in each name to preview a URL.";
   if(!ready)return null;
   return {previewOnly:true,client,project,accent,address,action,worker,database,bucket,prefix,
     ownerLabel:"Brandon Z. Hoff",signIn:"Cloudflare Access",invitedRole:role,agentAccess:false,

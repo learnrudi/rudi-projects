@@ -36,6 +36,12 @@ export async function inspect({api,account,target=pilot},{state},editorApp,porta
   ]);
   const zone=zones.find(z=>z.name===target.zone&&z.status==="active"&&z.account.id===account);
   if(!zone)throw Error("RUDI must own the active zone");
+  // A missing journal must not turn an older organization into a second deployment.
+  const legacy=target.client+"-projects";
+  if(target.worker===target.client+"-workspace"&&!state.db&&
+    (workers.some(w=>w.id===legacy)||db.some(d=>d.name===legacy+"-db")||
+      buckets.buckets.some(b=>b.name===legacy+"-files")||domains.some(d=>d.service===legacy)))
+    throw Error("Existing Projects resources found. Check the original launch receipt.");
   const database=db.find(item=>item.name===target.database);
   const bucket=buckets.buckets.find(item=>item.name===target.bucket);
   const worker=workers.find(item=>item.id===target.worker);

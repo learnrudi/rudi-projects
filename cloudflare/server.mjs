@@ -3,6 +3,9 @@ import {execFile} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {mkdirSync,writeFileSync,readFileSync,rmSync} from "node:fs";
 import {launch} from "./launch.mjs";
+import {journal} from "./journal.mjs";
+import {registeredTarget} from "./request.mjs";
+import {organizationResources} from "./onboarding.mjs";
 import {verifyPilot} from "./verify.mjs";
 
 const read=(path,format="utf8")=>readFileSync(new URL(path,import.meta.url),format);
@@ -25,7 +28,7 @@ async function body(req){
   return JSON.parse(Buffer.concat(chunks).toString());
 }
 
-export function localServer(operator,key,run=launch,onOpen=()=>{}){
+export function localServer(operator,key,run=launch,onOpen=()=>{},store=journal){
   const page=panel(),script=read("panel.mjs");
   let busy=false,finished=false;
   const server=createServer(async(req,res)=>{
@@ -44,6 +47,18 @@ export function localServer(operator,key,run=launch,onOpen=()=>{}){
     if(req.method==="GET"&&req.url==="/operator"){
       onOpen();
       return send(200,{email:operator.email});
+    }
+    const lookup=/^\/resources\/([a-z0-9][a-z0-9-]{0,46}[a-z0-9])$/.exec(req.url);
+    if(req.method==="GET"&&lookup){
+      const client=lookup[1];
+      try{
+        const record=store(client).read();
+        if(record===undefined)return send(200,{...organizationResources(client),registered:false});
+        const {worker,database,bucket,host}=record?.portal?.target??registeredTarget(client,undefined,record?.resources);
+        return send(200,{worker,database,bucket,registered:true,short:host===client+".learnrudi.com"});
+      }catch{
+        return send(400,{message:"Check the launch receipt and organization name (47 URL characters maximum for new workspaces)."});
+      }
     }
     if(req.method!=="POST"||req.url!=="/launch"||req.headers.origin!=="http://"+host)return send(403,{});
     if(busy)return send(409,{message:"A launch is in progress."});

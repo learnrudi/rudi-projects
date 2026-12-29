@@ -90,6 +90,8 @@ def exercise(browser, pipe):
     fit("onboard")
     click("Review setup")
     page.get_by_text("sample-studio.learnrudi.com", exact=True).wait_for()
+    assert page.get_by_role("dialog").locator("dd").all_text_contents() == [
+        "sample-studio-workspace", "sample-studio-workspace-db", "sample-studio-workspace-files", "sample-studio-workspace"]
     assert json.loads(page.get_by_label("Setup text").input_value()) == dict(
         version=1, client="Sample Studio", project="Outreach", mode="campaign", month="2027-01")
     fit("onboard-review")

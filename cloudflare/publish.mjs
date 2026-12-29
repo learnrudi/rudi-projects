@@ -12,7 +12,7 @@ import {exclusive,journal,registeredClients} from "./journal.mjs";
 import {deployedWorker,ensureStorage,initialize,inspect,query} from "./provision.mjs";
 import {accessSnapshot,checkSnapshot} from "./release-access.mjs";
 import {promote,requireVersion,stageVersion} from "./release-version.mjs";
-import {clientTarget} from "./request.mjs";
+import {registeredTarget} from "./request.mjs";
 import {checksum} from "./storage.mjs";
 import {verifyPilot} from "./verify.mjs";
 import {probeWorkspaceHost} from "./workspace-domain.mjs";
@@ -42,7 +42,7 @@ function readRecord(client,store,anchor){
     throw Error("Unexpected invitation sender registration");
   if((registration&&!rudi)||(state.sharedApp&&state.sharedApp!==registration?.app))
     throw Error("Unexpected change to guest registration");
-  const target=rudi?pilot:clientTarget(client,projects[0].slug,state.companySubdomain);
+  const target=rudi?pilot:registeredTarget(client,projects[0].slug,state);
   function save(changes,previous){
     if(!same(store.read(),data))throw Error("Launch receipt changed during release");
     if(previous)data.previousEditor={version:previous,workerTag:state.workerTag};
@@ -170,13 +170,14 @@ async function applyEntry(entry,source){
 }
 
 async function verifyRegistry(api,clients,reviewed,store){
-  const targets=[...clients.map(client=>clientTarget(client,undefined,store(client).read()?.resources?.companySubdomain)),...reviewed.map(site=>site.target)];
+  const targets=[...clients.map(client=>registeredTarget(client,undefined,store(client).read()?.resources)),...reviewed.map(site=>site.target)];
   const expected=new Set(targets.map(target=>target.host));
   if(expected.size!==targets.length||new Set(targets.map(target=>target.worker)).size!==targets.length)
     throw Error("Duplicate deployment in release registry");
   const domains=await api("/workers/domains");
-  for(const {hostname} of domains){
-    if(hostname.endsWith("-projects."+pilot.zone)&&!expected.has(hostname))
+  for(const {hostname,service} of domains){
+    const short=hostname.endsWith("."+pilot.zone)&&service===hostname.split(".")[0]+"-workspace";
+    if((short||hostname.endsWith("-projects."+pilot.zone))&&!expected.has(hostname))
       throw Error("Unregistered Projects domain. Reconcile the launch inventory before publishing.");
   }
 }
