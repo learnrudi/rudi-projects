@@ -825,6 +825,12 @@
       "title": "Scope reviewed portal sign-ins to the organization",
       "merged_at": "2026-12-29T15:10:43Z",
       "merge_commit_sha": "f732032826d91592057ffa135177c8f1766de256"
+    },
+    {
+      "number": 139,
+      "title": "Unify Workspace portfolio views and organization membership",
+      "merged_at": "2026-12-29T18:56:14Z",
+      "merge_commit_sha": "1bb5bd6f41c8854669a648f9d5e100932836689e"
     }
   ]
 }
