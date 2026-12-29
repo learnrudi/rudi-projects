@@ -18,9 +18,13 @@ test("a cached Owner client can compare its fields to the active server without 
   for(const [name,signature] of Object.entries(fields)){
     const props=tools.get(name);
     assert.deepEqual(signature.fields??signature,Object.keys(props));
-    for(const key of ["task","member","file"])if(signature[key])
+    for(const key of ["task","member","file","prerequisite"])if(signature[key])
       assert.deepEqual(signature[key],Object.keys(props[key].properties));
   }
+  assert.deepEqual(fields.tasks_save.kinds,tools.get("tasks_save").task.properties.kind.enum);
+  assert.ok(fields.initiatives_report.includes("detail"));
+  assert.ok(fields.initiatives_section.includes("previous"));
+  assert.ok(fields.tasks_prerequisites.includes("taskId"));
   assert.deepEqual(fields.runs_update.actions,tools.get("runs_update").action.enum);
   assert.ok(fields.runs_update.actions.includes("promote"));
   assert.ok(fields.runs_read.includes("fileStep"));
@@ -31,7 +35,7 @@ test("a cached Owner client can compare its fields to the active server without 
   assert.ok(fields.teams_member_save.fields.includes("profileId"));
   assert.ok(fields.teams_member_save.member.includes("supervisor"));
   assert.ok(fields.teams_inbox.includes("name"));
-  for(const key of ["needs","parentId","assignee","comment","appendNote"])
+  for(const key of ["needs","parentId","assignee","comment","appendNote","kind","lead","sources","completedOn","review"])
     assert.ok(fields.tasks_save.task.includes(key));
   assert.equal((await read("workspace_context")).managementFields,undefined);
   const denied=await call("workspace_context",{organization:route.id});

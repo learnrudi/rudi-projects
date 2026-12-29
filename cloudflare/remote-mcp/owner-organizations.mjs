@@ -121,6 +121,12 @@ export function organizationRouter(env,user,actor,extra=[]){
       return {...await unitChange(env,actor,key,args),organization};
     }
     if(key==="business_units_list"&&args.archived&&organization!==base.id)return denied;
+    // Keep the extended task contract on the native owner path. Portal and
+    // separately enrolled stores retain their existing capability boundaries.
+    if(organization&&organization!==base.id&&(
+      ["tasks_prerequisite","tasks_prerequisites","initiatives_section"].includes(key)||args.detail||
+      args.task&&(args.task.id!==undefined&&args.task.parentId!==undefined||
+        ["kind","lead","sources","completedOn","review"].some(k=>Object.hasOwn(args.task,k)))))return denied;
     const selected=extra.find(d=>d.info.id===organization);
     if(selected){
       const result=await selected.run((target,identity)=>authorized(target,identity,key,args,write));

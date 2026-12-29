@@ -12,7 +12,7 @@ import {capabilitiesFor} from "../../src/plan.mjs";
 import {projectView,readProject} from "./reads.mjs";
 import {mutations,prepareChange} from "./owner-changes.mjs";
 import {taskReport} from "../../src/task-manager.mjs";
-import {hostedPrerequisites} from "./owner-prerequisites.mjs";
+import {hostedPrerequisites,changePrerequisite,prerequisiteReport} from "./owner-prerequisites.mjs";
 import {inbox} from "./owner-team.mjs";
 
 import {scope,portfolioOwner,metadataOnly} from "./owner-scope.mjs";
@@ -43,7 +43,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply"]:[])]};
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","tasks_prerequisite"].includes(n)),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply"]:[])]};
+    if(name==="tasks_prerequisites")return prerequisiteReport(primary(),email,args);
     if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
     return readPortfolio(primary(),email,name,args,rudi);
@@ -83,12 +84,17 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       !rudi&&(changes.managerProfileId||changes.supervisorProfileId||changes.distinctProfile))return unavailable;
     if(reuse&&!await directoryTarget(primary(),email,row.slug,changes))
       return {error:"Profile unavailable or already assigned. Check directory_list and the destination Team."};
-    const refs=name==="tasks_save"?await hostedPrerequisites(primary(),email,row):null;
-    const change=prepareChange(name,row,changes,refs?.read);
+    const external=name==="tasks_prerequisite";
+    const refs=external||name==="tasks_save"?await hostedPrerequisites(primary(),email,row,changes.prerequisite?.project):null;
+    const change=external?changePrerequisite(row,changes,refs):prepareChange(name,row,changes,refs?.read);
     if(change.error)return change;
     const unit=await prepareUnit(primary(),email,row,changes);
     if(unit.error)return unit;
     const {document,taskId,memberName}=change;
+    if(external||changes.task?.needs!==undefined||changes.task?.parentId!==undefined){
+      const blocked=await refs.check(JSON.parse(document));
+      if(blocked)return blocked;
+    }
     let intake;
     if(rudi&&(create||name==="teams_member_save"&&!reuse&&changes.previous===undefined)){
       const team=JSON.parse(document).team.filter(m=>create||m.name===memberName);
@@ -108,14 +114,16 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       details.changes=[...(details.changes??[]),changes.businessUnitId?"Assigned business unit":"Cleared business unit"];
     }
     let dependencies;
-    if(preview&&changes.task?.needs!==undefined){
+    if(preview&&refs){
       const report=taskReport(JSON.parse(document),new Date(),refs.read);
-      const {needs,waitingFor,ready}=report.tasks.find(item=>item.id===taskId);
-      dependencies={needs,waitingFor,ready};
+      const {needs,waitingFor,ready,prerequisites}=report.tasks.find(item=>item.id===taskId);
+      dependencies={needs,waitingFor,ready,...(prerequisites?{prerequisites:prerequisites.map(refs.publicRef)}:{})};
     }
     if(preview)return {preview:true,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+      ...(name==="initiatives_section"?{sections:JSON.parse(document).sections}:{}),
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
+    if(external&&row.document===document)return {id:row.id,revision:row.revision,taskId,unchanged:true};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
     const statements=refs?.guards??intake?.guards??[];
     if(create){

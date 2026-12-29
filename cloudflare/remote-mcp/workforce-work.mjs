@@ -18,7 +18,7 @@ function appendTasks(item,index,stamp){
       requireSetup(target&&target!==item,"Include the prerequisite initiative, reference an existing one, or defer this task.");
       return {workspace:hostedSpace,project:target.slug.slice(2),task:ref.task};
     });
-    const task={id:t.key,name:t.name,kind:t.kind??"work",group:t.group??parent?.group??"Planning",
+    const task={id:t.key,name:t.name,kind:t.kind==="milestone"?"decision":t.kind??"work",group:t.group??parent?.group??"Planning",
       start:t.start,end:t.end??t.start,status:"Planned",assignee:t.assignee??"",lead:"",needs:t.needs??[],
       notes:[t.notes,t.criteria&&"Completion criteria\n"+t.criteria].filter(Boolean).join("\n"),
       ...(t.parent?{parentId:t.parent}:{}),...(prerequisites.length?{prerequisites}:{}),

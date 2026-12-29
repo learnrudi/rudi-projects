@@ -9,7 +9,7 @@ const identity=z.strictObject({key,name:label,type:z.enum(["human","agent"]),pro
 const placement=z.strictObject({profile:key,role:label,responsibilities:note,teamGroup:z.string().max(80).optional(),
   supervisor:key.optional(),skills:note,connectors:note,context:note,permissions:note,...origin});
 const task=z.strictObject({key,name:label,start:z.iso.date(),end:z.iso.date().optional(),group:z.string().max(60).optional(),
-  kind:z.enum(["work","milestone","meeting"]).optional(),parent:key.optional(),assignee:z.string().max(120).optional(),
+  kind:z.enum(["work","milestone","decision","estimate","meeting"]).optional(),parent:key.optional(),assignee:z.string().max(120).optional(),
   needs:z.array(key).max(32).optional(),requires:z.array(z.strictObject({initiative:key,task:key})).max(12).optional(),
   notes:z.string().max(1400).optional(),criteria:note,comment:z.string().max(2000).optional(),...origin});
 const document=z.union([

@@ -1,9 +1,8 @@
 import {z} from "zod";
-import {newPlan,editBrief,saveTask} from "../../src/initiative-actions.mjs";
+import {newPlan,editBrief} from "../../src/initiative-actions.mjs";
 import {withEvidence} from "./owner-tasks.mjs";
-import {taskReport} from "../../src/task-manager.mjs";
-import {unmetPrerequisites} from "../../src/prerequisites.mjs";
-import {memberFields,patchMember,checkAssignment} from "./owner-team.mjs";
+import {patchTask,patchSection} from "./owner-task-edits.mjs";
+import {memberFields,patchMember} from "./owner-team.mjs";
 
 const text=z.string().max(600),name=z.string().trim().min(1).max(90);
 const brief={name:name.optional(),month:z.string().regex(/^\d{4}-\d{2}$/).optional(),
@@ -15,10 +14,13 @@ const request={requestId:z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/).describe("Uni
 const unitId=z.uuid().describe("Exact id from business_units_list. Omit to leave the business unit unchanged.");
 const unitRevision=z.int().positive().optional().describe("Revision of the selected destination from business_units_list. Omit when clearing.");
 const update={...request,id:z.uuid(),revision:z.string().min(1).max(100)};
-const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:name.optional(),
-  parentId:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional().describe("Create only. Use a top-level work task ID from this initiative. Omit group to inherit its section."),
+const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:z.string().trim().min(1).max(120).optional(),
+  parentId:z.string().regex(/^[a-zA-Z0-9_-]{0,80}$/).optional().describe("Attach or move under a top-level task. Omit group to inherit its section. Empty string detaches an existing child."),
+  kind:z.enum(["work","decision","milestone","estimate","meeting"]).optional().describe("Milestone is stored and returned as decision. Meetings and milestones take one day."),
+  lead:z.string().max(80).optional(),sources:z.string().max(600).optional().describe("Operation data sources only."),
+  completedOn:z.iso.date().optional(),review:z.enum(["","correct","error"]).optional().describe("Done tasks only. Empty string clears a review."),
   comment:z.string().trim().min(1).max(2000).optional().describe("Append one timestamped comment to the task thread. Omit appendNote. Existing comments and notes are preserved unless notes is explicitly set."),
-  start:z.iso.date().optional(),end:z.iso.date().optional(),group:name.optional(),
+  start:z.iso.date().optional(),end:z.iso.date().optional(),group:z.string().trim().min(1).max(60).optional(),
   assignee:z.string().max(120).optional().describe("Replace all assignees with exact comma-separated Team names. Empty string clears. Omit to preserve."),
   needs:z.array(z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/)).max(64).optional().describe("Replace all local dependencies with exact task IDs from this initiative. Use [] to clear. Omit to preserve. Check waitingFor on tasks_list before starting work."),
   status:z.enum(["Planned","In progress","Blocked","Done"]).optional(),notes:z.string().max(2000).optional(),
@@ -38,61 +40,13 @@ export const mutations=[
   ["teams_member_save","First check directory_list. Reuse a human or supervised AI with profileId and exact member.name and type. Omit profileId for a new identity or a local edit with previous. No access, invitations, notifications or execution.",
     {...update,...memberFields}],
   ["tasks_save","Create with task.name and task.start, plus task.parentId for a subtask. Edit by task.id. Set task.needs to prerequisite IDs in this initiative, [] to clear, or omit to preserve. Preview shows dependencies and readiness. Read waitingFor before starting. Use task.comment for discussion or task.appendNote for evidence. Assign, reassign or share via task.assignee using exact comma-separated human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
-    {...update,task}]
+    {...update,task}],
+  ["initiatives_section","Create a section or rename previous, moving its tasks and linked Library items together. Read sections with initiatives_read.",
+    {...update,name:z.string().trim().min(1).max(60),previous:z.string().min(1).max(60).optional()}],
+  ["tasks_prerequisite","Edit a direct cross-initiative prerequisite on taskId. Use the source initiative UUID and task ID. Remove-unavailable clears only unverifiable direct links. Use tasks_save for local needs.",
+    {...update,taskId:z.string().min(1).max(80),operation:z.enum(["add","remove","remove-unavailable"]).optional(),
+      prerequisite:z.strictObject({project:z.uuid(),task:z.string().min(1).max(80)}).optional()}]
 ];
-
-function changedTasks(before,after,read){
-  // Keep all unknown fields and hidden records. Only the supplied task and
-  // model-calculated status changes of its parent can change on a task edit.
-  const old=new Map(before.tasks.map(t=>[t.id,t]));
-  const advancing=after.tasks.filter(t=>t.status!==old.get(t.id)?.status&&["Done","In progress"].includes(t.status));
-  if(!advancing.length)return;
-  const reports=new Map(taskReport(after,new Date(),read).tasks.map(t=>[t.id,t]));
-  for(const t of advancing){
-    const report=reports.get(t.id);
-    // Completing the last child can change a blocked parent's calculated status.
-    if(old.get(t.parentId)?.status==="Blocked"||report.waitingFor.length||unmetPrerequisites(report.prerequisites))
-      throw Error("Waiting for prerequisites.");
-  }
-}
-
-function patchTask(plan,input,read){
-  if(input.parentId!==undefined&&input.id!==undefined)
-    return {error:"Use parentId only when creating a subtask. An existing task keeps its parent."};
-  if(input.id===undefined&&(!input.name||!input.start))throw Error("Missing new task fields.");
-  if(input.id!==undefined&&Object.keys(input).length===1)throw Error("Empty edit.");
-  checkAssignment(plan.team,input.assignee);
-  const next=saveTask({...plan,library:undefined},input);
-  // A thread-only edit must not materialize sections or normalize older task metadata.
-  if(input.id&&input.comments&&Object.keys(input).length===2){
-    const tasks=plan.tasks.map(t=>t.id===input.id?{...t,comments:input.comments}:t);
-    return {taskId:input.id,document:JSON.stringify({...plan,tasks})};
-  }
-  const ids=new Set(plan.tasks.map(t=>t.id));
-  const taskId=input.id??next.tasks.find(task=>!ids.has(task.id))?.id;
-  if(!taskId)throw Error("Task unavailable.");
-  const normalized=new Map(next.tasks.map(t=>[t.id,t]));
-  const tasks=plan.tasks.map(previous=>{
-    const current=normalized.get(previous.id);
-    if(!current)throw Error("Missing task.");
-    if(previous.id!==taskId&&previous.id!==input.parentId&&previous.status===current.status&&previous.group===current.group)return previous;
-    const result={...previous};
-    if(taskId===previous.id&&input.comments)result.comments=input.comments;
-    for(const key of ["name","start","end","assignee","notes","group","status","needs"]){
-      if((taskId===previous.id&&key in input)||key==="group"||key==="status")result[key]=current[key];
-    }
-    for(const key of ["lastOpen","completedOn","review","resumeStatus"]){
-      if(key in current)result[key]=current[key];
-      else delete result[key];
-    }
-    return result;
-  });
-  if(!input.id)tasks.push(normalized.get(taskId));
-  const updated={...plan,tasks};
-  if(next.sections)updated.sections=next.sections;
-  changedTasks(plan,updated,read);
-  return {taskId,document:JSON.stringify(updated)};
-}
 
 function patchBrief(plan,args,document){
   const keys=Object.keys(args).filter(k=>Object.hasOwn(brief,k));
@@ -117,6 +71,7 @@ export function prepareChange(name,row,args,read){
     if(name==="initiatives_create")return {document:JSON.stringify(newPlan(args))};
     const plan=JSON.parse(row.document);
     if(name==="teams_member_save")return patchMember(plan,args);
+    if(name==="initiatives_section")return patchSection(plan,args);
     if(name==="tasks_save"){
       if(args.task.comment!==undefined&&args.task.appendNote!==undefined)
         return {error:"Use comment for the thread or appendNote for notes. Supply one at a time."};
@@ -129,7 +84,10 @@ export function prepareChange(name,row,args,read){
     }
     if(name==="initiatives_update")return patchBrief(plan,args,row.document);
   }catch(error){
+    if(name==="initiatives_section")return {error:"Choose a unique section name and an existing section to rename."};
     if(name==="tasks_save"){
+      if(error.message==="Meetings and milestones use one date."||error.message==="Task data sources require an operation.")return {error:error.message};
+      if(error.message==="Completion only")return {error:"Only completed tasks can record a completion date or review."};
       if(error.message.startsWith("These dependencies create a cycle"))
         return {error:"This would create a dependency cycle. Check parent and subtask dependencies. No change saved."};
       if(error.message==="Waiting for prerequisites.")

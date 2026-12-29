@@ -1,10 +1,24 @@
 # RUDI Workspace Owner MCP coverage
 
-For 0.9.35, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
+For 0.9.36, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
 The RUDI Owner context reports server version and management inputs. Use the
 selected initiative's permissions for access and check readiness separately.
 A preview with local task dependencies returns the proposed prerequisite IDs,
 outstanding work and readiness. No task changes until the confirmed save.
+
+## 0.9.36 task management
+
+On the 0.9.36 RUDI Owner connection, read `sections` with `initiatives_read`
+and use `initiatives_section` to create or rename a section. A task can move
+under another work parent or detach with an empty `parentId`. Use `kind`
+for work, meetings, estimates and milestones. A milestone reads back as
+`decision`. For external dependencies use `tasks_prerequisites` to check
+both directions and `tasks_prerequisite` with a source initiative UUID and
+task ID to change a link. Check `initiatives_report` with `detail: true`
+for blockers, decisions, readiness and supervision. Preview authorized
+edits at the latest revision, then verify the saved result from a fresh read.
+
+See the [hosted task examples](remote-mcp.md#manage-sections-task-types-and-external-prerequisites). The historical checklist below predates these changes.
 
 ## Historical comparison
 
@@ -84,9 +98,9 @@ plans. Its `documents_save` can add HTTPS links or edit metadata and
 Those edits stay in the local plan. The local tools also cover deliverables,
 outreach records and dependency editing.
 
-Unlinking, deleting documents, editing existing deliverables and time estimates still require Workspace.
+Unlinking documents, deleting documents and editing existing deliverables still require the Workspace editor.
 
-## Action checklist
+## Historical action checklist
 
 ### Workspace navigation
 

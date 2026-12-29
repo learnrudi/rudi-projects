@@ -115,6 +115,13 @@ Codex and Claude, successful calls, failures and cross-host readback.
 A fresh server version in the response does not prove a host refreshed its
 tool schema.
 
+For 0.9.36, run `node --test cloudflare/checks/remote-mcp-task-parity.mjs`.
+Use disposable records in both installed clients. Preview a section, save it,
+create an estimate and a milestone, add and inspect an external prerequisite,
+and compare the detailed report with the other client's readback. Verify
+stale edits, access loss and cycles fail safely. Compare with the browser
+journeys in `test/interactive.py` and `test/prerequisites.py`.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions
