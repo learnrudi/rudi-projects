@@ -7,9 +7,9 @@ import {managePlan} from "./manager.mjs";
 import {recordSave,history} from "./activity.mjs";
 import {dropsSavedFields,encodePlan} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
-import {checksum,decompose,hydrate,maxBody,storeFiles} from "./storage.mjs";
+import {checksum,decompose,hydrate,maxBody,readFileBytes,storeFiles} from "./storage.mjs";
 import {initiativeAccess,sharedInitiatives} from "./portal-grants.mjs";
-import {ownerDashboard,viewerDashboard} from "./portal-workspace.mjs";
+import {ownerDashboard,ownerLibrary,viewerDashboard} from "./portal-workspace.mjs";
 import {ownerProjects,portfolioPage,workspaceLinks} from "./portal-schedules.mjs";
 import {route,renderView} from "./portal-view.mjs";
 import {webPrincipal} from "./web-principal.mjs";
@@ -172,6 +172,10 @@ async function serve(request,env){
     if(!projects.some(project=>project.slug===slug))return reply(403);
     return reply(302,null,undefined,{Location:config.editorPath});
   }
+  if(dest.page==="ownerLibrary"){
+    const list=await ownerLibrary(env.DB,actor.email,config);
+    return list?json(list):reply(403);
+  }
   if(dest.page==="portfolio"){
     const snapshot=request.headers.get("Accept")==="application/json";
     const html=await portfolioPage(env.DB,actor.email,config,snapshot?null:config.portfolio);
@@ -205,8 +209,14 @@ async function serve(request,env){
     if(!email)return reply(403);
     const audience=dest.viewer?undefined:guest;
     if(dest.project){
-      const [item]=await sharedInitiatives(env,config,email,audience,dest.project);
+      const [item]=await sharedInitiatives(env,config,email,audience,dest.project,dest.viewer);
       if(!item)return reply(403);
+      if(dest.file){
+        const file=item.files.find(f=>f.id===dest.file);
+        if(!file)return reply(403);
+        const bytes=await readFileBytes(env.FILES,dest.project,file.digest).catch(()=>null);
+        return bytes?reply(200,bytes,"application/pdf"):reply(503);
+      }
       if(engine)return renderer();
       return reply(200,renderView(item.profile,item.record,!!dest.viewer,item.tabs,undefined,guest),"text/html; charset=utf-8");
     }
