@@ -735,6 +735,12 @@
       "title": "Workspace 0.9.34 · Rename the primary skill and CLI to rudi-workspace",
       "merged_at": "2026-12-29T02:07:51Z",
       "merge_commit_sha": "6719cc4673eb7d0f78b1325467aa0492458bfb39"
+    },
+    {
+      "number": 125,
+      "title": "Workspace 0.9.35 · Verify Owner MCP fields and preview task dependencies",
+      "merged_at": "2026-12-29T02:21:45Z",
+      "merge_commit_sha": "e8b6da2d9f673c8b7402c23977f40fc20025c2e4"
     }
   ]
 }
