@@ -1,36 +1,34 @@
-// Consume only the current dashboard's permitted rows. A Tasks selection
-// includes due dates for Overview, but never contributes to the timeline.
-function portalPortfolio(parent,plans,page,id,ownerChart){
+// Each adapter supplies only the current identity's authorized plans. Keep the
+// full owner chart available alongside scoped inline timelines for collaborators.
+function portfolioViews(parent,plans,page,id,{chart,loadLibrary,shared=false}={}){
   const schedules=plans.filter(p=>p.scheduleTab==="gantt");
-  const libraries=plans.filter(p=>Array.isArray(p.library));
-  const gantt=!ownerChart&&schedules.length>0;
-  if(!gantt&&!libraries.length&&!ownerChart)return false;
+  const libraries=plans.filter(p=>p.libraryVisible||Array.isArray(p.library));
+  if(!chart&&!schedules.length&&!libraries.length)return false;
   const nav=node(parent,"nav",undefined,"combinedViews");
   nav.setAttribute("aria-label","Portfolio views");
-  const active=page==="portfolio"&&(id==="gantt"&&gantt||id==="library"&&(ownerChart||libraries.length))?id:"";
+  const active=page==="portfolio"&&(id==="gantt"&&!chart&&schedules.length||id==="library"&&libraries.length)?id:"";
   function view(name,key){
     const a=link(nav,name,"#portfolio"+(key?"/"+key:""));
     if(active===key)a.setAttribute("aria-current","page");
   }
   view("Initiatives","");
-  if(ownerChart)link(nav,"Gantt",ownerChart).setAttribute("aria-label","Portfolio Gantt");
-  else if(gantt)view("Gantt","gantt");
-  if(ownerChart||libraries.length)view("Library","library");
+  if(chart)link(nav,"Gantt",chart).setAttribute("aria-label","Portfolio Gantt");
+  else if(schedules.length)view("Gantt","gantt");
+  if(libraries.length)view("Library","library");
   if(!active)return false;
   if(active==="gantt")reviewedTimeline(parent,schedules);
-  else combinedLibrary(node(parent,"div",undefined,"combinedLibrary"),ownerChart?plans:libraries,!!ownerChart);
+  else combinedLibrary(node(parent,"div",undefined,"combinedLibrary"),libraries,loadLibrary,shared);
   return true;
 }
 
-async function combinedLibrary(parent,plans,owner){
+async function combinedLibrary(parent,plans,load,shared){
   let catalog;
-  if(owner){
+  if(load){
     parent.textContent="Loading Library…";
     try{
-      const response=await fetch("/projects/workspace/library",{mode:"same-origin",cache:"no-store",redirect:"error"});
-      if(!response.ok)throw Error();
-      catalog=await response.json();
-      if(!plans.every(p=>catalog.some(row=>row.slug===p.slug)))throw Error();
+      const rows=await load();
+      catalog=new Map(rows.map(row=>[row.slug,row.titles]));
+      if(!plans.every(p=>Array.isArray(catalog.get(p.slug))))throw Error();
       parent.replaceChildren();
     }catch{
       parent.textContent="Library unavailable. Refresh to check your access.";
@@ -39,8 +37,8 @@ async function combinedLibrary(parent,plans,owner){
   }
   for(const p of plans){
     const box=surface(parent,p.name,planHref(p)+"#library","Open Library →");
-    const items=owner?catalog.find(row=>row.slug===p.slug).titles.map(title=>({title})):p.library;
-    if(!items.length)node(box,"p",owner?"No documents yet.":"No documents shared yet.");
+    const items=catalog?catalog.get(p.slug).map(title=>({title})):p.library;
+    if(!items.length)node(box,"p",shared?"No documents shared yet.":"No documents yet.");
     for(const {title,url} of items){
       const line=url?link(box,"",url,"workLine"):node(box,"div",undefined,"workLine");
       node(line,"span",title);

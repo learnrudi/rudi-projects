@@ -54,6 +54,10 @@ The designated RUDI owner can save Projects, Campaigns and Operations. D1 stores
 
 ### Workspace dashboard
 
+The base release applies the repeatable `workspace.sql` migration. Each enabled identity in the original and online partitions gets one organization account. Settings → Organization sign-ins lets the owner register an address before granting any initiative. Registration sends no email and changes no Access policy. Removing the last initiative leaves the account with no content. A suspended account stays suspended across imports, invitations and migration retries.
+
+Portfolio combines the accessible schedules and Libraries. Only initiatives with the Gantt permission appear on the timeline. The base Library fetches titles on demand and opens the source Library for file access. Reviewed portals keep the approved document links. A guest with two or more accepted initiatives can open `/shared/portfolio` through the initiative menu. It checks the guest audience, grant, role and tabs again on each request. The public demo uses one browser-local example identity and synthetic initiatives, with no production sign-in or database.
+
 The dashboard requests `list` with `dashboard: true`. Other callers keep the previous response. The Worker checks active membership and allowed tabs before returning task or team details. My work uses a confirmed sign-in link for each initiative. The base owner can link or unlink their own human profile using a current initiative revision. The workspace rechecks access when opening an initiative.
 
 On a phone, check **+ New → Import plan**, the account menu and **Portfolio → ⋯**. The compact list uses the same access and business unit controls as the wide table. Test search, filtering, clearing a filter and keyboard focus on both sides of the layout change.

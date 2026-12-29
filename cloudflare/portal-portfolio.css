@@ -5,7 +5,7 @@
    switcher for desktop navigation so the owner has only one visible link. */
 .dashboard .combinedViews+.portfolioHeading .ganttLink{display:none}
 .dashboard .combinedViews{gap:5px;padding-bottom:12px;box-shadow:none}
-.dashboard .combinedViews a{padding:0 15px;min-height:42px;border-radius:7px}
+.dashboard .combinedViews a{padding:0 15px;min-height:44px;border-radius:7px}
 .dashboard .combinedViews a[aria-current]{background:var(--soft);box-shadow:none}
 .combinedLibrary,.combinedTimeline{display:grid;gap:16px;overflow-wrap:anywhere}
 .combinedLibrary .blockTop{flex-wrap:wrap;gap:8px}

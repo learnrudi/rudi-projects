@@ -865,6 +865,53 @@ def exercise(browser,pipe,folder):
     switch(home,"Projects")
     home.set_viewport_size({"width":1280,"height":800})
     account_checks(home)
+    home.goto(host+"/workspace#settings")
+    click(home,"Organization sign-ins")
+    click(home,"Add organization sign-in")
+    home.get_by_label("Sign-in email",exact=True).fill("unassigned@client.example")
+    click(home,"Save sign-in")
+    home.wait_for_load_state()
+    home.locator("dialog[open]").wait_for(state="hidden")
+    click(home,"Organization sign-ins")
+    home.get_by_text("unassigned@client.example",exact=True).wait_for()
+    home.keyboard.press("Escape")
+
+    # Drive the isolated Worker's real invitation endpoints, without email.
+    def api(path,actor,action,**fields):
+        message=dict(path=path,email=actor,site=host,origin=host,body=dict(action=action,**fields))
+        print(json.dumps(message),file=pipe.stdin,flush=True)
+        reply=json.loads(pipe.stdout.readline())
+        assert reply["status"]==200,reply["status"]
+        return json.loads(reply["body"])
+    reader="portfolio@client.example"
+    plans=api("/workspace/api","owner@example.org","list")["plans"]
+    chosen=[next(p for p in plans if not p["original"] and p["type"]==kind) for kind in ("project","campaign")]
+    for i,p in enumerate(chosen):
+        tabs=["overview","team","gantt","tasks","library"] if i==0 else ["tasks"]
+        code=api("/workspace/api","owner@example.org","invite",slug=p["slug"],email=reader,
+                 role="viewer",tabs=tabs)["code"]
+        api("/shared/api",reader,"accept",code=code)
+    shared=session(reader,touch=True).new_page()
+    shared.goto(host+"/shared/plans/"+chosen[0]["slug"])
+    expect(shared.locator("#projectSettings")).to_be_disabled()
+    expect(shared.locator(".projectPicker,.editBrief")).to_have_count(0)
+    shared.get_by_role("link",name="Portfolio",exact=True).click()
+    views=shared.get_by_role("navigation",name="Portfolio views")
+    expect(shared.locator(".planRow")).to_have_count(2)
+    for width in (390,820,1280):
+        shared.set_viewport_size({"width":width,"height":880})
+        views.get_by_text("Gantt",exact=True).click()
+        expect(shared.locator(".timelineProject")).to_have_count(1)
+        screenshot(shared,"combined-guest-gantt-"+str(width))
+        views.get_by_text("Library",exact=True).click()
+        expect(shared.locator('.combinedLibrary a[href$="#library"]')).to_have_count(1)
+        screenshot(shared,"combined-guest-library-"+str(width))
+    assert not shared.locator('a[href^="/workspace"],.createActions,.accessLinks').count()
+    shared.locator('.combinedLibrary a[href$="#library"]').click()
+    shared.locator("#libraryTab").wait_for()
+    assert shared.url.endswith(chosen[0]["slug"]+"#library")
+    shared.context.close()
+    print("PASS organization sign-ins, restricted guest Gantt, Library and direct links")
     assert not issues,issues
 
 with TemporaryDirectory() as temp,sync_playwright() as pw:

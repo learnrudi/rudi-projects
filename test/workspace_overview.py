@@ -301,7 +301,12 @@ def exercise(browser, pipe, touch):
         }"""),width
         if width<=930:
             assert loc(".portfolioHeading").bounding_box()["height"]<=46
-            assert loc(".planName").first.bounding_box()["y"] < 205, width
+            views = loc(".combinedViews")
+            expect(views.locator("a")).to_have_text(["Initiatives","Gantt","Library"])
+            assert views.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), width
+            height = views.bounding_box()["height"]
+            assert 44 <= height <= 56, (width, height)
+            assert loc(".planName").first.bounding_box()["y"] - height < 205, width
             assert loc(".planSearch,.portfolioHeading nav,.statusFilter,.ganttLink,.unitFilter").evaluate_all(
                 "els=>els.every(el=>!el.getClientRects().length)")
             assert loc(".viewPicker,.findPlans,.createMenu summary").evaluate_all("""targets=>targets.every(el=>{
@@ -332,7 +337,9 @@ def exercise(browser, pipe, touch):
             expect(assignment).to_be_visible()
             expect(loc(".planInfo").first).to_be_hidden()
             expect(loc(".planContext").first).to_have_text("Project · Owner")
-            assert loc(".planSearch,.unitFilter select,.statusFilter select,.ganttLink").evaluate_all("""
+            expect(loc(".combinedViews a[aria-label='Portfolio Gantt']")).to_be_visible()
+            expect(loc(".ganttLink")).to_be_hidden()
+            assert loc(".planSearch,.unitFilter select,.statusFilter select").evaluate_all("""
                 controls=>controls.every((el,i)=>{
                     const box=el.getBoundingClientRect()
                     const first=controls[0].getBoundingClientRect()

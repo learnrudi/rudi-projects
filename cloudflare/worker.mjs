@@ -18,7 +18,8 @@ import {deliverFiles} from "./file-delivery.mjs";
 import {webPrincipal} from "./web-principal.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
-import {workspaceAction} from "./workspace.mjs";
+import {workspaceAction,guestSummary} from "./workspace.mjs";
+import {organizationAccess,guestGrant} from "./workspace-accounts.mjs";
 import {dropsSavedFields,encodePlan,retainTaskLinks} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
@@ -122,12 +123,19 @@ function portal(){
 }
 
 async function guestPortal(request,env,actor,path){
+  if(request.method==="GET"&&path==="/shared/portfolio")
+    return (await guestSummary(env,actor)).plans.length>1?portal():reply(403);
   if(request.method==="GET"&&/^\/shared\/join\/[a-f0-9-]{36}$/.test(path))return portal();
   if(request.method!=="POST"||path!=="/shared/api")return reply(404);
   if(Number(request.headers.get("content-length"))>1024)return reply(413);
   let input;
   try{input=await changeBody(request)}catch{return reply(400)}
   if(input?.action==="identity")return reply(200,JSON.stringify({email:actor.email}),"application/json");
+  if(["sharedPortfolio","portfolioLibrary"].includes(input?.action)){
+    const data=await guestSummary(env,actor,input.action==="portfolioLibrary");
+    if(data.plans.length<2)return reply(403);
+    return reply(200,JSON.stringify(data.catalog??data),"application/json");
+  }
   if(input?.action!=="accept")return reply(403);
   const {status,data}=await accept(env,actor,input.code);
   return reply(status,JSON.stringify(data),"application/json");
@@ -234,6 +242,7 @@ async function serve(request,env){
     actor.email=env.WORKSPACE_OWNER;
     actor.sub="sample-owner";
   }
+  if(baseWorkspace(env)&&!await organizationAccess(env.DB,actor.email))return reply(403);
   if(guest){
     if(!guestEmail(env,actor.email))return reply(403);
     if(!match)return guestPortal(request,env,actor,url.pathname);
@@ -319,9 +328,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     LEFT JOIN original_tab_layouts l ON l.project=p.slug
     WHERE p.client=? AND p.slug=? AND p.active=1 AND m.enabled=1
-    AND m.email=? ${guest?`AND a.tabs IS NOT NULL AND m.role IN ('viewer','contributor')
-      AND EXISTS (SELECT 1 FROM workspace_invites i WHERE i.project=p.slug AND i.email=m.email
-        AND i.state='accepted' AND i.role=m.role)`:""}`).bind(env.CLIENT,slug,actor.email).first();
+    AND m.email=? ${guest?"AND "+guestGrant:""}`).bind(env.CLIENT,slug,actor.email).first();
   const permitted=roles?["owner","viewer","contributor"]:["owner"];
   if(!project||!permitted.includes(project.role))return reply(403,env.CLIENT==="rudi-online"?"This plan is unavailable for the current account.":null);
   const document=JSON.parse(project.document);
@@ -353,7 +360,12 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
-  const choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,alias):null;
+  let choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,alias):null;
+  if(guest){
+    const {plans}=await guestSummary(env,actor);
+    if(plans.length>1)choices={projects:plans.map(({slug})=>({slug})),
+      links:{home:"/shared/portfolio",shared:true}};
+  }
   return page(JSON.parse(visible),project,tabs,activity+managerId+controls+sharing,choices);
 }
 

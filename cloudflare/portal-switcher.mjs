@@ -11,10 +11,10 @@ function mountProjectPicker(projects,links){
     notice("Finish saving before switching initiatives.",false);
     return false;
   };
-  if(projects.length<2){
-    if(links?.home&&document.body.dataset.clientPortal){
+  if(projects.length<2||links?.shared){
+    if(links?.home&&(links.shared||document.body.dataset.clientPortal)){
       const strip=get("workspaceTabs");
-      const jump=add(strip,"a","workspaceHome","Workspace");
+      const jump=add(strip,"a","workspaceHome",links.shared?"Portfolio":"Workspace");
       jump.href=links.home;
       jump.onclick=event=>{if(!canLeave())event.preventDefault()};
       strip.prepend(jump);

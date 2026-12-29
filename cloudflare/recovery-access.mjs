@@ -10,6 +10,7 @@ const fixed=["workforce_capabilities","workforce_sources","workforce_policies","
   "viewer_access","portal_approvals","portal_initiative_access","plan_ids","plan_sources","plan_github"];
 const history=["workspace_support","workspace_setups","operation_records","edits","workspace_activity","plan_activity","plan_sync"];
 const grants={
+  organization_accounts:{active:"enabled=1",disable:"enabled=0",where:"organization=? AND email=?",args:r=>[r.organization,r.email]},
   workspace_owners:{active:"enabled=1",disable:"enabled=0",where:"organization=? AND issuer=? AND subject=?",args:r=>[r.organization,r.issuer,r.subject]},
   members:{active:"enabled=1",disable:"enabled=0",where:"project=? AND email=?",args:r=>[r.project,r.email]},
   library_shares:{active:"revoked IS NULL",disable:"revoked=unixepoch()*1000",where:"id=?",args:r=>[r.id]},

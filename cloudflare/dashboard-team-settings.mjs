@@ -11,7 +11,7 @@ function teamCatalog(saved=[]){
   return {roles,groups};
 }
 
-function settingsSections(parent,{plans,units,teamSettings,clients,creator,save,id,value,email}){
+function settingsSections(parent,{plans,organization,units,teamSettings,clients,creator,save,id,value,email}){
   const area=node(parent,"div",undefined,"workspaceSettings");
   if(teamSettings)teamVocabulary(area,plans,teamSettings,id==="team"?value||"roles":null,save);
   if(units)businessSettings(area,plans,units,save);
@@ -31,6 +31,7 @@ function settingsSections(parent,{plans,units,teamSettings,clients,creator,save,
   }
   const access=node(area,"div",undefined,"accountAccess");
   if(creator)peopleSettings(access,plans);
+  if(creator&&organization)button(node(access,"div",undefined,"unitLine"),"Organization sign-ins",showOrganizationSignins);
   workspaceAccess(access,plans,creator,true);
   if(clients)link(access,"Manage existing client labels","#clients","legacyFiling");
   const jump=id==="units"?area.querySelector(".settingsArea"):id==="profile"?profile:id==="access"?access:null;
@@ -115,4 +116,19 @@ function choiceMenu(block,plans,kind,labels,save){
   const more=node(block,"details",undefined,"otherChoices");
   node(more,"summary",countLabel(legacy.length,"other "+kind)+" in use");
   for(const label of legacy)row(more,label);
+}
+
+async function showOrganizationSignins(){
+  const panel=panelFor("Organization sign-ins");
+  node(panel,"p","An address here can have separate permissions on each initiative. Saving an address grants no access.");
+  button(panel,"Add organization sign-in",()=>{
+    panel.close();
+    newOrganizationSignin(home+"/api");
+  });
+  const list=node(panel,"div","Loading sign-ins…");
+  try{
+    const rows=await request("organizationSignins");
+    list.replaceChildren();
+    for(const {email,enabled} of rows)node(list,"p",email+(enabled?"":" · Suspended"));
+  }catch{list.textContent="Sign-ins unavailable. Refresh to check your access."}
 }
