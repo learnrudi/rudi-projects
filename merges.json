@@ -771,6 +771,12 @@
       "title": "Consolidate RUDI Team profiles through Owner MCP and prevent duplicate placements",
       "merged_at": "2026-12-29T03:20:18Z",
       "merge_commit_sha": "94d968c23b0fa5753e20939c3c4cb906db05cf29"
+    },
+    {
+      "number": 131,
+      "title": "Persist people and reuse their assignments across reviewed portal initiatives",
+      "merged_at": "2026-12-29T03:44:34Z",
+      "merge_commit_sha": "87abfaf89330e0d66aa2a1a2a4e221219f2ec8e4"
     }
   ]
 }
