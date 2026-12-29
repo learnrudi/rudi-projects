@@ -2,18 +2,18 @@ import {taskReport} from "../../src/task-manager.mjs";
 
 // Only after the writable RUDI owner and Schedule checks. Never reuse this
 // projection for a portal, Team inbox or shared portfolio row.
-export function ownerTasks(row,data,{taskId,commentOffset=0},read){
+export function ownerTasks(row,data,{taskId,commentOffset=0},{read,publicRef}){
   const plan=JSON.parse(row.document);
   const report=taskReport(plan,new Date(),read);
   const facts=new Map(report.tasks.map(item=>[item.id,item]));
   for(const item of data.items){
     const {needs,waitingFor,ready,commentCount,prerequisites=[]}=facts.get(item.id);
-    Object.assign(item,{needs,waitingFor,ready,commentCount,prerequisites});
+    Object.assign(item,{needs,waitingFor,ready,commentCount,prerequisites:prerequisites.map(publicRef)});
     if(taskId!==item.id)continue;
-    const {notes,comments=[],completedOn,review}=plan.tasks.find(task=>task.id===taskId);
+    const {notes,comments=[],completedOn,review,lead,sources}=plan.tasks.find(task=>task.id===taskId);
     const end=Math.max(0,comments.length-commentOffset);
     const start=Math.max(0,end-5);
-    Object.assign(item,{notes,completedOn,review,
+    Object.assign(item,{notes,completedOn,review,lead,sources,
       children:plan.tasks.filter(task=>task.parentId===taskId).map(task=>task.id),
       comments:comments.slice(start,end).map(({text,at})=>({text,at})),
       nextCommentOffset:start?commentOffset+5:null});

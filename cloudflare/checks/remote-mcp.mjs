@@ -127,8 +127,8 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await send(await token(owner,{aud:["web"]}))).status,401);
   assert.equal((await send(await token(),{Origin:"https://untrusted.example"})).status,403);
   const {tools}=await sdk.listTools();
-  assert.equal(tools.length,39);
-  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","workflows_save","runs_start","runs_update","workforce_apply","business_units_apply","directory_merge_apply","workforce_manage_apply"];
+  assert.equal(tools.length,42);
+  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","initiatives_section","tasks_prerequisite","workflows_save","runs_start","runs_update","workforce_apply","business_units_apply","directory_merge_apply","workforce_manage_apply"];
   assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),writes);
   assert.deepEqual((await read("workspace_context")).writes,writes);
   assert.ok(tools.find(x=>x.name==="teams_inbox").annotations.readOnlyHint);
