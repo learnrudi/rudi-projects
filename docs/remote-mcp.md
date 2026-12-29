@@ -38,7 +38,9 @@ organization. A local folder switch is separate from remote MCP selection.
 | Read | What to check |
 | --- | --- |
 | `business_units_list` | Enabled business units with stable IDs, names, revisions and owner assignment counts. Use `archived: true` for retired RUDI labels. Follow `nextOffset` until null. |
-| `directory_list` | Owner profiles in the selected organization with stable IDs and current initiative memberships. Search by name or role and follow nextOffset. |
+| `directory_list` | Owner profiles in the selected organization with stable IDs and current initiative memberships. Search by name or role, or exact skill and connector labels, and follow nextOffset. |
+| `directory_merge_preview` | RUDI owner only. Review one identity and all affected placements, including archived work. |
+| `directory_merge_apply` | Apply only an explicitly approved review version. Reuse the request ID and exact payload on retry. |
 | `workspace_organizations` | Configured organization IDs, display names and read-only flags |
 | `workspace_switch` | Verify the selected ID, sign-in and permitted actions for this conversation |
 | `workspace_context` | Current environment, restrictions and allowed writes |
@@ -452,8 +454,14 @@ is separate from the three-tool desktop review.
 
 Each initiative has its own responsible Team. During authorized hosted Team
 maintenance, the initiative manager checks the destination Team first. Before
-adding a specialist, search the RUDI directory for a suitable existing agent by
-name or role. Confirm the exact ID and fit, even when names match. If no agent
+creating a Team or adding a specialist, search across RUDI initiatives with
+`directory_list`. Check name, role, skill and connector labels. Review the
+source initiative, duties, supervision and configuration counts. Use the exact
+profile ID for a confirmed match. Matching labels never grant access or copy
+connector credentials, private instructions or approvals. Confirm ambiguous
+matches with the owner. Use `includeArchived: true` for historical placements.
+For duplicates, show `directory_merge_preview` before seeking explicit owner
+approval. Apply only the exact approved selection with `directory_merge_apply`. If no agent
 fits, create an ad hoc agent with a verified local human supervisor. A business
 unit can contain initiatives with different Teams. Its membership is never a
 staffing rule. Keep local-only sessions and narrower bindings in their scope.
@@ -465,6 +473,47 @@ profile ID. Pass `profileId`, the existing name and type, and a destination role
 `teams_member_save`. An agent needs a human supervisor already on the destination Team.
 Review the fresh initiative revision first. Do not infer identity from names or copy
 private context between initiatives. Check the new membership and the returned revision.
+
+#### Staff an initiative
+
+1. Check the destination Team and directory across the organization. For example,
+   use `{"organization":"rudi","query":"Research","skill":"reports","connector":"CRM"}`.
+   The label filters match whole labels on a single placement. Try one label at a
+   time to explore alternatives. Check the returned initiative, role, supervisor,
+   skill and connector counts. A match describes configuration. Verify actual
+   account access separately before using a connector.
+2. Review `sameNameProfiles` and all pages. `includeArchived: true` includes past
+   placements and marks archived-only profiles. Use this for cleanup even if
+   the current list has just one result. Missing IDs and ambiguous matches
+   require review. Never treat a name as proof of identity.
+3. Supply an exact `supervisorProfileId` when creating an initiative with
+   an existing supervisor. The built-in manager can reuse a single matching
+   manager template with its expected skill and role. Resolve ambiguous IDs
+   before saving. Use `profileId` for other confirmed matches. Set
+   `distinctProfile: true` on a new Team member only after verifying that a
+   matching name belongs to another identity. Imports offer the same choice.
+4. Use `workforce_preview` for a proposed Team across several new initiatives.
+   Use the same profile key in each placement, provide the verified ID and
+   describe duties, skills, connector labels and the human supervisor locally.
+
+#### Consolidate a verified profile
+
+Send `directory_merge_preview` the RUDI organization and a `proposal` with
+`keepProfileId` and `sourceProfileIds`. Keep the personal ID when present.
+Show all affected initiatives, archived work, names, roles, supervisors and
+the retained ID. Require owner confirmation for that exact proposal. Keep
+different identities separate. Resolve conflicting titles, sign-ins and
+same-initiative placements before proceeding. Different kinds and different
+normalized profile names cannot be merged.
+
+After approval send `directory_merge_apply` the same proposal, `organization`,
+`reviewVersion` and a fresh `requestId`. Retry an uncertain save with the
+identical payload. Refresh and get approval again on changed scope or
+revisions. Check the resulting directory with archived work included and
+reread the Teams. One directory ID can have different local responsibilities
+and supervisors. The Worker moves placement references only. It preserves
+plan documents, activity, assignments, sign-ins and grants. The owner-scoped
+receipt records the old and retained IDs and initiative IDs.
 
 For the online CLI run `rudi-projects --help directory`. The separate `--owner` commands
 `directory list`, `directory target` and `directory assign` use the hosted owner connection.

@@ -581,7 +581,17 @@ def exercise(browser,pipe,folder):
         assert q.url==alias+("/workspace/save/demo" if public==branded_demo else "/workspace/save")
         screenshot(q,kind+"-review")
         click(q,"Save private copy")
-        q.get_by_role("heading",name="Saved online").wait_for()
+        saved_heading=q.get_by_role("heading",name="Saved online")
+        matches=q.locator('select[aria-label^="Profile for "]')
+        saved_heading.or_(matches.first).wait_for()
+        if matches.count():
+            # The sample plans intentionally use distinct synthetic Teams.
+            click(q,"Save private copy")
+            q.get_by_text("Choose an existing profile or confirm a separate identity for each match.").wait_for()
+            for match in matches.all():
+                match.select_option("separate")
+            click(q,"Save private copy")
+        saved_heading.wait_for()
         p.get_by_role("button",name="Open online").wait_for()
         screenshot(q,kind+"-saved")
         q.get_by_text("Open "+label.lower(),exact=True).click()

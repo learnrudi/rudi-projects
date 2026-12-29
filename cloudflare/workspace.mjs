@@ -1,3 +1,4 @@
+import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {directoryAction,directoryFields,teamChoices} from "./workspace-directory.mjs";
 import {personalProfile,groupSignins} from "./workspace-profile.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setInitiativeStatus} from "./initiative-status.mjs";
@@ -42,6 +43,10 @@ async function create(env,actor,input){
     .bind(client,slug,actor.email).first();
   let saved=await lookup();
   if(!saved){
+    if(input.teamChoices!==undefined&&!Array.isArray(input.teamChoices))return result(400);
+    const intake=directoryOwner(env,actor)?await reviewIntake(db,actor.email,plan.team,input.teamChoices):null;
+    if(intake?.error)return result(409,{reason:"directoryChanged"});
+    if(intake?.pending.length)return result(409,{reason:"reviewTeam",pending:intake.pending});
     await storeFiles(env.FILES,files);
     const rev=crypto.randomUUID();
     const stamp=new Date().toISOString();
@@ -59,7 +64,8 @@ async function create(env,actor,input){
     if(target)statements.push(db.prepare(`INSERT INTO workspace_client_plans(owner,project,client_id)
       SELECT ?,slug,? FROM projects WHERE slug=? AND client=? AND revision=?`)
       .bind(actor.email,input.clientId,slug,client,rev));
-    await db.batch(statements);
+    if(intake)statements.push(...intakeBindings(db,actor.email,slug,rev,intake.bindings));
+    await db.batch([...(intake?.guards??[]),...statements]);
     saved=await lookup();
   }
   if(target&&saved?.clientId!==input.clientId)return clientConflict();

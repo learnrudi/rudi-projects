@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fixture,owner} from "../workspace-fixture.mjs";
+import {separateTeam,fixture,owner} from "../workspace-fixture.mjs";
 import {examplePlans} from "../../scripts/examples.mjs";
 
 const path="/workspace/codex-progress",source="codex:example";
@@ -8,7 +8,7 @@ const targets={project:"revoke",campaign:"review",role:"triage-0-on-2027-01-18"}
 async function setup(t){
   const {send,dispose,db}=await fixture(undefined,{manager:true});
   t.after(dispose);
-  for(const plan of examplePlans())assert.equal((await send("/workspace/api",owner,{action:"save",plan})).status,200);
+  for(const plan of examplePlans())assert.equal((await send("/workspace/api",owner,{action:"save",plan,teamChoices:separateTeam(plan)})).status,200);
   const {plans}=await (await send("/workspace/api",owner,{action:"list"})).json();
   const payload=({type,planId,planUuid})=>({planId,planUuid,type,source,taskId:targets[type],
     eventId:String(planId).padStart(64,"0"),kind:"progress",reportedAt:1700000000,summary:"Preparing an example"});

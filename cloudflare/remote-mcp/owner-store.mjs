@@ -1,3 +1,4 @@
+import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
 import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
 import {businessUnits,prepareUnit} from "./owner-units.mjs";
@@ -42,7 +43,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply"]:[])]};
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply"]:[])]};
     if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
     return readPortfolio(primary(),email,name,args,rudi);
@@ -78,6 +79,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     if(!create&&!row)return unavailable;
     if(create?!!row:row.revision!==args.revision)return conflict;
     const reuse=name==="teams_member_save"&&changes.profileId;
+    if(changes.distinctProfile&&(reuse||changes.previous!==undefined)||changes.supervisorProfileId&&!changes.supervisor||
+      !rudi&&(changes.managerProfileId||changes.supervisorProfileId||changes.distinctProfile))return unavailable;
     if(reuse&&!await directoryTarget(primary(),email,row.slug,changes))
       return {error:"Profile unavailable or already assigned. Check directory_list and the destination Team."};
     const refs=name==="tasks_save"?await hostedPrerequisites(primary(),email,row):null;
@@ -86,6 +89,17 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const unit=await prepareUnit(primary(),email,row,changes);
     if(unit.error)return unit;
     const {document,taskId,memberName}=change;
+    let intake;
+    if(rudi&&(create||name==="teams_member_save"&&!reuse&&changes.previous===undefined)){
+      const team=JSON.parse(document).team.filter(m=>create||m.name===memberName);
+      const choices=team.flatMap(m=>{
+        const id=m.type==="human"?changes.supervisorProfileId:changes.managerProfileId;
+        return id||changes.distinctProfile?[{name:m.name,profileId:id??null}]:[];
+      });
+      intake=await reviewIntake(primary(),email,team,choices);
+      if(intake.error)return {error:intake.error};
+      if(intake.pending.length)return {error:"Check directory_list for matching Team profiles. Reuse the verified ID or resolve the identity before saving.",matches:intake.pending};
+    }
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
     const details=change.lifecycle?statusEvent(change.lifecycle):create?{kind:"create"}:
       metadata?{kind:"edit",role:"owner"}:editSummary(row.document,document,"owner");
@@ -99,11 +113,11 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       const {needs,waitingFor,ready}=report.tasks.find(item=>item.id===taskId);
       dependencies={needs,waitingFor,ready};
     }
-    if(preview)return {preview:true,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+    if(preview)return {preview:true,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     const db=primary(),revision=crypto.randomUUID(),stamp=new Date().toISOString();
-    const statements=refs?.guards??[];
+    const statements=refs?.guards??intake?.guards??[];
     if(create){
       statements.push(db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
         SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${proof.sql}${unit.sql} ON CONFLICT(slug) DO NOTHING`)
@@ -123,6 +137,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
         WHERE revision=? AND slug=(SELECT p.slug `+access+guard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
         .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,args.id,...proof.values,...unit.values));
     }
+    if(intake)statements.push(...intakeBindings(db,email,slug??row.slug,revision,intake.bindings));
     if(unit.statement)statements.push(unit.statement(db,slug??row.slug,revision));
     if(reuse)statements.push(...reuseStatements(db,{email,slug:row.slug,revision,
       profileId:reuse,member:changes.member}));

@@ -11,6 +11,12 @@ function saveShared(snapshot){
   pending=pending.then(async()=>{
     if(failed)return;
     const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot,supportsTaskLinks:true,supportsConnections:true})});
+    if(res.status===409&&(await res.json().catch(()=>null))?.reason==="reviewTeam"){
+      failed=true;
+      storageMessage("Matching profile found. Save a copy, then reuse the profile from Workspace Team.",true);
+      notice("Review this member in Workspace Team before saving.");
+      return;
+    }
     if(!res.ok)throw Error("Not saved");
     const saved=await res.json();
     if(typeof saved.revision!=="string"||!saved.revision)throw Error("Missing revision");

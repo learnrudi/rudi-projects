@@ -1,3 +1,4 @@
+import {lifecycleColumn} from "./initiative-status.mjs";
 // Private to the RUDI owner. Only the current accessible roster can contribute
 // a profile. Never project a sign-in, connector, capability or agent context.
 const join=` FROM workforce_profiles d
@@ -7,17 +8,46 @@ const join=` FROM workforce_profiles d
   JOIN json_each(p.document,'$.team') t ON t.value->>'$.name'=w.member AND t.value->>'$.type'=w.kind
   WHERE d.owner=?`;
 
-export async function directoryList(db,email,{offset=0,limit=25,query=""}={}){
+// Match whole labels locally. Never return stored connector text, secrets,
+// private instructions or a union of capabilities from separate placements.
+const fold=s=>s.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+const labels=value=>typeof value==="string"?value.split(/[·,;\n]/).map(fold).filter(Boolean):[];
+export async function directoryList(db,email,{offset=0,limit=25,query="",skill,connector,includeArchived=false}={}){
   const {results}=await db.prepare(`SELECT d.id,d.kind AS type,d.name,d.personal,
-    json_group_array(json_object('id',i.plan_uuid,'initiative',p.document->>'$.name',
-      'member',w.member,'role',t.value->>'$.role','supervisor',t.value->>'$.supervisor')) AS placements`
-    +join+" GROUP BY d.id ORDER BY d.name COLLATE NOCASE,d.id").bind(email).all();
-  const search=query.trim().toLowerCase();
-  const matches=value=>(value||"").toLowerCase().includes(search);
-  const rows=results.filter(r=>matches(r.name)||JSON.parse(r.placements).some(m=>matches(m.role)||matches(m.member)));
-  const items=rows.slice(offset,offset+limit).map(({id,type,name,personal,placements})=>
-    ({id,type,name,personal:!!personal,memberships:JSON.parse(placements)}));
-  return {items,total:rows.length,offset,nextOffset:offset+limit<rows.length?offset+limit:null};
+    i.plan_uuid AS initiativeId,p.document->>'$.name' AS initiative,w.member,
+    t.value->>'$.role' AS role,t.value->>'$.supervisor' AS supervisor,
+    t.value->>'$.skills' AS skills,t.value->>'$.connectors' AS connectors,${lifecycleColumn}`
+    +join+" ORDER BY d.name COLLATE NOCASE,d.id,i.plan_uuid").bind(email).all();
+  const search=fold(query),profiles=new Map();
+  for(const row of results){
+    const {id,type,name,personal,initiativeId,initiative,member,role,supervisor,lifecycle}=row;
+    const archived=lifecycle==="Archived";
+    if(archived&&!includeArchived)continue;
+    const skills=labels(row.skills),connectors=labels(row.connectors);
+    if((skill||connector)&&(type!=="agent"||skill&&!skills.includes(fold(skill))||
+      connector&&!connectors.includes(fold(connector))))continue;
+    if(!profiles.has(id))profiles.set(id,{id,type,name,personal:!!personal,memberships:[]});
+    const capabilities=type==="agent"?{skillCount:skills.length,connectorCount:connectors.length}:{};
+    profiles.get(id).memberships.push({id:initiativeId,initiative,member,role,supervisor,archived,...capabilities});
+  }
+  const matches=value=>fold(value||"").includes(search);
+  const names=new Map();
+  const group=p=>p.type+"/"+fold(p.name);
+  for(const p of profiles.values())names.set(group(p),(names.get(group(p))??0)+1);
+  const rows=[...profiles.values()].filter(r=>matches(r.name)||r.memberships.some(m=>matches(m.role)||matches(m.member)));
+  for(const row of rows){
+    row.archivedOnly=row.memberships.every(m=>m.archived);
+    row.sameNameProfiles=names.get(group(row));
+  }
+  // Rank only among matches. Preserve deterministic alphabetical pagination
+  // for browsing. A stronger match is a suggestion, never an identity link.
+  if(search||skill||connector){
+    const score=p=>(fold(p.name)===search?8:0)+(p.archivedOnly?0:4)+
+      (p.memberships.some(m=>m.role&&fold(m.role)===search)?2:0)+
+      (p.memberships.some(m=>m.supervisor&&m.skillCount&&m.connectorCount)?1:0);
+    rows.sort((a,b)=>score(b)-score(a));
+  }
+  return {items:rows.slice(offset,offset+limit),total:rows.length,offset,nextOffset:offset+limit<rows.length?offset+limit:null};
 }
 
 // Reuse only an exact ID and display name. Skills, role, supervision and all

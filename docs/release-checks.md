@@ -76,6 +76,13 @@ Verify the [owner MCP service](remote-mcp.md) and the
 [Codex connection](../tools/codex-progress/README.md) separately. Publishing
 the base app does not pair a plan or grant a reporting source.
 
+For a Team directory release, run `cloudflare/checks/remote-mcp-profile-merge.mjs`
+with the other Worker checks. Exercise existing and distinct profiles on
+import, archive filtering in `test/workspace_directory.py`, retry, rollback,
+sign-in conflicts, stale reviews and membership revocation. After deployment,
+compare exact placement counts with the connected owner and the Team screen.
+Inspect merge previews only until the owner confirms exact matches.
+
 For an Owner portfolio release, run the synthetic original and client-label cases
 in `cloudflare/checks/remote-mcp{,-units}.mjs`. Compare owner assignment counts
 with Settings, including paused and archived assignments. Check previews for

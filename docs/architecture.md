@@ -36,6 +36,12 @@ the destination, settings and assignment before writing the initiative,
 classification and activity receipt together in one D1 batch.
 Each initiative has its own Team, tasks, Library, decisions and permitted views.
 A visible name alone cannot identify a person across initiatives.
+The Team directory and Owner MCP default to current placements. Both can
+include archived work. Directory intake checks for existing profiles before
+saving new placements. RUDI profile consolidation rechecks the complete
+owner-scoped placement set and records a namespaced receipt in
+`workspace_setups` in the same D1 batch. No plan or access grant is rewritten.
+The unchanged local CLI and stdio tool contract do not contain hosted merge tools.
 
 | Initiative | Stored type | Manager | Work pattern |
 | --- | --- | --- | --- |

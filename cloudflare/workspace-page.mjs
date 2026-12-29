@@ -15,6 +15,7 @@ async function request(action,fields={}){
   const body=await res.json().catch(()=>null);
   if(body?.reason==="duplicateChoice")throw Error("That name is already available. Reload Settings for the latest list.");
   if(body?.reason==="invalidChoice")throw Error("Enter a short name, up to 60 characters.");
+  if(res.status===409&&body?.reason==="reviewTeam")return body;
   if(body?.reason==="directoryChanged")throw Error("Check the role and supervisor. Reload Team if the initiative or profile changed.");
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
   if(body?.reason==="statusChanged")throw Error("This initiative changed. Reload and check its status before trying again.");
@@ -50,9 +51,31 @@ function saveScreen(clients){
     node(stage,"p",plan.tasks.length+" tasks · "+plan.team.length+" team members · "+(plan.library?.items?.length||0)+" documents");
     node(stage,"p","This includes all tabs and files. Nobody else gets access until you invite them. Changes to the two copies stay separate.");
     const picker=clients?.length?clientPicker(stage,clients):null;
+    const choices=node(stage,"div");
+    let selectors=[];
     button(stage,"Save private copy",async()=>{
       message("Saving and checking your files…");
-      const result=await request("save",{plan,...clientRef(picker?.current())});
+      if(selectors.some(s=>!s.pick.value)){
+        message("Choose an existing profile or confirm a separate identity for each match.");
+        return;
+      }
+      const teamChoices=selectors.map(({name,pick})=>({name,profileId:pick.value==="separate"?null:pick.value}));
+      const result=await request("save",{plan,...(teamChoices.length?{teamChoices}:{}),...clientRef(picker?.current())});
+      if(result.reason==="reviewTeam"){
+        message("Review the matching profiles, then save again.");
+        choices.replaceChildren();
+        node(choices,"p","Reuse a verified profile across initiatives. Roles, supervision and settings stay on this plan.");
+        selectors=result.pending.map(({name,type,matches})=>{
+          const label=node(choices,"label",name+" · "+(type==="agent"?"AI agent":"Person"));
+          const pick=node(label,"select");
+          pick.setAttribute("aria-label","Profile for "+name);
+          pick.add(new Option("Choose a profile",""));
+          for(const match of matches)if(match.name===name)pick.add(new Option(match.name+" · "+match.initiative+" · "+match.id.slice(0,8),match.id));
+          pick.add(new Option("This is a different "+(type==="agent"?"agent":"person"),"separate"));
+          return {name,pick};
+        });
+        return;
+      }
       message("");
       const dest=destination(result.slug);
       heading(result.changed?"Online copy has changed":"Saved online",result.changed?

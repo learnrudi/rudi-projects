@@ -1,23 +1,25 @@
+import {setupDirectory} from "../directory-intake.mjs";
 import {newPlan,editBrief} from "../../src/initiative-actions.mjs";
 import {memberFields} from "./owner-team.mjs";
-import {requireSetup,unique} from "./workforce-review.mjs";
+import {requireSetup,unique,normalized} from "./workforce-review.mjs";
 
 const matches=" FROM workforce_profiles d JOIN workforce_members w ON w.profile_id=d.id JOIN workforce_roster r ON r.owner=d.owner AND r.project=w.project AND r.member=w.member AND r.kind=d.kind WHERE d.owner=? AND d.kind=? AND d.name=? AND NOT EXISTS (SELECT 1 FROM workspace_client_plans c WHERE c.project=w.project AND c.client_id IS NOT NULL)";
 export async function identities(ctx,items){
   const requested=unique(ctx.args.proposal.profiles,p=>p.key);
   const used=new Set(items.flatMap(({spec})=>[spec.supervisor,...(spec.members??[]).map(m=>m.profile)]).filter(Boolean));
   const people=new Map();
+  if(ctx.organization==="rudi")ctx.directory=await setupDirectory(ctx);
   for(const key of used){
     const person=requested.get(key);
     requireSetup(person&&!person.name.includes(","),"Choose a named profile for every selected placement and supervisor.");
-    const ids=await ctx.observe("SELECT json_group_array(id) AS value FROM (SELECT DISTINCT d.id"+matches+" ORDER BY d.id)",ctx.email,person.type,person.name);
+    const ids=ctx.directory?ctx.directory.matches(person).map(m=>m.name===person.name?m.id:null):await ctx.observe("SELECT json_group_array(id) AS value FROM (SELECT DISTINCT d.id"+matches+" ORDER BY d.id)",ctx.email,person.type,person.name);
     requireSetup(person.profileId?ids.includes(person.profileId):!ids.length,
       "Check directory_list for "+person.name+". Reuse an exact profile ID or resolve the identity before saving.");
     const id=person.profileId??crypto.randomUUID();
     if(!person.profileId)ctx.write("INSERT INTO workforce_profiles(id,owner,kind,name) VALUES(?,?,?,?)",id,ctx.email,person.type,person.name);
     people.set(key,{...person,id});
   }
-  unique([...people.values()],p=>p.type+"/"+p.name);
+  unique([...people.values()],p=>p.type+"/"+normalized(p.name));
   return people;
 }
 
@@ -69,6 +71,11 @@ export async function buildTeam(ctx,item,people){
   const manager=managers[0];
   requireSetup(managers.length===1&&manager.supervisor&&plan.team.some(m=>m.type==="human"&&m.name===manager.supervisor),
     "Confirm one manager with a human supervisor. Leave unfilled positions as gaps.");
+  if(!before&&ctx.directory&&!profiles.some(p=>p.name===manager.name)){
+    const shared=ctx.directory.manager(manager);
+    requireSetup(!shared?.error,shared?.error);
+    if(shared)profiles.push(shared);
+  }
   item.profiles=profiles;
   item.plan=plan;
   item.manager={name:manager.name,supervisor:manager.supervisor};

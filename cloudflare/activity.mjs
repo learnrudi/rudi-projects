@@ -41,10 +41,10 @@ export function editSummary(previous,next,role){
   return {kind:"edit",role,fields,changes};
 }
 
-export async function recordSave(db,update,project,next,revision){
+export async function recordSave(db,update,project,next,revision,guards=[],bindings=[]){
   const details=editSummary(project.document,next,project.role);
   const event=appendEvents(project.slug,revision,[{key:"edit:"+revision,details}]);
-  const [saved]=await db.batch([update,db.prepare(event.sql).bind(...event.params)]);
+  const saved=(await db.batch([...guards,update,...bindings,db.prepare(event.sql).bind(...event.params)]))[guards.length];
   return saved.results[0];
 }
 

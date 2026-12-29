@@ -4,6 +4,9 @@ const keys=fields=>Object.keys(fields);
 const nested=(fields,key)=>keys(fields[key].shape);
 export const managementFields=new Map([
   ["business_units_list",keys],
+  ["directory_list",keys],
+  ["directory_merge_preview",keys],
+  ["directory_merge_apply",keys],
   ["initiatives_create",keys],
   ["initiatives_update",keys],
   ["teams_member_save",fields=>({fields:keys(fields),member:nested(fields,"member")})],

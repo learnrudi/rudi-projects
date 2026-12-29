@@ -5,7 +5,7 @@ const teamType=m=>m.type==="agent"?"AI agent":"Person";
 
 function teamModel(input,units,settings,view,save){
   const visible=input.filter(p=>p.teamVisible);
-  const plans=visible.map(p=>({...p,choice:visible.some(q=>q!==p&&q.name===p.name)?p.name+" · "+p.slug:p.name}))
+  const plans=visible.map(p=>({...p,choice:(visible.some(q=>q!==p&&q.name===p.name)?p.name+" · "+p.slug:p.name)+(p.status==="Archived"?" · Archived":"")}))
     .sort((a,b)=>teamCompare(a.choice,b.choice));
   const profiles=new Map(),identities=new Map(),rows=[];
   for(const p of plans)for(const m of p.members){
@@ -46,7 +46,7 @@ function reflectTeamScope(view){
   if(view.hash!==location.hash)history.replaceState(null,"",view.hash);
 }
 function teamScope(p,view){
-  return (!view.plan||p.slug===view.plan)&&(!view.unit||(p.unitId||"unassigned")===view.unit);
+  return (view.archived||p.status!=="Archived"||p.slug===view.plan)&&(!view.plan||p.slug===view.plan)&&(!view.unit||(p.unitId||"unassigned")===view.unit);
 }
 function teamRows({rows,view}){
   const query=view.query.trim().toLowerCase();
@@ -139,6 +139,23 @@ function teamResults(parent,model){
   const status=node(parent,"div",undefined,"directoryStatus teamStatus");
   const total=node(status,"span",countLabel(rows.length,"member")+" · "+countLabel(count,"initiative"));
   total.setAttribute("role","status");
+  if(model.plans.some(p=>p.status==="Archived")){
+    const label=node(status,"label",undefined,"teamArchive");
+    const toggle=node(label,"input");
+    toggle.type="checkbox";
+    toggle.checked=!!view.archived;
+    node(label,"span","Include archived");
+    toggle.onchange=()=>{
+      view.archived=toggle.checked;
+      view.open=null;
+      if(!view.archived&&model.plans.some(p=>p.slug===view.plan&&p.status==="Archived")){
+        view.plan="";
+        reflectTeamScope(view);
+      }
+      model.draw();
+      model.list.querySelector(".teamArchive input").focus();
+    };
+  }
   if(view.filters.group!==undefined)node(status,"span",view.filters.group||"No group");
   if(view.query||view.plan||view.unit||Object.keys(view.filters).length){
     button(status,"Clear filters",()=>{
@@ -204,7 +221,7 @@ function teamControls(model,units){
     for(const [id,title] of items)opt.append(new Option(title,id));
   }
   if(units?.enabled)group("Business units",[...units.items.map(u=>["unit:"+u.id,u.name]),["unit:unassigned","Unassigned"]]);
-  group("Initiatives",plans.map(p=>[p.slug,p.choice]));
+  group("Initiatives",plans.filter(p=>p.status!=="Archived"||view.archived).map(p=>[p.slug,p.choice]));
   scope.value=view.plan||(view.unit?"unit:"+view.unit:"");
   scope.onchange=()=>{
     view.unit=scope.value.startsWith("unit:")?scope.value.slice(5):"";
@@ -235,6 +252,7 @@ function directoryTools(parent,plans,units,save,settings,filter,value){
     finally{resumeDirectory=undefined}
   }
   const model=teamModel(plans,units,settings,view,change);
+  if(view.plan&&model.plans.some(p=>p.slug===view.plan&&p.status==="Archived"))view.archived=true;
   if(view.invalid||view.plan&&!model.plans.some(p=>p.slug===view.plan)){
     node(parent,"p","This Team view is unavailable. Check the link or choose another initiative.");
     link(parent,"Show all team members","#team");

@@ -1,3 +1,4 @@
+import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {sandbox,isolated,sampleAction} from "./sandbox.mjs";
@@ -56,7 +57,7 @@ async function changeBody(request){
 
 async function save(request,env,actor,project,tabs){
   if(project.role==="viewer"||tabs&&!hasSchedule(tabs))return reply(403);
-  let next;
+  let next,intake;
   try{
     const input=await changeBody(request);
     if(!input)return reply(413);
@@ -88,6 +89,14 @@ async function save(request,env,actor,project,tabs){
     if(!tasks)return reply(403);
     try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch{return reply(400)}
   }else{
+    if(hosted(env)&&actor.email===env.WORKSPACE_OWNER){
+      const existing=JSON.parse(project.document).team;
+      const added=JSON.parse(next.document).team.filter(m=>!existing.some(p=>m.name===p.name&&m.type===p.type));
+      if(added.length){
+        intake=await reviewIntake(env.DB,actor.email,added);
+        if(intake.pending.length)return reply(409,JSON.stringify({reason:"reviewTeam"}),"application/json");
+      }
+    }
     if(env.CLIENT==="rudi-online"&&!await verifyNewFiles(env.FILES,project,next.document))return reply(400);
     if(!await verifySmallFiles(env.FILES,project,next))return reply(400);
     await storeFiles(env.FILES,next.files);
@@ -102,7 +111,8 @@ async function save(request,env,actor,project,tabs){
       project.revision,actor.email,project.role,project.grantRevision);
   const audit=hosted(env);
   const result=audit
-    ?await recordSave(env.DB,update,project,next.document,revision):await update.first();
+    ?await recordSave(env.DB,update,project,next.document,revision,intake?.guards,
+      intake?intakeBindings(env.DB,actor.email,project.slug,revision,intake.bindings):[]):await update.first();
   return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
 }
 

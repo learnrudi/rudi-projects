@@ -1,4 +1,4 @@
-import {fixture,owner} from './workspace-fixture.mjs';
+import {separateTeam,fixture,owner} from './workspace-fixture.mjs';
 import {examplePlans} from '../scripts/examples.mjs';
 import {decompose,storeFiles} from './storage.mjs';
 import {createInterface} from 'node:readline';
@@ -28,7 +28,7 @@ if(process.argv.includes("--directory")){
   await test.send("/workspace/api",owner,{action:"save",plan});
 }
 if(process.argv.includes("--codex")){
-  for(const plan of examplePlans())await test.send("/workspace/api",owner,{action:"save",plan});
+  for(const plan of examplePlans())await test.send("/workspace/api",owner,{action:"save",plan,teamChoices:separateTeam(plan)});
   await test.db.prepare("INSERT INTO plan_sources SELECT plan_id,'codex:example',1 FROM plan_ids").run();
 }
 // The bridge only serves a synthetic Miniflare instance. Exercise the same

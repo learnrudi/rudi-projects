@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
-import {fixture,owner,origin} from "../workspace-fixture.mjs";
+import {separateTeam,fixture,owner,origin} from "../workspace-fixture.mjs";
 import {cadence,database,sync} from "../github.mjs";
 import {prepareLog,initialFeed} from "../activity-operator.mjs";
 import {repository,publicFeed} from "../github-settings.mjs";
@@ -23,7 +23,7 @@ async function setup(t){
   t.after(app.dispose);
   const {send,db}=app;
   async function save(plan){
-    const response=await send("/workspace/api",owner,{action:"save",plan});
+    const response=await send("/workspace/api",owner,{action:"save",plan,teamChoices:separateTeam(plan)});
     assert.equal(response.status,200);
     const {slug}=await response.json(),path="/workspace/plans/"+slug;
     const github=(body,email=owner,from=origin)=>send(path+"/github",email,body,from);

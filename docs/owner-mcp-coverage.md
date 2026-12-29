@@ -44,6 +44,12 @@ originals and client-labeled RUDI plans. Check `canAssignBusinessUnit` and
 `canChangeStatus` for these two actions. `writable` continues to govern
 content edits. A client label never grants access to another organization.
 
+RUDI Team management includes `directory_merge_preview` and
+`directory_merge_apply` for an owner-reviewed identity. Directory search
+supports exact skill and connector labels, archived membership and explicit
+profile ID reuse. Verify both merge tools and the new directory fields in the
+connected client before relying on them.
+
 ## Which tools to check
 
 The connected baseline advertised 16 tools. The 0.9.31 candidate has 29 tools with 21 reads and 8 writes.
