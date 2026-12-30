@@ -2,14 +2,15 @@ import {validatePlan,withTaskLinks} from "./plan.mjs";
 
 // Local tools expose relationships and display metadata only. Never include
 // file payloads, digests, filenames, external URLs or a host path in replies.
-function describe(item,links){
+function describe(item,links,sourceTasks){
   const {id,title,type,folder,section}=item;
-  return {id,title,type,folder,section,kind:item.url?"link":"file",taskIds:links.get(id)??[]};
+  return {id,title,type,folder,section,kind:item.url?"link":"file",taskIds:links.get(id)??[],...(sourceTasks.has(id)?{sourceTaskIds:sourceTasks.get(id)}:{})};
 }
 
-function taskLinks(library){
+function taskLinks(library,sourcesOnly=false){
   const byDocument=new Map();
-  for(const {taskId,documentId} of library.taskLinks??[]){
+  for(const {taskId,documentId,source} of library.taskLinks??[]){
+    if(sourcesOnly&&!source)continue;
     if(!byDocument.has(documentId))byDocument.set(documentId,[]);
     byDocument.get(documentId).push(taskId);
   }
@@ -23,14 +24,14 @@ function checkTask(plan,id){
 export function documents(plan,{recordId,query,taskId,offset=0,limit=10}){
   if(taskId!==undefined)checkTask(plan,taskId);
   const library=plan.library??{items:[],folders:[]};
-  const links=taskLinks(library);
+  const links=taskLinks(library),sourceTasks=taskLinks(library,true);
   const needle=query?.toLowerCase();
   const found=library.items.filter(item=>{
     if(recordId!==undefined&&item.id!==recordId)return false;
     if(taskId!==undefined&&!links.get(item.id)?.includes(taskId))return false;
     return !needle||[item.title,item.type,item.folder,item.section].join(" ").toLowerCase().includes(needle);
   });
-  return {total:found.length,offset,items:found.slice(offset,offset+limit).map(item=>describe(item,links))};
+  return {total:found.length,offset,items:found.slice(offset,offset+limit).map(item=>describe(item,links,sourceTasks))};
 }
 
 export function editDocument(plan,patch,listed){

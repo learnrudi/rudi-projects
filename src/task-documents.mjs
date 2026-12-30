@@ -19,7 +19,7 @@ function indexTaskDocuments(){
   const visible=taskDocumentsVisible();
   allowFirstDocument=visible&&tabLevel("library")==="edit"&&!!editableScheduleTab();
   if(!visible)return;
-  for(const {taskId} of plan.library?.taskLinks??[]){
+  for(const {taskId} of scopedPlan.library?.taskLinks??[]){
     taskDocumentCounts.set(taskId,(taskDocumentCounts.get(taskId)??0)+1);
   }
 }
@@ -65,6 +65,15 @@ function focusTaskPaperclip(task){
   clip?.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 
+// Persist just this occurrence and its source links during a paperclip edit.
+function occurrencePlan(task){
+  if(!chosenWeek||plan.tasks.some(t=>t.id===task.id))return plan;
+  const week=editableWeek();
+  const extra=week.tasks.slice(plan.tasks.length).filter(t=>t.id===task.id);
+  const tasks=plan.tasks.concat(extra);
+  return {...plan,tasks,library:retainTaskLinks(week.library,tasks)};
+}
+
 function showLinkedDocuments(task){
   if(!taskDocumentsVisible())return;
   const dialog=add(document.body,"dialog","linkedDocuments");
@@ -78,9 +87,9 @@ function showLinkedDocuments(task){
   const original=plan,writable=canAttachHere();
   function unlink(doc){
     checkScheduleDocuments(original);
-    const library=currentLibrary();
+    const base=occurrencePlan(task),library=base.library;
     const remaining=library.taskLinks.filter(link=>link.taskId!==task.id||link.documentId!==doc.id);
-    saveLibrary(withTaskLinks(library,remaining));
+    commit(validatePlan({...base,library:withTaskLinks(library,remaining)}));
     dialog.close();
     focusTaskPaperclip(task);
   }
@@ -96,15 +105,13 @@ function linkedDocumentIds(links,taskId){
 // The paperclip saves the new relationships in one edit, independent of the task form.
 function attachFromSchedule(task,list){
   if(!canAttachHere())return;
-  const original=plan,library=currentLibrary(),links=library.taskLinks??[];
+  const original=plan,base=occurrencePlan(task),library=base.library??currentLibrary(),links=library.taskLinks??[];
   const selected=linkedDocumentIds(links,task.id);
   const picker=pickTaskDocuments(library,selected,(ids,doc)=>{
     checkScheduleDocuments(original);
     const items=doc?[...library.items,doc]:library.items;
     const next=links.concat([...ids].map(documentId=>({taskId:task.id,documentId})));
-    // Only persist the selected occurrence when this is a generated weekly task.
-    const extra=editableWeek().tasks.slice(plan.tasks.length).filter(item=>item.id===task.id);
-    commit(validatePlan({...plan,tasks:plan.tasks.concat(extra),library:withTaskLinks({...library,items},next)}));
+    commit(validatePlan({...base,library:withTaskLinks({...library,items},next)}));
     picker.addEventListener("close",()=>{
       list?.close();
       focusTaskPaperclip(task);
@@ -164,7 +171,7 @@ function taskResources(parent,task,notes,writable){
 // The task form stages edits until Save. The paperclip supplies an immediate unlink action.
 function taskDocuments(parent,task,writable,unlinkNow,resources){
   if(!taskDocumentsVisible())return;
-  const library=currentLibrary();
+  const library=scopedPlan.library??currentLibrary();
   const links=library.taskLinks??[];
   const selected=linkedDocumentIds(links,task.id);
   if(!writable&&!selected.size&&!resources)return;
@@ -179,16 +186,22 @@ function taskDocuments(parent,task,writable,unlinkNow,resources){
   hint.setAttribute("role","status");
   if(unlinkNow)add(area,"p","taskDocHint","Unlinked documents stay in the Library.");
   const original=new Set(selected);
-  const changed=()=>original.size!==selected.size||[...selected].some(id=>!original.has(id));
+  const originalSources=linkedDocumentIds(links.filter(link=>link.source),task.id);
+  const sources=new Set(originalSources);
+  const changed=()=>original.size!==selected.size||[...selected].some(id=>!original.has(id))||
+    sources.size!==originalSources.size||[...sources].some(id=>!originalSources.has(id));
+  function checkDuplicateUrls(added){
+    const urls=new Set(items().filter(item=>selected.has(item.id)&&item.url).map(item=>new URL(item.url).href));
+    for(const item of added){
+      if(!item.url)continue;
+      const url=new URL(item.url).href;
+      if(urls.has(url))throw Error("That link is already on this task.");
+      urls.add(url);
+    }
+  }
   if(writable){
     function stage(ids,doc,file){
-      const urls=new Set(items().filter(item=>selected.has(item.id)&&item.url).map(item=>new URL(item.url).href));
-      for(const item of doc?[doc]:items().filter(item=>ids.has(item.id))){
-        if(!item.url)continue;
-        const url=new URL(item.url).href;
-        if(urls.has(url))throw Error("That link is already on this task.");
-        urls.add(url);
-      }
+      checkDuplicateUrls(doc?[doc]:items().filter(item=>ids.has(item.id)));
       if(doc)staged.set(doc.id,doc);
       if(file)uploads.set(doc.id,file);
       for(const id of ids)selected.add(id);
@@ -236,6 +249,7 @@ function taskDocuments(parent,task,writable,unlinkNow,resources){
           return;
         }
         selected.delete(doc.id);
+        sources.delete(doc.id);
         const draft=staged.delete(doc.id);
         uploads.delete(doc.id);
         refresh(draft?"Removed from draft.":"Unlinked from this task. The document stays in the Library.");
@@ -245,17 +259,32 @@ function taskDocuments(parent,task,writable,unlinkNow,resources){
       unlink.textContent=unlinkNow?"Unlink":"×";
     }
     resources?.refresh();
+    if(message)parent.dispatchEvent(new Event("documentschanged",{bubbles:true}));
     const count=list.childElementCount;
     title.textContent="Documents ("+count+")";
     hint.textContent=message||(count?"":"No documents linked.");
   }
   refresh();
   return {
-    header,
+    header,items,sources,writable,
+    setSources(ids){
+      if(!writable||!taskDocumentsVisible()||tabLevel("library")!=="edit")
+        throw Error("Reopen the task to check Library access.");
+      if(sources.size===ids.length&&ids.every(id=>sources.has(id)))return;
+      const existing=new Map(items().map(doc=>[doc.id,doc]));
+      if(ids.some(id=>!existing.has(id)))throw Error("Reopen the task to refresh the Library.");
+      checkDuplicateUrls(ids.filter(id=>!selected.has(id)).map(id=>existing.get(id)));
+      sources.clear();
+      for(const id of ids){
+        selected.add(id);
+        sources.add(id);
+      }
+      refresh("Save the task to keep your changes.");
+    },
     apply(next){
       if(!changed())return next;
       const remaining=links.filter(link=>link.taskId!==task.id);
-      for(const documentId of selected)remaining.push({taskId:task.id,documentId});
+      for(const documentId of selected)remaining.push({taskId:task.id,documentId,...(sources.has(documentId)?{source:true}:{})});
       const updated=withTaskLinks({...library,items:items()},remaining);
       return validatePlan({...next,library:updated});
     },
@@ -286,7 +315,7 @@ function documentPicker(heading){
 }
 
 // Both directions use the same searchable list. Filtering never changes the checked IDs.
-function chooseLinks({dialog,body},{rows,initial=new Set(),placeholder,empty,saveLabel,save,onChange}){
+function chooseLinks({dialog,body},{rows,initial=new Set(),placeholder,empty,saveLabel,save,onChange,clearable=false}){
   const selected=new Set(initial);
   const search=add(body,"input","taskDocSearch");
   search.type="search";
@@ -296,6 +325,11 @@ function chooseLinks({dialog,body},{rows,initial=new Set(),placeholder,empty,sav
   const hint=add(body,"div","taskDocHint");
   hint.setAttribute("role","status");
   const actions=drawerActions(body,"Cancel",dialog);
+  const clear=clearable?action(actions,"Clear all",()=>{
+    selected.clear();
+    results();
+    update();
+  },"taskDocAdd clearSources"):null;
   const confirm=action(actions,saveLabel,()=>{
     try{
       save(selected);
@@ -305,15 +339,19 @@ function chooseLinks({dialog,body},{rows,initial=new Set(),placeholder,empty,sav
     }
   },"saveEdit");
   function update(){
+    if(clear)clear.disabled=!selected.size;
     confirm.disabled=selected.size===initial.size&&[...selected].every(id=>initial.has(id));
-    if(onChange)onChange(selected,confirm);
+    if(onChange)onChange(selected,confirm,update,hint);
     else hint.textContent=selected.size+" selected";
   }
   function results(){
     list.replaceChildren();
     const query=search.value.trim().toLowerCase();
-    for(const {id,name,detail,extra} of rows){
-      if(query&&![name,detail,extra].join(" ").toLowerCase().includes(query))continue;
+    let previous;
+    for(const {id,name,detail,extra,group,field} of rows){
+      if(query&&![name,detail,extra,group].join(" ").toLowerCase().includes(query))continue;
+      if(group&&group!==previous)add(list,"h3","sourceGroup",group);
+      previous=group;
       const label=add(list,"label");
       const check=add(label,"input");
       check.type="checkbox";
@@ -324,8 +362,9 @@ function chooseLinks({dialog,body},{rows,initial=new Set(),placeholder,empty,sav
         update();
       };
       const text=add(label,"span","",name);
-      add(text,"span","libraryDetail",detail);
+      if(detail)add(text,"span","libraryDetail",detail);
       if(extra)label.title=extra;
+      if(field)list.append(field);
     }
     if(!list.childElementCount)add(list,"p","",query?empty.noMatches:empty.none);
   }
@@ -369,9 +408,9 @@ function pickTaskDocuments(library,selected,attach,quickTask){
 function assignDocument(library,doc){
   const picker=documentPicker("Assign to tasks");
   add(picker.body,"p","taskDocSubject",doc.title);
-  const links=library.taskLinks??[];
+  const week=editableWeek(),tasks=week.tasks;
+  const links=week.library?.taskLinks??[];
   const initial=new Set(links.filter(link=>link.documentId===doc.id).map(link=>link.taskId));
-  const tasks=editableWeek().tasks;
   const byId=new Map(tasks.map(task=>[task.id,task]));
   const rows=tasks.map(task=>{
     const parent=byId.get(task.parentId);
@@ -387,9 +426,10 @@ function assignDocument(library,doc){
         throw Error("This Library has changed. Reopen the document and try again.");
       const next=links.filter(link=>link.documentId!==doc.id||selected.has(link.taskId));
       for(const taskId of selected)if(!initial.has(taskId))next.push({taskId,documentId:doc.id});
-      // Only materialize a generated weekly occurrence if it was selected.
-      const extra=tasks.slice(plan.tasks.length).filter(task=>selected.has(task.id));
-      commit(validatePlan({...plan,tasks:plan.tasks.concat(extra),library:withTaskLinks(library,next)}));
+      // Only persist generated occurrences whose link actually changed.
+      const extra=tasks.slice(plan.tasks.length).filter(task=>selected.has(task.id)!==initial.has(task.id));
+      const saved=plan.tasks.concat(extra);
+      commit(validatePlan({...plan,tasks:saved,library:retainTaskLinks(withTaskLinks(library,next),saved)}));
       picker.dialog.addEventListener("close",()=>{
         const records=get("records");
         const toggle=records.querySelector('[data-library-item="'+doc.id+'"]');

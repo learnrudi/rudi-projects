@@ -18,7 +18,7 @@
   #chart .contextOnly .taskTitle {color:var(--sub)}
   #chart .contextOnly :is(.fromCell,.endCell) {visibility:hidden}
   #chart .job button.badge {min-height:var(--control-compact);min-width:var(--control-compact);font-size:12px}
-  #chart .job :is(.roleLabel,.assigneeLabel,.badge):enabled:hover {text-decoration:underline;text-underline-offset:3px}
+  #chart .job :is(.assigneeLabel,.badge):enabled:hover {text-decoration:underline;text-underline-offset:3px}
   #chart.filtered .subtasks>.addSubtask {display:none}
   #chart:not(.listing) .subtasks::before {z-index:2;translate:var(--scroll-x,0) 0}
   #chart:not(.listing) .subtasks>.addSubtask {position:sticky;left:0}
@@ -38,7 +38,7 @@
   .timeTools>.taskFilters .filterCaption {display:none}
   .timeTools>.taskFilters {gap:5px}
 }
-/* Use the same role and assignment columns in either view. */
+/* Keep the assignment column aligned across Tasks and Gantt. */
 .job {cursor:pointer;user-select:none;-webkit-user-select:none}
 .job .name,.job .lead {text-align:left}
 .job .name {font-size:inherit}
@@ -51,37 +51,30 @@
 #chart .contextOnly .name {font-weight:400}
 #chart .contextOnly .childCount {display:none}
 .lead .muted {color:var(--sub);opacity:.75}
-.roleLabel,.assigneeLabel {display:block;white-space:normal;overflow-wrap:anywhere}
-#chart.rolesOnly .axislead span+span {display:none}
-#chart.rolesOnly :is(.axislead,.job .lead) {grid-template-columns:minmax(0,1fr)}
-#chart.rolesOnly .job .roleLabel {max-width:100%}
-@media screen and (min-width:681px) {
-  #schedule #chart.rolesOnly {--people:clamp(116px,15vw,170px)}
-}
+.assigneeLabel {display:block;white-space:normal;overflow-wrap:anywhere}
 .agentName::before {content:"◇";margin-right:4px;font-weight:650;color:var(--deep-teal)}
 @media screen and (min-width:681px) {
-  #chart {--task-col:284px;--people:270px;--axis:var(--task-col) var(--people) minmax(0,1fr)}
+  #chart {--task-col:clamp(284px,25vw,360px);--people:clamp(148px,15vw,196px);--axis:var(--task-col) var(--people) minmax(0,1fr)}
   #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(2,minmax(102px,1fr)) minmax(95px,.95fr)}
-  #chart :is(.axislead,.job .lead) {display:grid;grid-template-columns:46% 54%;align-items:stretch;padding:3px 0;min-width:0}
+  #chart :is(.axislead,.job .lead) {display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;padding:3px 0;min-width:0}
   #chart :is(.axislead,.job .lead)>* {min-width:0;padding-inline:8px 5px}
   #chart :is(.axislead,.job .lead)>span {align-self:center}
   #chart.listing .axis {min-height:47px}
   #chart.listing .badge {white-space:normal;text-align:left}
 }
 @media screen and (min-width:891px) and (max-width:1150px) {
-  #chart {--task-col:256px;--people:222px}
+  #chart {--task-col:256px}
 }
 @media screen and (max-width:680px) {
   #chart .job .lead {display:flex;min-width:0;align-items:stretch;gap:6px;font-size:11px;line-height:1.25;grid-column:1;grid-row:2;padding:0 5px 3px var(--indent)}
-  #chart .job .roleLabel {max-width:50%}
-  #chart .job .roleLabel::before {content:"Role · ";font-weight:550}
   #chart .job .lead button {min-height:26px;padding-inline:3px}
   #chart .job .assigneeLabel::before {content:"Assigned to · ";font-weight:550;color:var(--sub)}
+  #chart.reviewed .job .assigneeLabel::before {content:"Team · "}
   #chart .subtask .job .lead {padding-left:calc(var(--indent) + 10px)}
   #chart.listing .taskLine .job {padding-block:0}
 }
 @media screen and (min-width:681px) and (max-width:890px) {
-  #chart {--task-col:232px;--people:198px}
+  #chart {--task-col:232px;--people:128px}
   #chart.listing .columns {grid-template-columns:var(--task-col) var(--people) repeat(3,minmax(0,1fr))}
   #chart .job {min-height:44px;grid-template-rows:auto}
   #chart .job .track {grid-column:3;grid-row:1}
@@ -98,7 +91,7 @@
 /* Labels and bars share the same sticky offsets. With the fold commands in
    the options sheet, the work column can give more room to the calendar. */
 @media screen and (min-width:681px) and (max-width:1240px), screen and (min-width:681px) and (any-pointer:coarse) {
-  .compactTools~#chart:not(.listing) {--task-col:clamp(176px,25vw,245px);--people:clamp(174px,23vw,225px)}
+  .compactTools~#chart:not(.listing) {--task-col:clamp(176px,25vw,245px);--people:clamp(124px,16vw,160px)}
   .compactTools~#chart:not(:has(.taskFold)) {--indent:12px}
   .compactTools~#chart :is(.axislead,.job .lead)>* {padding-inline:4px}
   .compactTools~#chart .job {min-height:48px}
@@ -170,8 +163,7 @@
   #chart:not(.listing) .job .lead {align-self:flex-start;max-width:var(--chart-width,100%);padding-bottom:0}
   #chart.listing .axisname {min-height:30px}
   #chart.listing .axis {display:block}
-  .page:has(#details) #chart.listing .axis::after {display:flex;align-items:center;height:53px;content:"Role   ·   Assigned to   ·   Dates   ·   Status";font-size:12px;color:var(--sub);padding-left:12px;white-space:pre;border-top:1px solid var(--line)}
-  .page:has(#details) #chart.listing.rolesOnly .axis::after {content:"Role   ·   Dates   ·   Status"}
+  .page:has(#details) #chart.listing .axis::after {display:flex;align-items:center;height:53px;content:"Team   ·   Dates   ·   Status";font-size:12px;color:var(--sub);padding-left:12px;white-space:pre;border-top:1px solid var(--line)}
   .actions .exitPreview {font-size:11px}
 }
 
@@ -187,7 +179,6 @@
 .pickerClose {font-size:20px;width:var(--control);height:var(--control);flex:none}
 .pickerMessage:empty {display:none}
 .pickerMessage,.pickerMeta {display:block;color:var(--sub);margin:1px 0 7px;overflow-wrap:anywhere}
-.customRole {font:inherit;color:inherit;background:transparent;padding:8px;border:0;border-bottom:1px solid var(--line);width:100%}
 .pickerChoice:disabled {opacity:.55;cursor:default}
 .pickerField {font-size:12px;color:var(--sub);font-weight:550;margin:10px 0 5px}
 .pickerField select {width:75%;min-width:0;padding:6px 7px;background:var(--page);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:inherit;font-weight:400}

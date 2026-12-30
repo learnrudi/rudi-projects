@@ -9,6 +9,15 @@ function clean(value,label,limit,required=true) {
     throw Error("Enter a valid " + label + " (up to " + limit + " characters).");
   return value.trim();
 }
+// Selected labels are durable task context even when the Settings catalog changes.
+function connectionLabels(setup){
+  if(!setup||typeof setup!=="object"||Array.isArray(setup)||
+      Object.keys(setup).some(key=>!["connectors","sources"].includes(key)))
+    throw Error("Invalid initiative connections.");
+  const connectors=clean(setup.connectors??"","connectors",600,false);
+  const sources=clean(setup.sources??"","data sources",600,false);
+  if(connectors||sources)return {connectors,sources};
+}
 export const planTypes=["project","campaign","role"];
 // Files without explicit capabilities retain their original template behavior.
 export function capabilitiesFor(plan){
@@ -98,6 +107,10 @@ function validateTask(task,from,to,type) {
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
   if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require an operation.");
   const fields=scheduleFields(task,type);
+  if(task.sourceLabels!==undefined){
+    const labels=connectionLabels(task.sourceLabels);
+    if(labels)fields.sourceLabels=labels;
+  }
   if(fields.cadence&&hasPrerequisites(task))throw Error("Repeating work can't wait for another project.");
   if(status==="Done"){
     if(task.lastOpen && statuses.includes(task.lastOpen)&&task.lastOpen!=="Done")fields.lastOpen=task.lastOpen;
@@ -280,6 +293,7 @@ const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pp
 // Older open tabs can save a plan after discarding fields they do not recognize.
 export function dropsSavedFields(before,input){
   if(before.automation&&!input.plan?.automation)return true;
+  if(hasTaskSources(before)&&input.supportsTaskSources!==true)return true;
   if(before.connections&&input.supportsConnections!==true&&
       !input.plan?.connections?.connectors&&!input.plan?.connections?.sources)return true;
   return before.library?.taskLinks?.length&&!input.plan?.library?.taskLinks?.length&&input.supportsTaskLinks!==true;
@@ -343,7 +357,8 @@ function validateLibrary(library,sections,listed,tasks) {
     const key=taskId+":"+documentId;
     if(seen.has(key))throw Error("This document is already linked to the task.");
     seen.add(key);
-    return {taskId,documentId};
+    if(link.source!==undefined&&typeof link.source!=="boolean")throw Error("Invalid Library source.");
+    return link.source?{taskId,documentId,source:true}:{taskId,documentId};
   });
   return withTaskLinks({folders,items},links);
 }
@@ -371,13 +386,8 @@ export function validatePlan(plan,listed=listedFiles) {
   }
   // Private setup labels only. No account identifiers, tokens or connection state.
   if(plan.connections!==undefined){
-    const setup=plan.connections;
-    if(!setup||typeof setup!=="object"||Array.isArray(setup)||
-        Object.keys(setup).some(key=>!["connectors","sources"].includes(key)))
-      throw Error("Invalid initiative connections.");
-    const connectors=clean(setup.connectors??"","connectors",600,false);
-    const sources=clean(setup.sources??"","data sources",600,false);
-    if(connectors||sources)result.connections={connectors,sources};
+    const labels=connectionLabels(plan.connections);
+    if(labels)result.connections=labels;
   }
   if(plan.capabilities!==undefined){
     result.capabilities=checkedCapabilities(result.type,plan.capabilities);
@@ -492,10 +502,14 @@ export function shiftDates(plan,task,mode,delta) {
 // with or without a finish. Version 4 protects task documents, including plans with prerequisites.
 // Version 5 protects initiative connection labels, with or without task documents.
 // Version 6 protects local Operation workflows and run evidence.
-export const planVersions=[1,2,3,4,5,6];
+// Version 7 is reserved for the company demo's meeting times. Version 8 protects task sources.
+function hasTaskSources(plan){
+  return plan.tasks.some(t=>t.sourceLabels)||!!plan.library?.taskLinks?.some(link=>link.source);
+}
+export const planVersions=[1,2,3,4,5,6,8];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=valid.automation?6:valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=hasTaskSources(valid)?8:valid.automation?6:valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -504,7 +518,8 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
-  if ((version===6)!==!!valid.automation)throw Error("Workflow data does not match the file version.");
+  if((version===8)!==hasTaskSources(valid))throw Error("Task sources do not match the file version.");
+  if(version<8&&(version===6)!==!!valid.automation)throw Error("Workflow data does not match the file version.");
   if (version<6&&(version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
   if (version<5&&(version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
   if (version===3 && !planHasPrerequisites(valid)) throw Error("This plan is missing its saved prerequisites.");

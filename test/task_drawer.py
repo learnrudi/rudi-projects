@@ -14,7 +14,7 @@ let plan=createPlan("Spring launch","2027-02");
 const profile={client:"Example",title:"Public schedule",updated:"2027-01-15",period:"Q1",activities:[]};
 for (const id of ["a","b"]) {
   const row={id,kind:"work",team:"Design",group:"Launch",title:id==="a"?"Write brief":"Check draft"};
-  plan=updateTask(plan,{id,kind:row.kind,group:row.group,name:row.title,assignee:"Ari",lead:"Design",
+  plan=updateTask(plan,{id,kind:row.kind,group:row.group,name:row.title,assignee:"Ari",lead:"Legacy responsibility",
     status:"Planned",start:"2027-02-01",end:"2027-02-12",needs:id==="a"?[]:["a"],notes:"Private notes"});
   profile.activities.push(row);
 }
@@ -33,6 +33,8 @@ with sync_playwright() as pw:
             for tab in ["gantt","list"]:
                 page.locator("#"+tab+"Tab").click()
                 row=page.locator('[data-task="b"]')
+                assert "Legacy responsibility" not in row.inner_text()
+                assert not row.locator(".roleLabel").count()
                 row.press("Enter")
                 drawer=page.get_by_role("dialog")
                 box=drawer.bounding_box()
@@ -43,9 +45,12 @@ with sync_playwright() as pw:
                 if editing:
                     assert drawer.get_by_label("Notes",exact=True).input_value()=="Private notes"
                     assert drawer.locator(".saveEdit").is_visible()
+                    assert not drawer.get_by_label("Role",exact=True).count()
+                    assert drawer.get_by_label("Assigned to",exact=True).input_value()=="Ari"
                 else:
                     assert not drawer.locator("input,textarea,select,form,[contenteditable]").count()
                     assert "Private notes" not in page.content()
+                    assert "Legacy responsibility" not in page.content()
                     assert "Design" in drawer.inner_text()
                     drawer.get_by_role("button",name="Write brief",exact=False).click()
                     assert drawer.get_by_role("heading",name="Write brief",exact=True).is_visible()

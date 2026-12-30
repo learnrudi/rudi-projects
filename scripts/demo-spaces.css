@@ -16,7 +16,9 @@
     .dashboard header .workspaceLink img {border:0;padding:0}
     .dashboard header .demoIdentity {gap:12px}
     header .actions .spaceSwitch {margin-right:3px}
-    header .actions .spaceSwitch :first-child,header .actions .spaceSwitch::before {display:none}
+    body:not(.personalProject) header .actions .spaceSwitch strong,
+    body:not(.personalProject) header .actions .spaceSwitch::before {display:none}
+    .personalProject header .spaceSwitch {gap:5px}
   }
   @media (max-width:385px) {
     .dashboard header .demoIdentity>span {display:none}
@@ -28,5 +30,11 @@
     header .identity .demoHome {justify-content:center;margin-inline:-5px}
     header .actions .spaceSwitch {margin-inline:4px}
   }
+  @media (max-width:360px) {
+    .personalProject header .actions .spaceSwitch {margin:0;gap:3px;font-size:12px}
+  }
 }
 @media print {.spaceSwitch {display:none}}
+
+.personalMissing {padding:36px;font:15px/1.5 system-ui}
+.personalMissing a {color:var(--deep-teal);text-decoration:underline}

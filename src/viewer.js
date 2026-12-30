@@ -31,7 +31,7 @@ function reviewedPlan(){
     strategy:workspace.strategy,target:workspace.target,
     briefSections:workspace.sections,reviews:review.meetings.map(date=>({date,name:workspace.reviews?.[date]})),caveat:review.caveat,branding:workspace.branding,
     team:members.map(person=>({...person,type:workspace.team?.length?"human":"team"})),
-    tasks:review.rows.map(row=>({id:row.id,group:review.groups[row.group],name:row.title,lead:row.team,
+    tasks:review.rows.map(row=>({id:row.id,group:review.groups[row.group],name:row.title,teamLabel:row.team,
       kind:row.kind,status:row.status,start:row.start,end:row.end,needs:row.needs,assignee:""})),
     library:reviewedLibrary(),next:review.next};
 }
@@ -52,7 +52,7 @@ function attentionItems(work){
     if(task.status==="Blocked")label="Blocked";
     else if(task.status==="In progress")label="Active";
     else if(task.id===next)label=task.kind==="decision"?"Decision":"Ready";
-    if(label)items.push({label,name:task.name,owner:task.lead,date:task.end,open:()=>showTask(task)});
+    if(label)items.push({label,name:task.name,owner:task.teamLabel,date:task.end,open:()=>showTask(task)});
   }
   return items;
 }
@@ -61,7 +61,7 @@ function showTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[review.groups.indexOf(t.group)%palette.length][0],t.id);
   reviewTask(t);
   const summary=add(content,"dl","taskSummary");
-  for(const [label,value] of [["Team",t.lead],["Status",t.status]]){
+  for(const [label,value] of [["Team",t.teamLabel],["Status",t.status]]){
     if(!value)continue;
     add(summary,"dt","",label);
     add(summary,"dd","",value);
@@ -78,6 +78,9 @@ function showTask(t){
 if(!viewKeys().length){
   document.body.replaceChildren("Access unavailable.");
 }else{
+  Object.assign(scheduleOwners,{filter:"team",all:"All teams",values:t=>[t.teamLabel],display:t=>t.teamLabel});
+  document.querySelector(".axislead span").textContent="Team";
+  get("chart").classList.add("reviewed");
   plan=reviewedPlan();
   section=viewKeys()[0];
   get("storageNote").textContent="View only · "+review.client+" · Updated "+review.updated;

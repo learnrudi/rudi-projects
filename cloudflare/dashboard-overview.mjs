@@ -180,7 +180,7 @@ function supervision(layout,view){
   const agents=surface(layout,"AI teammates I supervise");
   previewRows(agents,"AI teammates I supervise",view.agents,(area,agent)=>{
     const row=link(area,"",profileHref(agent),"workLine");
-    lineText(row,agent.name,[agent.role,agent.initiative].filter(Boolean).join(" · "));
+    lineText(row,agent.name,agent.initiative);
   },"No supervised AI teammates in linked initiatives.");
 }
 

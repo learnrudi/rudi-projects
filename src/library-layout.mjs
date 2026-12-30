@@ -39,9 +39,11 @@ function libraryDocument(target,doc,file){
   const external=!file&&doc.url;
   controlIcon(symbol,external?"link":"sheet");
   const label=add(target,"span","libraryLabel");
-  add(label,"span","libraryTitle",doc.title);
+  const title=add(label,"span","libraryTitle",doc.title);
+  const card=target.classList.contains("fileLine");
+  if(card)title.title=doc.title;
   const kind=doc.type||(file?fileKind(file):documentKind(doc));
-  const detail=external?kind+" · "+new URL(doc.url).host+"\u00a0↗":kind;
+  const detail=external&&!card?kind+" · "+new URL(doc.url).host+"\u00a0↗":kind;
   add(label,"span","libraryDetail",detail);
   if(file)target.closest("button").title=file.filename;
   if(external)target.closest("a").title=doc.url;
@@ -77,25 +79,71 @@ function libraryTasks(parent,doc,sources){
   const entries=sources.get(doc.id);
   if(!entries)return;
   const links=add(parent,"div","libraryTasks");
-  for(const {task,tab} of entries){
-    const name=plan.type==="role"?task.name+" · "+task.start:task.name;
-    action(links,"↳ "+name,()=>{
-      if(plan.type==="role"){chosenWeek=monday(task.start);render()}
-      selectSection(tab);
-      showTask(task);
-    },"libraryTask").title=task.group+" · "+rangeLabel(task);
+  const dated=plan.type==="role";
+  const label=task=>dated&&task.start?task.name+" · "+cloudDate(task.start):task.name;
+  function open({task,tab}){
+    if(dated&&task.start){chosenWeek=monday(task.start);render()}
+    selectSection(tab);
+    showTask(task);
   }
+  // Keep the direct path for a single link. Multiple links share one anchored picker.
+  if(entries.length===1){
+    const name=label(entries[0].task);
+    const single=action(links,"1 task",()=>open(entries[0]),"libraryTask taskCount");
+    single.title=name;
+    single.setAttribute("aria-label","1 task · "+name);
+    return;
+  }
+  const count=action(links,entries.length+" tasks",null,"taskCount taskPicker");
+  count.setAttribute("aria-description","Related tasks for "+doc.title);
+  const list=add(links,"div","libraryTaskList");
+  list.popover="auto";
+  list.setAttribute("role","group");
+  list.setAttribute("aria-label","Related tasks for "+doc.title);
+  count.popoverTargetElement=list;
+  for(const entry of entries){
+    const task=entry.task;
+    const item=button(list,"libraryTask",label(task),()=>{
+      list.hidePopover();
+      open(entry);
+    });
+    item.title=task.group+" · "+rangeLabel(task);
+    add(item,"span","",task.name);
+    if(dated&&task.start)add(item,"small","",cloudDate(task.start));
+  }
+  list.onkeydown=event=>{
+    if(event.key!=="Escape")return;
+    event.preventDefault();
+    event.stopPropagation();
+    list.hidePopover();
+    count.focus({preventScroll:true});
+  };
+  list.ontoggle=()=>{
+    if(!list.matches(":popover-open"))return;
+    const box=count.getBoundingClientRect();
+    const above=box.bottom+list.scrollHeight+12>innerHeight&&box.top>innerHeight-box.bottom;
+    const space=above?box.top:innerHeight-box.bottom;
+    list.style.maxHeight=Math.min(340,space-12)+"px";
+    list.style.top=(above?box.top-list.offsetHeight-4:box.bottom+4)+"px";
+    list.style.left=Math.min(innerWidth-list.offsetWidth-8,Math.max(8,box.right-list.offsetWidth))+"px";
+    list.scrollTop=0;
+    list.firstElementChild.focus({preventScroll:true});
+  };
 }
 
 function libraryCard(card,target,thumb,doc,file,sources){
-  if(file?.data&&fileKind(file)==="TXT"){
+  if(!file&&doc.url){
+    thumb.replaceChildren();
+    add(thumb,"span","libraryDomain",new URL(doc.url).host+"\u00a0↗");
+  }else if(file?.data&&fileKind(file)==="TXT"){
     // Display only text already embedded in the file. Never fetch a link.
     const bytes=Uint8Array.from(atob(file.data.slice(0,512)),c=>c.charCodeAt(0));
     thumb.replaceChildren();
-    add(thumb,"span","libraryExcerpt",new TextDecoder().decode(bytes));
+    add(thumb,"span","libraryExcerpt",new TextDecoder().decode(bytes).replace(/\s+/g," ").trim());
   }else if(!file||!/\.(pdf|png|jpe?g)$/i.test(file.filename))thumb.hidden=true;
-  libraryLocation(target,doc);
-  libraryTasks(card,doc,sources);
+  const meta=add(card,"div","libraryMeta");
+  libraryLocation(meta,doc);
+  libraryTasks(meta,doc,sources);
 }
 
 // Expansion belongs to the current Library visit. Search and filters always reveal their matches.

@@ -10,6 +10,9 @@ function optionalTabs(){
 const workLayouts={gantt:"Gantt",list:"Task list",board:"Board",calendar:"Calendar"};
 const defaultLayouts={show:["gantt","list","board"],first:"overview"};
 let layoutPrefs=defaultLayouts,taskLayout="list";
+function showSourceColumn(){
+  return layoutPrefs.sources?.[plan.type]??(plan.type==="role");
+}
 const layoutKey="rudi:work-views:v1:"+location.pathname+location.search;
 function workViews(){
   if(!previewSession)return layoutPrefs.show;
@@ -27,6 +30,8 @@ function restoreLayouts(){
     }
     const show=Object.keys(workLayouts).filter(key=>saved.show.includes(key));
     if(show.length)layoutPrefs={show,first:show.includes(saved.first)?saved.first:"overview"};
+    const sources=Object.fromEntries(planTypes.filter(type=>typeof saved.sources?.[type]==="boolean").map(type=>[type,saved.sources[type]]));
+    if(Object.keys(sources).length)layoutPrefs.sources=sources;
   }catch{ /* A private browser or an old preference can start with the defaults. */ }
   taskLayout=layoutPrefs.first==="board"||!workViews().includes("list")?"board":"list";
   if(section==="overview")section=layoutTab(layoutPrefs.first);
@@ -37,6 +42,12 @@ function workViewControls(form){
   add(group,"p","","For this initiative in this browser. List and Board appear under Tasks.");
   const row=add(group,"div","workViewChoices");
   const checks=new Map();
+  const columns=add(group,"div","workViewChoices taskColumnChoices");
+  const sourceLabel=add(columns,"label");
+  const sources=add(sourceLabel,"input");
+  sources.type="checkbox";
+  sources.checked=showSourceColumn();
+  add(sourceLabel,"span","","Show Data sources in the task list");
   const label=add(group,"label","openingView","Open first");
   const menu=timeSelect(label,"Open first",Object.entries({overview:"Overview",...workLayouts}));
   const selected=()=>[...checks].filter(([,check])=>check.checked).map(([key])=>key);
@@ -64,7 +75,8 @@ function workViewControls(form){
   return ()=>{
     const show=selected();
     if(!show.length)throw Error("Choose at least one work view.");
-    const next={show,first:menu.value};
+    const next={...layoutPrefs,show,first:menu.value};
+    if(sources.checked!==showSourceColumn())next.sources={...layoutPrefs.sources,[plan.type]:sources.checked};
     if(JSON.stringify(next)===JSON.stringify(layoutPrefs))return false;
     try{localStorage.setItem(layoutKey,JSON.stringify(next))}
     catch{notice("Browser storage unavailable. These choices apply until you reload.")}

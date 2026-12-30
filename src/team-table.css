@@ -7,6 +7,13 @@
 .screen .viewHeading:has(.tabTitle) {justify-content:flex-end}
 .screen .viewHeading:has(.tabTitle):has(.viewActions:empty),
 .projectOverview .viewHeading:has(.tabTitle:only-child) {display:contents}
+#team .viewHeading:has(.tabTitle) {justify-content:flex-start;margin-bottom:2px}
+#team .viewActions {gap:8px}
+#team .viewActions .viewAction:first-child {padding-left:0}
+@media (min-width:681px) {
+  #team .directoryTools select {field-sizing:content;flex:0 1 auto;max-width:28%;min-width:88px}
+  #team .directoryTools input {max-width:360px;font-size:13px}
+}
 .directoryTools,.directoryStatus,.directoryTable {
   --dir-rule:var(--line,var(--rule));--dir-label:var(--sub,var(--muted));--dir-link:var(--action,var(--teal))
 }

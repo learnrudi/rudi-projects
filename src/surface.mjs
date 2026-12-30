@@ -400,10 +400,9 @@ function drawOverview(){
   add(group,"h3","","Team");
   const preview=plan.team.slice(0,5);
   for(const m of preview){
-    const role=m.role||m.type;
     const count=editing&&showsSchedule()?memberTasks(scopedPlan,m.name).length:null;
     const assigned=count===null?"":" · "+count+(count===1?" task":" tasks");
-    action(group,m.name+" · "+role+assigned,()=>editing?openTeamMember(m.name):selectSection("team"),"workLink");
+    action(group,m.name+assigned,()=>editing?openTeamMember(m.name):selectSection("team"),"workLink");
   }
   if(preview.length<plan.team.length)action(group,"View all "+plan.team.length+" members →",()=>selectSection("team"));
   else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));

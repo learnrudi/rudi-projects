@@ -75,6 +75,9 @@ def check_calendar(page):
     find = page.locator
     find('[data-control="week"]').click()
     expect(find(".calDay")).to_have_count(7)
+    summaries = find(".calSummary:visible")
+    expect(summaries).to_have_count(4)
+    assert summaries.evaluate_all("items => items.every(el => getComputedStyle(el).borderLeftWidth === '0px')")
     expect(find(".calDetails")).to_have_count(0)
     find(".calDay:enabled").first.click()
     expect(find("#panel .calDayList")).to_be_visible()
@@ -99,6 +102,17 @@ def check_calendar(page):
     expect(find(".taskPosition")).to_have_text("1 of 4")
     page.keyboard.press("Escape")
     expect(find(".calSummary").first).to_be_focused()
+    # A dialog's close event is queued. Focus moved to a date in between
+    # must survive the callback, or Enter will reopen the task instead.
+    find(".calSummary").first.click()
+    expect(panel).to_be_visible()
+    day.evaluate("""date => new Promise(resolve => {
+        const dialog=document.querySelector("#panel")
+        dialog.addEventListener("close", () => resolve(true), {once:true})
+        dialog.close()
+        date.focus()
+    })""")
+    expect(day).to_be_focused(timeout=1500)
     find(".calMore").click()
     expect(panel.locator(".calEntry")).to_have_count(4)
     expect(find("#detail-title")).to_have_text("Mon, Feb 1, 2027")
@@ -109,7 +123,9 @@ def check_calendar(page):
     find(".calSummary").first.click(timeout=2500)
     expect(find("#detail-title")).to_have_text("Review call")
     page.keyboard.press("Escape")
+    expect(find(".calSummary").first).to_be_focused()
     day.press("Enter")
+    expect(panel.locator(".calDayList")).to_be_visible()
     page.keyboard.press("Escape")
     expect(day).to_be_focused()
     find(".calMore").click(timeout=2500)

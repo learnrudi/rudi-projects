@@ -1,0 +1,36 @@
+--- a/locate.py
++++ b/locate.py
+@@ -24,3 +24,4 @@
+ # 4 adds task documents. 5 adds initiative connections.
+-VERSIONS = (1, 2, 3, 4, 5, 6)
++# 6 adds Operation workflows. 8 protects task sources. 7 is demo-only.
++VERSIONS = (1, 2, 3, 4, 5, 6, 8)
+ ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+@@ -207,7 +208,22 @@
+         raise ValueError("Unsupported plan file version")
+-    if version == 6 and (not isinstance(content, dict) or content.get("type") != "role"
+-                         or not isinstance(content.get("automation"), dict)
+-                         or not all(isinstance(content["automation"].get(key), list)
+-                                    for key in ("workflows", "runs"))):
+-        raise ValueError("Unsupported plan file version")
++    if version == 8:
++        if not isinstance(content, dict) or not isinstance(content.get("tasks"), list):
++            raise ValueError("Invalid task sources")
++        library = content.get("library", {})
++        links = library.get("taskLinks", []) if isinstance(library, dict) else None
++        labels = [task.get("sourceLabels") for task in content["tasks"]
++                  if isinstance(task, dict) and "sourceLabels" in task]
++        if (not isinstance(links, list)
++                or any(not isinstance(pair, dict) or set(pair) - {"connectors", "sources"}
++                       or not all(isinstance(text, str) for text in pair.values())
++                       or not any(text.strip() for text in pair.values()) for pair in labels)
++                or not (labels or any(isinstance(link, dict) and link.get("source") is True
++                                      for link in links))):
++            raise ValueError("Invalid task sources")
++    if version == 6 or (version == 8 and "automation" in content):
++        if (not isinstance(content, dict) or content.get("type") != "role"
++                or not isinstance(content.get("automation"), dict)
++                or not all(isinstance(content["automation"].get(key), list)
++                           for key in ("workflows", "runs"))):
++            raise ValueError("Unsupported plan file version")
+     plan = document.get("plan")

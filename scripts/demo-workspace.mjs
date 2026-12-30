@@ -13,7 +13,7 @@ export function demoWorkspace(plans,login){
     read("../cloudflare/workspace-controls.mjs"),read("../src/team-table.mjs"),
     read("../cloudflare/dashboard.mjs"),read("../cloudflare/dashboard-overview.mjs"),
     read("../cloudflare/dashboard-portfolio.mjs"),read("../cloudflare/portal-portfolio.mjs"),read("demo-spaces.mjs"),
-    read("demo-personal.mjs"),read("demo-dashboard.mjs")].join("\n");
+    read("demo-personal-data.mjs"),read("demo-personal-views.mjs"),read("demo-personal.mjs"),read("demo-dashboard.mjs")].join("\n");
   const samples=JSON.stringify(plans).replaceAll("<","\\u003c");
   const template=workspacePage("workspace-page.html");
   const start=template.indexOf('<details id="accountMenu"');

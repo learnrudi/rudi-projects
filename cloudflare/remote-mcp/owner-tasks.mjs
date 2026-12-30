@@ -10,10 +10,10 @@ export function ownerTasks(row,data,{taskId,commentOffset=0},{read,publicRef}){
     const {needs,waitingFor,ready,commentCount,prerequisites=[]}=facts.get(item.id);
     Object.assign(item,{needs,waitingFor,ready,commentCount,prerequisites:prerequisites.map(publicRef)});
     if(taskId!==item.id)continue;
-    const {notes,comments=[],completedOn,review,lead,sources}=plan.tasks.find(task=>task.id===taskId);
+    const {notes,comments=[],completedOn,review,lead,sources,sourceLabels}=plan.tasks.find(task=>task.id===taskId);
     const end=Math.max(0,comments.length-commentOffset);
     const start=Math.max(0,end-5);
-    Object.assign(item,{notes,completedOn,review,lead,sources,
+    Object.assign(item,{notes,completedOn,review,lead,sources,sourceLabels,
       children:plan.tasks.filter(task=>task.parentId===taskId).map(task=>task.id),
       comments:comments.slice(start,end).map(({text,at})=>({text,at})),
       nextCommentOffset:start?commentOffset+5:null});

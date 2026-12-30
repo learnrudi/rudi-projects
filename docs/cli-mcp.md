@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.42. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.43. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-workspace --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -82,7 +82,7 @@ Create an enabled deliverable or patch by deliverable.id. Optional owner, due (Y
 
 ## documents
 
-Page through local Library titles, types, placement and linked task IDs. Filter by taskId, recordId or query. No URLs or file contents.
+Page through local Library titles, types, placement and linked task IDs. Filter by taskId, recordId or query. sourceTaskIds identifies tasks using the item as a data source. No URLs or file contents.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ Use an empty object.
 
 ## read
 
-Read the local brief, connection labels, team, tasks and revision. Use paginated tools for records.
+Read the local brief, connection labels, team, tasks and revision. Task sourceLabels identify selected Settings labels. Use paginated tools for records.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |

@@ -49,8 +49,12 @@ The unchanged local CLI and stdio tool contract do not contain hosted merge tool
 | Campaign | `campaign` | Campaign Manager | Deliverables and optional prospects, sequences and pipeline |
 | Operation | `role` | Operations Manager | Job responsibilities, weekly work, recurring deliverables and optional workflows |
 
-Use **New operation** in the standalone editor for an Operation. **Role** in a task
-row describes the responsibility. **Assigned to** identifies the contributor.
+Use **New operation** in the standalone editor for an Operation. **Role** belongs
+to the Team profile. **Assigned to** identifies the task contributor.
+The editor copies selected Settings labels into each task’s sourceLabels.
+It marks a Library source on the existing task link, so a hidden Library
+reveals neither its document IDs nor its titles. These references use file
+format 8. Versions 7 and 9 are reserved for demo meeting times.
 A team group organizes profiles within one initiative. A business unit groups
 initiatives in a hosted organization.
 
@@ -58,7 +62,7 @@ For [Operation workflows](../SHARING.md#run-a-workflow-in-an-operation),
 `src/workflows.mjs` validates definitions and applies run transitions.
 `src/workflow-tools.mjs` supplies tool definitions for `src/mcp.mjs` and the
 owner Worker. Local files keep definitions and history in `automation` with
-format 6. Hosted Workspace and owner MCP share `cloudflare/operation-store.mjs`.
+format 6, or 8 when tasks include selected sources. Hosted Workspace and owner MCP share `cloudflare/operation-store.mjs`.
 It checks current owner membership, plan revision, workflow or run version
 and the active organization. D1 holds append-only revisions and retry receipts.
 R2 holds text results under the Operation and run ID. The Worker verifies each

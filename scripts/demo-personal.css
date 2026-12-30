@@ -1,42 +1,89 @@
-.personal {
-  --paper:#fffdf8;--sub:#50575c;--deep-teal:#196f65
-}
-.personal h1 {overflow-wrap:anywhere}
-.personal .personalAdd {display:flex;flex-wrap:nowrap;gap:8px;margin:2px 0 24px}
-.personal .personalAdd input {flex:1 1 0;min-width:0;padding-inline:12px;font-size:15px}
-.personal .personalAdd button {flex:none}
+.personal {--sub:var(--muted);--deep-teal:var(--teal)}
+.personal h1 {overflow-wrap:anywhere;margin-bottom:14px}
+.personal .personalAdd {display:flex;flex-wrap:nowrap;gap:10px;margin:0}
+.personalAdd input {flex:1 1 0;min-width:0;font-size:14px;background:transparent}
+.personalAdd button {flex:none;min-height:var(--control-primary);font-size:var(--control-label)}
+.personalAdd .primary {background:var(--teal)}
+.personal .workBlock .personalAdd {margin-top:10px}
+.personal .workBlock .personalAdd input {height:var(--control)}
 .personal :is(input,select):focus {outline:2px solid var(--teal);outline-offset:1px}
-.personal :is(button,a):focus-visible {outline:2px solid var(--teal);outline-offset:-2px;border-radius:4px}
-.personal .primary:hover {background:#263e5b;text-decoration:none}
-.personal .personalHeading {
-  display:flex;align-items:baseline;gap:8px;margin:22px 0 0;padding:0 0 8px;border-bottom:1px solid var(--rule);
-  font-size:15px;font-weight:600;letter-spacing:0
+.personal :is(button,a):focus-visible {outline-offset:-2px;border-radius:4px}
+.personalTools .personalAdd {width:min(44%,420px)}
+.personalTools h2 {font-size:16px}
+.personalTools>a {font-size:14px}
+.personalRow {position:relative}
+.personalRow .taskComplete {
+  display:grid;place-items:center;position:relative;z-index:1;width:var(--control);
+  min-height:var(--control);flex:none;margin-inline:-8px -6px
 }
-.personalHeading span,.personalSource,.personalFoot,.personalNotice,.personalEdit {color:var(--muted);font-size:13px;font-weight:400}
-.personal .personalRows {list-style:none;padding:0;margin:0}
-.personalRow {display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:1px solid var(--rule)}
-.personalRow .taskComplete {display:grid;place-items:center;margin-right:-6px;width:var(--control);min-height:44px;flex:none}
-.personalRow .taskComplete:focus-visible {outline-offset:-4px}
-.personalRow .personalName {flex:1;min-width:0;color:#15181f;text-align:left;font-size:15px;font-weight:400;overflow-wrap:anywhere;padding-block:10px}
-.personalRow .taskComplete[aria-checked=true] + .personalName {color:var(--muted);text-decoration:line-through 1px #a1a7a2}
-.personalRow a.personalSource {color:var(--teal)}
-.personalRow .personalSource {max-width:34%;overflow-wrap:anywhere;text-align:right}
-.personal :is(.personalFoot,.personalNotice) {display:flex;gap:10px;align-items:center;line-height:1.5}
-.personalFoot {margin-top:18px;justify-content:space-between}
-.personal :is(.personalFoot,.personalNotice,.personalActions) button,.personalEdit {flex:none;min-height:var(--control)}
-.personal .personalNotice:not(:empty) {min-height:44px;color:var(--teal);margin-top:6px}
-.personal .personalEmpty {font-size:14px;min-height:48px;margin-top:14px}
-.personalEditor {width:min(390px,94vw);padding:22px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);color:inherit;box-shadow:0 10px 42px #122a2626}
-.personalEditor::backdrop {background:#11232040}
-.personalEditor form {display:grid;gap:14px;margin:16px 0 0}
-.personalEditor form :is(input,select) {width:100%}
-.personalActions {display:flex;align-items:center;gap:16px;font-size:14px}
+.personalName {min-width:0;flex:1;color:var(--ink);text-align:left;font-size:14px;font-weight:550;overflow-wrap:anywhere}
+.workLine .personalName {font-weight:400}
+.personalName::after {position:absolute;content:"";inset:0}
+.personalName:hover {text-decoration:none;color:var(--teal)}
+.personalRow .taskComplete[aria-checked=true]+.personalName {color:var(--muted)}
+.personalRow .workEnd {color:var(--muted)}
+.personalRow:has([aria-checked=true]) .workEnd {color:var(--teal)}
+.personalRow a.personalSource,.personalEdit {position:relative;min-height:var(--control);display:flex;align-items:center;justify-self:start}
+.personalTasks {grid-template-columns:minmax(0,1fr) minmax(130px,24%) 84px 18px}
+.personalTasks.personalRow {grid-template-columns:calc(var(--control) - 14px) minmax(0,1fr) minmax(130px,24%) 84px 18px}
+.personalTasks .workEnd {text-align:left}
+.personalSource,.personalEdit {font-size:13px}
+span.personalSource {color:var(--muted)}
+.personalProjects {grid-template-columns:minmax(0,1fr) minmax(160px,25%) 172px 18px}
+.personal .planGrid:not(.listLabels) {padding-block:8px;min-height:50px}
+.personal .planGrid:has(.personalName:hover) {background:#196f650a}
+.personal .planGrid .completion {grid-area:auto}
+.personal .planPercent {display:none}
+.personal .planGrid .completion progress+span {min-width:0}
+.personal :is(.personalFoot,.personalNotice,.personalActions) {display:flex;gap:12px;align-items:center}
+.personalFoot {justify-content:space-between}
+.personal :is(.personalFoot,.personalNotice) button {flex:none;min-height:var(--control);font-size:var(--control-label)}
+.personal .personalNotice:not(:empty) {min-height:44px;color:var(--teal);font-size:14px}
+.personalEditor {
+  position:fixed;inset:0 0 0 auto;margin:0;width:clamp(380px,38vw,480px);max-width:100vw;height:100dvh;
+  max-height:100dvh;border-radius:0;padding:0 20px;border-left:1px solid var(--rule);box-shadow:-8px 0 28px #0f111516
+}
+.personalEditor::backdrop {background:#0f111510}
+.personalEditor .blockTop {padding:4px 0;font-size:13px;color:var(--muted)}
+.personalEditor .blockTop button {min-height:var(--control)}
+.personal .personalEditor h2 {font-size:20px;margin:18px 0 0}
+.personalEditor label {display:grid;gap:5px;min-width:0;font-weight:550;font-size:13px}
+.personalEditor input {font-size:14px;font-weight:400}
+.personalActions {padding-top:10px;border-top:1px solid var(--rule)}
 .personalActions .personalRemove {margin-right:auto;color:#9d4520}
 .personalEditor p {font-size:14px;margin:0}
+@media (max-width:930px) {
+  .personal .planGrid {padding-inline:0}
+  .personal .personalTasks {grid-template-columns:calc(var(--control) - 14px) minmax(0,1fr) auto;gap:2px 10px}
+  .personalTasks .arrow,.personalTasks [data-ungrouped] {display:none}
+  .personalTasks:has([data-ungrouped]) .personalName {grid-area:1/2/3}
+  .personalTasks .taskComplete {grid-area:1/1/3}
+  .personalTasks .workEnd {grid-area:1/3/3}
+  .personalTasks .personalSource {grid-area:2/2}
+  .personalTasks a.personalSource {align-items:flex-start;margin-bottom:-8px}
+  .personalTasks:has(a.personalSource) .personalName {
+    display:flex;align-items:flex-end;min-height:var(--control);margin-top:-8px
+  }
+  .personalProjects {grid-template-columns:minmax(0,1fr) minmax(130px,25%) 162px}
+  .personalEdit {justify-content:center;min-width:44px}
+}
 @media (max-width:680px) {
-  .personal .personalAdd {margin:0 0 18px}
+  .personal .overviewTop .switchView a {min-width:44px}
+  .personalTools>a {display:flex;align-items:center;min-height:var(--control)}
+  .personal .personalTools {flex-wrap:wrap;gap:10px}
+  .personalTools .personalAdd {width:100%}
+  .personalTools .switchView {width:100%}
+  .personalTools .switchView a {flex:1}
   .personal .personalAdd input,.personalEditor input {font-size:16px}
-  .personalRow .taskComplete {margin-left:-10px}
   .personal .personalFoot {flex-wrap:wrap;gap:0}
-  .personalRow .personalName {min-height:44px}
+  .personal .personalProjects {grid-template-columns:minmax(0,1fr);gap:0 8px}
+  .personalProjects .personalProjectLinks {grid-area:3/1;gap:18px}
+  .personal .personalProjects .completion {grid-area:2/1;max-width:210px}
+  .personalEditor {width:100vw;padding:0 14px}
+}
+
+.personalProjectLinks {display:flex;align-items:center;gap:12px;position:relative}
+.personalProjectLinks :is(a,button) {display:flex;align-items:center;justify-content:center;min-height:var(--control);font-size:13px}
+@media (max-width:930px),(any-pointer:coarse) {
+  .personalProjectLinks :is(a,button) {min-width:44px;min-height:44px}
 }

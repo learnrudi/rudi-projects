@@ -150,7 +150,7 @@ function projectDates(grid,work){
   const block=overviewSection(grid,"Key dates");
   overviewList(block,milestones,3,(list,task)=>{
     const date=shortDate(task.start);
-    const owner=editing?task.assignee||"Unassigned":task.lead;
+    const owner=editing?task.assignee||"Unassigned":task.teamLabel;
     const label=[date,task.name,kinds.get(task.kind),owner].filter(Boolean).join(", ");
     const row=button(list,"overviewDate",label,()=>openOverviewTask(task));
     add(row,"time","",overviewDay(task.start)).dateTime=task.start;
@@ -168,7 +168,7 @@ function projectTeam(head,schedule){
     const agent=person.type==="agent";
     const load=editing&&schedule?memberTasks(scopedPlan,person.name).length:null;
     const assigned=load===null?"":load+(load===1?" task":" tasks");
-    const label=[person.name,agent?"AI teammate":"Person",person.role,assigned].filter(Boolean).join(" · ");
+    const label=[person.name,agent?"AI teammate":"Person",assigned].filter(Boolean).join(" · ");
     const row=button(members,"workLink",label,()=>editing?openTeamMember(person.name):selectSection("team"));
     row.title=label;
     const initials=person.name.split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join("").toUpperCase();

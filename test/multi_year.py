@@ -354,6 +354,7 @@ def check_final_day(browser, folder):
     # In Fit, one pixel covers more than a day. Bars still reach the last day and stop there.
     drag(page,job(page,"sites").locator('.grip[data-edge="end"]'),200)
     assert dates("sites")==("2028-03-01","2029-02-28")
+    assert all(t["lead"]=="Lead" for t in saved(page)["plan"]["tasks"])
     drag(page,job(page,"accept").locator(".mark"),-60)
     moved=dates("accept")
     assert moved[0]==moved[1] and "2028-12-20"<moved[0]<"2029-01-10",moved
@@ -376,6 +377,13 @@ def check_portfolio(browser, folder):
     assert visible_range(page)==("2026-12-01","2034-12-31")
     page.get_by_role("button",name="All tasks",exact=True).click()
     assert page.locator("#chart .job").count()==16
+    assert page.locator(".axislead span").all_text_contents()==["Workstream","Status"]
+    assert not page.get_by_label("Filter by role").count()
+    workstream=page.get_by_label("Filter by workstream",exact=True)
+    workstream.select_option(index=1)
+    chosen=workstream.locator("option:checked").inner_text()
+    assert set(page.locator(".job:visible .workstreamLabel").all_inner_texts())=={chosen}
+    workstream.select_option(index=0)
     for key in ["p0t0","p1t0","p2t0"]:
         assert job(page,key).locator(".mark").is_visible(),key
     page.get_by_role("button",name="Milestones",exact=True).click()

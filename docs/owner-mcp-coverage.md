@@ -1,5 +1,9 @@
 # RUDI Workspace Owner MCP coverage
 
+Owner Worker 0.9.42 adds selected Settings labels on exact task reads and
+source relationships on authorized Library reads. The 54 tools, write
+permissions and provider access are unchanged.
+
 Owner Worker 0.9.41 checks [specialist reuse before creation](remote-mcp.md#staff-an-initiative)
 and supports shared capabilities for agents on RUDI-owned originals. The
 54-tool contract and original initiative content permissions are unchanged.

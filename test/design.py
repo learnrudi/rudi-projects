@@ -47,7 +47,7 @@ def check_columns(pane, key, width):
     elif key in ("gantt", "list"):
         if phone:
             row = pane.locator(".job:visible").first
-            assert row.locator(".roleLabel").is_hidden()
+            assert not row.locator(".roleLabel").count()
             person = row.locator(".assigneeLabel")
             assert person.is_visible()
             assert "Assigned to" not in person.evaluate("e=>getComputedStyle(e,'::before').content")
@@ -66,12 +66,12 @@ def check_columns(pane, key, width):
                 pane.locator("#viewOptions").click()
             assert pane.locator(".taskFilters #filter").is_visible()
             widths = pane.locator(".taskFilters select").evaluate_all("items=>items.map(el=>el.clientWidth)")
-            assert all(w >= minimum for w,minimum in zip(widths,[82,65,94,80])), (key,width,widths)
+            assert all(w >= minimum for w,minimum in zip(widths,[82,94,80])), (key,width,widths)
             if compact:
                 pane.locator(".sheetTitle button").click()
             labels(".axis #workLabel,.axislead span,.axis .listOnly",
-                   ["Task","Role","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
-            aligned(".axis", ".job", [(".axislead span:first-child",".roleLabel"),(".axislead span:last-child",".assigneeLabel")])
+                   ["Task","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
+            aligned(".axis", ".job", [(".axislead span",".assigneeLabel")])
     elif key == "library":
         if phone:
             assert pane.locator(".libraryTable thead").first.evaluate("e=>getComputedStyle(e).clipPath!=='none'")

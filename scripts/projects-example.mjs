@@ -43,9 +43,8 @@ function projectTeam(keys){
 }
 
 function addWork(plan){
-  const roles=new Map(plan.team.map(m=>[m.name,m.role]));
   function task(id,section,name,assignee,start,end,status,extra={}){
-    plan.tasks.push({id,name,group:plan.sections[section],lead:roles.get(assignee),assignee,
+    plan.tasks.push({id,name,group:plan.sections[section],lead:"",assignee,
       start,end,status,kind:"work",needs:[],notes:"",...extra});
   }
   for(const [number,day,title,agent] of merged){
@@ -58,7 +57,7 @@ function addWork(plan){
   task("editor",3,"Review the shared editor",owner,"2026-12-21","2026-12-23","In progress",{
     notes:"The branch is ready for review. Adoption in RUDI Cloud requires a separate package update."});
   const checked={parentId:"editor",notes:"Verified locally on the feature branch. Pending review."};
-  task("roles",3,"Separate role, assignee and status","Codex","2026-12-21","2026-12-21","Done",checked);
+  task("roles",3,"Edit assignments and status independently","Codex","2026-12-21","2026-12-21","Done",checked);
   task("mobile",3,"Fit the brief and tabs on phones","Design agent","2026-12-21","2026-12-21","Done",checked);
   task("checks",3,"Check the shared Cloud package","QA agent","2026-12-21","2026-12-21","Done",checked);
   task("devices",3,"Test Safari on a phone","QA agent","2026-12-22","2026-12-23","Planned",{parentId:"editor"});
@@ -106,7 +105,7 @@ export function projectsExample(){
   plan.target="An owner can open a branded project URL, assign work and share a file. Each member sees only the projects and tabs they can access.";
   const decisions=[
     {name:"Share one editor across hosts",notes:"RUDI Cloud supplies signed-in identities and enforces permissions.",done:true},
-    {name:"Separate role and assignee",notes:"A handoff leaves the job and its status intact.",done:true},
+    {name:"Keep roles on Team",notes:"Use Assigned to on tasks. A handoff leaves the status intact.",done:true},
     {name:"Approve the Cloudflare pilot",notes:"Review the proposal in Library. Confirm the client boundary, domain and identities.",done:false}
   ];
   plan.tabs=[{id:"library",visible:true},{id:"custom-decisions",name:"Decisions",visible:true,items:decisions},

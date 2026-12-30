@@ -41,7 +41,9 @@ function populateDemoHome(samples){
   get("demoAttention").hidden=!queue.children.length;
 }
 
-if(gallery){
+if(personalEditor){
+  if(storeForPage)personalProjectHeader();
+}else if(gallery){
   const samples=JSON.parse(get("exampleData").textContent);
   const nav=get("exampleNav");
   const example=nav.parentElement===document.body;

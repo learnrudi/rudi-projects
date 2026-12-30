@@ -460,7 +460,7 @@ function openWorkspace(directory,locations,selected,layout){
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");
         before=current.plan;
         if(action==="replace"&&dropsSavedFields(before,args))
-          throw Error("This plan has linked documents or initiative connections. Reopen it with an updated editor.");
+          throw Error("This plan has linked documents, initiative connections or task sources. Reopen it with an updated editor.");
         if(flow){
           const {next,...reply}=localFlows(before,action,args);
           plan=next;

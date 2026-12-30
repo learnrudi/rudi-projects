@@ -20,7 +20,7 @@ test("the starter contains three usable examples with supervised, assigned work"
     assert.deepEqual(decodePlan(encodePlan(p,"sample")).plan,p);
     assert.ok(p.library.items.length>0 && p.tasks.length>0);
     for(const t of p.tasks){
-      assert.ok(p.team.some(m=>m.name===t.assignee && m.role===t.lead));
+      assert.ok(!t.lead && p.team.some(m=>m.name===t.assignee && m.role));
       assert.ok(t.needs.every(id=>p.tasks.find(dep=>dep.id===id).end<t.start));
     }
     for(const m of p.team.filter(member=>member.type==="agent"))

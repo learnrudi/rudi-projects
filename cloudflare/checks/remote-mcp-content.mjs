@@ -184,3 +184,18 @@ test("Campaign and Operation content respects enabled tools and rejects cross-in
   assert.deepEqual((await read("teams_inbox",{...ref,name:"campaign lead"})).owned,[]);
   assert.equal((await db.prepare("SELECT count(*) n FROM plan_activity WHERE details->>'$.action'='tasks_document'").first()).n,0);
 });
+
+test("authorized task detail and Library metadata identify the selected context",async t=>{
+  const {ref,read,stored,replace,taskId}=await example(t);
+  const plan=await stored();
+  const labels={connectors:"Example",sources:"Files"};
+  plan.tasks.find(task=>task.id===taskId).sourceLabels=labels;
+  plan.library={folders:[],items:[{id:"guide",title:"Guide",url:"https://example.org/private"}],
+    taskLinks:[{taskId,documentId:"guide",source:true}]};
+  await replace(plan);
+  const detail=await read("tasks_list",{...ref,taskId});
+  assert.deepEqual(detail.items[0].sourceLabels,labels);
+  const docs=await read("documents_list",{...ref,taskId});
+  assert.deepEqual(docs.items[0].sourceTaskIds,[taskId]);
+  assert.doesNotMatch(JSON.stringify([detail,docs]),/example\.org/);
+});

@@ -8,7 +8,6 @@ function operationTeam(body){
     for(const member of people){
       const link=button(team,"workLink roleMember","View "+member.name+" on Team",()=>openTeamMember(member.name));
       add(link,"strong","",member.name);
-      add(link,"span","",member.role||type);
       if(member.supervisor)add(link,"small","","Supervised by "+member.supervisor);
     }
     if(!people.length&&tabLevel("team")==="edit")action(team,type==="human"?"Add person":"Add AI teammate",()=>showMember(null,type));
@@ -16,20 +15,31 @@ function operationTeam(body){
   if(plan.team.length)action(team,"Manage team →",()=>selectSection("team"));
 }
 
-// The shared timeline creates fresh rows on each render. Only a role has this extra column.
-function drawRoleSources(){
+// Keep operation hints independent of the personal task-list column.
+function drawTaskSources(){
+  const enabled=showSourceColumn();
+  get("chart").classList.toggle("showSources",enabled);
+  const documents=enabled?sourceDocumentNames():new Map();
   if(chosenWeek)for(const empty of get("rows").querySelectorAll(".emptySection"))
     empty.textContent="No tasks scheduled this week.";
   for(const t of tasks){
     const {row,from,title}=rows.get(t.id);
     let label=cadences.get(t.cadence);
     if(chosenWeek&&t.end<chosenWeek)label="Carried over · "+shortDate(t.end);
-    if(t.completedOn&&t.status!=="Done")label="Completed later · "+shortDate(t.completedOn);
+    if(plan.type==="role"&&t.completedOn&&t.status!=="Done")label="Completed later · "+shortDate(t.completedOn);
     if(label)add(title,"small","repeatHint",label);
-    const sources=add(row,"span","listOnly sourceCell",t.sources||"—");
+    if(!enabled)continue;
+    const names=[...taskSourceNames(t),...(documents.get(t.id)??[])];
+    const sources=add(row,"span","listOnly sourceCell");
+    add(sources,"span","sourceName",names[0]||"—");
+    if(names.length>1)add(sources,"small","sourceMore","+"+(names.length-1));
+    sources.title=names.join("\n");
     from.before(sources);
     sources.id="sources-"+t.id;
-    if(t.sources)row.setAttribute("aria-describedby",sources.id);
+    if(names.length){
+      sources.setAttribute("aria-label",names.join(", "));
+      row.setAttribute("aria-describedby",sources.id);
+    }
   }
 }
 
