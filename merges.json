@@ -935,6 +935,12 @@
       "merge_commit_sha": "da191955fc0432b690004349d6768e4b94b15b87"
     },
     {
+      "number": 157,
+      "title": "Preserve staging and GitHub merge history across the Workspace rename",
+      "merged_at": "2026-12-30T20:50:48Z",
+      "merge_commit_sha": "34605fb66d23292adfce47db8d8914dc48fd903a"
+    },
+    {
       "number": 158,
       "title": "Keep Settings saves from interrupting an immediate reload",
       "merged_at": "2026-12-30T05:06:58Z",
