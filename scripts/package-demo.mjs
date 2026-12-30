@@ -13,9 +13,10 @@ import {planReader} from "../src/shell.mjs";
 import {pickerScript,pickerStyles,portfolioAssets} from "../cloudflare/portfolio-assets.mjs";
 
 function genericFiles(branded){
-  const navigation=readFileSync(new URL("./demo-navigation.mjs",import.meta.url),"utf8");
-  const samples=readFileSync(new URL("./demo-plans.mjs",import.meta.url),"utf8");
-  const theme=readFileSync(new URL("./demo-home.css",import.meta.url),"utf8");
+  const read=file=>readFileSync(new URL(file,import.meta.url),"utf8");
+  const navigation=["demo-spaces.mjs","demo-navigation.mjs"].map(read).join("\n");
+  const samples=read("demo-plans.mjs");
+  const theme=["demo-home.css","demo-spaces.css"].map(read).join("\n");
   const plans=demoSamples();
   const portfolio=portfolioAssets({theme:exampleStyles()+theme,examples:plans,loader:planReader()+"\n"+samples+
     "\n"+navigation+"\nqueueMicrotask(demoHeader);"+
@@ -30,8 +31,8 @@ function genericFiles(branded){
       location.replace("/workspace"+location.hash);
     }
   }`;
-  const script=[pickerScript(),samples,navigation,readFileSync(new URL("./demo-home.mjs",import.meta.url),"utf8")].join("\n");
-  const html=galleryPage({script,styles:pickerStyles()+theme,portfolio:true,samples:plans,
+  const script=[pickerScript(),samples,navigation,read("demo-completion.mjs"),read("demo-home.mjs")].join("\n");
+  const html=galleryPage({script,styles:pickerStyles()+theme+read("demo-completion.css"),portfolio:true,samples:plans,
     prepareGallery:demoGallery,prepareEditor:page=>demoEditor(page,branded).replace("<head>",()=>"<head><script>"+landing+"</script>")});
   const source=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
   if(!source||!html.includes('id="baseline">null</script>')||!html.includes('id="exampleData"'))

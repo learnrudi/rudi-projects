@@ -85,5 +85,8 @@ const local={
 function demoPortfolio(plans,chart){
   return {chart};
 }
-dashboard(demoSnapshot(),{examples:false,local,portfolioView:demoPortfolio});
+const personal=new URLSearchParams(location.search).has("personal");
+demoSpaceSwitch(document.querySelector(".demoIdentity"),personal);
+if(personal)personalDashboard();
+else dashboard(demoSnapshot(),{examples:false,local,portfolioView:demoPortfolio});
 window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()});

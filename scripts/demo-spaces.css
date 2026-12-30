@@ -1,0 +1,32 @@
+@media screen {
+  header .spaceSwitch {display:flex;align-items:center;flex:none;gap:10px;font-size:13px;line-height:1.35}
+  header .spaceSwitch strong {color:var(--ink,#15181f);font-weight:600}
+  header .spaceSwitch a {
+    display:inline-flex;align-items:center;min-height:var(--control);color:var(--sub,#626966);
+    font-weight:400;text-decoration:none
+  }
+  header .spaceSwitch a:is(:hover,:focus-visible) {color:var(--action,#196f65);text-decoration:underline;text-underline-offset:3px}
+  header .spaceSwitch::before {content:"";width:1px;height:12px;background:#c8cac4;transform:rotate(16deg);order:1}
+  header .spaceSwitch :last-child {order:2}
+  header .actions .spaceSwitch {margin-right:12px}
+  @media (max-width:600px) {
+    header .spaceSwitch {gap:7px}
+    header .spaceSwitch a {justify-content:center;min-width:44px}
+    .dashboard header .workspaceLink {font-size:0;gap:0}
+    .dashboard header .workspaceLink img {border:0;padding:0}
+    .dashboard header .demoIdentity {gap:12px}
+    header .actions .spaceSwitch {margin-right:3px}
+    header .actions .spaceSwitch :first-child,header .actions .spaceSwitch::before {display:none}
+  }
+  @media (max-width:385px) {
+    .dashboard header .demoIdentity>span {display:none}
+  }
+  @media (max-width:480px) {
+    header .actions .spaceSwitch ~ #onlineAction:not([aria-label="Sign in"]) {
+      width:44px;padding:0;white-space:normal;line-height:1.15;justify-content:center
+    }
+    header .identity .demoHome {justify-content:center;margin-inline:-5px}
+    header .actions .spaceSwitch {margin-inline:4px}
+  }
+}
+@media print {.spaceSwitch {display:none}}

@@ -68,6 +68,7 @@ function demoHeader(){
   home.onclick=event=>document.querySelector("#projectMenu .menuHome")?.onclick?.(event);
   logo.before(home);
   home.append(logo);
+  demoSpaceSwitch(document.querySelector("header .actions"),false,()=>editing&&!pristinePlan()?section:"");
   demoPortfolioLink();
 }
 

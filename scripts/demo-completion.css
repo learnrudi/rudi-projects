@@ -1,0 +1,32 @@
+.taskComplete {display:none}
+@media screen {
+  /* Share the fold gutter. Child tasks need their own target beyond the branch line. */
+  #chart.listing:has(.taskComplete):not(:has(.taskFold)) {--indent:max(30px,var(--control-compact))}
+  #chart.listing:not(.viewOnly) .taskComplete {
+    position:absolute;inset:0 auto 0 0;z-index:1;width:var(--indent);
+    display:grid;place-items:center;color:var(--sub)
+  }
+  #chart.listing .taskComplete ~ .name {margin-left:var(--indent);padding-left:0}
+  #chart.listing .subtask .job .taskComplete {left:calc(var(--indent) / 2)}
+  #chart.listing .subtask .taskComplete ~ .name {position:static;margin-left:calc(1.5 * var(--indent))}
+  #chart.listing .subtask .taskComplete ~ .name::before {width:calc(var(--indent) / 2 - 9px)}
+  .taskComplete::before {
+    content:"";grid-area:1/1;box-sizing:border-box;width:13px;height:13px;border-radius:50%;
+    border:1px solid color-mix(in srgb,var(--sub) 70%,var(--paper))
+  }
+  .taskComplete:is(:hover,:focus-visible)::before {border-color:var(--deep-teal);background:var(--wash)}
+  .taskComplete[aria-checked=true]::before {border-color:var(--deep-teal);background:var(--deep-teal)}
+  .taskComplete[aria-checked=true]::after {
+    content:"";grid-area:1/1;box-sizing:content-box;width:3px;height:6px;border:solid white;border-width:0 1.5px 1.5px 0;
+    transform:translateY(-.75px) rotate(45deg)
+  }
+  .listing .taskComplete[aria-checked=true] ~ .name .taskTitle {color:var(--sub)}
+}
+@media screen and (max-width:680px) {
+  #chart.listing .subtask .taskComplete ~ .lead {padding-left:calc(1.5 * var(--indent))}
+  /* Keep Undo above the footer without covering the last task's controls. */
+  #schedule:not([hidden]):has(.listing .taskComplete) + .guidance:has(~ #notice:not([hidden]) #undo:not([hidden])) {grid-row:4}
+  #schedule:not([hidden]):has(.listing .taskComplete) ~ #notice:has(#undo:not([hidden])) {
+    position:static;grid-row:3;justify-self:center;transform:none;max-width:100%
+  }
+}
