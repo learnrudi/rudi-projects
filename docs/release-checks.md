@@ -36,6 +36,12 @@ assignments, scoped permission changes, Calendar and Board opening views,
 a Gantt-only Viewer, Contributor edits, stale changes and revocation. Run
 `python3 -B test/local_workspace.py` for the isolated staging previews.
 
+## Independent review
+
+Before introducing real customer data, follow the [independent review brief](independent-review.md)
+and run `node cloudflare/review-baseline.mjs` with the locked Worker dependencies.
+Keep the synthetic report separate from the reviewer's findings and the owner's release decision.
+
 ## D1 upgrade checks
 
 Follow the [migration rehearsal](d1-migrations.md#rehearse-locally). Verify

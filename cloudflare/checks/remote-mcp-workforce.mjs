@@ -213,3 +213,56 @@ test("Reuse an existing source and specialist without editing it, re-enable unit
   assert.doesNotMatch(JSON.stringify(result),/Approve budget/);
   assert.ok((await call("workforce_status",{organization,requestId:saved.requestId})).isError);
 });
+
+test("two enrolled organizations isolate Operation retries, private results and revoked owner access",async t=>{
+  const {db,other,routes,preview,read,call,mf}=await setup(t);
+  const requestId=key();
+  async function runIn(route){
+    const organization=route.id;
+    const plan=proposal();
+    plan.selected=["op0"];
+    const approved=await preview(plan,organization);
+    const [operation]=(await read("workforce_apply",approved)).items;
+    const {id,revision}=operation;
+    const base={organization,id};
+    const start={...base,revision,workflowId:operation.workflows[0].id,version:1,input:"Sample",requestId};
+    const runId=(await read("runs_start",start)).run.id;
+    assert.equal((await read("runs_start",start)).recordId,runId);
+    const ref={...base,runId};
+    const step={...ref,revision,stepKey:"screen"};
+    const claimed=await read("runs_update",{...step,action:"claim",version:1,requestId:key()});
+    const result="Synthetic result "+route.binding;
+    const submit={...step,action:"submit",claim:claimed.run.steps[0].claim,version:2,result,requestId:key()};
+    await read("runs_update",submit);
+    const bucket=await mf.getR2Bucket(route.binding+"_FILES");
+    return {start,ref,submit,bucket,result};
+  }
+  const a=await runIn(routes[0]),b=await runIn(routes[1]);
+  const current=async item=>(await read("runs_read",item.ref)).run;
+  const records=async store=>(await store.prepare("SELECT * FROM operation_records ORDER BY rowid").all()).results;
+  const before=[await records(db),await records(other)];
+  assert.notEqual(a.ref.runId,b.ref.runId);
+  for(const rows of before){
+    assert.equal(rows.filter(row=>row.kind==="run").length,3);
+    assert.doesNotMatch(JSON.stringify(rows),/Synthetic result/);
+  }
+  for(const [item,peer] of [[a,b],[b,a]]){
+    assert.equal((await current(item)).steps[0].result,item.result);
+    assert.ok((await call("runs_read",{...item.ref,runId:peer.ref.runId})).isError);
+    assert.ok((await call("runs_start",{...item.start,organization:peer.ref.organization})).isError);
+  }
+  await db.prepare("UPDATE workspace_owners SET enabled=0").run();
+  for(const [name,args] of [["runs_read",a.ref],["runs_start",a.start],["runs_update",a.submit]]){
+    const reply=await call(name,args);
+    assert.ok(reply.isError,name);
+    assert.ok(!JSON.stringify(reply).includes(a.result));
+  }
+  assert.equal((await read("runs_update",b.submit)).duplicate,true);
+  assert.equal((await current(b)).steps[0].result,b.result);
+  assert.deepEqual([await records(db),await records(other)],before);
+  for(const {bucket,result} of [a,b]){
+    const {objects}=await bucket.list();
+    assert.equal(objects.length,1);
+    assert.equal(await (await bucket.get(objects[0].key)).text(),result);
+  }
+});
