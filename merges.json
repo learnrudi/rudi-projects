@@ -957,6 +957,12 @@
       "title": "Allow independent read-only Board and Calendar views per initiative",
       "merged_at": "2026-12-30T16:50:41Z",
       "merge_commit_sha": "345955dbcb5529c7d1cccc7ef6b27fa792f73795"
+    },
+    {
+      "number": 162,
+      "title": "Recover failed saves and add private failure references in Workspace 0.9.48",
+      "merged_at": "2026-12-30T17:54:04Z",
+      "merge_commit_sha": "e44cd04ec4eb531a818123536a83c01d9e96adbb"
     }
   ]
 }
