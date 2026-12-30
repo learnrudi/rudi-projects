@@ -13,7 +13,9 @@ from the tabs to the first content row in Gantt, Tasks, Calendar, Library
 and Deliverables at desktop, tablet and phone widths. Verify that Month and
 Week use the full width. Open a populated and an empty day, check the
 selected date on new tasks and meetings, and verify return focus, unsaved
-draft protection and read-only access.
+draft protection and read-only access. After Escape returns focus to a
+date, click a task title and the overflow button on that date. Confirm the
+title opens the task and the overflow button opens the full day list.
 
 ## Hosted web builds
 
