@@ -951,6 +951,12 @@
       "title": "Let every initiative tab move, hide or open first",
       "merged_at": "2026-12-30T16:31:29Z",
       "merge_commit_sha": "c81dd9afffc46c1cb7c384aa233d83d032daedbf"
+    },
+    {
+      "number": 161,
+      "title": "Allow independent read-only Board and Calendar views per initiative",
+      "merged_at": "2026-12-30T16:50:41Z",
+      "merge_commit_sha": "345955dbcb5529c7d1cccc7ef6b27fa792f73795"
     }
   ]
 }
