@@ -23,6 +23,7 @@ import {webPrincipal} from "./web-principal.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction,guestSummary} from "./workspace.mjs";
+import {relationshipCapabilities} from "./relationships.mjs";
 import {organizationAccess,guestGrant} from "./workspace-accounts.mjs";
 import {dropsSavedFields,encodePlan,retainTaskLinks} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
@@ -267,6 +268,13 @@ async function serve(request,env){
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
   const portfolioOwner=!guest&&baseWorkspace(env)&&actor.email===env.WORKSPACE_OWNER;
+  if(url.pathname==="/workspace/relationships/capabilities"){
+    if(!portfolioOwner||env.sample)return reply(404);
+    if(request.method!=="GET")return reply(405);
+    // Only the verified base Worker has this route. No selector in request data.
+    const result=await relationshipCapabilities(env,actor,{organization:"rudi",client:"rudi-online"});
+    return reply(result.status,JSON.stringify(result.data??{}),"application/json");
+  }
   const flow=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/workflows$/.exec(url.pathname);
   if(flow){
     if(!portfolioOwner||request.method!=="POST")return reply(403);

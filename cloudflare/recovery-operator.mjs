@@ -1,9 +1,10 @@
 // Node operator for an already verified, private RUDI storage pair.
 // Never accepts a project name as a restore target or exposes raw rollback to a Worker.
-import {capturePoint,recover,finishRecovery} from "./recovery.mjs";
+import {capturePoint,recover,finishRecovery,verifyRetainedCopy} from "./recovery.mjs";
 import {query} from "./provision.mjs";
+import {permissions} from "./recovery-access.mjs";
 
-const objectName=/^(?:recovery\/v1\/(?:current|verified|runs\/[a-f0-9-]{36}\.json|files\/[a-f0-9]{64})|projects\/[a-z0-9-]+\/files\/[a-f0-9]{64})$/;
+const objectName=/^(?:recovery\/v1\/(?:current|verified|runs\/[a-f0-9-]{36}\.json|files\/[a-f0-9]{64})|projects\/[a-z0-9-]+\/(?:files|runs\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/[a-f0-9]{64})$/;
 
 function storage(api,bucket){
   function path(key){
@@ -38,6 +39,7 @@ export function recoveryOperator({account,api},approved,{drain,retain}){
   }
   const io={
     scope:JSON.stringify([account,uuid,bucket,created]),drain,retain,
+    organization:approved.organization,client:approved.client,
     ...storage(api,bucket),
     query:(sql,params)=>query(api,uuid,sql,params),
     async bookmark(){
@@ -52,8 +54,17 @@ export function recoveryOperator({account,api},approved,{drain,retain}){
     }
   };
   return {
-    async capture(){await verify();return capturePoint(io)},
+    async capture(){
+      await verify();
+      // Refuse an unsupported grant schema before the first archive write.
+      await permissions(io.query);
+      return capturePoint(io);
+    },
     async restorePoint(point){await verify();return recover(io,point)},
+    async verifyCopy(receipt,approval,manifest,bytes){
+      await verify();
+      return verifyRetainedCopy(io,receipt,approval,manifest,bytes);
+    },
     async resume(receipt){await verify();return finishRecovery(io,receipt)}
   };
 }

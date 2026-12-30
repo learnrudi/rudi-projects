@@ -1,6 +1,7 @@
 // Immutable content references in the target revision are the allowlist.
 // Never infer a replacement from a filename, and never purge unreferenced files.
 import {checksum,fileKey} from "./storage.mjs";
+import {relationshipInventory} from "./relationships-inventory.mjs";
 
 export async function inventory(query){
   const plans=await query("SELECT slug,revision,document FROM projects ORDER BY slug");
@@ -48,7 +49,9 @@ export async function inventory(query){
       "SELECT * FROM workspace_support ORDER BY project,operation";
     for(const row of await query(sql))records.push(await checksum(new TextEncoder().encode(JSON.stringify([name,row]))));
   }
-  return {projects,files:[...files.values()],...(records.length?{records}:{})};
+  const relationships=await relationshipInventory(query);
+  return {projects,files:[...files.values()],...(records.length?{records}:{}),
+    ...(relationships.boundary?{relationships}:{})};
 }
 
 const archive=file=>"recovery/v1/files/"+file.digest;

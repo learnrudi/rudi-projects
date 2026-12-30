@@ -7,6 +7,9 @@ import {prepare} from "../request.mjs";
 import {activateProject} from "../launch.mjs";
 import {signature} from "../client-access.mjs";
 import {openLaunch} from "../journal.mjs";
+import {campaignSchema} from "../remote-mcp/outreach-schema.mjs";
+import {sqliteAdapter} from "../relationships-drill.mjs";
+import {upgradeD1Schema} from "../schema-upgrades.mjs";
 
 const email="owner@example.org";
 const input={client:"Sample Studio",project:"First pilot",owner:email,ownerName:"Sample",
@@ -73,7 +76,7 @@ function provider(){
     if(path.startsWith("/zones?"))return [zone];
     if(path.endsWith("/routes"))return [];
     if(path.endsWith("/query")){
-      if(!body.sql.startsWith("SELECT"))state.writes.push(body.sql);
+      if(!body.sql.startsWith("SELECT")&&body.sql!=="PRAGMA table_info(projects)")state.writes.push(body.sql);
       return [{success:true,results:db.prepare(body.sql).all(...body.params)}];
     }
     if(method!=="GET")state.writes.push(method+" "+path);
@@ -122,6 +125,37 @@ function provider(){
   const run=(request=input,probe=signIn)=>activateProject({...operator,api},prepare(request,email,store.read()),anchor,store,probe);
   return {db,state,run,store,api,signIn};
 }
+
+test("onboarding checks and pins an installed D1 history before reusing a workspace",async t=>{
+  const {run,state,db,store}=provider();
+  t.after(()=>db.close());
+  assert.equal((await run()).ledger,undefined);
+  const {target}=prepare(input,email,store.read());
+  const {organization}=await campaignSchema((sql,params=[])=>db.prepare(sql).all(...params),target,true);
+  const upgrade=through=>upgradeD1Schema(sqliteAdapter(db),organization,target.client,undefined,through);
+  await upgrade(1);
+  const earlier=store.read(),writes=state.writes.length;
+  const next={...input,action:"reuse",project:"Second pilot"};
+  await assert.rejects(run(next),/Incomplete or unknown/);
+  assert.deepEqual(store.read(),earlier);
+  assert.equal(state.writes.length,writes);
+  const complete=await upgrade(2);
+  const {ledger}=await run(next);
+  assert.equal(ledger.version,2);
+  assert.deepEqual(ledger.applied.map(step=>step.checksum),complete.applied.map(step=>step.checksum));
+  assert.deepEqual(store.read().resources.onboardingD1,ledger);
+  assert.ok(!JSON.stringify(ledger).includes(organization));
+  const done=state.writes.length;
+  assert.deepEqual((await run(next)).ledger,ledger);
+  assert.equal(state.writes.length,done);
+  const stale=store.read();
+  stale.resources.onboardingD1.applied[0].appliedAt++;
+  store.write(stale);
+  await assert.rejects(run({...next,project:"Third pilot"}),/Installed D1 history/);
+  assert.deepEqual(store.read(),stale);
+  assert.equal(state.writes.length,done);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM projects").get().n,2);
+});
 
 test("a branded portal needs both audiences and preserves existing choices when resumed",async t=>{
   const {run,state,db,store}=provider();
