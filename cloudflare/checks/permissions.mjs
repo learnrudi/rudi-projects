@@ -494,3 +494,45 @@ test("a tool turned on later stays private for people without a saved tab choice
     assert.doesNotMatch(await open(path,other),hidden,label);
   }
 });
+
+test("initiative managers can edit assigned fields and direct grants but cannot grant management or act on another initiative",async t=>{
+  const {send,project,db,api}=await setup(t);
+  const {path,save,slug,read}=await project("First");
+  const second=await project("Second");
+  const tabs=["board","tasks","calendar","team","overview","gantt"];
+  const policy={role:"manager",first:"calendar"};
+  for(const patch of [{role:"owner"},{first:"library"},{first:null}])
+    assert.equal((await save(tabs,{policy:{...policy,...patch}})).status,400);
+  assert.equal((await save(tabs,{policy})).status,200);
+  const data=await read();
+  assert.deepEqual(data.viewers[0].tabs,tabs);
+  assert.equal(data.viewers[0].first,"calendar");
+  assert.equal((await send(second.path+"/permissions",viewer)).status,403);
+  const {plans}=await (await api(viewer,"list")).json();
+  assert.equal(plans.find(p=>p.slug===slug).role,"manager");
+  const page=await send(path,viewer);
+  const {plan:copy,edition:revision}=await snapshot(page);
+  assert.equal(copy.library,undefined);
+  const post=plan=>send(path,viewer,{plan,revision});
+  assert.equal((await post({...copy,branding:{name:"Company",accent:"#ffffff"}})).ok,false);
+  const {id,email,member}=data.viewers[1];
+  const controls=path+"/permissions";
+  const body={id,email,member,revision:0,projectRevision:revision,tabs:["gantt"],policy:{role:"viewer",first:"gantt"}};
+  assert.equal((await send(controls,owner,body)).status,200);
+  const roster=await (await send(controls,viewer)).json();
+  assert.deepEqual(roster.viewers.map(row=>row.email),[other]);
+  const change=patch=>send(controls,viewer,{...body,revision:1,...patch});
+  assert.equal((await change({policy:{role:"manager",first:"gantt"}})).status,403);
+  assert.equal((await change({tabs:["gantt","library"]})).ok,false);
+  assert.equal((await change({policy:{role:"contributor",first:"gantt"}})).status,200);
+  assert.equal((await change({})).status,409);
+  const result=await post({...copy,objective:"New shared brief"});
+  assert.equal(result.status,200);
+  const fresh=await snapshot(await send(path));
+  assert.equal(fresh.plan.objective,"New shared brief");
+  assert.deepEqual(fresh.plan.library,listed(plan).library);
+  assert.equal((await post(copy)).status,409);
+  await db.prepare("UPDATE members SET enabled=0 WHERE project=? AND email=?").bind(slug,viewer).run();
+  assert.equal((await send(controls,viewer)).status,403);
+  assert.equal((await send(path,viewer)).status,403);
+});

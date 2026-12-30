@@ -432,13 +432,40 @@ Choose **New branded client portal** in **Launch Project.command** for an organi
 
 The launch record stores the profile digest. The Worker reads only that version of the approved data from its own bucket. The publisher checks the live version, profile, login gates, owner, viewer roles, profile links, saved tab choices and file digests before and after publication. A missing or changed profile blocks rollout. Portal upgrades leave existing project data and Access policies untouched.
 
+### Per-initiative roles and navigation
+
+Use the original initiative's **Manage access by email** or the additional
+initiative's **Edit tabs**. Select a role, move tabs and choose **Open first**.
+Only the owner can appoint Managers. A Manager with Team can adjust existing
+Viewer and Contributor grants within the Manager's assigned tabs. They cannot
+invite, change other Managers, transfer ownership, delete the initiative or
+change organization settings. From **Workspace → Settings → Initiative access**,
+**Manage** opens the assigned initiative. The same person can be a Viewer on
+another initiative. Team profile titles never authorize these operations.
+
+**Manager access includes private initiative content in the assigned views.**
+Check the person, views and scope before promoting anyone. Overview enables
+brief and date changes. Team enables team edits. Work views include private
+tasks and notes. Library includes the initiative's files. Portal Viewers and
+Contributors continue to receive only reviewed material. Portal Contributors
+can update approved status and dates from Gantt, Tasks and Board. Calendar
+is read-only for Contributors. Private notes stay on the server.
+
+The authenticated membership and audience remain separate from the web role.
+An explicit selection stores ordered tab IDs and a final role and first-view
+object in the existing grant array. Additional portal grants store the order
+and policy alongside their reviewed snapshot. Existing arrays retain their
+previous behavior. All-hidden arrays stay empty. No schema migration, role
+backfill or change to the owner connector is required. Verify both a fresh
+session and a revoked grant with synthetic accounts before release.
+
 ### Personal portfolios on a reviewed portal
 
 On a portal with organization membership enabled, open **Settings → Organization sign-ins and initiative access**. **Add organization sign-in** saves a guest email with no initiative access and sends no invitation. Use the approved sign-in for any additional initiative without first adding the person to the original project. Team profiles, assignments and groups alone grant no access.
 
 On an older portal use **Settings → Additional initiative access** as the owner. Choose an additional initiative, an approved sign-in and a specific human assignment. Review the names, roles, schedule and meetings before granting view-only access. The form sends no email. Check **Preview saved workspace** for the sign-in’s current view. Choose **Review removal** to revoke that initiative independently. A name match in Team never grants access.
 
-Use **People & permissions** for the original initiative. On an additional initiative choose **Edit tabs** for an existing grant. Overview, Team, Gantt, Tasks, Library, Board and Calendar are independently configurable per initiative. Existing grants keep their earlier selection. A viewer with both Tasks and Board switches between List and Board inside Tasks. With only Board they open it directly. Calendar has Month, Week and Agenda. Board and Calendar show only previously approved schedule data and do not authorize changes, combined Gantt access or any document. A personal layout cannot change these grants. New additional grants start with the first four selected. Hiding all tabs removes the initiative from that viewer’s workspace. Editing tabs preserves the approved names, roles and schedule labels. Dates, dependencies among included tasks and status follow the approved work. New tasks, people and private notes stay hidden.
+For Viewer access, use **People & permissions** for the original initiative. On an additional initiative choose **Edit tabs** for an existing grant. Overview, Team, Gantt, Tasks, Library, Board and Calendar are independently configurable per initiative. Existing grants keep their earlier selection. A viewer with both Tasks and Board switches between List and Board inside Tasks. With only Board they open it directly. Calendar has Month, Week and Agenda. Board and Calendar show only previously approved schedule data and do not authorize changes, combined Gantt access or any document. A personal layout cannot change these grants. New additional grants start with the first four selected. Hiding all tabs removes the initiative from that viewer’s workspace. Editing tabs preserves the approved names, roles and schedule labels. Dates, dependencies among included tasks and status follow the approved work. New tasks, people and private notes stay hidden.
 
 For an additional Library, check individual PDFs to approve them. Enabling the tab alone shares no documents. Saving with Library hidden clears those file approvals. Removed, renamed or replaced documents stop matching the approval. The server checks the current sign-in, active assignment, Library permission and approved file version on each request. Disabling organization membership blocks all of its grants. Removing one initiative grant leaves the others intact.
 

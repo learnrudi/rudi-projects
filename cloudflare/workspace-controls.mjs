@@ -2,7 +2,7 @@ const planLabel=p=>p.clientName?p.clientName+" / "+p.name:p.name;
 const account=document.querySelector("#account");
 const root=document.querySelector("main");
 const statusBox=document.querySelector("#message");
-const labels={owner:"Owner",viewer:"View only",contributor:"Contributor"};
+const labels={owner:"Owner",manager:"Manager",viewer:"View only",contributor:"Contributor"};
 function node(parent,tag,text,cls){
   const el=document.createElement(tag);
   if(text!==undefined)el.textContent=text;

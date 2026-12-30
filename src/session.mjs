@@ -3,7 +3,8 @@ const loopbackWorkspace=location.protocol==="http:"&&["localhost","127.0.0.1"].i
 const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&(location.protocol==="https:"||loopbackWorkspace)&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const permissionPreview=document.body.dataset.preview;
 const guestPlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/shared\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
-const cloudflareProject=onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
+const delegatedPortal=document.body.dataset.clientPortal==="true"&&document.body.dataset.projectRole==="manager"&&location.protocol==="https:";
+const cloudflareProject=delegatedPortal||onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
 const shared=cloudflareProject||location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
 if(cloudflareProject)allowListedFiles();
 let revision,failed=false,pending=Promise.resolve();
@@ -85,6 +86,7 @@ if(openPlan()){
     if(planTypes.includes(kind))showProject(kind);
   }
   if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
+  if(isManager()&&location.hash==="#settings")queueMicrotask(projectAccessSettings);
   if(memberLink&&section==="team"){
     const person=plan.team[Number(memberLink[1])];
     if(person&&encodeURIComponent(revision)===memberLink[2])openTeamMember(person.name);

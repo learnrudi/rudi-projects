@@ -205,3 +205,9 @@
 @media (max-width:600px) {
   [data-library-portal] #schedule:has(.calendarView,.kanban) .matchCount {display:none}
 }
+
+.reviewSchedule {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:12px;margin:16px 0}
+.reviewSchedule label {display:grid;gap:5px;font-weight:600}
+.reviewSchedule :is(input,select) {font:inherit;min-height:42px;color:inherit;min-width:0;max-width:100%;background-color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px}
+.reviewSchedule p {grid-column:1/-1;margin:0}
+.reviewSchedule button {grid-column:1/-1;justify-self:end;background:var(--ink);color:white;border-radius:6px;padding:10px 16px}

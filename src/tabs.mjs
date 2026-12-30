@@ -19,7 +19,51 @@ function workViews(){
   return Object.keys(workLayouts).filter(key=>grantedLevel(key)!=="hidden");
 }
 const layoutTab=layout=>layout==="board"?"list":layout;
+const grantKey=key=>["tasks","board"].includes(key)?"list":key;
+function managerOrder(){
+  const access=previewSession.access;
+  const key=layoutKey+":manager:"+JSON.stringify(access.visible);
+  const views=access.visible.map(grantKey);
+  const initial=[...new Set(views)];
+  let order=initial;
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(saved)&&saved.length===initial.length&&initial.every(id=>saved.includes(id)))order=saved;
+  }catch{ /* Assigned order is still available. */ }
+  return {key,order};
+}
+function managerTabs(){
+  showPanel(plan.name,"Customize tabs","Your assigned views · This browser only",palette[0][0]);
+  const {key,order}=managerOrder();
+  const {form,finish}=editor();
+  const list=add(form,"div","accessGrid");
+  function draw(){
+    list.replaceChildren();
+    order.forEach((id,index)=>{
+      const row=add(list,"div","accessRow");
+      const title=get(id+"Tab")?.textContent??id;
+      add(row,"span","",title);
+      for(const [step,name,icon] of [[-1,"up","↑"],[1,"down","↓"]]){
+        const move=button(row,"tabMove","Move "+title+" "+name,()=>{
+          order.splice(index,1);
+          order.splice(index+step,0,id);
+          draw();
+          list.children[index+step].querySelector("button:enabled")?.focus();
+        });
+        move.textContent=icon;
+        move.disabled=!order[index+step];
+      }
+    });
+  }
+  draw();
+  finish("Save tabs",()=>{
+    localStorage.setItem(key,JSON.stringify(order));
+    previewSession.order=order;
+    render();
+  });
+}
 function restoreLayouts(){
+  if(isManager())previewSession.order=managerOrder().order;
   if(previewSession)return;
   try{
     const saved=JSON.parse(localStorage.getItem(layoutKey));
@@ -64,6 +108,11 @@ function layoutTabs(){
   result.push(...tabs,...sharedTabs.slice(cursor));
   // A tool can be disabled or the last visible list removed on another device.
   if(!previewSession&&!result.some(tab=>tab.visible))result.find(tab=>tab.id==="overview").visible=true;
+  if(previewSession?.hosted&&document.body.dataset.openFirst){
+    const order=previewSession.order??previewSession.access.visible.map(grantKey);
+    const rank=id=>order.includes(id)?order.indexOf(id):order.length;
+    result.sort((a,b)=>rank(a.id)-rank(b.id));
+  }
   return result;
 }
 function viewKeys(){

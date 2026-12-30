@@ -1,4 +1,5 @@
 import {mailConfigured,individualEmail,sendProjectEmail} from "./project-email.mjs";
+import {unpackGrant} from "./initiative-policy.mjs";
 import {webTabs,effectiveTabs} from "./permissions.mjs";
 
 const client="rudi-online";
@@ -51,7 +52,8 @@ export async function notifyMember(env,actor,slug,email,code){
   const plan=JSON.parse(row.document);
   if(!effectiveTabs(webTabs(plan),row.tabs,row.layout,plan.type).length)return denied();
   const url=projectLink(env,slug,email);
-  const access=row.role==="viewer"?"View only":"Contributor";
+  const role=unpackGrant(row.tabs).policy?.role??row.role;
+  const access=role==="viewer"?"View only":role==="manager"?"Manager":"Contributor";
   const signIn=invitedDomain(env,email)?"Sign in to your workspace with "+email+".":
     "Sign in with "+email+" and enter the one-time code Cloudflare sends you.";
   const delivery=await sendProjectEmail(env,{to:email,subject:"Your RUDI Workspace invitation",
@@ -116,7 +118,7 @@ async function guestInvite(db,actor,input,email,owner,keys,tabs,revision){
     .bind(input.slug,email).first();
   if(input.keepRevision!==undefined&&saved?.revision!==input.keepRevision)return result(409);
   if(saved&&input.tabs&&input.keepRevision===undefined){
-    const savedTabs=JSON.parse(saved.tabs);
+    const savedTabs=unpackGrant(saved.tabs).keys;
     if(tabs.length!==savedTabs.length||!tabs.every(id=>savedTabs.includes(id)))
       return result(409,{savedTabs,revision:saved.revision});
   }
@@ -139,7 +141,7 @@ export async function manage(env,actor,input){
       LEFT JOIN project_tab_access a ON a.project=i.project AND a.email=i.email
       WHERE i.project=? AND i.state!='revoked' ORDER BY i.email`).bind(slug).all();
     const {name,type="project"}=JSON.parse(project.document);
-    const members=results.map(row=>({...row,tabs:JSON.parse(row.tabs)??[]}));
+    const members=results.map(row=>({...row,role:unpackGrant(row.tabs).policy?.role??row.role,tabs:unpackGrant(row.tabs).keys??[]}));
     return result(200,{members,name,type,domain:env.WORKSPACE_DOMAIN,guestTabs:enabled?guestChoices(project):null,
       canEmail:enabled&&mailConfigured(env)});
   }
@@ -167,7 +169,10 @@ export async function manage(env,actor,input){
     db.prepare("DELETE FROM project_signin_links WHERE project=? AND email=? AND changes()=1").bind(slug,email),
     db.prepare(`UPDATE members SET enabled=0 WHERE project=? AND email=? AND role!='owner'
       AND EXISTS (SELECT 1 FROM workspace_invites WHERE code=? AND project=? AND email=? AND state='revoked')
-      AND EXISTS (${owner})`).bind(slug,email,input.code,slug,email,...keys)
+      AND EXISTS (${owner})`).bind(slug,email,input.code,slug,email,...keys),
+    // Never revive a delegated role on a later invitation.
+    db.prepare("UPDATE project_tab_access SET tabs=json_remove(tabs,'$[#-1]'),revision=revision+1 WHERE project=? AND email=? AND changes()=1 AND json_type(tabs,'$[#-1]')='object'")
+      .bind(slug,email)
   ]);
   return revoked.meta.changes===1?result(200):result(409);
 }

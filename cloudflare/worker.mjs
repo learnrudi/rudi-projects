@@ -1,3 +1,6 @@
+import {assignable,attributes,presentation,previewLayout} from "./initiative-policy.mjs";
+import {managedPlan} from "./managed-plan.mjs";
+import {sampleRoster} from "./sample-permissions.mjs";
 import {observed} from "./diagnostics.mjs";
 import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {operationRequest} from "./operation-store.mjs";
@@ -58,7 +61,7 @@ async function changeBody(request){
 }
 
 async function save(request,env,actor,project,tabs){
-  if(project.role==="viewer"||tabs&&!hasSchedule(tabs))return reply(403);
+  if(project.role==="viewer"||project.role==="contributor"&&!hasSchedule(tabs)&&!(project.first&&tabs.includes("board")))return reply(403);
   let next,intake;
   try{
     const input=await changeBody(request);
@@ -99,6 +102,10 @@ async function save(request,env,actor,project,tabs){
     if(!tasks)return reply(403);
     try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch(error){return invalidPlan(error,reply)}
   }else{
+    if(project.role==="manager"){
+      try{next=await managedPlan(project,tabs,next,env.CLIENT==="rudi-online")}catch{return reply(400)}
+      if(!next)return reply(403);
+    }
     if(hosted(env)&&actor.email===env.WORKSPACE_OWNER){
       const existing=JSON.parse(project.document).team;
       const added=JSON.parse(next.document).team.filter(m=>!existing.some(p=>m.name===p.name&&m.type===p.type));
@@ -118,7 +125,7 @@ async function save(request,env,actor,project,tabs){
     (SELECT 1 FROM members m LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
       WHERE m.project=projects.slug AND m.email=? AND m.role=? AND m.enabled=1 AND coalesce(a.revision,0)=?) RETURNING revision`)
     .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,
-      project.revision,actor.email,project.role,project.grantRevision);
+      project.revision,actor.email,project.membership,project.grantRevision);
   const audit=hosted(env);
   const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision,intake?.guards,
@@ -229,10 +236,10 @@ async function serve(request,env){
   const manager=env.TASK_MANAGER==="1"&&/^\/(?:projects|workspace)\/task-manager\/([1-9]\d*)$/.exec(url.pathname);
   const feed=/^(.*)\/activity(?:\/([1-9][0-9]{0,14}))?$/.exec(url.pathname);
   const github=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/github$/.exec(url.pathname);
-  const access=/^(\/(?:projects|workspace\/plans)\/[^/]+)\/(?:permissions|preview\/([1-9]\d{0,14})(?:\/draft\/([01]+))?)$/.exec(url.pathname);
+  const access=guest?/^(\/shared\/plans\/w-[a-f0-9]{64})\/permissions$/.exec(url.pathname):/^(\/(?:projects|workspace\/plans)\/[^/]+)\/(?:permissions|preview\/([1-9]\d{0,14})(?:\/draft\/([01]+)(?:\/([0-9-]{3,480}))?)?)$/.exec(url.pathname);
   const path=file?.[1]??feed?.[1]??github?.[1]??access?.[1]??url.pathname;
-  // Match guest URLs exactly. Files are the only subroute, with none for permissions, previews, history or automation.
-  const match=(guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(file?.[1]??url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
+  // Only the delegated permissions route and file downloads are guest subroutes.
+  const match=(guest?/^\/shared\/plans\/(w-[a-f0-9]{64})$/.exec(file?.[1]??access?.[1]??url.pathname):online?/^\/workspace\/plans\/(w-[a-f0-9]{64})$/.exec(path):
     /^\/projects\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/.exec(path));
   if(github&&!match)return reply(404);
   if(feed&&(!match||request.method!=="GET"))return reply(404);
@@ -344,14 +351,22 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   if(!project||!permitted.includes(project.role))return reply(403,env.CLIENT==="rudi-online"?"This plan is unavailable for the current account.":null);
   const document=JSON.parse(project.document);
   const allowed=webTabs(document);
-  if(access){
-    if(!roles||project.role!=="owner")return reply(403);
-    if(access[2])return preview(request,env,project,allowed,access);
-    return permissions(request,env,actor,project,allowed);
-  }
   const owner=project.role==="owner";
-  const tabs=owner?null:effectiveTabs(allowed,project.tabs,project.layout,document.type);
-  if(!owner&&!tabs.length)return reply(403,"No tabs are shared with this account.");
+  project.membership=project.role;
+  const grant=owner?null:presentation(effectiveTabs(allowed,project.tabs,project.layout,document.type),project.tabs,project.role);
+  const tabs=grant?.tabs;
+  if(!owner){
+    if(!tabs.length)return reply(403,"No tabs are shared with this account.");
+    project.role=grant.role;
+    project.first=grant.first;
+  }
+  const manager=project.role==="manager";
+  if(access){
+    if(guest&&!manager)return reply(404);
+    if(!roles||!owner&&!(manager&&tabs.includes("team")))return reply(403);
+    if(access[2])return owner?preview(request,env,project,allowed,access):reply(403);
+    return permissions(request,env,actor,project,manager?tabs:allowed);
+  }
   if(request.method==="POST")return save(request,env,actor,project,tabs);
   if(!files&&wantsRenderer(request))return renderer();
   const visible=owner?project.document:visibleDocument(project.document,tabs);
@@ -363,14 +378,14 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
     LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
     WHERE m.project=? AND m.email=? AND m.enabled=1 AND m.role=? AND p.active=1 AND p.client=?
       AND p.revision=? AND coalesce(a.revision,0)=?`)
-    .bind(project.slug,actor.email,project.role,env.CLIENT,project.revision,project.grantRevision).first();
+    .bind(project.slug,actor.email,project.membership,env.CLIENT,project.revision,project.grantRevision).first();
   if(!active)return reply(403);
   if(file)return body?attachment(body,file.filename,security):reply(404);
   if(contents)return reply(200,JSON.stringify(contents),"application/json");
   const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
   // The sandbox blocks saved-plan reports. Use the open copy without polling.
   const managerId=activity&&!env.sample&&project.planId?' data-manager-id="'+project.planId+'"':'';
-  const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
+  const controls=manager&&tabs.includes("team")?' data-permissions="managed"':owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
   let choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,alias):null;
   if(guest){
@@ -378,12 +393,16 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
     if(plans.length>1)choices={projects:plans.map(({slug})=>({slug})),
       links:{home:"/shared/portfolio",shared:true}};
   }
-  return page(JSON.parse(visible),project,tabs,activity+managerId+controls+sharing,choices);
+  return page(JSON.parse(visible),project,grant,activity+managerId+controls+sharing,choices);
 }
 
 async function permissions(request,env,actor,project,allowed){
   if(request.method==="GET"){
-    const data=await readPermissions(env.DB,env.CLIENT,project,allowed);
+    const data=env.sample?sampleRoster(project,allowed):await readPermissions(env.DB,env.CLIENT,project,webTabs(JSON.parse(project.document)));
+    if(project.role==="manager"){
+      const viewers=data.viewers.filter(row=>assignable(row,allowed,actor));
+      return reply(200,JSON.stringify({...data,viewers,allowed,managed:true}),"application/json");
+    }
     const sharing=env.directAccess&&hosted(env)&&env.CLIENT==="rudi-online"?{canEmail:mailConfigured(env)}:null;
     return reply(200,JSON.stringify({...data,owner:actor.email,sharing}),"application/json");
   }
@@ -391,6 +410,7 @@ async function permissions(request,env,actor,project,allowed){
   let input;
   try{input=await changeBody(request)}catch{return reply(400)}
   if(!input)return reply(400);
+  if(project.role==="manager"&&input.action)return reply(403);
   const {status,data}=input.action==="grantHuman"
     ?await grantHuman(env,actor,project,allowed,input)
     :await setPermissions(env.DB,env.CLIENT,actor,project,allowed,input,hosted(env));
@@ -399,12 +419,20 @@ async function permissions(request,env,actor,project,allowed){
 
 async function preview(request,env,project,allowed,access){
   if(request.method!=="GET")return reply(405);
-  const tabs=await previewTabs(env.DB,env.CLIENT,project,Number(access[2]),allowed,access[3]);
-  if(!tabs)return reply(404);
+  const id=Number(access[2]);
+  let grant;
+  if(env.sample){
+    grant=sampleRoster(project,allowed).viewers.find(row=>row.id===id);
+    if(!grant||access[3]&&access[3].length!==allowed.length)return reply(404);
+    if(access[3])grant.tabs=allowed.filter((_,i)=>access[3][i]==="1");
+  }else grant=await previewTabs(env.DB,env.CLIENT,project,id,allowed,access[3]);
+  if(grant&&access[4])grant=previewLayout(access[4],allowed,grant.tabs);
+  if(!grant)return reply(404);
+  const {tabs}=grant;
   if(!tabs.length)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan.");
   if(wantsRenderer(request))return renderer();
   const plan=JSON.parse(visibleDocument(project.document,tabs));
-  return page(plan,{...project,role:"viewer"},tabs,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
+  return page(plan,{...project,role:"viewer"},grant,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
 }
 
 const rendererType="application/vnd.rudi.pdf-engine";
@@ -419,12 +447,12 @@ function safeData(data){
   return JSON.stringify(data).replaceAll("<","\\u003c");
 }
 
-function page(plan,project,tabs,attributes,choices){
+function page(plan,project,grant,options,choices){
   const picker=choices?.projects.length>1&&choices.projects.some(p=>p.slug===project.slug)?
     '<script type="application/json" id="portalProjects">'+safeData(choices)+'</script>':"";
-  const scope=tabs?' data-visible-tabs="'+tabs.join(" ")+'"':"";
+  const scope=grant?attributes(grant,options.includes("data-preview=")):"";
   const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker).replace('data-project-host="cloudflare"',
-    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+attributes).replace('id="baseline">null</script>',()=>
+    'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+options).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision,true)+'</script>');
   const policy=security["Content-Security-Policy"].replace("; base-uri"," "+PDF_POLICY+"; base-uri");
   return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":policy}});

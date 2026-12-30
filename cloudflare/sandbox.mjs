@@ -14,6 +14,7 @@ function allowed(path,method){
   const plan=/^\/workspace\/plans\/w-[0-9a-f]{64}(\/.*)?$/.exec(path);
   if(!plan)return false;
   if(!plan[1])return true;
+  if(method==="GET"&&/^\/preview\/[1-3](?:\/draft\/[01]+(?:\/[0-9-]{3,480})?)?$/.test(plan[1]))return true;
   return method==="POST"?["/uploads","/workflows"].includes(plan[1]):/^\/(activity|files|permissions)(\/[\w-]+)?$/.test(plan[1]);
 }
 

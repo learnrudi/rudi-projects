@@ -156,7 +156,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.48 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.49 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -592,6 +592,14 @@ See [hosted portfolio access](CLOUDFLARE.md#prerequisites-in-other-projects) for
 Choose **Add link** below the brief to save a title, a web address and an optional description. Use the arrows to change the order, or **Edit** to change or remove a reference. The first three links stay visible. Choose **Show all** for the rest. Opening a link uses a new tab and the provider’s existing permissions. Icons come from the editor, so saving a link never loads the site.
 
 Private editable copies include links. Reviewed schedule exports omit them. Update all editors and plan writers to **0.7.0 or later** before adding links, since older versions can drop them on save. Reopen any older sessions.
+
+### Initiative permissions
+
+In the hosted editor, open **Settings → Manage access by email** and select an approved sign-in. Choose an initiative role, set the visible tabs, move them with the arrows and choose **Open first**. Preview the draft before saving. A preview is read-only. An explicit link to a visible tab takes priority over the opening preference. With Tasks and Board enabled, both layouts share one navigation tab. A Board-only grant opens directly on the board.
+
+Owners retain organization controls. Managers can edit assigned initiative views and manage existing Viewers and Contributors through Team. Only owners can grant Manager access. Contributors can update scheduled work in their editable views. Viewers can read the shared views. Hiding all tabs blocks access to that initiative.
+
+Portable Team profiles and local layout choices remain separate from hosted sign-ins. A change here does not grant CLI or MCP access.
 
 ## Review work across views
 

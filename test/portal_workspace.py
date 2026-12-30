@@ -471,7 +471,7 @@ def exercise(browser, pipe, layouts_only=False, site=None):
         expect(page.locator(".metric").filter(has_text="People").locator("strong")).to_have_text("12")
         navigate(page, "Portfolio", multiple=True)
 
-    def edit_tabs(keys):
+    def edit_tabs(keys,first=None):
         page = visit("owner", "/projects/workspace/home#settings", 768, touch=True)
         page.get_by_label("Additional initiative", exact=True).select_option("second")
         page.get_by_label("Approved sign-in", exact=True).select_option("1")
@@ -484,6 +484,8 @@ def exercise(browser, pipe, layouts_only=False, site=None):
             fields.get_by_label(name, exact=True).set_checked(name in keys)
         expect(panel.locator("fieldset:nth-of-type(2) input:checked")).to_have_count(0)
         assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        if first:
+            panel.get_by_label("Open first",exact=True).select_option(first)
         if "Library" in keys:
             page.screenshot(path="output/portal-tab-settings.png")
         with page.expect_navigation():
@@ -518,7 +520,7 @@ def exercise(browser, pipe, layouts_only=False, site=None):
     expect(page.locator(".planRow")).to_have_count(2)
     page.close()
     send(role="view", tabs=["team", "gantt", "library"])
-    edit_tabs(["Overview", "Team", "Gantt", "Tasks", "Library", "Board", "Calendar"])
+    edit_tabs(["Overview", "Team", "Gantt", "Tasks", "Library", "Board", "Calendar"],first="gantt")
     page = visit("owner", "/projects/workspace/home#portfolio/library", 768)
     expect(page.locator(".combinedLibrary .workLine")).to_have_count(10)
     page.route("**/projects/workspace/library",lambda route:route.fulfill(status=403),times=1)
@@ -612,14 +614,15 @@ def exercise(browser, pipe, layouts_only=False, site=None):
     print("PASS single owner, guest isolation, permission refresh and revocation")
 
 
-with Popen(["node", "--eval", BRIDGE], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True) as bridge:
-    try:
-        with sync_playwright() as playwright:
-            webkit = launch_webkit(playwright)
-            site = exercise(webkit, bridge, layouts_only=True)
-            webkit.close()
-            chrome = launch_chrome(playwright)
-            exercise(chrome, bridge, site=site)
-            chrome.close()
-    finally:
-        bridge.stdin.close()
+if __name__ == "__main__":
+    with Popen(["node", "--eval", BRIDGE], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True) as bridge:
+        try:
+            with sync_playwright() as playwright:
+                webkit = launch_webkit(playwright)
+                site = exercise(webkit, bridge, layouts_only=True)
+                webkit.close()
+                chrome = launch_chrome(playwright)
+                exercise(chrome, bridge, site=site)
+                chrome.close()
+        finally:
+            bridge.stdin.close()

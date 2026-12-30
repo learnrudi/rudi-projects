@@ -161,3 +161,23 @@ test("guest invitations are owner-only, expire, and preserve saved limits after 
   assert.equal((await visit(path)).status,403);
   assert.deepEqual((await roster()).viewers[0].tabs,[]);
 });
+
+test("delegation requires an active accepted grant and never follows a replacement invitation",async t=>{
+  const {admin,invite,visit,join,path,slug,send}=await setup(t);
+  const {code}=await (await invite({tabs:["team","gantt"]})).json();
+  assert.equal((await join(code)).status,200);
+  const endpoint="/workspace/plans/"+slug+"/permissions";
+  const {viewers:[row],projectRevision}=await (await send(endpoint)).json();
+  const {id,email,revision,member,linkId,tabs}=row;
+  const body={id,email,revision,member,linkId,tabs,projectRevision,policy:{role:"manager",first:"gantt"}};
+  assert.equal((await send(endpoint,owner,body)).status,200);
+  assert.equal((await visit(path+"/permissions")).status,200);
+  assert.equal((await visit(path+"/preview/1")).status,404);
+  assert.equal((await admin("revoke",{slug,email,code})).status,200);
+  assert.equal((await visit(path+"/permissions")).ok,false);
+  const next=await (await invite({tabs})).json();
+  assert.equal((await join(next.code)).status,200);
+  assert.equal((await visit(path+"/permissions")).status,404);
+  const page=await (await visit(path)).text();
+  assert.match(page,/data-project-role="viewer"/);
+});

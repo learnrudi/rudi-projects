@@ -16,7 +16,9 @@ import {ownerProjects,portfolioPage,workspaceLinks} from "./portal-schedules.mjs
 import {route,renderView} from "./portal-view.mjs";
 import {webPrincipal} from "./web-principal.mjs";
 import {portalSharing} from "./portal-approvals.mjs";
-import {permissions,viewerTabs} from "./portal-permissions.mjs";
+import {delegatedPage} from "./portal-delegation.mjs";
+import {previewLayout} from "./initiative-policy.mjs";
+import {permissions,viewerGrant,available} from "./portal-permissions.mjs";
 import {decodeProfile,profileKey,themeCSS} from "./portal-profile.mjs";
 
 const templates=PORTAL_TEMPLATES;
@@ -147,7 +149,8 @@ async function serve(request,env){
   const sharing=portalSharing(env,config);
   if(!dest||dest.guest&&!sharing)return reply(404);
   const editor="/projects/"+(dest.ownerSlug??slug);
-  if(request.method!=="GET"&&!(request.method==="POST"&&(url.pathname===editor||dest.page==="access"||dest.page==="permissions"||dest.page==="profile")))return reply(405);
+  const editable=!dest.private&&!dest.file&&["view","initiative","delegate"].includes(dest.page);
+  if(request.method!=="GET"&&!(request.method==="POST"&&(editable||url.pathname===editor||dest.page==="access"||dest.page==="permissions"||dest.page==="profile")))return reply(405);
   const identity=await authenticate(request,env,dest).catch(()=>null);
   const actor=identity&&dest.private?webPrincipal(env,identity,env.ACCESS_AUD):identity;
   if(!actor)return reply(401);
@@ -172,7 +175,7 @@ async function serve(request,env){
     if(actor.email===env.WORKSPACE_OWNER||actor.email===env.WEB_OWNER_ALTERNATE)
       return reply(302,null,undefined,{Location:"/projects/"});
     if(dest.guest&&(!subject||subject.audience==="viewer")){
-      if(config.organization||(await viewerTabs(env.DB,config.review,slug,actor.email,undefined,undefined,false)).length||(await sharedInitiatives(env,config,actor.email,false)).length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
+      if(config.organization||(await viewerGrant(env.DB,config.review,slug,actor.email,undefined,undefined,false)).tabs.length||(await sharedInitiatives(env,config,actor.email,false)).length)return reply(302,null,undefined,{Location:slug==="workspace"?"/"+slug+"/workspace":"/workspace/home"});
     }
     // Otherwise the ordinary dashboard checks below enforce the grant, active
     // project and tab selection for this audience, including on every refresh.
@@ -203,8 +206,8 @@ async function serve(request,env){
   }
   const separate=config.organization&&dest.project;
   const record=separate?null:dest.private?await ownerRecord(env.DB,actor,client,dest.ownerSlug??slug,dest.number??null):
-    await env.DB.prepare("SELECT document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
-  if(!record&&!(config.organization&&["dashboard","reader","initiative","access"].includes(dest.page)))return reply(403);
+    await env.DB.prepare("SELECT slug,revision,document,edited_at FROM projects WHERE slug=? AND client=? AND active=1").bind(slug,client).first();
+  if(!record&&!(config.organization&&["dashboard","reader","initiative","access","delegate"].includes(dest.page)))return reply(403);
   const rendererType="application/vnd.rudi.pdf-engine";
   const engine=request.method==="GET"&&request.headers.get("Accept")===rendererType;
   const renderer=()=>reply(200,templates.pdfAsset,rendererType);
@@ -222,7 +225,14 @@ async function serve(request,env){
     const result=await initiativeAccess(request,env,actor,config,project);
     return result.data?json(result.data):reply(result.status);
   }
-  if(["dashboard","reader","initiative"].includes(dest.page)){
+  async function show(profile,entry,grant,guest){
+    if(engine)return renderer();
+    const result=await delegatedPage(request,env,actor,config,profile,entry,grant,dest);
+    if(result?.html)return reply(200,result.html,"text/html; charset=utf-8",{"content-security-policy":config.csp});
+    if(result)return result.data?json(result.data):reply(result.status);
+    return reply(200,renderView(profile,entry,dest.private,grant?.tabs,dest.bits,guest,grant),"text/html; charset=utf-8");
+  }
+  if(["dashboard","reader","initiative"].includes(dest.page)||dest.page==="delegate"&&dest.project){
     const guest=sharing?!!dest.guest:undefined;
     const email=subject?.email??(dest.viewer?await env.DB.prepare("SELECT email FROM viewer_access WHERE project=? AND id=?")
       .bind(slug,dest.viewer).first("email"):actor.email);
@@ -237,18 +247,20 @@ async function serve(request,env){
         const bytes=await readFileBytes(env.FILES,dest.project,file.digest).catch(()=>null);
         return bytes?reply(200,bytes,"application/pdf"):reply(503);
       }
-      if(engine)return renderer();
-      return reply(200,renderView(item.profile,item.record,!!dest.viewer,item.tabs,undefined,guest),"text/html; charset=utf-8");
+      return show(item.profile,item.record,item.grant,guest);
     }
-    const visible=record?await viewerTabs(env.DB,config.review,slug,email,dest.viewer,undefined,audience,subject):[];
+    const visible=record?await viewerGrant(env.DB,config.review,slug,email,dest.viewer,undefined,audience,subject):{tabs:[]};
     if(!visible)return reply(403);
     const data=await viewerDashboard(env,email,config,record,visible,audience,dest.viewer);
     return data?workspace(data):reply(403,"No access to this content. Contact the initiative owner.");
   }
-  let tabs;
+  let grant;
   if(!dest.private||dest.previewId!==undefined){
-    tabs=await viewerTabs(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined,subject);
-    if(!tabs)return reply(404);
+    if(!record)return reply(403);
+    grant=await viewerGrant(env.DB,config.review,slug,actor.email,dest.previewId,dest.bits,sharing?!!dest.guest:undefined,subject);
+    if(grant&&dest.layout)grant=previewLayout(dest.layout,available(config.review),grant.tabs);
+    if(!grant)return reply(404);
+    const {tabs}=grant;
     if(!tabs.length&&dest.private)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the initiative or any files.");
     if(!tabs.length||dest.page==="pdf"&&!tabs.includes("library"))return reply(403,"No access to this content. Contact the initiative owner.");
   }
@@ -259,8 +271,7 @@ async function serve(request,env){
     if(await checksum(body)!==dest.digest)return reply(503);
     return reply(200,body,"application/pdf");
   }
-  if(dest.page==="view"&&engine)return renderer();
-  if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits,dest.guest),"text/html; charset=utf-8");
+  if(dest.page==="view"||dest.page==="delegate")return show(config,record,grant,dest.guest);
   return reply(404);
 }
 export default {fetch:observed("portal",async(request,env)=>{
