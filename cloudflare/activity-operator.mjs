@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {cadence} from "./github.mjs";
 import {pilot} from "./account.mjs";
+import {originalRepo,workspaceRepoId} from "./workspace-repository.mjs";
 
 const path="/workers/scripts/"+pilot.worker+"/schedules";
 
@@ -18,8 +19,8 @@ export async function enableSchedule(api){
 }
 
 // Preserve the original import boundary on upgrade. A disabled row stays disabled.
-export const initialFeed={slug:pilot.slug,client:pilot.client,repo:"learnrudi/rudi-projects",
-  repoId:1502514107,branch:"main",after:"2026-12-22T00:00:00Z",version:"pilot"};
+export const initialFeed={slug:pilot.slug,client:pilot.client,repo:originalRepo,
+  repoId:workspaceRepoId,branch:"main",after:"2026-12-22T00:00:00Z",version:"pilot"};
 
 export async function prepareLog(run,email){
   const schema=readFileSync(new URL("./activity.sql",import.meta.url),"utf8");

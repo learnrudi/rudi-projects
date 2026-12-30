@@ -161,6 +161,36 @@ test("untrusted URLs, feed identity drift, stale connections and failed audit ca
   await assert.rejects(publicFeed(alpha.repo,async()=>new Response("x".repeat(4000001))),/too large/);
 });
 
+test("only the pinned public Workspace repository can supply either name",async()=>{
+  const {repo,repoId}=initialFeed;
+  const current="learnrudi/rudi-workspace";
+  const project={id:repoId,full_name:current,private:false,default_branch:"main",fork:false};
+  const feed={...alpha,repo,repoId,merges:[merge(1)]};
+  const root="https://api.github.com/repositories/"+repoId;
+  const request=(metadata,body)=>async(url,options)=>{
+    assert.equal(options.redirect,"manual");
+    assert.equal(options.headers.Authorization,undefined);
+    if(url===root)return Response.json(metadata);
+    assert.equal(url,root+"/contents/merges.json?ref=merge-feed");
+    assert.equal(options.headers.Accept,"application/vnd.github.raw+json");
+    return Response.json(body);
+  };
+  for(const name of [repo,current]){
+    const result=await publicFeed(name,request(project,feed));
+    assert.equal(result.repo,current);
+    assert.equal(result.events[0].details.url,"https://github.com/"+current+"/pull/1");
+    for(const bad of [{id:42},{full_name:"learnrudi/unrelated"},{private:true},{default_branch:"other"},{fork:true}])
+      await assert.rejects(publicFeed(name,request({...project,...bad},feed)),/Unexpected Workspace/);
+    for(const bad of [{repoId:42},{repo:"learnrudi/unrelated"},{branch:"release"},{merges:[]}])
+      await assert.rejects(publicFeed(name,request(project,{...feed,...bad})),/Unexpected merge feed/);
+    for(const redirect of [root,root+"/contents/merges.json?ref=merge-feed"]){
+      await assert.rejects(publicFeed(name,async url=>url===redirect?
+        Response.redirect("https://other.invalid/"):Response.json(project)),/302/);
+    }
+  }
+  await assert.rejects(publicFeed(alpha.repo,async()=>Response.json({...alpha,repoId})),/Unexpected merge feed/);
+});
+
 test("the original connection migrates once and disconnect survives repeated releases",async t=>{
   const {save,db,send,tick,calls}=await setup(t);
   const a=await save(examplePlans()[0]);

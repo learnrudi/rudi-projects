@@ -8,7 +8,7 @@ import {simulator,localServer} from "../local.mjs";
 import {sampleOrigin,sampleOwner} from "../sandbox.mjs";
 import {fleet} from "../release-fixture.mjs";
 import {consume} from "../production-approval.mjs";
-import {hash,approvedRun,readArchive} from "../stage-candidate.mjs";
+import {hash,mainHead,approvedRun,readArchive} from "../stage-candidate.mjs";
 import {storage,configuration,target} from "../stage-state.mjs";
 
 test("sandbox requires its own origin, signed owner and audience, blocks external actions",async t=>{
@@ -93,14 +93,29 @@ function temporary(t){
   return dir;
 }
 
+const repository={id:1502514107,full_name:"learnrudi/rudi-projects",private:false,fork:false,default_branch:"main"};
+test("staging and approval require the original public repository at either approved name",()=>{
+  const head={ref:"refs/heads/main",object:{type:"commit",sha}};
+  const read=project=>mainHead(path=>path===""?project:head);
+  assert.equal(read(repository),sha);
+  assert.equal(read({...repository,full_name:"learnrudi/rudi-workspace"}),sha);
+  for(const patch of [{id:42},{default_branch:"release"},{full_name:"other/rudi-projects"},{private:true},{fork:true}])
+    assert.throws(()=>read({...repository,...patch}),/Unexpected Workspace/);
+});
+
 test("only successful merged main push with all required checks can stage",()=>{
   const ci={id:77,status:"completed",conclusion:"success",path:".github/workflows/projects.yml",event:"push",
-    head_branch:"main",head_sha:sha,repository:{id:1502514107},head_repository:{id:1502514107}};
+    head_branch:"main",head_sha:sha,repository,head_repository:repository};
   const jobs=["Test and verify standalone editor","Package tested web Worker",...[1,2,3].map(n=>"Browser checks ("+n+" of 3)")]
     .map(name=>({name,conclusion:"success",head_sha:sha}));
   const merged=[{merge_commit_sha:sha,merged_at:"now",base:{repo:ci.repository,ref:"main"}}];
-  const get=path=>path.includes("/pulls")?merged:path.includes("/jobs")?{jobs}:{workflow_runs:[ci]};
+  const get=path=>path===""?repository:path.includes("/pulls")?merged:path.includes("/jobs")?{jobs}:{workflow_runs:[ci]};
   assert.equal(approvedRun(sha,get),77);
+  const next={...repository,full_name:"learnrudi/rudi-workspace"};
+  const renamed=path=>path===""?next:path.includes("/pulls")?[{...merged[0],base:{repo:next,ref:"main"}}]:
+    path.includes("/jobs")?{jobs}:{workflow_runs:[{...ci,repository:next,head_repository:next}]};
+  assert.equal(approvedRun(sha,renamed),77);
+  assert.throws(()=>approvedRun(sha,path=>path===""?next:get(path)),/merged main PR/);
   for(const patch of [{event:"pull_request"},{status:"in_progress"},{conclusion:"failure"},{head_branch:"fork"},{head_sha:"b".repeat(40)},{repository:{id:2}}]){
     const previous={...ci};
     Object.assign(ci,patch);

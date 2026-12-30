@@ -3,6 +3,18 @@ import {setTimeout as delay} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 
 const projects={repo:"learnrudi/rudi-projects",repoId:1502514107,branch:"main"};
+// This file is also distributed as a standalone publisher for other public repositories.
+const names=[projects.repo,"learnrudi/rudi-workspace"];
+function checkIdentity({repo,repoId,branch}){
+  const reserved=typeof repo==="string"&&names.includes(repo.toLowerCase());
+  if((reserved||repoId===projects.repoId)&&
+    (!names.includes(repo)||repoId!==projects.repoId||branch!==projects.branch))
+    throw Error("Unexpected Workspace identity");
+}
+// A previous feed or historical PR can still carry the other name for this ID.
+function sameRepository(target,name,id){
+  return id===target.repoId&&(name===target.repo||(id===projects.repoId&&names.includes(name)));
+}
 const ref="heads/merge-feed";
 const path="merges.json";
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{40}$/.test(value);
@@ -20,9 +32,10 @@ async function github(repo,route,method="GET",body){
 }
 
 export async function collect(api,target=projects){
+  checkIdentity(target);
   const {repo,repoId,branch}=target;
   const project=await api("");
-  if(project.id!==repoId||project.full_name!==repo||project.private!==false||project.default_branch!==branch)
+  if(project.id!==repoId||project.full_name!==repo||project.private!==false||project.fork===true||project.default_branch!==branch)
     throw Error("Expected the configured public repository");
   const merges=[];
   const seen=new Set();
@@ -32,7 +45,7 @@ export async function collect(api,target=projects){
     for(const pr of rows){
       const {number,title,merged_at,merge_commit_sha}=pr;
       if(merged_at===null)continue;
-      if(pr.base?.repo?.id!==repoId||pr.base.repo.full_name!==repo||pr.base.ref!==branch||
+      if(!sameRepository(target,pr.base?.repo?.full_name,pr.base?.repo?.id)||pr.base.ref!==branch||
         pr.state!=="closed"||!Number.isSafeInteger(number)||number<1||seen.has(number)||
         typeof title!=="string"||!title.trim()||!hash(merge_commit_sha)||
         typeof merged_at!=="string"||!Number.isFinite(Date.parse(merged_at)))throw Error("Unexpected merge record");
@@ -47,9 +60,12 @@ export async function collect(api,target=projects){
   return {version:1,repo,repoId,branch,merges};
 }
 
-async function previous(api,{repo,repoId,branch}){
+async function previous(api,target){
   const head=await api("/git/ref/"+ref);
-  if(!head)return null;
+  if(!head){
+    if(target.repoId===projects.repoId&&target.repo!==projects.repo)throw Error("Missing original merge history");
+    return null;
+  }
   if(head.ref!=="refs/"+ref||head.object?.type!=="commit"||!hash(head.object.sha))throw Error("Unexpected feed ref");
   const sha=head.object.sha;
   const listing=await api("/git/trees/"+sha);
@@ -58,12 +74,13 @@ async function previous(api,{repo,repoId,branch}){
     throw Error("Unexpected feed branch contents");
   const blob=await api("/git/blobs/"+file.sha);
   const feed=JSON.parse(Buffer.from(blob.content,"base64").toString("utf8"));
-  if(feed.repo!==repo||feed.repoId!==repoId||feed.branch!==branch||feed.version!==1||!Array.isArray(feed.merges))
+  if(!sameRepository(target,feed.repo,feed.repoId)||feed.branch!==target.branch||feed.version!==1||!Array.isArray(feed.merges))
     throw Error("Unexpected feed identity");
   return {sha,feed};
 }
 
 export async function publish(api,expectedNumber,target=projects){
+  checkIdentity(target);
   const last=await previous(api,target);
   let feed=await collect(api,target);
   // A push event can arrive before the corresponding PR appears in closed results.
@@ -93,12 +110,11 @@ export function destination(env,event){
   const repoId=Number(env.GITHUB_REPOSITORY_ID);
   const branch=event.repository?.default_branch;
   if(!repo||!Number.isSafeInteger(repoId)||repoId<1||!branch||branch==="merge-feed"||
-    env.GITHUB_REF!=="refs/heads/"+branch||event.repository.private!==false||
+    env.GITHUB_REF!=="refs/heads/"+branch||event.repository.private!==false||event.repository.fork===true||
     event.repository.full_name!==repo||event.repository.id!==repoId||
     !["push","workflow_dispatch"].includes(env.GITHUB_EVENT_NAME))
     throw Error("Only run on the public repository's default branch");
-  if(repo===projects.repo&&(repoId!==projects.repoId||branch!==projects.branch))
-    throw Error("Unexpected Projects identity");
+  checkIdentity({repo,repoId,branch});
   return {repo,repoId,branch};
 }
 

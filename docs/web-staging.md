@@ -49,6 +49,37 @@ It rechecks the prior deployment, bindings, private bucket, sign-in redirect
 and main before promotion. A failed postflight restores the previous verified
 version when safe. It never restores a database snapshot.
 
+### GitHub repository rename
+
+The Mac job and production approval checks use GitHub repository ID
+`1502514107`. Only `learnrudi/rudi-projects` and `learnrudi/rudi-workspace`
+are valid names. The repository must remain public, outside a fork, with
+`main` as its default branch. Check the current name with
+`gh api repositories/1502514107 --jq '[.full_name,.default_branch,.private,.fork]'`.
+A new repository at the old name cannot supply builds.
+
+1. While the original name is active, run the app and Worker suites and
+   `node cloudflare/stage-install.mjs --check`. Verify the [merge feed](../CLOUDFLARE.md#connect-a-project)
+   and test a rename, retry, disconnect and rollback with synthetic data.
+2. After an authorized merge, compare main, the passing CI run, the staging
+   receipt and the exact Worker digest. The hosted reader needs its own
+   production approval. The Mac job needs a separate reviewed replacement
+   using the installed and proposed digests. Confirm both are active before
+   changing the repository name. A source change alone updates neither.
+3. Finish active releases and pause routine merges and deployments. Reserve
+   one separately approved verification merge and its staging update. After
+   renaming in place, verify the repository ID, branch, remotes on both Macs
+   and all historical PR numbers and commits. Check the verification merge
+   appears once after a retry. Confirm the hosted roadmap note separately.
+   Verify production approval checks without publishing. Resume routine work
+   only after confirming staging and unchanged production and demo versions.
+4. On a failed check, keep the pause. Preserve the last verified job and
+   Worker version. Reverting the repository name on the same ID works with
+   the compatibility release. Verify the feed before restoring an older reader
+   or job. Never disconnect and reconnect to repair the name.
+
+### Staging installation
+
 On the authorized RUDI Mac use the existing GitHub, Wrangler and interactive
 provisioner sign-ins. Run these commands from clean, reviewed primary main.
 Review the plan first. Setup and installation need separate operator authority.
