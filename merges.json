@@ -1005,6 +1005,12 @@
       "title": "Prepare a reproducible synthetic Workspace security review baseline",
       "merged_at": "2026-12-30T20:38:02Z",
       "merge_commit_sha": "7f3bf16bcfcf1a2cbe8d34b2a8f61baf477d8c4a"
+    },
+    {
+      "number": 169,
+      "title": "Enable RUDI Owner outreach and initiative analytics in Workspace 0.9.51",
+      "merged_at": "2026-12-30T21:06:56Z",
+      "merge_commit_sha": "0ca939132fb5cf06eaa1ad1ac52cd09472cf20af"
     }
   ]
 }
