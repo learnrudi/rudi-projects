@@ -154,7 +154,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.40 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.41 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -565,7 +565,7 @@ Private editable copies include links. Reviewed schedule exports omit them. Upda
 
 **Tasks** offers **List** and **Board**. Search or filter once, then switch views to review the same work. Open a card for the task sidebar. To change status, drag a card or choose a status on the card. Check outstanding requirements and record milestone outcomes in the task. The arrow beside **+ Task** offers sections, milestones and meetings.
 
-**More → Customize tabs → My work views** lets you enable **Calendar** and choose a starting view for this initiative in this browser. Month, Week and Agenda use existing task dates. Select **Meetings only** to narrow the results. On phones, open **View options** for these controls. Tasks and Calendar share access. Choose **All dates** to clear a date restriction. Gantt also offers **Auto zoom** and **Fit to screen**.
+**More → Customize tabs → My work views** lets you enable **Calendar** and choose a starting view for this initiative in this browser. Month and Week use the full calendar width. Select a date or **+ more** to open that day’s sidebar. Select a task title directly to see its details. Use **Back to day** to return to the list or **Escape** to return to the grid. Editors can add tasks and meetings on the selected date. Agenda keeps the full list. Select **Meetings only** to narrow the results. On phones, open **View options** for these controls. Tasks and Calendar share access. Choose **All dates** to clear a date restriction. Gantt also offers **Auto zoom** and **Fit to screen**.
 
 In **Deliverables**, search or filter by status, owner and due date. Open the title to review the output and acceptance criteria. An exact output URL can connect a visible Library link and its tasks, or a link in task Notes. Related file previews require Library access. Editors can choose a Library link and use **Accept deliverable** to save an acceptance.
 

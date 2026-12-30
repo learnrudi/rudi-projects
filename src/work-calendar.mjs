@@ -14,7 +14,10 @@ function calendarLimits(){
   return [start>rangeStart?start:rangeStart,end<rangeEnd?end:rangeEnd];
 }
 function focusCalendarItem(id,clip=false){
-  const row=[...calendarRoot.querySelectorAll(".calEntry")].find(node=>node.dataset.item===id);
+  const inDay=panel.open&&calendarDayView;
+  if(clip&&inDay)openCalendarDay(id);
+  const source=inDay?content:calendarRoot;
+  const row=[...source.querySelectorAll(".calEntry")].find(node=>node.dataset.item===id);
   const target=(clip&&row?.querySelector(".taskDocCount,.taskDocAttach"))||row?.querySelector(".calOpen")||
     calendarRoot.querySelector(".calDay[aria-pressed=true]")||calendarOptions.querySelector(".calModes [aria-pressed=true]");
   target?.focus({preventScroll:true});
@@ -55,6 +58,69 @@ function calendarAgenda(parent,items,from){
   }
   if(!items.length)add(parent,"p","calEmpty",calendarState.meetings?"No meetings match these dates and filters.":"No work matches these dates and filters.");
 }
+// The day drawer and the task editor share one dialog. Remember the day's
+// filtered order even when the task form replaces the list inside the dialog.
+let calendarDayView=null;
+function calendarReviewIds(){
+  if(calendarDayView)return calendarDayView.ids;
+  return [...calendarRoot.querySelectorAll(".calEntry")].map(row=>row.dataset.item);
+}
+function selectCalendarDay(date,items,task=null){
+  calendarState.day=date;
+  for(const day of calendarRoot.querySelectorAll(".calDay"))
+    day.setAttribute("aria-pressed",String(day.dataset.date===date));
+  calendarDayView={date,ids:items.map(item=>item.id),direct:!!task};
+  if(task)showTask(task);
+  else openCalendarDay();
+}
+function calendarAddAction(header,date,kind){
+  const meeting=kind==="meeting";
+  const trigger=action(header,meeting?"+ Meeting":"+ Task",()=>{
+    if(section!=="calendar"||tabLevel("calendar")!=="edit"||failed)return;
+    showTask(null,"",activePhase||sectionNames(plan)[0]||"",null,{start:date,end:date,kind});
+  },"calAdd");
+  trigger.setAttribute("aria-label",meeting?"Add meeting":"Add task");
+}
+function openCalendarDay(focusId){
+  if(!calendarDayView||section!=="calendar"||!viewKeys().includes("calendar"))return;
+  const {date,ids}=calendarDayView;
+  const byId=new Map(tasks.map(t=>[t.id,t]));
+  const items=ids.filter(id=>workFilters.matches.has(id)).map(id=>byId.get(id)).filter(Boolean);
+  calendarDayView.ids=items.map(t=>t.id);
+  calendarDayView.direct=false;
+  const title=calendarDate.format(Date.parse(date))+", "+date.slice(0,4);
+  showPanel("Calendar",title,"",palette[0][0]);
+  panel.classList.add("taskDrawer");
+  const list=add(content,"div","calDayList");
+  if(tabLevel("calendar")==="edit"&&!failed){
+    const actions=add(list,"div","calDayActions");
+    if(!calendarState.meetings)calendarAddAction(actions,date,"work");
+    calendarAddAction(actions,date,"meeting");
+  }
+  calendarItems(list,items,calendarState.meetings?"Meetings":"Work items");
+  if(focusId){
+    const row=[...list.querySelectorAll(".calEntry")].find(el=>el.dataset.item===focusId);
+    row?.querySelector(".calOpen").focus();
+  }
+}
+function calendarBackAction(task){
+  if(!calendarDayView)return;
+  const back=action(content,"‹ Back to day",()=>{
+    if(leaveTask(true))openCalendarDay(task.id);
+  },"textAction calBack");
+  content.prepend(back);
+}
+function closeCalendarDay(id){
+  const {date,direct}=calendarDayView;
+  calendarDayView=null;
+  content.querySelector(".calDayList")?.remove();
+  const day=calendarRoot.querySelector('.calDay[data-date="'+date+'"]');
+  if(!day||day.disabled)return focusCalendarItem(id);
+  const entry=direct&&[...day.parentElement.querySelectorAll(".calSummary")].find(el=>el.dataset.item===id);
+  const target=entry?.offsetWidth?entry:day;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"nearest",inline:"nearest"});
+}
 function calendarGrid(parent,items,firstDay,lastDay,low,high,week){
   const grid=add(parent,"div","calGrid");
   grid.setAttribute("role","group");
@@ -72,26 +138,34 @@ function calendarGrid(parent,items,firstDay,lastDay,low,high,week){
     const matches=active?items.filter(t=>calendarCovers(t,date)):[];
     const meetings=matches.filter(t=>t.kind==="meeting").length;
     const label=calendarDate.format(Date.parse(date))+", "+date.slice(0,4);
-    const day=button(grid,"calDay",label+", "+matches.length+" work items, "+meetings+" meetings",()=>{
-      calendarState.day=date;
-      drawWorkCalendar();
-      calendarRoot.querySelector(".calDay[aria-pressed=true]")?.focus({preventScroll:true});
-    });
+    const cell=add(grid,"div","calCell");
+    const openDay=()=>selectCalendarDay(date,matches);
+    const day=button(cell,"calDay",label+", "+matches.length+" work items, "+meetings+" meetings",openDay);
     day.disabled=!active;
     day.dataset.date=date;
+    day.setAttribute("aria-haspopup","dialog");
     day.setAttribute("aria-pressed",String(date===calendarState.day));
     if(date===todayISO)day.setAttribute("aria-current","date");
     add(day,"span","calNumber",String(Number(date.slice(-2))));
     if(!matches.length)continue;
     const count=add(day,"span","calCount",matches.length);
     count.classList.toggle("hasMeeting",meetings>0);
-    const limit=week?3:2;
+    const limit=week?matches.length:2;
     for(const item of matches.slice(0,limit)){
-      const summary=add(day,"span","calSummary",item.name);
+      const summary=button(cell,"calSummary","Open "+item.name+" on "+label,()=>{
+        selectCalendarDay(date,matches,item);
+      });
+      summary.textContent=item.name;
+      summary.title=item.name;
+      summary.dataset.item=item.id;
+      summary.setAttribute("aria-haspopup","dialog");
       summary.dataset.kind=item.kind;
     }
-    if(matches.length>limit)add(day,"span","calMore","+"+(matches.length-limit)+" more");
-    day.title=label+" · "+matches.length+" items"+(meetings?" · "+meetings+" meeting"+(meetings>1?"s":""):"");
+    if(matches.length>limit){
+      const more=button(cell,"calMore","Show all "+matches.length+" items on "+label,openDay);
+      more.textContent="+"+(matches.length-limit)+" more";
+      more.setAttribute("aria-haspopup","dialog");
+    }
   }
 }
 function changeCalendar(control,change){
@@ -178,7 +252,7 @@ function drawWorkCalendar(){
   get("rows").after(calendarRoot);
   get("listTab").setAttribute("aria-pressed","false");
   timeChart.setAttribute("aria-label","Work calendar");
-  get("hint").textContent="Choose a day to see its work. Open a meeting for notes and documents.";
+  get("hint").textContent="Choose a day to see all its work or open a task directly.";
   const [low,high]=calendarLimits();
   const visible=tasks.filter(t=>workFilters.matches.has(t.id)&&(!calendarState.meetings||t.kind==="meeting"));
   const items=visible.filter(t=>t.start&&t.end&&t.end>=low&&t.start<=high).sort(calendarSort);
@@ -202,18 +276,14 @@ function drawWorkCalendar(){
   }
   const agenda=state.mode==="agenda";
   const body=add(calendarRoot,"div","calBody"+(agenda?" agendaMode":week?" weekMode":""));
-  if(!agenda)calendarGrid(body,items,start,end,low,high,week);
-  const details=add(body,"div","calDetails");
-  const heading=add(details,"div","calHeading");
-  add(heading,"h3","",agenda?"Scheduled work":calendarDate.format(Date.parse(state.day)));
-  if(tabLevel("calendar")==="edit"){
-    const date=state.day;
-    action(heading,"+ Meeting",()=>showTask(null,"",activePhase||sectionNames(plan)[0]||"",null,
-      {start:date,end:date,kind:"meeting"}),"calAdd").setAttribute("aria-label","Add meeting");
-  }
-  if(agenda)calendarAgenda(details,items,low);
-  else calendarItems(details,items.filter(t=>calendarCovers(t,state.day)),state.meetings?"Meetings":"Work items");
+  if(agenda){
+    const details=add(body,"div","calDetails");
+    const heading=add(details,"div","calHeading");
+    add(heading,"h3","","Scheduled work");
+    if(tabLevel("calendar")==="edit"&&!failed)calendarAddAction(heading,state.day,"meeting");
+    calendarAgenda(details,items,low);
+  }else calendarGrid(body,items,start,end,low,high,week);
   const earlier=chosenWeek?visible.filter(t=>t.end&&t.end<low):[];
-  if(earlier.length)calendarItems(details,earlier,"Carried forward");
-  if(undated.length)calendarItems(details,undated,"Unscheduled");
+  if(earlier.length)calendarItems(body,earlier,"Carried forward");
+  if(undated.length)calendarItems(body,undated,"Unscheduled");
 }
