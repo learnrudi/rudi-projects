@@ -1,8 +1,7 @@
 // The CLI and staging exercise share one transition rule per deployment.
 import {monitorRoute,opaqueHex,windowMs} from "./monitor-events.mjs";
 
-export function incidentMonitor(){
-  const streams=new Map();
+export function incidentMonitor(streams=new Map()){
   return function observe(input){
     const {service,route,release,event,time,status,reference}=input??{};
     if(!monitorRoute(service,route)||!opaqueHex(release,20)||

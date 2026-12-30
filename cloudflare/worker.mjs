@@ -1,6 +1,7 @@
 import {assignable,attributes,presentation,previewLayout} from "./initiative-policy.mjs";
 import {managedPlan} from "./managed-plan.mjs";
 import {sampleRoster} from "./sample-permissions.mjs";
+import {stageDiagnostic,stageTick} from "./stage-health.mjs";
 import {observed} from "./diagnostics.mjs";
 import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {operationRequest} from "./operation-store.mjs";
@@ -466,9 +467,20 @@ function page(plan,project,grant,options,choices){
   return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":policy}});
 }
 
+const fetchWorkspace=observed("workspace",(request,env)=>isolated(env)?
+  sandbox(request,env,serve):whileAvailable(env,()=>serve(request,env)),
+  reference=>reply(503,"Project temporarily unavailable. Reference "+reference+"."));
+
 export default {
-  scheduled(event,env,ctx){if(isolated(env))return;return whileAvailable(env,()=>scheduled(event,env,ctx))},
-  fetch:observed("workspace",(request,env)=>isolated(env)?
-    sandbox(request,env,serve):whileAvailable(env,()=>serve(request,env)),
-    reference=>reply(503,"Project temporarily unavailable. Reference "+reference+"."))
+  scheduled(event,env,ctx){
+    if(isolated(env))return stageTick(event,env,workspace);
+    return whileAvailable(env,()=>scheduled(event,env,ctx));
+  },
+  async fetch(request,env,ctx){
+    if(!isolated(env))return fetchWorkspace(request,env,ctx);
+    const started=Date.now();
+    const response=await fetchWorkspace(request,env,ctx);
+    stageDiagnostic(request,env,ctx,response,started);
+    return response;
+  }
 };
