@@ -175,6 +175,8 @@ def wider_text(page):
     """Fallback fonts and other systems draw wider labels. The tablet toolbar stays on one line."""
     page.goto(starter + "?example=project")
     page.locator("#ganttTab").tap()
+    # All dates has no previous or next interval. Measure the arrows on an actual month.
+    page.get_by_label("Timeline range").select_option("1")
     style = page.add_style_tag(content=".timeTools :is(button,select,strong) {letter-spacing:.6px}")
     for width in (760, 768, 820):
         page.set_viewport_size({"width": width, "height": 1024})

@@ -154,7 +154,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.39 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.40 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -493,7 +493,7 @@ The seven project tab names follow the v1 authorization contract. A hosted front
 
 1. Duplicate the blank HTML file into the appropriate project folder and give it a distinct filename.
 2. Open the duplicate. Choose **New project**, enter a name and select the starting month. Use the project title to change those settings later. The dates of existing work must fit the chosen window.
-3. In **Gantt** or **Tasks**, choose **Add section**, name the phase and save it. You can lay out all the sections first. In Gantt or Tasks, choose **+ Add task** on a heading, or use **Add work item** to pick a phase. Assign people, set dates and choose prerequisites under **Depends on**.
+3. In **Gantt** or **Tasks**, use the arrow beside **+ Task**, choose **Add section**, name the phase and save it. You can lay out all the sections first. In Gantt or Tasks, choose **+ Add task** on a heading, or use **+ Task** to pick a phase. Assign people, set dates and choose prerequisites under **Depends on**.
 4. Drag bars to move tasks or drag an edge to change duration. Meetings and milestones have one date. A warning flags conflicting dates. Moving a task leaves other tasks in place.
 5. Switch to **Tasks** to review or edit the same items. **Undo** reverses the last saved change while the notice is visible.
 
@@ -561,10 +561,18 @@ Choose **Add link** below the brief to save a title, a web address and an option
 
 Private editable copies include links. Reviewed schedule exports omit them. Update all editors and plan writers to **0.7.0 or later** before adding links, since older versions can drop them on save. Reopen any older sessions.
 
+## Review work across views
+
+**Tasks** offers **List** and **Board**. Search or filter once, then switch views to review the same work. Open a card for the task sidebar. To change status, drag a card or choose a status on the card. Check outstanding requirements and record milestone outcomes in the task. The arrow beside **+ Task** offers sections, milestones and meetings.
+
+**More → Customize tabs → My work views** lets you enable **Calendar** and choose a starting view for this initiative in this browser. Month, Week and Agenda use existing task dates. Select **Meetings only** to narrow the results. On phones, open **View options** for these controls. Tasks and Calendar share access. Choose **All dates** to clear a date restriction. Gantt also offers **Auto zoom** and **Fit to screen**.
+
+In **Deliverables**, search or filter by status, owner and due date. Open the title to review the output and acceptance criteria. An exact output URL can connect a visible Library link and its tasks, or a link in task Notes. Related file previews require Library access. Editors can choose a Library link and use **Accept deliverable** to save an acceptance.
+
 ## Customize a plan
 
 Choose **More → Customize tabs**. Campaigns and operations also offer **Customize tabs** on Overview.
-Overview, Team, Gantt and Tasks stay in place. Check the other views you
+Overview and Team stay in place. Under **Shared tabs**, check the other views you
 want, use the arrows to order them, then choose **Save tabs**. If you
 hide the active tab the editor returns to Overview. Show it again to
 recover the same records.
@@ -642,7 +650,7 @@ Run `node --test` and `node scripts/package.mjs` with Node 24. The packager inli
 - `src/template.html`, `src/layout.css` and `assets/rudi-wordmark.svg` provide the layout and branding.
 - `test/` checks behavior and the self-contained output.
 
-Run `python3 -B test/task_review.py` for sidebar navigation, protected drafts, links and permission previews. Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, operation navigation, mobile task list, local saves and copy isolation in Chrome.
+Run `python3 -B test/work_views.py` for shared toolbars, Board, Calendar and output review. Run `python3 -B test/task_review.py` for sidebar navigation, protected drafts, links and permission previews. Run `python3 -B test/weekly.py` for repeat schedules, Monday rollover, review outcomes and weekly Analytics. Run `python3 -B test/examples.py` after building to exercise the gallery, operation navigation, mobile task list, local saves and copy isolation in Chrome.
 
 Run `python3 -B test/multi_year.py` for schedules from three months to eight years: finish changes, refused dates, links outside the visible dates, reviewed exports and the portfolio. Run `python3 -B test/prerequisites.py` for prerequisites in other projects: row signs, opening the source, choosing, searching, removing, refused loops, unreadable projects, hosted pages, keyboard use and phone width. Run `python3 -B test/project_overview.py` after building for the project Overview, status filters, access previews and empty and 500-task plans. Run `python3 -B test/select_controls.py` for compact native dropdowns and their touch targets across phone, tablet and desktop sizes. Run `python3 -B test/design.py` for all eight project tabs, table wrapping and touch controls. Run `python3 -B test/gantt_tablet.py` after building for the Gantt toolbar, date labels, operation weeks and filter persistence across tablet and split-screen sizes. Run `python3 -B test/member_drawer.py` after building for the Team sidebar, task navigation and permission previews. Run `python3 test/workspace_ui.py` for branding, files, permissions and the reviewed view. Run `python3 test/navigation.py` for folding, link editing, access and layout checks. Run `python3 test/tabs.py` for customization and persistence checks. Run the optional layout check with `python3 test/layout.py` using Python Playwright and Google Chrome. It checks the header and tabs at five window widths with local sample data.
 

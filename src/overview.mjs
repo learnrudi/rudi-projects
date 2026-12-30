@@ -44,7 +44,7 @@ function projectProgress(page,heading,{counts,total}){
   add(toggle,"span","",label);
   for(const [status,text] of [["Done","Done"],["In progress","Active"],["Planned","Planned"],["Blocked","Blocked"]]){
     const filter=button(panel,"statusFilter",counts[status]+" "+text,()=>{
-      const tab=viewKeys().includes("list")?"list":"gantt";
+      const tab=scheduleTab();
       resetWorkFilters();
       workFilters.Status.value=status;
       get("filter").value="all";

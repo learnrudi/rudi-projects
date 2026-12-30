@@ -43,6 +43,7 @@ function showHeldWork(){
   const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
   if(states===shownStates)return;
   shownStates=states;
+  if(boardVisible())drawTaskLayout();
   if(viewKeys().includes("overview"))drawOverview();
 }
 function watchPrerequisites(){

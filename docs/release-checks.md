@@ -7,7 +7,10 @@ same release review. The application and catalog have independent Git histories.
 
 For interface changes, compare the affected screens with the
 [design guidelines](design-system.md) and include the interaction and
-viewport checks in the review.
+viewport checks in the review. For shared work views, run
+`python3 -B test/work_views.py` on the rebuilt editor. Compare the distance
+from the tabs to the first content row in Gantt, Tasks, Calendar, Library
+and Deliverables at desktop, tablet and phone widths.
 
 ## Hosted web builds
 

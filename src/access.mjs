@@ -75,6 +75,7 @@ get("accessSettings").onclick=projectAccessSettings;
 // Simulated access never changes the source plan or calls its write transport.
 let previewSession=null;
 function tabLevel(key){
+  if(key==="calendar")key="list"; // The calendar never grants a separate permission.
   if(!previewSession||previewSession.access.role==="owner")return "edit";
   if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
   if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
@@ -82,7 +83,7 @@ function tabLevel(key){
 }
 function startPreview(person){
   const original=plan;
-  const before=section;
+  const before=section,previousLayout=taskLayout;
   const {textContent, className}=get("storageNote");
   previewSession={access:person.access};
   plan=structuredClone(original);
@@ -92,6 +93,7 @@ function startPreview(person){
     add(content,"p","helper","No visible tabs for "+person.name+".");
     return;
   }
+  taskLayout="list";
   panel.close();
   get("notice").hidden=true;
   const exit=action(get("accessSettings").parentNode,"Exit preview",()=>{
@@ -99,6 +101,7 @@ function startPreview(person){
     previewSession=null;
     plan=original;
     section=before;
+    taskLayout=previousLayout;
     get("storageNote").className=className;
     get("storageNote").textContent=textContent;
     render();

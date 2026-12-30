@@ -1016,7 +1016,10 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
   .taskFilters button {margin:0;border:none;color:var(--deep-teal)}
   .matchCount {display:none;font-size:12px;color:var(--sub)}
   #schedule:has(.listing) .matchCount {display:block}
-  #schedule:has(.listing) :is(.periodNav,.timeOptions,.timeCustom) {display:none}
+  #schedule:has(.listing) .timeTools:not(.sharedDates) :is(.periodNav,.timeOptions,.timeCustom),
+  #schedule:has(.listing) .sharedDates :is(.fitTime,select[aria-label="Timeline scale"]) {display:none}
+  #schedule:has(.listing) .sharedDates .scheduleSheet .timeOptions {grid-template-columns:1fr}
+  #schedule:has(.listing) .sharedDates .matchCount {white-space:nowrap}
   #chart .contextOnly .taskTitle {color:var(--sub)}
   #chart .contextOnly :is(.fromCell,.endCell) {visibility:hidden}
   #chart .job button.badge {min-height:var(--control-compact);min-width:var(--control-compact);font-size:12px}
@@ -2177,7 +2180,8 @@ button.assignmentBadge,.assignmentChoice {min-height:32px}
   #schedule .compactTools .workActions {flex:none;margin:0;gap:2px}
   #schedule:has(.listing,.rolePlan) .compactTools .matchCount {display:flex;align-items:center;min-width:0}
   .compactTools #viewOptions {display:flex;justify-content:center;position:relative;min-height:var(--control);min-width:var(--control);margin-left:auto;color:var(--action)}
-  .compactTools .filterCaption,#schedule:has(.listing,.rolePlan) .sheetTimeline {display:none}
+  .compactTools .filterCaption,#schedule:has(.rolePlan) .sheetTimeline,
+  #schedule:has(.listing) .compactTools:not(.sharedDates) .sheetTimeline {display:none}
   .compactTools:has(.taskFilters button:not([hidden])) #viewOptions::after {content:"";position:absolute;right:3px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--action)}
   .compactTools :is(.timeOptions,.timeCustom,.periodNav) :is(select,button,input),
   .compactTools .workActions button {height:var(--control)}
@@ -2240,23 +2244,23 @@ button.assignmentBadge,.assignmentChoice {min-height:32px}
   .compactTools .periodNav strong {flex:1;min-width:0;line-height:1.2;text-wrap:balance}
   .compactTools .periodNav .step {flex:none}
   .compactTools>.timeOptions {flex:none;gap:6px}
-  .compactTools>#scheduleProgress {
+  .timeTools>#scheduleProgress {
     position:static;flex:none;width:auto;padding:0 10px 0 4px;margin-left:auto;
     color:var(--ink);--tone:var(--action)
   }
-  .compactTools>#scheduleProgress>strong {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .compactTools>#scheduleProgress .completion {gap:6px}
-  .compactTools>#scheduleProgress .sectionTotal {min-width:0;white-space:nowrap}
-  .compactTools>#scheduleProgress progress {width:clamp(54px,6vw,90px)}
-  .compactTools>#scheduleProgress .completionPercent {width:auto}
+  .timeTools>#scheduleProgress>strong {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .timeTools>#scheduleProgress .completion {gap:6px}
+  .timeTools>#scheduleProgress .sectionTotal {min-width:0;white-space:nowrap}
+  .timeTools>#scheduleProgress progress {width:clamp(54px,6vw,90px)}
+  .timeTools>#scheduleProgress .completionPercent {width:auto}
   #schedule:has(#chart:not(.listing)) .compactTools #viewOptions {margin-left:0}
 }
 @media screen and (min-width:681px) and (max-width:1099px) {
   #schedule:not(:has(.listing)) .compactTools #viewOptions {flex:none;width:44px;padding:0}
   #schedule:not(:has(.listing)) .compactTools #viewOptions span,
-  .compactTools>#scheduleProgress progress+.sectionTotal {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .compactTools>#scheduleProgress .completion {flex-direction:column-reverse;gap:0}
-  .compactTools>#scheduleProgress progress {width:42px}
+  .timeTools>#scheduleProgress progress+.sectionTotal {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .timeTools>#scheduleProgress .completion {flex-direction:column-reverse;gap:0}
+  .timeTools>#scheduleProgress progress {width:42px}
 }
 @media screen and (min-width:960px) {
   .compactTools .workActions button {width:auto;padding-inline:9px}
@@ -3080,6 +3084,362 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   #panel.taskReview :is(.taskNotes,.discussion) textarea {font-size:16px}
 }
 
+/* Personal choices and shared tabs have different audiences. */
+.workViews {grid-column:1/-1;min-width:0;margin:0;padding:0 0 16px;border:0;border-bottom:1px solid var(--line)}
+.workViews legend,.tabOptions h3 {font-size:15px;font-weight:600;padding:0 0 6px}
+.workViews p,.workViewChoices,.openingView {font-size:13px;color:var(--sub)}
+.workViewChoices,.workViewChoices label,.editor .workViews .openingView {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.workViewChoices {gap:4px 16px;margin-block:8px}
+.workViewChoices label {min-height:var(--control);color:var(--ink);cursor:pointer}
+.editor .workViewChoices input[type=checkbox] {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--action)}
+.workViews .openingView select {width:auto;min-width:132px}
+.taskLayouts:not([hidden]),.boardTop,.boardReviews {display:flex;align-items:center;gap:4px}
+.taskLayouts {flex:none;font-size:13px}
+.taskLayouts button {min-width:48px;min-height:var(--control);padding:0 10px;color:var(--sub);font-weight:500;border-radius:6px}
+.taskLayouts button[aria-pressed=true] {background:var(--active-wash);color:var(--action);font-weight:650}
+.taskLayouts button:hover {color:var(--action);text-decoration:underline}
+#schedule #chart.kanban :is(.sticky,#rows),#schedule:has(.kanban) #foldActions {display:none}
+.boardTop,.boardReviews {flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.boardTop {padding:4px 0;justify-content:space-between}
+#schedule:has(.kanban) .phoneRowDetails {display:none}
+#schedule:has(.listing) .sharedDates .matchCount {margin-right:12px}
+#schedule:has(.listing:not(.rolePlan)) .compactTools.sharedDates .matchCount {flex:none}
+@media screen and (max-width:960px) {
+  #schedule:has(.listing:not(.rolePlan)) .compactTools.sharedDates .matchCount {display:none}
+}
+.boardTop:not(:has(.boardReviews,.boardNav:not([hidden]))) {display:none}
+.boardNav:not([hidden]) {display:flex;gap:4px;margin-left:auto}
+.boardNav button {min-width:var(--control);min-height:var(--control);font:22px/1 sans-serif;color:var(--action);border-radius:var(--control-radius)}
+.boardNav button:enabled:hover {background:var(--active-wash)}
+.boardNav button:disabled {opacity:.35;cursor:default}
+.boardLanes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;padding:4px 0 16px}
+.boardLane {min-width:0;min-height:180px;padding:0 8px 8px;background:color-mix(in srgb,var(--wash) 65%,var(--page));border-radius:8px}
+.boardLane h3 {display:flex;align-items:center;gap:8px;padding:12px 4px;font-size:14px;font-weight:600}
+.boardLane h3::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--sub)}
+.boardLane[aria-label="In progress"] h3::before {background:#3976D2}
+.boardLane[aria-label="Blocked"] h3::before {background:var(--coral)}
+.boardLane[aria-label="Done"] h3::before {background:var(--deep-teal)}
+.boardLane h3 span,.boardLane p {color:var(--sub);font-weight:400;font-size:13px}
+.boardLane p {padding:12px 4px}
+.boardLane.dropTarget {box-shadow:inset 0 0 0 2px var(--action);background:var(--active-wash)}
+.boardCard {background:var(--paper);border:1px solid var(--line);border-radius:7px;break-inside:avoid}
+.boardCard+.boardCard {margin-top:8px}
+.boardCard:focus-within,.boardCard:hover {border-color:var(--action)}
+.boardTitle {display:grid;gap:4px;width:100%;padding:12px;text-align:left;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.boardTitle strong {font-size:15px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:4px}
+.boardTitle:hover strong {color:var(--action)}
+.boardTitle small {font-size:12px}
+.boardFlag {color:var(--action);font-size:12px;font-weight:550}
+.boardFlag.waiting {color:#8a4a23}
+.boardCard select {max-width:calc(100% - 16px);margin:0 8px 8px;font:inherit}
+@media screen {
+  #chart.kanban,.taskBoard {display:flex;flex-direction:column;min-height:0;scroll-padding-top:0}
+  #chart.kanban>.requestWork {flex:none;max-height:30%;overflow-y:auto}
+  .taskBoard,.boardLanes {flex:1 1 0;min-width:0}
+  .boardTop {flex:none}
+  .boardReviews {max-height:calc(2 * var(--control) + 4px);overflow-y:auto}
+  .boardLanes {
+    min-height:0;grid-template-rows:minmax(0,1fr);
+    grid-template-columns:repeat(4,minmax(min(84%,264px),1fr));
+    overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+  }
+  .boardLane {
+    display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;
+    padding:0;scroll-snap-align:start;
+  }
+  .boardLane h3 {padding-inline:12px}
+  .boardCards {
+    min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+    scrollbar-width:thin;padding:0 8px 8px;scroll-padding-block:4px;
+  }
+  :is(.boardLanes,.boardCards):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .boardLanes {scroll-behavior:smooth}
+}
+@media screen and (max-width:540px) {
+  .boardReviews {display:none}
+}
+@media screen and (max-height:500px) {
+  .boardTop {padding-block:0;flex-wrap:nowrap;gap:8px}
+  .boardReviews {order:0;flex:1;min-width:0;max-height:var(--control)}
+  .boardLane h3 {padding-block:5px}
+  .boardLanes {padding-block:0 4px}
+}
+@media print {
+  .taskLayouts,.boardNav,.boardCard select {display:none!important}
+  #schedule #chart.kanban :is(.sticky,#rows) {display:none!important}
+}
+
+/* Calendar uses the schedule toolbar, with a day list for the existing task editor. */
+#schedule #chart.calendarView :is(.sticky,#rows,#empty,#noMatches),
+#schedule:has(.calendarView) :is(#foldActions,.phoneRowDetails,#addSection) {display:none}
+#chart.calendarView {scroll-padding-top:0}
+.workCalendar {min-width:0;color:var(--ink);padding-bottom:12px}
+.calToolbar,.calNavigation,.calOptions,.calModes,.calMeetings,.calHeading,.calEntry {display:flex;align-items:center}
+.calToolbar,.calHeading {justify-content:space-between;gap:12px}
+.calToolbar {flex-wrap:wrap;padding:4px 0 12px}
+.calNavigation,.calModes {gap:4px}
+.calNavigation h2,.calHeading h3 {margin:0;font-size:17px;line-height:1.3;font-weight:600}
+.calNavigation h2 {min-width:146px;text-align:center}
+.calNavigation h2:first-child {min-width:0}
+.calOptions {gap:16px;flex-wrap:wrap}
+.calNavigation button,.calMode,.calAdd,.calMeetings {
+  min-height:var(--control);min-width:var(--control);font-size:13px;font-weight:550;
+  color:var(--sub);border-radius:var(--control-radius);padding-inline:10px
+}
+.calNavigation .calArrow {font:22px/1 sans-serif;color:var(--action);padding:0}
+.calNavigation button:disabled {opacity:.35;cursor:default}
+.calNavigation .calToday,.calAdd {color:var(--action)}
+.calMode[aria-pressed=true],.calMode:hover,.calAdd:hover,.calNavigation button:enabled:hover {background:var(--active-wash);color:var(--action)}
+.calMeetings {gap:8px;cursor:pointer;padding-inline:0;font-weight:500}
+.calMeetings input {width:16px;height:16px;margin:0;accent-color:var(--action)}
+.calBody {display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,27%,375px);gap:20px;align-items:start}
+.calGrid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.calWeekday {color:var(--sub);font-size:12px;font-weight:600;padding:8px 6px;text-align:center;background:var(--wash)}
+.calDay,.calBlank {min-width:0;background:var(--paper);min-height:clamp(87px,11vh,125px)}
+.calDay {padding:5px;display:flex;align-items:stretch;flex-direction:column;gap:3px;text-align:left;font-size:12px;line-height:1.3}
+.calBlank,.calDay:disabled {background:var(--page);color:var(--sub);cursor:default}
+.calDay:disabled .calNumber {opacity:.55}
+.calDay:enabled:hover,.calDay[aria-pressed=true] {background:var(--active-wash)}
+.calDay[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--action)}
+.calNumber {display:grid;place-items:center;width:23px;height:23px;font-weight:600;font-variant-numeric:tabular-nums}
+.calDay[aria-current=date] .calNumber {background:var(--action);color:white;border-radius:50%}
+.calSummary,.calMore {display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px}
+.calSummary {background:var(--wash);border-radius:3px;border-left:2px solid var(--sub)}
+.calSummary[data-kind=meeting] {color:var(--action);font-weight:600;background:var(--active-wash);border-color:var(--action)}
+.calSummary[data-kind=decision] {border-color:#8254cc}
+.calCount {display:none}
+.calMore {color:var(--sub);font-size:11px}
+.calDetails {min-width:0}
+.calHeading {min-height:40px;padding:4px 0;border-bottom:1px solid var(--line)}
+.calGroup h3 {display:flex;gap:8px;align-items:center;margin:0;padding:12px 0 4px;color:var(--sub);font-size:13px;font-weight:550}
+.calGroup h3 span {font-weight:400;font-variant-numeric:tabular-nums}
+.calEntry {gap:8px;border-bottom:1px solid var(--line)}
+.calOpen {display:grid;gap:3px;padding:12px 4px 12px 0;text-align:left;min-width:0;flex:1;overflow-wrap:anywhere;font-size:13px;color:var(--sub)}
+.calOpen strong {color:var(--ink);font-size:15px;font-weight:550;line-height:1.35}
+.calOpen:hover strong,.calEntry[data-kind=meeting] .calKind {color:var(--action)}
+.calOpen:hover strong {text-decoration:underline}
+.calKind {font-size:12px;font-weight:550;font-variant-numeric:tabular-nums}
+.calEmpty {font-size:14px;color:var(--sub);padding:18px 0}
+.calBody.agendaMode,.calBody.weekMode {grid-template-columns:minmax(0,1fr)}
+.agendaMode .calOpen,.weekMode .calOpen {grid-template-columns:minmax(148px,1fr) 2fr minmax(215px,1fr);align-items:center;gap:12px}
+.weekMode .calDay {min-height:125px}
+@media screen and (min-width:981px) {
+  .workCalendar .calGrid {position:sticky;top:0}
+  .workCalendar .weekMode .calGrid {position:static}
+}
+@media screen and (max-width:980px) {
+  .calBody {grid-template-columns:minmax(0,1fr);gap:12px}
+  .calDay,.calBlank {min-height:72px}
+  .weekMode .calDay {min-height:90px}
+  .calToolbar {gap:6px}
+}
+@media screen and (max-width:760px) {
+  .calToolbar {gap:0;padding:0 0 6px}
+  .calToolbar :is(.calNavigation,.calOptions) {width:100%;gap:4px}
+  .calNavigation h2 {min-width:0;flex:1;font-size:16px}
+  .calNavigation .calToday {padding-inline:4px}
+  .calOptions {justify-content:space-between}
+  .calModes {gap:0}
+  .calMode {padding-inline:8px}
+  .calMeetings {font-size:12px;gap:5px}
+  .calDay,.calBlank,.weekMode .calDay {min-height:46px}
+  .calDay {align-items:center;justify-content:center;gap:0;padding:2px}
+  .calWeekday {padding:5px 0}
+  .calSummary,.calMore {display:none}
+  .calCount {display:flex;align-items:center;gap:3px;font-size:11px;color:var(--sub)}
+  .calCount::before {content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .calCount.hasMeeting {color:var(--action);font-weight:650}
+  .agendaMode .calOpen,.weekMode .calOpen {grid-template-columns:minmax(0,1fr);gap:3px}
+}
+@media print {
+  .calToolbar button,.calMeetings,.calAdd {display:none}
+  .calEntry {break-inside:avoid}
+}
+
+/* Keep the first row on a common baseline across the editor. */
+@media screen {
+  #schedule .sharedDates,.page #records :is(.deliveryFilters,.libraryFilters) {
+    display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
+    margin:0;padding:5px 0;min-height:calc(var(--control) + 10px)
+  }
+  #records:has(.deliveryFilters,.libraryFilters) {padding-top:0}
+  #records .deliveryFilters input {min-width:0;flex:1 1 180px;padding-inline:4px}
+  .deliveryChoices {display:contents}
+  #records .deliveryChoices select {max-width:18%;width:auto;flex:0 1 auto}
+  .deliveryFilters .libraryFilterToggle {display:none}
+  .deliveryFilters .viewAction {flex:none;min-width:var(--control);padding-inline:8px}
+  .deliveryEvidence {display:grid;gap:4px;margin-block:6px 14px;overflow-wrap:anywhere}
+  .deliveryEvidence .textAction {text-align:left;margin:0;min-height:var(--control)}
+  .deliveryEvidence h3 {font-weight:550;font-size:13px;margin:6px 0 0}
+  .editor .deliveryChoice {grid-column:1/-1;max-width:100%}
+  .acceptDelivery {color:var(--action);font-weight:600}
+  #schedule .sharedDates .workActions {gap:0;order:3;margin-left:0;flex:none}
+  #schedule .sharedDates .workActions button {padding-inline:8px}
+  #schedule .sharedDates .workActions button,#records .deliveryFilters .viewAction {
+    background:var(--action);color:var(--brand-button,var(--paper))
+  }
+  #schedule .sharedDates .workActions button:hover,#records .deliveryFilters .viewAction:hover {
+    background:color-mix(in srgb,var(--action),black 12%)
+  }
+  #schedule .sharedDates #addSection {width:var(--control);min-width:var(--control);padding:0}
+  #schedule .sharedDates .workActions:not([hidden]) {border-radius:var(--control-radius);background:var(--action)}
+  #schedule .sharedDates .workActions #addSection::before {content:"";height:16px;border-left:1px solid currentColor;opacity:.45}
+  #createMenu {position:fixed;inset:auto;margin:0;background:var(--paper);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px #332e211a;padding:5px}
+  #createMenu button {display:block;width:100%;margin:0;min-height:var(--control);text-align:left;padding-inline:12px}
+  #createMenu button:hover {background:var(--active-wash)}
+  .sharedDates .quickSearch {display:none}
+  #schedule .sharedDates .taskLayouts {gap:0;background:var(--wash);border-radius:7px;box-shadow:inset 0 0 0 1px var(--line)}
+  #schedule .taskLayouts button {margin:0;min-width:48px;color:var(--sub);font-size:13px}
+  #schedule .taskLayouts button[aria-pressed=true] {color:var(--action);background:var(--paper);box-shadow:0 1px 3px #27220e22,inset 0 0 0 1px #196f6540}
+  #schedule .sharedDates .boardTop {padding:0;gap:6px;flex-wrap:nowrap;flex:none}
+  #schedule .boardTop .boardReviews {color:var(--action);white-space:nowrap;min-height:var(--control);margin:0}
+  #schedule .sharedDates .boardNav button {font-size:20px;padding:0}
+  .sharedDates .taskLayouts,.sharedDates .calToolbar {order:-2}
+  #schedule .sharedDates .matchCount {order:1;margin:0 0 0 auto;font-size:12px}
+  #schedule:has(.listing) .sharedDates:has(.matchCount) #viewOptions {margin-left:0}
+  #schedule .sharedDates .boardTop,.sharedDates #viewOptions {order:2}
+  .sharedDates #viewOptions {flex:none}
+  #schedule:has(.listing) .sharedDates .periodNav {flex:0 1 auto}
+  #schedule .sharedDates .periodNav {margin-right:0}
+  #schedule:has(.calendarView) .sharedDates>.periodNav {display:none}
+  #schedule .sharedDates .calToolbar {min-width:0;padding:0;flex-wrap:nowrap;gap:8px}
+  #schedule .calNavigation,#schedule .calOptions {width:auto;flex-wrap:nowrap}
+  .calNavigation h2 {font-size:14px;min-width:0;white-space:nowrap}
+  #schedule .calToolbar .calArrow {font-size:21px;padding:0}
+  #schedule .calModes {white-space:nowrap;gap:0}
+  #schedule .calMode {padding:0 8px}
+  #schedule .calMeetings {white-space:nowrap;font-size:13px}
+  #schedule .calToday {margin:0}
+  #schedule:has(.calendarView,.kanban) #noMatches {display:none}
+  #schedule .boardLanes {padding-top:0}
+  #schedule .sharedDates .taskFilters {flex:1;min-width:0}
+  #schedule .sharedDates:not(.compactTools) .periodNav {flex:0 1 auto;min-width:0}
+  .sharedDates:not(.compactTools) .periodNav strong {min-width:0}
+  #schedule .sharedDates:not(.compactTools) .matchCount {display:none}
+  #schedule .sharedDates:not(.compactTools):has(.timeCustom:not([hidden])) {flex-wrap:wrap}
+  #schedule .sharedDates:not(.compactTools) .timeCustom {order:4}
+  .sharedDates .timeOptions {flex:none}
+  .sharedDates .weekPicker {order:-1}
+  .sharedDates .weekPicker :is(select,button) {min-height:var(--control);height:var(--control)}
+  .sharedDates .weekPicker .weekStep {font-size:20px}
+  #schedule .sharedDates .step {padding:0}
+  #schedule .sharedDates .workActions button,#schedule .sharedDates .viewAction {white-space:nowrap}
+}
+@media screen and (min-width:1100px) {
+  #schedule:has(.listing:not(.calendarView)) .compactTools .quickSearch {
+    display:block;flex:1 1 130px;min-width:100px;max-width:240px;
+    border-radius:0;border-bottom:1px solid var(--line);padding-inline:4px;font-size:13px
+  }
+  #schedule .sharedDates .matchCount {white-space:nowrap}
+  #schedule:has(.listing:not(.filtered,.calendarView)) .compactTools>#scheduleProgress {display:flex;order:1}
+  #schedule:has(.listing:not(.filtered,.calendarView)) .compactTools>.matchCount {display:none}
+}
+@media screen and (max-width:1099px) {
+  #schedule .sharedDates .matchCount,#schedule .sharedDates .boardReviews,
+  #schedule .sharedDates .calToday {display:none}
+  #schedule .sharedDates #viewOptions {padding:0;width:44px}
+  #schedule .sharedDates #viewOptions span {display:none}
+  #schedule .sharedDates .calOptions {gap:6px}
+  #schedule .calToolbar :is(.calMode,.calMeetings) {padding-inline:5px}
+  #schedule:has(.listing) .sharedDates>.weekPicker button:last-child {display:none}
+}
+@media screen and (max-width:1050px) and (min-width:681px) {
+  #records .libraryFilters .libraryChoices {display:contents}
+  #records .libraryFilters .libraryChoices>select {flex:1 1 100px;max-width:18%;min-width:76px}
+  #records .libraryFilters .taskDocumentFilter {min-width:152px}
+  #records .libraryFilters :is(.libraryShare,.librarySwitch button) span {display:none}
+  #records .libraryFilters .librarySwitch button {padding-inline:5px}
+  #records .libraryFilters .libraryAdd {padding-inline:6px}
+  #records .libraryFilters input {flex:1 1 116px}
+}
+@media screen and (max-width:930px),screen and (any-pointer:coarse) {
+  #schedule .sharedDates,.page #records :is(.deliveryFilters,.libraryFilters) {padding-block:0;gap:4px;min-height:44px}
+  #schedule .sharedDates .calToolbar {gap:4px}
+  #schedule .sharedDates .calNavigation h2 {min-width:0;white-space:normal}
+  #records .deliveryFilters small {display:none}
+}
+@media screen and (min-width:681px) and (any-pointer:coarse) {
+  .page:has(.sharedDates) header:has(#workspaceTabs:not([hidden])) {--brand-h:44px;grid-template-rows:44px 44px}
+  .page:has(.sharedDates) header #period {display:none}
+}
+@media screen and (max-width:800px) {
+  #schedule .sharedDates .calNavigation h2 {max-width:126px;text-align:center}
+  #schedule .sharedDates .calMeetings {font-size:12px}
+  #schedule .sharedDates .calOptions {gap:4px}
+  #schedule .sharedDates .calModes button {padding-inline:4px}
+  #schedule .sharedDates .periodNav strong {min-width:0}
+  #schedule .sharedDates .timeOptions {gap:2px}
+}
+@media screen and (max-width:680px) {
+  .page #records :is(.deliveryFilters,.libraryFilters) {flex-wrap:wrap}
+  #records .deliveryFilters .libraryFilterToggle {display:grid;width:44px}
+  #records .deliveryFilters .deliveryChoices {display:none}
+  #records .deliveryFilters.showFilters .deliveryChoices {display:flex;order:3;gap:4px;flex:auto;width:100%;flex-wrap:wrap}
+  #records .deliveryChoices select {width:0;max-width:100%;flex:1 1 100px}
+  #records .deliveryFilters .viewAction span {display:none}
+  #records .deliveryFilters input {flex:1 1 0;width:0;font-size:16px}
+  #schedule .sharedDates .periodNav {flex:1}
+  #schedule:has(.listing) .sharedDates>.periodNav {display:none}
+  #schedule .sharedDates {gap:2px}
+  #schedule .sharedDates .taskLayouts button {min-width:44px;padding-inline:5px}
+  #schedule .sharedDates .boardTop {margin-left:auto}
+  #schedule:has(.kanban) .sharedDates #viewOptions {margin-left:0}
+  #schedule .sharedDates .calToolbar {flex:1;gap:0}
+  #schedule .sharedDates .calNavigation {width:100%;justify-content:start}
+  #schedule .sharedDates .calNavigation h2 {font-size:13px;max-width:none;flex:1}
+  #schedule .sharedDates .calOptions {width:100%;justify-content:start;flex-wrap:wrap}
+}
+@media screen and (max-width:540px) {
+  #schedule .sharedDates .calModes button {font-size:12px;padding-inline:4px}
+  .sharedDates .calNavigation {min-width:0}
+}
+
+@media screen {
+  #schedule .sharedDates .scheduleSheet .calOptions {margin-top:8px;gap:12px}
+  #schedule .sharedDates .scheduleSheet .weekPicker {padding-top:6px;max-width:100%}
+  #schedule .sharedDates .scheduleSheet .calModes .calMode {font-size:14px;padding:0 10px}
+  #schedule .sharedDates .scheduleSheet .calMeetings {min-height:44px;font-size:14px;gap:6px}
+  #schedule .sharedDates .scheduleSheet .weekPicker .weekStep {width:44px}
+  #schedule .sharedDates .scheduleSheet #weekStart {min-width:0}
+}
+@media screen and (max-width:1099px) {
+  #schedule:has(.listing) .sharedDates .boardTop,
+  #schedule:has(.listing:not(.kanban)) .sharedDates:has(.matchCount) #viewOptions {margin-left:auto}
+  #schedule:has(.calendarView) .sharedDates .calNavigation h2 {font-size:13px}
+}
+@media screen and (min-width:761px) and (max-width:930px) {
+  #schedule:has(.calendarView) .sharedDates .weekPicker {max-width:150px}
+  #schedule:has(.calendarView) .sharedDates .weekPicker .weekStep {display:none}
+}
+@media screen and (max-width:369px) {
+  #schedule:has(.kanban) .sharedDates #addSection {display:none}
+}
+
+/* In Operations, reserve the end of the tab row for the native week menu.
+   Schedule views keep their full previous and next week controls. */
+@media screen and (max-width:940px) {
+  header:has(#weekPicker) #workspaceTabs:not([hidden]) {margin-right:100px}
+  header #weekPicker {grid-area:2/1/3/-1;justify-self:end;align-self:center;padding:0;width:96px}
+  header #weekPicker .weekStep {display:none}
+  header #weekPicker,#schedule:has(.listing) .sharedDates>.weekPicker {
+    display:grid;grid-template-columns:minmax(0,1fr)
+  }
+  #schedule:has(.listing) .sharedDates>.weekPicker .weekStep {display:none}
+  :is(header,#schedule:has(.listing) .sharedDates)>#weekPicker::before {
+    content:attr(data-week) " ⌄";grid-area:1/1;justify-self:center;pointer-events:none;
+    font-size:12px;font-weight:550;white-space:nowrap
+  }
+  :is(header,#schedule:has(.listing) .sharedDates)>#weekPicker select {
+    grid-area:1/1;width:100%;opacity:0;appearance:none;padding:0;border:0
+  }
+  :is(header,#schedule:has(.listing) .sharedDates)>#weekPicker:has(select:focus-visible)::before {
+    outline:2px solid var(--action);outline-offset:3px
+  }
+}
+
 /* One directory for plan rosters and the workspace. Keep the navigation
    label accessible without spending a second line on the current tab. */
 .tabTitle {
@@ -3377,20 +3737,21 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   <main id="schedule">
 
     <div class="workActions" hidden id="workActions" role="group" aria-label="Add to schedule">
-      <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Section</span>
+      <button id="addTask" type="button" title="Add task" aria-label="Add task" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Task</span>
       </button>
-      <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Work item</span>
+      <button id="addSection" type="button" title="More ways to add" aria-label="More ways to add" popovertarget="createMenu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
+    <div id="createMenu" popover="auto"></div>
 
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div id="scheduleProgress"></div>
       <div class="sticky">
         <div class="columns axis">
           <div class="axisname">
-            <span id="workLabel">Work item</span>
+            <span id="workLabel">Task</span>
             <select id="filter" aria-label="Section" aria-controls="rows" hidden></select>
             <span id="foldActions" hidden>
               <button type="button" id="expandAll" aria-controls="rows">Expand all</button>
@@ -5074,16 +5435,18 @@ function paintBrand(){
 // Folds, filters and the current Operation week have already been applied here.
 let returnTask,taskReview;
 function visibleTaskIds(){
+  if(editing&&boardVisible())return [...boardRoot.querySelectorAll(".boardTitle")].map(button=>button.dataset.task);
+  if(editing&&section==="calendar")return [...calendarRoot.querySelectorAll(".calEntry")].map(row=>row.dataset.item);
   return [...rows].filter(([,parts])=>!parts.row.closest("[hidden]")).map(([id])=>id);
 }
 function leaveTask(navigating=false){
   if(!taskReview)return true;
   if(navigating&&taskReview.busy())return false;
-  return !taskReview.dirty()||confirm("Discard unsaved changes to this task, including comments and attachments?");
+  return !taskReview.dirty()||confirm(taskReview.message??"Discard unsaved changes to this task, including comments and attachments?");
 }
 function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
   taskReview={dirty,busy};
-  if(!["gantt","list"].includes(section)||get("schedule").hidden)return;
+  if(!isScheduleTab(section)||get("schedule").hidden)return;
   const ids=visibleTaskIds(),index=ids.indexOf(task.id);
   if(index<0)return;
   const header=get("eyebrow");
@@ -5098,7 +5461,7 @@ function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
       const next=tasks.find(item=>item.id===id);
       if(!next||!visibleTaskIds().includes(id))return;
       returnTask=id;
-      rows.get(id).row.scrollIntoView({block:"nearest",inline:"nearest"});
+      if(!editing||section!=="calendar"&&!boardVisible())rows.get(id)?.row.scrollIntoView({block:"nearest",inline:"nearest"});
       showTask(next);
       const target=panel.querySelector('.taskStep[aria-keyshortcuts="'+key+'"]:enabled');
       (target??panel.querySelector(".taskStep:enabled")??get("closeDetails")).focus({preventScroll:true});
@@ -5130,7 +5493,9 @@ panel.addEventListener("cancel",event=>{if(!leaveTask())event.preventDefault()})
 panel.addEventListener("close",()=>{
   if(panel.open)return;
   taskReview=null;
-  if(returnTask){
+  if(returnTask&&editing&&section==="calendar")focusCalendarItem(returnTask);
+  else if(returnTask&&editing&&boardVisible())focusCard(returnTask);
+  else if(returnTask){
     const row=rows.get(returnTask)?.row;
     const target=row&&!row.closest("[hidden]")?row:get(section+"Tab");
     target?.focus({preventScroll:true});
@@ -5205,10 +5570,19 @@ function render() {
     firstRender=false;
     const saved=history.state?.workforceTab;
     const linked=location.hash==="#tasks"?"list":location.hash.slice(1);
-    if(location.hash.startsWith("#task-")&&location.hash!=="#task-manager"&&allowed.some(k=>k==="list"||k==="gantt"))
-      section=allowed.includes("list")?"list":"gantt";
-    else if(allowed.includes(linked))section=linked;
-    else if(allowed.includes(saved))section=saved;
+    if(editing&&linked==="board"&&allowed.includes("list")&&workViews().includes("board")){
+      section="list";
+      taskLayout="board";
+    }else if(location.hash.startsWith("#task-")&&location.hash!=="#task-manager"&&allowed.some(isScheduleTab))
+      section=scheduleTab();
+    else if(allowed.includes(linked)){
+      section=linked;
+      if(editing&&section==="list"&&workViews().includes("list"))taskLayout="list";
+    }else if(allowed.includes(saved)){
+      section=saved;
+      const layout=history.state.taskLayout;
+      if(editing&&section==="list"&&["list","board"].includes(layout)&&workViews().includes(layout))taskLayout=layout;
+    }
   }
   selectSection(section,true);
 }
@@ -5237,7 +5611,7 @@ function selectSection(name,rendering=false){
   const y=chart.scrollTop;
   // Keep a visible task anchored even when wrapped text changes its row height.
   let anchor,top;
-  if(switching&&y&&["gantt","list"].includes(name)&&!get("schedule").hidden){
+  if(switching&&y&&name!=="calendar"&&section!=="calendar"&&isScheduleTab(name)&&!get("schedule").hidden){
     const edge=chart.querySelector(".sticky").getBoundingClientRect().bottom;
     for(const {row} of rows.values()){
       const box=row.getBoundingClientRect();
@@ -5253,10 +5627,11 @@ function selectSection(name,rendering=false){
   const start=pristinePlan();
   if(!start&&name&&(!editing||!previewSession||previewSession.hosted)){
     const clearLink=!rendering&&location.hash;
-    if(clearLink||history.state?.workforceTab!==name){
+    const layout=editing&&name==="list"?taskLayout:undefined;
+    if(clearLink||history.state?.workforceTab!==name||history.state?.taskLayout!==layout){
       // Keep separate browser tabs independent and never persist a plan or access decision.
       try{
-        history.replaceState({...history.state,workforceTab:name},"",clearLink?location.href.split("#")[0]:undefined);
+        history.replaceState({...history.state,workforceTab:name,taskLayout:layout},"",clearLink?location.href.split("#")[0]:undefined);
       }catch{ /* Sandboxed embeds can disable history changes. Navigation still works. */ }
     }
   }
@@ -5264,7 +5639,7 @@ function selectSection(name,rendering=false){
 
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
-  get("schedule").hidden=!start&&!["gantt","list"].includes(name);
+  get("schedule").hidden=!start&&!isScheduleTab(name);
   for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]')){
     const key=tab.id.slice(0,-3);
     tab.hidden=!allowed.includes(key);
@@ -5272,18 +5647,26 @@ function selectSection(name,rendering=false){
   }
   const records=get("records");
   stopLibrary();
-  records.hidden=start||["overview","team","gantt","list"].includes(name);
+  records.hidden=start||["overview","team"].includes(name)||isScheduleTab(name);
   if(!records.hidden){
     records.setAttribute("aria-label",get(name+"Tab").textContent);
     if(switching&&name==="library")libraryState.expandedFolders.clear();
     recordView(name);
     if(switching)records.scrollTop=0;
   }
-  if(!start&&["list","gantt"].includes(name)){
-    setView(name==="list");
-    if(editing)scheduleRunWork(chart,name==="list");
+  const scheduleActive=!start&&isScheduleTab(name);
+  if(scheduleActive)setView(name!=="gantt");
+  if(editing){
+    drawTaskLayout();
+    drawWorkCalendar();
+  }
+  if(scheduleActive){
+    if(editing){
+      if(name==="calendar")chart.querySelector(".requestWork")?.remove();
+      else scheduleRunWork(chart,name==="list");
+    }
     if(switching){
-      chart.scrollTop=anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
+      chart.scrollTop=name==="calendar"||editing&&boardVisible()?0:anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
       if(name==="gantt")chart.scrollLeft=ganttScroll;
     }
     refreshViewport();
@@ -5293,7 +5676,12 @@ function selectSection(name,rendering=false){
   get("period").hidden=start;
   if(!start)revealSelectedTab();
 }
-const showsSchedule=()=>viewKeys().some(key=>key==="gantt"||key==="list");
+const isScheduleTab=key=>key==="gantt"||key==="list"||editing&&key==="calendar";
+const showsSchedule=()=>viewKeys().some(isScheduleTab);
+function scheduleTab(preferGantt=false){
+  const allowed=viewKeys();
+  return (preferGantt?["gantt","list","calendar"]:["list","gantt","calendar"]).find(key=>allowed.includes(key));
+}
 function memberProgress(parent,items){
   if(!showsSchedule())return;
   const done=items.filter(t=>t.status==="Done").length;
@@ -5401,7 +5789,7 @@ function drawOverview(){
   else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
 }
 function openWorkstream(i){
-  const tab=plan.type==="role"&&viewKeys().includes("list")?"list":viewKeys().includes("gantt")?"gantt":"list";
+  const tab=scheduleTab(plan.type!=="role");
   selectSection(tab);
   get("filter").value=String(i);
   get("filter").onchange();
@@ -5413,7 +5801,7 @@ function drawScheduleSummary(root){
     add(root,"p","reviewText",item.body);
   }
   const groups=sectionNames(plan);
-  if(groups.length&&viewKeys().some(key=>key==="gantt"||key==="list")){
+  if(groups.length&&showsSchedule()){
     add(root,"h3","","Workstreams");
     groups.forEach((name,i)=>{
       const row=add(root,"div","workstream");
@@ -5558,6 +5946,15 @@ function taskFilters(tools){
   search.setAttribute("aria-controls","rows");
   search.oninput=()=>applyFilters(true);
   workFilters.sections=search;
+  if(editing){
+    const find=search.cloneNode();
+    find.className="quickSearch";
+    find.placeholder="Search tasks";
+    find.setAttribute("aria-label","Search tasks");
+    find.oninput=()=>{search.value=find.value;applyFilters(true)};
+    tools.append(find);
+    workFilters.quick=find;
+  }
   for(const key of ["Role","Assignee","Status"]){
     workFilters[key]=timeSelect(group,"Filter by "+key.toLowerCase(),[]);
     workFilters[key].setAttribute("aria-controls","rows");
@@ -5575,6 +5972,7 @@ function taskFilters(tools){
   get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
     resetWorkFilters();
+    if(filterDates())workFilters.allDates();
     get("filter").value="all";
     get("filter").onchange();
   });
@@ -5607,7 +6005,7 @@ function scheduleOptions(tools,range){
   add(sheet,"h3","","Filters");
   const filters=add(sheet,"div","sheetFilters");
   const timeline=add(sheet,"div","sheetTimeline");
-  add(timeline,"h3","","Timeline");
+  add(timeline,"h3","",editing?"Date range":"Timeline");
   const trigger=viewAction(tools,"View options",()=>sheet.showModal(),"filters");
   trigger.id="viewOptions";
   tools.querySelector(".timeOptions").after(trigger);
@@ -5631,7 +6029,7 @@ function scheduleOptions(tools,range){
   function arrange(){
     if(sheet.open)sheet.close();
     tools.classList.toggle("compactTools",compact.matches);
-    if(compact.matches&&!narrow.matches)trigger.before(progress);
+    if(editing||compact.matches&&!narrow.matches)trigger.before(progress);
     else get("chart").prepend(progress);
     for(const {marker,control,target} of slots){
       if(compact.matches&&(target===filters||narrow.matches||control.matches(".timeCustom")))target.append(control);
@@ -5648,7 +6046,7 @@ function filterByPerson(name){
   workFilters.Assignee.value=name;
   activePhase="";
   get("filter").value="all";
-  selectSection(viewKeys().includes("list")?"list":"gantt");
+  selectSection(scheduleTab());
   applyFilters(true);
 }
 // A schedule role describes the work. Account permissions belong in Settings.
@@ -5687,8 +6085,11 @@ function populateFilters(){
     if(menu.parentElement.hidden)menu.value="";
   }
 }
+function filterDates(){
+  return editing&&plan.type!=="role"&&timeView.mode&&timeView.mode!=="fit";
+}
 function isFiltered(){
-  return !!(workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
+  return !!(filterDates()||workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
@@ -5696,12 +6097,14 @@ function openBranches(){
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
   const documents=workFilters.documents?.value;
+  if(workFilters.quick)workFilters.quick.value=workFilters.sections.value;
   const query=workFilters.sections?.value.trim().toLowerCase();
   const matching=new Set(),parents=new Set(),groups=new Set();
   let total=0;
   for(const t of tasks){
     if(summaries.has(t))continue;
     total++;
+    if(filterDates()&&(t.end<timeChart.dataset.rangeStart||t.start>timeChart.dataset.rangeEnd))continue;
     if(activePhase&&t.group!==activePhase)continue;
     if(query&&![t.group,t.name].some(value=>value?.toLowerCase().includes(query)))continue;
     const people=peopleFor(t);
@@ -5740,6 +6143,12 @@ function applyFilters(reset){
   get("chart").classList.toggle("filtered",isFiltered());
   get("noMatches").hidden=!isFiltered()||matching.size>0;
   syncFolds();
+  if(editing){
+    workFilters.total=total;
+    workFilters.matches=matching;
+    if(section==="list")drawTaskLayout();
+    if(section==="calendar")drawWorkCalendar();
+  }
   if(reset)get("chart").scrollTop=0;
 }
 
@@ -6092,7 +6501,12 @@ function scheduleWindow(view,items){
   const fit=visibleSchedule(items);
   if(view.mode==="fit")return fit;
   if(view.mode==="custom")return view.custom;
-  return presetWindow(view.anchor??fit[0],Number(view.mode));
+  const anchor=view.anchor??fit[0];
+  if(editing&&view.mode==="3"){
+    const start=monthOffset(anchor,-(new Date(anchor).getUTCMonth()%3));
+    return [start,within(monthOffset(start,3)-DAY)];
+  }
+  return presetWindow(anchor,Number(view.mode));
 }
 function dateShift(task,mode,diff){
   const start=Date.parse(task.start),end=Date.parse(task.end);
@@ -6123,7 +6537,7 @@ function timeSelect(parent,label,choices){
 }
 function timeControls(){
   const tools=document.createElement("div");
-  tools.className="timeTools";
+  tools.className=editing?"timeTools sharedDates":"timeTools";
   tools.setAttribute("role","group");
   tools.setAttribute("aria-label","Timeline controls");
   const chart=get("chart");
@@ -6131,6 +6545,7 @@ function timeControls(){
   taskFilters(tools);
   const periods=add(tools,"div","periodNav");
   const move=delta=>{
+    if(editing)ganttScroll=0;
     timeView.anchor=monthOffset(first,delta*Number(timeView.mode));
     redrawTime();
   };
@@ -6142,11 +6557,17 @@ function timeControls(){
   next.setAttribute("aria-label","Next period");
   const actions=add(tools,"div","timeOptions");
   const range=timeSelect(actions,"Timeline range",[[1,"Month"],[3,"Quarter"],[6,"6 months"],[12,"Year"],
-    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],[120,"10 years"],["fit","Fit project"],["custom","Custom"]]);
-  const scale=timeSelect(actions,"Timeline scale",[["auto","Auto scale"],["day","Days"],["week","Weeks"],
+    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],[120,"10 years"],["fit",editing?"All dates":"Fit project"],["custom",editing?"Custom dates":"Custom"]]);
+  const scale=timeSelect(actions,"Timeline scale",[["auto",editing?"Auto zoom":"Auto scale"],["day","Days"],["week","Weeks"],
     ["month","Months"],["quarter","Quarters"],["year","Years"]]);
-  const fit=action(actions,"Fit project",()=>chooseRange("fit"),"fitTime");
-  fit.title="Show all scheduled work";
+  const fit=action(actions,editing?"Fit to screen":"Fit project",()=>{
+    if(!editing)return chooseRange("fit");
+    timeView.scale="auto";
+    redrawTime();
+  },"fitTime");
+  fit.title=editing?"Fit the selected dates to the chart":"Show all scheduled work";
+  range.title="Date range";
+  if(editing)workFilters.allDates=()=>chooseRange("fit");
   if(editing)tools.append(get("workActions"));
   const custom=add(tools,"div","timeCustom");
   function input(text){
@@ -6164,6 +6585,7 @@ function timeControls(){
   action(custom,"Apply range",()=>{
     to.setCustomValidity(to.value<from.value?"Finish must be on or after the start.":"");
     if(!from.reportValidity()||!to.reportValidity())return;
+    if(editing)ganttScroll=0;
     timeView.custom=[from.valueAsNumber,to.valueAsNumber];
     redrawTime();
   },"applyTime");
@@ -6171,7 +6593,8 @@ function timeControls(){
     timeView.mode=mode;
     timeView.anchor=first;
     if(mode==="custom")timeView.custom=[first,first+(days-1)*DAY];
-    if(mode==="fit")timeView.scale="auto";
+    if(!editing&&mode==="fit")timeView.scale="auto";
+    if(editing)ganttScroll=0;
     redrawTime();
   }
   range.onchange=()=>chooseRange(range.value);
@@ -6189,13 +6612,14 @@ function timeControls(){
     prev.disabled=fixed||start===minDay;
     next.disabled=fixed||end===maxDay;
     prev.hidden=next.hidden=fixed;
-    fit.hidden=range.value==="fit"&&scale.value==="auto";
+    fit.hidden=(editing||range.value==="fit")&&scale.value==="auto";
     custom.hidden=range.value!=="custom";
     from.value=iso(start);
     to.value=iso(end);
     const month=d=>monthShort.format(d)+" "+new Date(d).getUTCFullYear();
     const a=month(start),b=month(end);
     label.textContent=custom.hidden?(a===b?a:a+" – "+b):cloudRange({start:iso(start),end:iso(end)});
+    if(editing&&range.value==="3")label.textContent="Q"+(Math.floor(new Date(start).getUTCMonth()/3)+1)+" "+new Date(start).getUTCFullYear();
     if(hosted)get("period").textContent=a===b?a:a+" – "+b;
     else{
       const [from,to]=bounds(plan).map(Date.parse).map(month);
@@ -6214,6 +6638,7 @@ function redrawTime(center){
     const parts=rows.get(t.id);
     if(parts)placeSchedule(parts,t);
   }
+  if(editing)applyFilters(false);
   const width=get("scale").getBoundingClientRect().width;
   const viewport=width-chart.scrollWidth+chart.clientWidth;
   chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
@@ -6231,7 +6656,7 @@ function cloudGrid(){
   if(!timeView.mode){
     const [a,b]=visibleSchedule(tasks);
     const quarterEnd=presetWindow(a,3)[1];
-    timeView.mode=b>quarterEnd||(!hosted&&b<quarterEnd)?"fit":"3";
+    timeView.mode=editing||b>quarterEnd||(!hosted&&b<quarterEnd)?"fit":"3";
   }
   const [start,end]=scheduleWindow(timeView,tasks);
   if(timeView.mode!=="fit")timeView.anchor=start;
@@ -6271,7 +6696,7 @@ function drawScale(start,end,scale){
     if(!width)return;
     const px=width/days,chunk=640;
     if(timeView.mode==="fit"&&timeView.scale==="auto"){
-      const best=px>=23?"day":px>=3.5?"week":px>=1.45?"month":px>=.34?"quarter":"year";
+      const best=px>=23?"day":px>=3.5||(editing&&days<=93)?"week":px>=1.45?"month":px>=.34?"quarter":"year";
       if(best!==scale)return drawScale(start,end,best);
     }
     const at=Math.floor(timeChart.scrollLeft/chunk);
@@ -6561,7 +6986,7 @@ function tabVisibilityControls(group,changed){
 
 function taskDocumentsVisible(){
   const views=viewKeys();
-  return views.includes("library")&&views.some(key=>key==="list"||key==="gantt");
+  return views.includes("library")&&views.some(isScheduleTab);
 }
 
 function documentLinkFilter(parent,label,choices){
@@ -6586,7 +7011,7 @@ function indexTaskDocuments(){
 }
 
 function canAttachHere(){
-  return allowFirstDocument&&["list","gantt"].includes(section)&&tabLevel(section)==="edit";
+  return allowFirstDocument&&isScheduleTab(section)&&tabLevel(section)==="edit";
 }
 
 function taskDocumentButton(parent,task,count){
@@ -6614,6 +7039,7 @@ function checkScheduleDocuments(original){
 }
 
 function focusTaskPaperclip(task){
+  if(section==="calendar")return focusCalendarItem(task.id,true);
   const clip=rows.get(task.id)?.row.querySelector(".taskDocCount,.taskDocAttach");
   // A first link or last unlink can filter this row out of the schedule.
   const menu=workFilters.documents;
@@ -7022,12 +7448,12 @@ function libraryLocation(parent,doc){
 }
 
 function editableScheduleTab(){
-  return ["list","gantt"].find(key=>tabLevel(key)==="edit");
+  return ["list","gantt","calendar"].find(key=>viewKeys().includes(key)&&tabLevel(key)==="edit");
 }
 function librarySources(){
   const sources=new Map();
   const allowed=viewKeys();
-  const tab=editableScheduleTab()||["list","gantt"].find(key=>allowed.includes(key));
+  const tab=editableScheduleTab()||["list","gantt","calendar"].find(key=>allowed.includes(key));
   if(!tab||!plan.library?.taskLinks)return sources;
   const tasks=new Map(plan.tasks.map(t=>[t.id,t]));
   for(const {taskId,documentId} of plan.library.taskLinks){
@@ -8477,11 +8903,88 @@ function optionalTabs(){
   if(tabs.some(t=>t.id==="library"||t.name?.toLowerCase()==="library"))return tabs;
   return [...tabs,{id:"library",visible:true}];
 }
+// Personal work layouts never enter an initiative snapshot or its permissions.
+const workLayouts={gantt:"Gantt",list:"Task list",board:"Board",calendar:"Calendar"};
+const defaultLayouts={show:["gantt","list","board"],first:"overview"};
+let layoutPrefs=defaultLayouts,taskLayout="list";
+const layoutKey="rudi:work-views:v1:"+location.pathname+location.search;
+function workViews(){
+  if(!previewSession)return layoutPrefs.show;
+  return layoutPrefs.show.includes("calendar")?Object.keys(workLayouts):defaultLayouts.show;
+}
+const layoutTab=layout=>layout==="board"?"list":layout;
+function restoreLayouts(){
+  if(previewSession)return;
+  try{
+    const saved=JSON.parse(localStorage.getItem(layoutKey));
+    // An explicit Calendar link can open a temporary view. Saved choices take precedence.
+    if(!Array.isArray(saved?.show)){
+      if(location.hash==="#calendar")layoutPrefs={...defaultLayouts,show:Object.keys(workLayouts)};
+      return;
+    }
+    const show=Object.keys(workLayouts).filter(key=>saved.show.includes(key));
+    if(show.length)layoutPrefs={show,first:show.includes(saved.first)?saved.first:"overview"};
+  }catch{ /* A private browser or an old preference can start with the defaults. */ }
+  taskLayout=layoutPrefs.first==="board"||!workViews().includes("list")?"board":"list";
+  if(section==="overview")section=layoutTab(layoutPrefs.first);
+}
+function workViewControls(form){
+  const group=add(form,"fieldset","workViews");
+  add(group,"legend","","My work views");
+  add(group,"p","","For this initiative in this browser. List and Board appear under Tasks.");
+  const row=add(group,"div","workViewChoices");
+  const checks=new Map();
+  const label=add(group,"label","openingView","Open first");
+  const menu=timeSelect(label,"Open first",Object.entries({overview:"Overview",...workLayouts}));
+  const selected=()=>[...checks].filter(([,check])=>check.checked).map(([key])=>key);
+  function refresh(){
+    const show=selected();
+    for(const option of menu.options)option.disabled=option.value!=="overview"&&!show.includes(option.value);
+    if(menu.selectedOptions[0]?.disabled)menu.value=show[0]??"overview";
+  }
+  for(const [key,name] of Object.entries(workLayouts)){
+    const label=add(row,"label");
+    const check=add(label,"input");
+    check.type="checkbox";
+    check.checked=layoutPrefs.show.includes(key);
+    check.onchange=refresh;
+    add(label,"span","",name);
+    checks.set(key,check);
+  }
+  action(row,"Gantt only",()=>{
+    for(const [key,check] of checks)check.checked=key==="gantt";
+    menu.value="gantt";
+    refresh();
+  });
+  menu.value=layoutPrefs.first;
+  refresh();
+  return ()=>{
+    const show=selected();
+    if(!show.length)throw Error("Choose at least one work view.");
+    const next={show,first:menu.value};
+    if(JSON.stringify(next)===JSON.stringify(layoutPrefs))return false;
+    try{localStorage.setItem(layoutKey,JSON.stringify(next))}
+    catch{notice("Browser storage unavailable. These choices apply until you reload.")}
+    layoutPrefs=next;
+    taskLayout=next.first==="board"||!show.includes("list")?"board":"list";
+    if(next.first!=="overview"||!viewKeys().includes(section))section=layoutTab(next.first);
+    return true;
+  };
+}
+
 function viewKeys(){
-  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
+  const shown=workViews().map(layoutTab);
+  const core=[...coreViews,"calendar"].filter(key=>!isScheduleTab(key)||shown.includes(key));
+  return [...core,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
 }
 function arrangeTabs(){
   const nav=get("workspaceTabs");
+  if(!get("calendarTab")&&viewKeys().includes("calendar")){
+    const calendar=action(nav,"Calendar",()=>selectSection("calendar"),"");
+    calendar.id="calendarTab";
+    calendar.setAttribute("aria-controls","chart");
+    get("listTab").after(calendar);
+  }
   for(const control of nav.querySelectorAll("[data-custom]"))control.remove();
   for(const tab of optionalTabs()){
     if(!tab.items){
@@ -8525,10 +9028,13 @@ function tabOption(row,tab){
 }
 
 function customizeTabs(){
-  showPanel(plan.name,"Customize tabs","Overview, Team, Gantt and Tasks are always visible.",palette[0][0]);
+  showPanel(plan.name,"Customize tabs","Overview and Team stay available.",palette[0][0]);
   const draft=optionalTabs().map(tab=>({...tab}));
   const {form,finish}=editor();
+  const saveViews=workViewControls(form);
+  const original=JSON.stringify(draft);
   const options=add(form,"div","tabOptions");
+  add(options,"h3","","Shared tabs");
   columnHead(options,"tabGrid",[["","Show"],["","Tab name"],["","Order"]]);
   const list=add(options,"div");
   function draw(){
@@ -8563,8 +9069,12 @@ function customizeTabs(){
     draw();
     list.children[pos].querySelector(".tabName").focus();
   },"textAction tabAdd");
-  finish("Save tabs",()=>commit(validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]})),
-    "Hiding a tab keeps its records. Changes apply to this "+initiativeName(plan.type)+" only.");
+  finish("Save tabs",()=>{
+    const next=JSON.stringify(draft)!==original&&validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]});
+    const changed=saveViews();
+    if(next)commit(next);
+    else if(changed)render();
+  },"Hiding a shared tab keeps its records. Shared changes apply to this "+initiativeName(plan.type)+".");
 }
 
 function saveTabItems(tab,items){
@@ -8628,6 +9138,431 @@ function drawTabItems(root,top,tab){
     toggle.setAttribute("aria-controls",note.id);
     toggle.setAttribute("aria-expanded","false");
   });
+}
+
+// The board is a layout of Tasks. It uses the same filtered IDs, task editor,
+// permissions and save path, with no independent card state or ordering.
+let draggedCard=null;
+const boardRoot=document.createElement("div");
+boardRoot.className="taskBoard";
+const boardTools=document.createElement("div");
+boardTools.className="boardTop";
+const layoutSwitch=document.createElement("div");
+layoutSwitch.className="taskLayouts";
+layoutSwitch.setAttribute("role","group");
+layoutSwitch.setAttribute("aria-label","Task layout");
+for(const [layout,label] of [["list","List"],["board","Board"]]){
+  const control=action(layoutSwitch,label,()=>{
+    if(!workViews().includes(layout)||!viewKeys().includes("list"))return;
+    taskLayout=layout;
+    selectSection("list");
+    get("chart").scrollTo(0,0);
+    control.focus({preventScroll:true});
+  },"layoutChoice");
+  control.dataset.layout=layout;
+}
+function boardVisible(){
+  return section==="list"&&taskLayout==="board"&&viewKeys().includes("list")&&workViews().includes("board");
+}
+function canMoveCard(){
+  return boardVisible()&&tabLevel("list")==="edit"&&!get("chart").inert&&!failed;
+}
+function focusCard(id){
+  const card=[...boardRoot.querySelectorAll(".boardTitle")].find(btn=>btn.dataset.task===id);
+  (card??get("chart")).focus({preventScroll:true});
+  card?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function awaitingWork(t){
+  return !!t.waitingFor.length||unmetPrerequisites(t.prerequisites);
+}
+function moveCard(id,status){
+  const task=tasks.find(t=>t.id===id);
+  if(!task||!workFilters.matches.has(id)||!statuses.includes(status)||task.status===status)return;
+  if(!canMoveCard())return notice("This board is view only. Refresh to check access.");
+  const report=overviewReport().tasks.find(t=>t.id===id);
+  try{
+    if(task.kind==="decision"&&status==="Done")throw Error("Open the milestone to review it and record the outcome.");
+    if(["In progress","Done"].includes(status)&&awaitingWork(report))
+      throw Error("Finish the outstanding requirements first. Open the task for details.");
+    applyEdit(task,{status});
+    focusCard(id);
+  }catch(error){notice(error.message)}
+}
+function allowDrop(lane,status){
+  lane.ondragover=event=>{
+    if(!draggedCard||!canMoveCard())return;
+    event.preventDefault();
+    lane.classList.add("dropTarget");
+  };
+  lane.ondragleave=event=>{
+    if(!lane.contains(event.relatedTarget))lane.classList.remove("dropTarget");
+  };
+  lane.ondrop=event=>{
+    event.preventDefault();
+    lane.classList.remove("dropTarget");
+    if(draggedCard)moveCard(draggedCard,status);
+    draggedCard=null;
+  };
+}
+function taskCard(lane,task,report,parent){
+  const card=add(lane,"article","boardCard");
+  const open=button(card,"boardTitle","Open "+task.name,()=>showTask(task));
+  open.dataset.task=task.id;
+  add(open,"small","",parent?.name||task.group||kinds.get(task.kind));
+  add(open,"strong","",task.name);
+  add(open,"span","",task.assignee||"Unassigned");
+  add(open,"span","",rangeLabel(task));
+  if(task.kind==="decision")add(open,"b","boardFlag","Milestone");
+  if(task.status!=="Done"&&awaitingWork(report))add(open,"b","boardFlag waiting","Waiting on requirements");
+  if(!canMoveCard())return;
+  const options=timeSelect(card,"Move "+task.name,statuses.map(value=>[value,value]));
+  options.value=task.status;
+  options.onchange=()=>{
+    const value=options.value;
+    options.value=task.status;
+    moveCard(task.id,value);
+  };
+  open.draggable=true;
+  open.ondragstart=event=>{
+    draggedCard=task.id;
+    event.dataTransfer.effectAllowed="move";
+    event.dataTransfer.setData("text/plain",task.name);
+  };
+  open.ondragend=()=>{
+    draggedCard=null;
+    for(const lane of boardRoot.querySelectorAll(".dropTarget"))lane.classList.remove("dropTarget");
+  };
+}
+function boardReviews(row){
+  if(!viewKeys().includes("deliverables"))return;
+  const {rangeStart,rangeEnd}=timeChart.dataset;
+  const reviews=scopedPlan.deliverables?.filter(item=>item.status==="In review"&&
+    (!filterDates()||!item.due||item.due>=rangeStart&&item.due<=rangeEnd));
+  if(!reviews?.length)return;
+  const label=reviews.length+" awaiting review";
+  const view=action(row,label,()=>{
+    if(!viewKeys().includes("deliverables"))return;
+    if(reviews.length===1&&tabLevel("deliverables")==="edit"&&tabLevel("list")==="edit"){
+      recordForm("deliverable",reviews[0]);
+      return;
+    }
+    filters.set("deliverables",{query:"",filter:"In review",page:0});
+    selectSection("deliverables");
+  },"boardReviews");
+  view.title=reviews.length===1?reviews[0].name:label;
+}
+// Keep the toolbar in place while the status columns scroll independently.
+let boardOffset=0;
+const laneOffsets=new Map();
+const boardSize=new ResizeObserver(()=>{
+  syncBoardNav();
+  for(const cards of boardRoot.querySelectorAll(".boardCards"))
+    cards.tabIndex=cards.scrollHeight>cards.clientHeight?0:-1;
+});
+function syncBoardNav(){
+  const lanes=boardRoot.querySelector(".boardLanes");
+  if(!lanes?.clientWidth)return;
+  const nav=boardTools.querySelector(".boardNav");
+  const limit=lanes.scrollWidth-lanes.clientWidth;
+  nav.hidden=limit<=1;
+  lanes.tabIndex=nav.hidden?-1:0;
+  nav.firstElementChild.disabled=lanes.scrollLeft<=1;
+  nav.lastElementChild.disabled=lanes.scrollLeft>=limit-1;
+}
+function boardNavigation(row,lanes){
+  lanes.id="statusColumns";
+  lanes.setAttribute("role","region");
+  lanes.setAttribute("aria-label","Board columns");
+  const nav=add(row,"div","boardNav");
+  function step(direction){
+    const [first,second]=lanes.children;
+    const stride=second.offsetLeft-first.offsetLeft;
+    if(!stride)return;
+    const index=direction>0?Math.floor((lanes.scrollLeft+1)/stride)+1:Math.ceil((lanes.scrollLeft-1)/stride)-1;
+    lanes.scrollTo({left:index*stride});
+  }
+  for(const [direction,label,symbol] of [[-1,"Previous column","‹"],[1,"Next column","›"]]){
+    const control=button(nav,"step",label,()=>step(direction));
+    control.textContent=symbol;
+    control.title=label;
+    control.setAttribute("aria-controls",lanes.id);
+  }
+  lanes.onkeydown=event=>{
+    if(event.target!==lanes||!["ArrowLeft","ArrowRight"].includes(event.key))return;
+    event.preventDefault();
+    step(event.key==="ArrowRight"?1:-1);
+  };
+  lanes.addEventListener("scroll",syncBoardNav,{passive:true});
+  lanes.scrollTo({left:boardOffset,behavior:"instant"});
+  boardSize.observe(lanes);
+  syncBoardNav();
+}
+function drawTaskLayout(){
+  const board=boardVisible();
+  // Save before switching layout, while the scroll boxes still have their height.
+  const previous=boardRoot.querySelector(".boardLanes");
+  if(previous?.clientWidth){
+    boardOffset=previous.scrollLeft;
+    for(const list of previous.querySelectorAll(".boardCards"))laneOffsets.set(list.dataset.status,list.scrollTop);
+  }
+  timeChart.classList.toggle("kanban",board);
+  layoutSwitch.hidden=section!=="list"||!["list","board"].every(key=>workViews().includes(key));
+  for(const button of layoutSwitch.children)button.setAttribute("aria-pressed",String(button.dataset.layout===taskLayout));
+  const tools=get("schedule").querySelector(".timeTools");
+  if(layoutSwitch.parentNode!==tools)tools.prepend(layoutSwitch);
+  boardTools.remove();
+  boardTools.replaceChildren();
+  boardSize.disconnect();
+  boardRoot.replaceChildren();
+  boardRoot.remove();
+  draggedCard=null;
+  if(!board)return;
+  get("rows").after(boardRoot);
+  timeChart.setAttribute("aria-label","Task board");
+  get("hint").textContent=canMoveCard()?"Drag a card or choose a status. Open its title for details.":"View only";
+  const row=boardTools;
+  get("viewOptions").before(row);
+  boardReviews(row);
+  const lanes=add(boardRoot,"div","boardLanes");
+  const reports=new Map(overviewReport().tasks.map(t=>[t.id,t]));
+  const byId=new Map(tasks.map(t=>[t.id,t]));
+  const visible=tasks.filter(t=>workFilters.matches.has(t.id));
+  for(const status of statuses){
+    const cards=visible.filter(t=>t.status===status);
+    const lane=add(lanes,"section","boardLane");
+    lane.setAttribute("aria-label",status);
+    const title=add(lane,"h3","",status);
+    add(title,"span","",cards.length);
+    const list=add(lane,"div","boardCards");
+    list.dataset.status=status;
+    list.setAttribute("role","group");
+    list.setAttribute("aria-label",status+" cards");
+    for(const task of cards)taskCard(list,task,reports.get(task.id),byId.get(task.parentId));
+    if(!cards.length)add(list,"p","","No tasks");
+    if(canMoveCard())allowDrop(lane,status);
+  }
+  boardNavigation(row,lanes);
+  for(const list of lanes.querySelectorAll(".boardCards"))list.scrollTop=laneOffsets.get(list.dataset.status)??0;
+}
+
+// A calendar date selects work in the shared schedule. Only the view and cursor
+// live here. Task dates, attachments and edit permissions stay with the editor.
+const calendarState={mode:"month",day:null,meetings:false};
+const calendarRoot=document.createElement("div");
+calendarRoot.className="workCalendar";
+const calendarDate=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"});
+const calendarMonth=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",year:"numeric"});
+const calendarCovers=(t,day)=>t.start<=day&&t.end>=day;
+const calendarSort=(a,b)=>Number(b.kind==="meeting")-Number(a.kind==="meeting")||
+  a.name.localeCompare(b.name);
+function calendarLimits(){
+  const [start,end]=workBounds(plan);
+  const {rangeStart,rangeEnd}=timeChart.dataset;
+  return [start>rangeStart?start:rangeStart,end<rangeEnd?end:rangeEnd];
+}
+function focusCalendarItem(id,clip=false){
+  const row=[...calendarRoot.querySelectorAll(".calEntry")].find(node=>node.dataset.item===id);
+  const target=(clip&&row?.querySelector(".taskDocCount,.taskDocAttach"))||row?.querySelector(".calOpen")||
+    calendarRoot.querySelector(".calDay[aria-pressed=true]")||calendarOptions.querySelector(".calModes [aria-pressed=true]");
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function calendarEntry(parent,t){
+  const row=add(parent,"div","calEntry");
+  row.dataset.item=t.id;
+  row.dataset.kind=t.kind;
+  const open=button(row,"calOpen","Open "+kinds.get(t.kind).toLowerCase()+" "+t.name,()=>{
+    showTask(t);
+  });
+  open.setAttribute("aria-haspopup","dialog");
+  const kind=kinds.get(t.kind)+" · "+t.status;
+  add(open,"small","calKind",kind);
+  add(open,"strong","",t.name);
+  add(open,"span","",[t.assignee||"Unassigned",rangeLabel(t)].join(" · "));
+  const count=taskDocumentCounts.get(t.id);
+  if(count||canAttachHere())taskDocumentButton(row,t,count);
+}
+function calendarItems(parent,items,title){
+  const section=add(parent,"section","calGroup");
+  const heading=add(section,"h3","",title);
+  add(heading,"span","",items.length);
+  if(!items.length)add(section,"p","calEmpty",calendarState.meetings?"No meetings on this day.":"No work on this day.");
+  for(const t of items)calendarEntry(section,t);
+}
+function calendarAgenda(parent,items,from){
+  const grouped=new Map();
+  for(const item of items){
+    const date=item.start<from?from:item.start;
+    if(!grouped.has(date))grouped.set(date,[]);
+    grouped.get(date).push(item);
+  }
+  for(const day of [...grouped.keys()].sort()){
+    const title=calendarDate.format(Date.parse(day))+", "+day.slice(0,4);
+    calendarItems(parent,grouped.get(day),title);
+  }
+  if(!items.length)add(parent,"p","calEmpty",calendarState.meetings?"No meetings match these dates and filters.":"No work matches these dates and filters.");
+}
+function calendarGrid(parent,items,firstDay,lastDay,low,high,week){
+  const grid=add(parent,"div","calGrid");
+  grid.setAttribute("role","group");
+  grid.setAttribute("aria-label",week?"Week dates":"Month dates");
+  for(const label of ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"])add(grid,"span","calWeekday",label);
+  const start=monday(firstDay);
+  const cells=week?7:7*Math.ceil(((Date.parse(lastDay)-Date.parse(start))/DAY+1)/7);
+  for(let i=0;i<cells;i++){
+    const date=addDays(start,i);
+    if(date<firstDay||date>lastDay||i&&date===addDays(start,i-1)){
+      add(grid,"div","calBlank");
+      continue;
+    }
+    const active=date>=low&&date<=high;
+    const matches=active?items.filter(t=>calendarCovers(t,date)):[];
+    const meetings=matches.filter(t=>t.kind==="meeting").length;
+    const label=calendarDate.format(Date.parse(date))+", "+date.slice(0,4);
+    const day=button(grid,"calDay",label+", "+matches.length+" work items, "+meetings+" meetings",()=>{
+      calendarState.day=date;
+      drawWorkCalendar();
+      calendarRoot.querySelector(".calDay[aria-pressed=true]")?.focus({preventScroll:true});
+    });
+    day.disabled=!active;
+    day.dataset.date=date;
+    day.setAttribute("aria-pressed",String(date===calendarState.day));
+    if(date===todayISO)day.setAttribute("aria-current","date");
+    add(day,"span","calNumber",String(Number(date.slice(-2))));
+    if(!matches.length)continue;
+    const count=add(day,"span","calCount",matches.length);
+    count.classList.toggle("hasMeeting",meetings>0);
+    const limit=week?3:2;
+    for(const item of matches.slice(0,limit)){
+      const summary=add(day,"span","calSummary",item.name);
+      summary.dataset.kind=item.kind;
+    }
+    if(matches.length>limit)add(day,"span","calMore","+"+(matches.length-limit)+" more");
+    day.title=label+" · "+matches.length+" items"+(meetings?" · "+meetings+" meeting"+(meetings>1?"s":""):"");
+  }
+}
+function changeCalendar(control,change){
+  change();
+  drawWorkCalendar();
+  const next=get("schedule").querySelector('[data-control="'+control+'"]');
+  (next?.disabled?calendarOptions.querySelector(".calModes [aria-pressed=true]"):next)?.focus({preventScroll:true});
+}
+// On a phone the date and navigation stay in the toolbar. The same controls
+// for month, week and agenda move into the existing options sheet.
+const smallCalendar=matchMedia("(max-width:760px)");
+const calendarTools=document.createElement("div");
+const calendarOptions=document.createElement("div");
+calendarOptions.className="calOptions";
+function placeCalendarOptions(){
+  if(!calendarTools.isConnected)return;
+  const target=smallCalendar.matches?get("schedule").querySelector(".scheduleSheet"):calendarTools;
+  target.append(calendarOptions);
+}
+smallCalendar.addEventListener("change",placeCalendarOptions);
+calendarTools.className="calToolbar";
+function calendarToolbar(period,week,low,high){
+  const bar=calendarTools;
+  const parent=get("schedule").querySelector(".timeTools");
+  parent.querySelector(".periodNav").before(bar);
+  const nav=add(bar,"div","calNavigation");
+  const [start,end]=period;
+  const agenda=calendarState.mode==="agenda";
+  function step(delta){
+    const direction=delta<0?"Previous":"Next";
+    const name=direction+" "+(week?"week":"month");
+    const arrow=button(nav,"calArrow",name,()=>changeCalendar(direction,()=>{
+      const date=week?addDays(start,delta*7):iso(monthOffset(Date.parse(start),delta));
+      calendarState.day=date<low?low:date;
+    }));
+    arrow.dataset.control=direction;
+    arrow.textContent=delta<0?"‹":"›";
+    arrow.disabled=delta<0?start<=low:end>=high;
+  }
+  if(!agenda&&!chosenWeek)step(-1);
+  const title=add(nav,"h2","",agenda?"Agenda":week?cloudRange({start,end}):calendarMonth.format(Date.parse(start)));
+  title.setAttribute("aria-live","polite");
+  if(!agenda&&!chosenWeek)step(1);
+  if(!agenda&&todayISO>=low&&todayISO<=high){
+    action(nav,"Today",()=>changeCalendar("today",()=>{calendarState.day=todayISO}),"calToday").dataset.control="today";
+  }
+  placeCalendarOptions();
+  const controls=calendarOptions;
+  const modes=add(controls,"div","calModes");
+  modes.setAttribute("role","group");
+  modes.setAttribute("aria-label","Calendar layout");
+  for(const [mode,name] of [["month","Month"],["week","Week"],["agenda","Agenda"]]){
+    const control=action(modes,name,()=>changeCalendar(mode,()=>{
+      calendarState.mode=mode;
+      if(mode==="month"&&chosenWeek)selectWeek("");
+    }),"calMode");
+    control.dataset.control=mode;
+    control.setAttribute("aria-pressed",String(mode===calendarState.mode));
+  }
+  const filter=add(controls,"label","calMeetings");
+  const toggle=add(filter,"input");
+  toggle.type="checkbox";
+  toggle.checked=calendarState.meetings;
+  toggle.dataset.control="meetings";
+  toggle.onchange=()=>changeCalendar("meetings",()=>{
+    calendarState.meetings=toggle.checked;
+    if(toggle.checked)calendarState.day=null;
+  });
+  add(filter,"span","","Meetings only");
+}
+function drawWorkCalendar(){
+  const active=section==="calendar"&&viewKeys().includes("calendar")&&!pristinePlan();
+  timeChart.classList.toggle("calendarView",active);
+  calendarOptions.remove();
+  calendarOptions.replaceChildren();
+  calendarTools.remove();
+  calendarTools.replaceChildren();
+  calendarRoot.remove();
+  calendarRoot.replaceChildren();
+  if(!active){
+    if(workFilters.count&&workFilters.matches)workFilters.count.textContent=workFilters.matches.size+" of "+workFilters.total+" work items";
+    return;
+  }
+  get("rows").after(calendarRoot);
+  get("listTab").setAttribute("aria-pressed","false");
+  timeChart.setAttribute("aria-label","Work calendar");
+  get("hint").textContent="Choose a day to see its work. Open a meeting for notes and documents.";
+  const [low,high]=calendarLimits();
+  const visible=tasks.filter(t=>workFilters.matches.has(t.id)&&(!calendarState.meetings||t.kind==="meeting"));
+  const items=visible.filter(t=>t.start&&t.end&&t.end>=low&&t.start<=high).sort(calendarSort);
+  const undated=visible.filter(t=>!t.start||!t.end);
+  const state=calendarState;
+  if(chosenWeek&&state.mode==="month")state.mode="week";
+  workFilters.count.textContent=visible.length+" of "+workFilters.total+" work items";
+  if(!state.day||state.day<low||state.day>high){
+    const upcoming=items.filter(t=>t.end>=todayISO).sort((a,b)=>a.start.localeCompare(b.start));
+    const anchor=upcoming.find(t=>t.kind==="meeting")??upcoming[0]??items[0];
+    const day=anchor?.start??todayISO;
+    state.day=day<low?low:day>high?high:day;
+  }
+  const week=state.mode==="week";
+  const start=week?monday(state.day):state.day.slice(0,8)+"01";
+  const end=week?addDays(start,6):iso(monthOffset(Date.parse(start),1)-DAY);
+  calendarToolbar([start,end],week,low,high);
+  if(low>high){
+    add(calendarRoot,"p","calEmpty","These dates fall outside the initiative. Choose another range or All dates.");
+    return;
+  }
+  const agenda=state.mode==="agenda";
+  const body=add(calendarRoot,"div","calBody"+(agenda?" agendaMode":week?" weekMode":""));
+  if(!agenda)calendarGrid(body,items,start,end,low,high,week);
+  const details=add(body,"div","calDetails");
+  const heading=add(details,"div","calHeading");
+  add(heading,"h3","",agenda?"Scheduled work":calendarDate.format(Date.parse(state.day)));
+  if(tabLevel("calendar")==="edit"){
+    const date=state.day;
+    action(heading,"+ Meeting",()=>showTask(null,"",activePhase||sectionNames(plan)[0]||"",null,
+      {start:date,end:date,kind:"meeting"}),"calAdd").setAttribute("aria-label","Add meeting");
+  }
+  if(agenda)calendarAgenda(details,items,low);
+  else calendarItems(details,items.filter(t=>calendarCovers(t,state.day)),state.meetings?"Meetings":"Work items");
+  const earlier=chosenWeek?visible.filter(t=>t.end&&t.end<low):[];
+  if(earlier.length)calendarItems(details,earlier,"Carried forward");
+  if(undated.length)calendarItems(details,undated,"Unscheduled");
 }
 
 // The editor bundles this view with the plan model, just like the tab helpers.
@@ -9040,6 +9975,7 @@ get("accessSettings").onclick=projectAccessSettings;
 // Simulated access never changes the source plan or calls its write transport.
 let previewSession=null;
 function tabLevel(key){
+  if(key==="calendar")key="list"; // The calendar never grants a separate permission.
   if(!previewSession||previewSession.access.role==="owner")return "edit";
   if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
   if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
@@ -9047,7 +9983,7 @@ function tabLevel(key){
 }
 function startPreview(person){
   const original=plan;
-  const before=section;
+  const before=section,previousLayout=taskLayout;
   const {textContent, className}=get("storageNote");
   previewSession={access:person.access};
   plan=structuredClone(original);
@@ -9057,6 +9993,7 @@ function startPreview(person){
     add(content,"p","helper","No visible tabs for "+person.name+".");
     return;
   }
+  taskLayout="list";
   panel.close();
   get("notice").hidden=true;
   const exit=action(get("accessSettings").parentNode,"Exit preview",()=>{
@@ -9064,6 +10001,7 @@ function startPreview(person){
     previewSession=null;
     plan=original;
     section=before;
+    taskLayout=previousLayout;
     get("storageNote").className=className;
     get("storageNote").textContent=textContent;
     render();
@@ -9525,14 +10463,17 @@ function makeWeekPicker(){
 }
 
 // Share one row with the schedule actions in both compact views.
+const smallWorkView=matchMedia("(max-width:760px)");
+smallWorkView.addEventListener("change",placeWeekPicker);
 function placeWeekPicker(){
   const picker=get("weekPicker");
   if(!picker)return;
   const tools=get("schedule").querySelector(".compactTools");
-  const inline=tools&&(section==="gantt"||section==="list")&&get("empty").hidden;
-  const parent=inline?tools:get("workspaceTabs").parentElement;
+  const inline=tools&&isScheduleTab(section)&&get("empty").hidden;
+  const inSheet=inline&&smallWorkView.matches&&(boardVisible()||section==="calendar");
+  const parent=inSheet?tools.querySelector(".scheduleSheet"):inline?tools:get("workspaceTabs").parentElement;
   if(picker.parentElement!==parent){
-    if(inline)parent.prepend(picker);
+    if(inline&&!inSheet)parent.prepend(picker);
     else parent.append(picker);
   }
 }
@@ -10375,7 +11316,7 @@ function showSection(previous) {
     const name=label.value.trim();
     if(activePhase&&(!previous||previous===activePhase))activePhase=name;
     folded.delete(name);
-    if(!["gantt","list"].includes(section))section="gantt";
+    if(!isScheduleTab(section))section=scheduleTab(true);
     commit(next);
     const index=sectionNames(next).indexOf(name);
     get("phase-"+index)?.parentElement.scrollIntoView({block:"nearest"});
@@ -10417,6 +11358,13 @@ function suggestedDates(group) {
     const date=today>=chosenWeek&&today<=addDays(chosenWeek,6)?today:chosenWeek;
     const start=date<from?from:date;
     return {start,end:start};
+  }
+  if(filterDates()){
+    const {rangeStart,rangeEnd}=timeChart.dataset;
+    if(rangeStart<=to&&rangeEnd>=from){
+      const start=rangeStart<from?from:rangeStart;
+      return {start,end:[addDays(start,4),rangeEnd,to].sort()[0]};
+    }
   }
   const members=tasks.filter(task=>task.group===group);
   const firstDay=members.length ? members.map(task=>task.start).sort()[0] : from;
@@ -10470,19 +11418,19 @@ function growNotes(notes){
   fit();
 }
 
-function showTask(item,owner="",group="",parent=null) {
-  if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
+function showTask(item,owner="",group="",parent=null,seed=null) {
+  if(item&&previewSession&&(!isScheduleTab(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
   const base=editableWeek();
   if(item)item=base.tasks.find(value=>value.id===item.id);
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
-    kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
+    kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[],...seed};
   if(!item&&!parent&&isFiltered()){
     t.assignee=owner||workFilters.Assignee.value.trim();
     const role=workFilters.Role.value;
     if(role.length<=80)t.lead=role;
   }
-  const actionName=t.parentId?"Add subtask":"Add work item";
+  const actionName=t.parentId?"Add subtask":seed?.kind==="meeting"?"Add meeting":seed?.kind==="decision"?"Add milestone":"Add task";
   const parentName=base.tasks.find(other=>other.id===t.parentId)?.name;
   const context=[parentName?"Subtask of "+parentName:t.group,t.status,rangeLabel(t)].filter(Boolean).join(" · ");
   showPanel(plan.name,item?t.name:actionName,item?context:get("period").textContent,palette[0][0],t.id);
@@ -10493,7 +11441,7 @@ function showTask(item,owner="",group="",parent=null) {
   const field=(label,type,value,options)=>mainField(label,type,value,options,fields);
   const {title,kind}=taskIdentityFields(field,t);
   title.placeholder="What needs to happen?";
-  let datesEdited=false;
+  let datesEdited=!!seed;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
     ...base.tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
@@ -10599,7 +11547,8 @@ function showTask(item,owner="",group="",parent=null) {
     if(chosenWeek && task.start!==t.start && (task.start>addDays(chosenWeek,6)||task.end<chosenWeek))chosenWeek=monday(task.start);
     closedSections().delete(task.group.trim());
     if(task.parentId)openBranches().add(task.parentId);
-    if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
+    if(activePhase&&isScheduleTab(section))activePhase=task.group.trim();
+    if(section==="calendar")calendarState.day=task.start;
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
     if(submitter?.classList.contains("addSubtask")){
@@ -10621,7 +11570,7 @@ function showTask(item,owner="",group="",parent=null) {
     },"deleteTask");
     remove.setAttribute("aria-label","Delete task");
   }
-  if(item && !t.parentId && t.kind==="work" && ["gantt","list"].includes(section)){
+  if(item && !t.parentId && t.kind==="work" && isScheduleTab(section)){
     const create=add(form.querySelector(".editActions"),"button","addSubtask","Add subtask");
     create.type="submit";
     form.addEventListener("input",()=>{
@@ -10685,10 +11634,10 @@ function renderEditorControls(pristine,phases){
   if(plan.type==="role")drawRoleSources();
   get("empty").hidden=Boolean(phases.length);
   if(gallery)gallery.hidden=!pristine||shared;
-  get("welcome").textContent=pristine?(gallery?"Where people and AI teammates get work done.":"What are you planning?"):"Add your first work item";
+  get("welcome").textContent=pristine?(gallery?"Where people and AI teammates get work done.":"What are you planning?"):"Add your first task";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
     "Add a section in the toolbar or name one when you add the first task.";
-  get("startProject").textContent=pristine?"New project":"Add work item";
+  get("startProject").textContent=pristine?"New project":"Add task";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   drawProgress();
 }
@@ -10704,7 +11653,7 @@ function editorControls(start){
   placeWeekPicker();
   get("startCampaign").hidden=!start;
   const canWrite=tabLevel(section)==="edit";
-  const work=!start&&["gantt","list"].includes(section)&&canWrite;
+  const work=!start&&isScheduleTab(section)&&canWrite;
   const chart=get("chart");
   chart.classList.toggle("viewOnly",!canWrite);
   get("startProject").hidden=!start&&!canWrite;
@@ -10733,8 +11682,28 @@ get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draf
 get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
 get("workspaceSettings").onclick=workspaceSettings;
-get("addSection").onclick=()=>showSection();
-get("addTask").addEventListener("click",()=>showTask(null,"",["gantt","list"].includes(section)?activePhase:""));
+const createMenu=get("createMenu");
+const moreAdd=get("addSection");
+for(const [name,kind] of [["Add section",null],["Add milestone","decision"],["Add meeting","meeting"]]){
+  action(createMenu,name,()=>{
+    createMenu.hidePopover();
+    if(!isScheduleTab(section)||tabLevel(section)!=="edit")return;
+    if(!kind)return showSection();
+    const {start}=suggestedDates(activePhase);
+    showTask(null,"",activePhase,null,{kind,start,end:start});
+  });
+}
+createMenu.ontoggle=()=>{
+  if(!createMenu.matches(":popover-open"))return;
+  const box=moreAdd.getBoundingClientRect();
+  createMenu.style.top=Math.max(4,Math.min(innerHeight-createMenu.offsetHeight-4,box.bottom+4))+"px";
+  createMenu.style.left=Math.max(4,box.right-createMenu.offsetWidth)+"px";
+  createMenu.firstElementChild.focus();
+};
+get("addTask").addEventListener("click",()=>{
+  const date=section==="calendar"&&calendarState.day;
+  showTask(null,"",isScheduleTab(section)?activePhase:"",null,date?{start:date,end:date}:null);
+});
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{
@@ -11026,6 +11995,78 @@ function drawAnalytics(root){
   drawActivity(report);
 }
 
+// A deliverable can point at a Library link already used by several tasks.
+// Follow only exact addresses. Never guess a relationship from a title or owner.
+function outputAddress(url){
+  if(!url)return "";
+  try{
+    validateLink({id:"output",title:"Output",url});
+    return new URL(url).href;
+  }catch{return ""}
+}
+function deliveryEvidence(parent,item){
+  const url=outputAddress(item.link);
+  if(!url)return;
+  const area=add(parent,"section","deliveryEvidence");
+  const docs=viewKeys().includes("library")?currentLibrary().items:[];
+  const links=docs.filter(doc=>outputAddress(doc.url)===url);
+  namedLink(area,links[0]?.title||"Open output",url);
+  const tab=scheduleTab();
+  if(!tab)return;
+  const linked=new Set(links.map(doc=>doc.id));
+  const related=new Set();
+  if(linked.size)for(const pair of currentLibrary().taskLinks??[]){
+    if(linked.has(pair.documentId))related.add(pair.taskId);
+  }
+  const seen=new Set();
+  for(const task of scopedPlan.tasks){
+    if(!related.has(task.id)&&!noteLinks(task.notes??"",new Set()).some(link=>outputAddress(link.url)===url))continue;
+    if(!seen.size)add(area,"h3","","Related tasks");
+    action(area,task.name,()=>{
+      if(!leaveTask()||!viewKeys().includes(tab))return;
+      selectSection(tab);
+      showTask(task);
+    },"textAction");
+    seen.add(task.id);
+  }
+  if(!seen.size||!taskDocumentsVisible())return;
+  const ids=new Set(currentLibrary().taskLinks?.filter(link=>seen.has(link.taskId)).map(link=>link.documentId));
+  const files=docs.filter(doc=>ids.has(doc.id)&&libraryFile(doc));
+  for(const doc of files)action(area,"Preview "+doc.title,()=>previewFile(files,doc),"textAction");
+}
+function reviewDelivery(item){
+  if(tabLevel("deliverables")==="edit")return recordForm("deliverable",item);
+  showPanel(plan.name,item.name,[item.owner,item.due&&shortDate(item.due),item.status].filter(Boolean).join(" · "),palette[0][0]);
+  deliveryEvidence(content,item);
+  for(const key of ["criteria","notes"])if(item[key]){
+    add(content,"h3","",fieldNames[key]);
+    add(content,"p","reviewText",item[key]);
+  }
+}
+function outputChoice(form,input){
+  if(!viewKeys().includes("library"))return;
+  const options=currentLibrary().items.filter(doc=>outputAddress(doc.url));
+  if(!options.length)return;
+  const picker=add(form,"select","deliveryChoice");
+  picker.setAttribute("aria-label","Use a Library link");
+  add(picker,"option","","Use a Library link…").value="";
+  for(const doc of options)add(picker,"option","",doc.title).value=doc.url;
+  picker.onchange=()=>{
+    if(picker.value)input.value=picker.value;
+    picker.value="";
+    input.focus();
+  };
+  input.parentElement.after(picker);
+}
+function dueMatch(item,choice){
+  if(!choice)return true;
+  if(choice==="No date")return !item.due;
+  if(!item.due||item.status==="Accepted")return false;
+  if(choice==="Overdue")return item.due<todayISO;
+  if(choice==="Today")return item.due===todayISO;
+  return item.due>=todayISO&&item.due<=addDays(todayISO,6);
+}
+
 // These views use the same record validation as the CLI and MCP.
 const filters=new Map();
 function namedLink(root,label,url){
@@ -11042,7 +12083,8 @@ const fieldNames={
 function recordForm(type,old,seed={}){
   const values={...seed,...old};
   showPanel(plan.name,(old?"Edit ":"Add ")+type,type==="sequence"?"Drafts only. Review before sending.":"",palette[0][0]);
-  const {field,finish}=editor();
+  if(type==="deliverable"&&old)deliveryEvidence(content,old);
+  const {field,finish,form}=editor();
   const inputs={};
   const options=items=>items.map(x=>[x,x]);
   const choices={stage:options(stages),status:options(deliveryStates),
@@ -11060,6 +12102,15 @@ function recordForm(type,old,seed={}){
     if(long)inputs[key].rows=4;
   }
   const repeat=type==="deliverable"?repeatPicker(field,values):null;
+  if(type==="deliverable"){
+    outputChoice(form,inputs.link);
+    if(old){
+      const snapshot=()=>JSON.stringify([...form.querySelectorAll("input,select,textarea")].map(el=>el.value));
+      const before=snapshot();
+      taskReview={dirty:()=>snapshot()!==before,busy:()=>form.hasAttribute("aria-busy"),
+        message:"Discard unsaved changes to this deliverable?"};
+    }
+  }
   if(type==="deliverable"&&chosenWeek&&!old){
     const firstDay=bounds(plan)[0];
     inputs.due.value=chosenWeek<firstDay?firstDay:chosenWeek;
@@ -11072,8 +12123,9 @@ function recordForm(type,old,seed={}){
     namedLink(content,"Profile",old.profile);namedLink(content,"Job",old.jobUrl);
     for(const event of [...old.history].reverse())add(content,"p","editInfo",event.at.slice(0,10)+" · "+event.from+" → "+event.to);
   }
-  finish("Save "+type,()=>{
+  finish("Save "+type,submitter=>{
     const data=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
+    if(submitter?.classList.contains("acceptDelivery"))data.status="Accepted";
     if(old)data.id=old.id;
     const next=editRecord(editableWeek(),type,data);
     if(!old)filters.delete(section);
@@ -11082,6 +12134,12 @@ function recordForm(type,old,seed={}){
       commit(validatePlan(scheduleSeries(next,"deliverables",id,repeat.value)));
     }else commit(next);
   });
+  if(type==="deliverable"&&old?.status==="In review"){
+    const accept=add(form.querySelector(".editActions"),"button","acceptDelivery","Accept deliverable");
+    accept.type="submit";
+    accept.title="Save changes and mark this deliverable accepted";
+    inputs.status.addEventListener("change",()=>{accept.hidden=inputs.status.value!=="In review"});
+  }
 }
 function drawMetrics(root){
   const a=analytics(scopedPlan);
@@ -11123,8 +12181,7 @@ function deliveryTable(list,items,writable){
     const row=add(body,"tr","recordLine");
     const title=add(row,"th");
     title.scope="row";
-    if(writable)action(title,item.name,()=>recordForm("deliverable",item),"itemTitle");
-    else add(title,"span","itemTitle",item.name);
+    action(title,item.name,()=>reviewDelivery(item),"itemTitle");
     const repeat=chosenWeek&&item.due&&item.due<chosenWeek?"Carried over":cadences.get(item.cadence);
     if(repeat)add(title,"small","repeatHint",repeat);
     labeledValue(row,"td","itemOwner","Owner",item.owner||"Unassigned");
@@ -11143,7 +12200,7 @@ function deliveryTable(list,items,writable){
       menu.onchange=()=>commit(editRecord(editableWeek(),"deliverable",{id:item.id,status:menu.value}));
     }else add(status,"span","",item.status);
     const link=add(row,"td","itemLink");
-    if(item.link){
+    if(outputAddress(item.link)){
       namedLink(link,"Open",item.link);
       link.firstChild.setAttribute("aria-label","Open "+item.name);
     }else link.textContent="—";
@@ -11155,7 +12212,7 @@ function editRecords(root,top,key){
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=scopedPlan[type+"s"];
   const writable=tabLevel(key)==="edit";
-  if(writable)viewAction(top,"Add "+type,()=>recordForm(type));
+  if(writable&&type!=="deliverable")viewAction(top,"Add "+type,()=>recordForm(type));
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
   filters.set(key,state);
@@ -11164,14 +12221,21 @@ function editRecords(root,top,key){
   search.type="search";search.placeholder="Search "+key;
   search.setAttribute("aria-label","Search "+key);search.value=state.query;
   search.oninput=()=>{state.query=search.value;state.page=0;refresh()};
+  const delivery=type==="deliverable";
+  const group=delivery?add(controls,"div","deliveryChoices"):controls;
   function filter(label,values,field){
-    const select=add(controls,"select");
+    const select=add(group,"select");
     select.setAttribute("aria-label",label);
     add(select,"option","",label).value="";
     const totals=field==="filter"&&key==="pipeline"?analytics(scopedPlan).stages:null;
     for(const v of values)add(select,"option","",totals?v+" ("+totals[v]+")":v).value=v;
     select.value=state[field]||"";
-    select.onchange=()=>{state[field]=select.value;state.page=0;recordView(key)};
+    select.onchange=()=>{
+      state[field]=select.value;
+      state.page=0;
+      if(delivery)refresh();
+      else recordView(key);
+    };
   }
   if(type==="prospect"){
     filter("All stages",stages,"filter");
@@ -11183,16 +12247,23 @@ function editRecords(root,top,key){
     const owners=new Set(items.map(item=>item.owner||"Unassigned"));
     if(state.owner&&!owners.has(state.owner))state.owner="";
     filter("All owners",owners,"owner");
+    filter("Due date",["Overdue","Today","Next 7 days","No date"],"due");
+    top.parentElement.classList.add("libraryHeading");
+    controls.classList.add("deliveryFilters");
   }
   if(type!=="deliverable")controls.classList.add("campaignFilters");
   const count=add(controls,"small");
+  const update=delivery?libraryFilterToggle(controls,...group.querySelectorAll("select")):null;
+  if(delivery&&writable)viewAction(controls,"Add deliverable",()=>recordForm(type),"plus","Deliverable");
   const list=add(root,"div","recordList");
   function refresh(){
+    update?.();
     const query=state.query.trim().toLowerCase();
     const matches=items.filter(row=>{
       const p=people.get(row.prospectId);
       if(state.filter&&state.filter!==(row.stage||row.status))return false;
       if(state.wave&&row.wave!==state.wave)return false;
+      if(delivery&&!dueMatch(row,state.due))return false;
       if(state.owner&&(row.owner||"Unassigned")!==state.owner)return false;
       return !query||[...Object.values(row),p?.name,p?.company].join(" ").toLowerCase().includes(query);
     });
@@ -11200,6 +12271,7 @@ function editRecords(root,top,key){
     state.page=Math.max(0,Math.min(state.page,Math.ceil(matches.length/size)-1));
     const offset=state.page*size;
     count.textContent=matches.length?(offset+1)+"–"+Math.min(offset+size,matches.length)+" of "+matches.length:"0 results";
+    if(delivery&&matches.length<=size)count.textContent=matches.length+" "+(matches.length===1?"result":"results");
     list.replaceChildren();
     if(!matches.length)add(list,"p",items.length?"helper":"helper requestPlaceholder",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
     const page=matches.slice(offset,offset+size);
@@ -11448,6 +12520,7 @@ function showHeldWork(){
   const states=JSON.stringify(plan.tasks.filter(t=>hasPrerequisites(t)).map(t=>linkStates(t).map(({state,name,projectName,due})=>[state,name,projectName,due])));
   if(states===shownStates)return;
   shownStates=states;
+  if(boardVisible())drawTaskLayout();
   if(viewKeys().includes("overview"))drawOverview();
 }
 function watchPrerequisites(){
@@ -11929,7 +13002,7 @@ function projectProgress(page,heading,{counts,total}){
   add(toggle,"span","",label);
   for(const [status,text] of [["Done","Done"],["In progress","Active"],["Planned","Planned"],["Blocked","Blocked"]]){
     const filter=button(panel,"statusFilter",counts[status]+" "+text,()=>{
-      const tab=viewKeys().includes("list")?"list":"gantt";
+      const tab=scheduleTab();
       resetWorkFilters();
       workFilters.Status.value=status;
       get("filter").value="all";
@@ -12213,8 +13286,9 @@ function saveShared(snapshot){
   });
 }
 if(openPlan()){
+  restoreLayouts();
   const linkedTask=(shared||gallery)&&location.hash.startsWith("#task-")&&
-    viewKeys().some(key=>key==="gantt"||key==="list")&&plan.tasks.find(t=>encodeURIComponent(t.id)===location.hash.slice(6));
+    showsSchedule()&&plan.tasks.find(t=>encodeURIComponent(t.id)===location.hash.slice(6));
   if(linkedTask&&plan.type==="role")chosenWeek=monday(linkedTask.start);
   if(shared&&location.hash==="#gantt")section="gantt";
   const memberLink=cloudflareProject&&/^#team\/(\d+)\/([^/]+)$/.exec(location.hash);

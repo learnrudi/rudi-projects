@@ -11,7 +11,10 @@
   .taskFilters button {margin:0;border:none;color:var(--deep-teal)}
   .matchCount {display:none;font-size:12px;color:var(--sub)}
   #schedule:has(.listing) .matchCount {display:block}
-  #schedule:has(.listing) :is(.periodNav,.timeOptions,.timeCustom) {display:none}
+  #schedule:has(.listing) .timeTools:not(.sharedDates) :is(.periodNav,.timeOptions,.timeCustom),
+  #schedule:has(.listing) .sharedDates :is(.fitTime,select[aria-label="Timeline scale"]) {display:none}
+  #schedule:has(.listing) .sharedDates .scheduleSheet .timeOptions {grid-template-columns:1fr}
+  #schedule:has(.listing) .sharedDates .matchCount {white-space:nowrap}
   #chart .contextOnly .taskTitle {color:var(--sub)}
   #chart .contextOnly :is(.fromCell,.endCell) {visibility:hidden}
   #chart .job button.badge {min-height:var(--control-compact);min-width:var(--control-compact);font-size:12px}

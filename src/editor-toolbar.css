@@ -1,0 +1,181 @@
+/* Keep the first row on a common baseline across the editor. */
+@media screen {
+  #schedule .sharedDates,.page #records :is(.deliveryFilters,.libraryFilters) {
+    display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
+    margin:0;padding:5px 0;min-height:calc(var(--control) + 10px)
+  }
+  #records:has(.deliveryFilters,.libraryFilters) {padding-top:0}
+  #records .deliveryFilters input {min-width:0;flex:1 1 180px;padding-inline:4px}
+  .deliveryChoices {display:contents}
+  #records .deliveryChoices select {max-width:18%;width:auto;flex:0 1 auto}
+  .deliveryFilters .libraryFilterToggle {display:none}
+  .deliveryFilters .viewAction {flex:none;min-width:var(--control);padding-inline:8px}
+  .deliveryEvidence {display:grid;gap:4px;margin-block:6px 14px;overflow-wrap:anywhere}
+  .deliveryEvidence .textAction {text-align:left;margin:0;min-height:var(--control)}
+  .deliveryEvidence h3 {font-weight:550;font-size:13px;margin:6px 0 0}
+  .editor .deliveryChoice {grid-column:1/-1;max-width:100%}
+  .acceptDelivery {color:var(--action);font-weight:600}
+  #schedule .sharedDates .workActions {gap:0;order:3;margin-left:0;flex:none}
+  #schedule .sharedDates .workActions button {padding-inline:8px}
+  #schedule .sharedDates .workActions button,#records .deliveryFilters .viewAction {
+    background:var(--action);color:var(--brand-button,var(--paper))
+  }
+  #schedule .sharedDates .workActions button:hover,#records .deliveryFilters .viewAction:hover {
+    background:color-mix(in srgb,var(--action),black 12%)
+  }
+  #schedule .sharedDates #addSection {width:var(--control);min-width:var(--control);padding:0}
+  #schedule .sharedDates .workActions:not([hidden]) {border-radius:var(--control-radius);background:var(--action)}
+  #schedule .sharedDates .workActions #addSection::before {content:"";height:16px;border-left:1px solid currentColor;opacity:.45}
+  #createMenu {position:fixed;inset:auto;margin:0;background:var(--paper);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px #332e211a;padding:5px}
+  #createMenu button {display:block;width:100%;margin:0;min-height:var(--control);text-align:left;padding-inline:12px}
+  #createMenu button:hover {background:var(--active-wash)}
+  .sharedDates .quickSearch {display:none}
+  #schedule .sharedDates .taskLayouts {gap:0;background:var(--wash);border-radius:7px;box-shadow:inset 0 0 0 1px var(--line)}
+  #schedule .taskLayouts button {margin:0;min-width:48px;color:var(--sub);font-size:13px}
+  #schedule .taskLayouts button[aria-pressed=true] {color:var(--action);background:var(--paper);box-shadow:0 1px 3px #27220e22,inset 0 0 0 1px #196f6540}
+  #schedule .sharedDates .boardTop {padding:0;gap:6px;flex-wrap:nowrap;flex:none}
+  #schedule .boardTop .boardReviews {color:var(--action);white-space:nowrap;min-height:var(--control);margin:0}
+  #schedule .sharedDates .boardNav button {font-size:20px;padding:0}
+  .sharedDates .taskLayouts,.sharedDates .calToolbar {order:-2}
+  #schedule .sharedDates .matchCount {order:1;margin:0 0 0 auto;font-size:12px}
+  #schedule:has(.listing) .sharedDates:has(.matchCount) #viewOptions {margin-left:0}
+  #schedule .sharedDates .boardTop,.sharedDates #viewOptions {order:2}
+  .sharedDates #viewOptions {flex:none}
+  #schedule:has(.listing) .sharedDates .periodNav {flex:0 1 auto}
+  #schedule .sharedDates .periodNav {margin-right:0}
+  #schedule:has(.calendarView) .sharedDates>.periodNav {display:none}
+  #schedule .sharedDates .calToolbar {min-width:0;padding:0;flex-wrap:nowrap;gap:8px}
+  #schedule .calNavigation,#schedule .calOptions {width:auto;flex-wrap:nowrap}
+  .calNavigation h2 {font-size:14px;min-width:0;white-space:nowrap}
+  #schedule .calToolbar .calArrow {font-size:21px;padding:0}
+  #schedule .calModes {white-space:nowrap;gap:0}
+  #schedule .calMode {padding:0 8px}
+  #schedule .calMeetings {white-space:nowrap;font-size:13px}
+  #schedule .calToday {margin:0}
+  #schedule:has(.calendarView,.kanban) #noMatches {display:none}
+  #schedule .boardLanes {padding-top:0}
+  #schedule .sharedDates .taskFilters {flex:1;min-width:0}
+  #schedule .sharedDates:not(.compactTools) .periodNav {flex:0 1 auto;min-width:0}
+  .sharedDates:not(.compactTools) .periodNav strong {min-width:0}
+  #schedule .sharedDates:not(.compactTools) .matchCount {display:none}
+  #schedule .sharedDates:not(.compactTools):has(.timeCustom:not([hidden])) {flex-wrap:wrap}
+  #schedule .sharedDates:not(.compactTools) .timeCustom {order:4}
+  .sharedDates .timeOptions {flex:none}
+  .sharedDates .weekPicker {order:-1}
+  .sharedDates .weekPicker :is(select,button) {min-height:var(--control);height:var(--control)}
+  .sharedDates .weekPicker .weekStep {font-size:20px}
+  #schedule .sharedDates .step {padding:0}
+  #schedule .sharedDates .workActions button,#schedule .sharedDates .viewAction {white-space:nowrap}
+}
+@media screen and (min-width:1100px) {
+  #schedule:has(.listing:not(.calendarView)) .compactTools .quickSearch {
+    display:block;flex:1 1 130px;min-width:100px;max-width:240px;
+    border-radius:0;border-bottom:1px solid var(--line);padding-inline:4px;font-size:13px
+  }
+  #schedule .sharedDates .matchCount {white-space:nowrap}
+  #schedule:has(.listing:not(.filtered,.calendarView)) .compactTools>#scheduleProgress {display:flex;order:1}
+  #schedule:has(.listing:not(.filtered,.calendarView)) .compactTools>.matchCount {display:none}
+}
+@media screen and (max-width:1099px) {
+  #schedule .sharedDates .matchCount,#schedule .sharedDates .boardReviews,
+  #schedule .sharedDates .calToday {display:none}
+  #schedule .sharedDates #viewOptions {padding:0;width:44px}
+  #schedule .sharedDates #viewOptions span {display:none}
+  #schedule .sharedDates .calOptions {gap:6px}
+  #schedule .calToolbar :is(.calMode,.calMeetings) {padding-inline:5px}
+  #schedule:has(.listing) .sharedDates>.weekPicker button:last-child {display:none}
+}
+@media screen and (max-width:1050px) and (min-width:681px) {
+  #records .libraryFilters .libraryChoices {display:contents}
+  #records .libraryFilters .libraryChoices>select {flex:1 1 100px;max-width:18%;min-width:76px}
+  #records .libraryFilters .taskDocumentFilter {min-width:152px}
+  #records .libraryFilters :is(.libraryShare,.librarySwitch button) span {display:none}
+  #records .libraryFilters .librarySwitch button {padding-inline:5px}
+  #records .libraryFilters .libraryAdd {padding-inline:6px}
+  #records .libraryFilters input {flex:1 1 116px}
+}
+@media screen and (max-width:930px),screen and (any-pointer:coarse) {
+  #schedule .sharedDates,.page #records :is(.deliveryFilters,.libraryFilters) {padding-block:0;gap:4px;min-height:44px}
+  #schedule .sharedDates .calToolbar {gap:4px}
+  #schedule .sharedDates .calNavigation h2 {min-width:0;white-space:normal}
+  #records .deliveryFilters small {display:none}
+}
+@media screen and (min-width:681px) and (any-pointer:coarse) {
+  .page:has(.sharedDates) header:has(#workspaceTabs:not([hidden])) {--brand-h:44px;grid-template-rows:44px 44px}
+  .page:has(.sharedDates) header #period {display:none}
+}
+@media screen and (max-width:800px) {
+  #schedule .sharedDates .calNavigation h2 {max-width:126px;text-align:center}
+  #schedule .sharedDates .calMeetings {font-size:12px}
+  #schedule .sharedDates .calOptions {gap:4px}
+  #schedule .sharedDates .calModes button {padding-inline:4px}
+  #schedule .sharedDates .periodNav strong {min-width:0}
+  #schedule .sharedDates .timeOptions {gap:2px}
+}
+@media screen and (max-width:680px) {
+  .page #records :is(.deliveryFilters,.libraryFilters) {flex-wrap:wrap}
+  #records .deliveryFilters .libraryFilterToggle {display:grid;width:44px}
+  #records .deliveryFilters .deliveryChoices {display:none}
+  #records .deliveryFilters.showFilters .deliveryChoices {display:flex;order:3;gap:4px;flex:auto;width:100%;flex-wrap:wrap}
+  #records .deliveryChoices select {width:0;max-width:100%;flex:1 1 100px}
+  #records .deliveryFilters .viewAction span {display:none}
+  #records .deliveryFilters input {flex:1 1 0;width:0;font-size:16px}
+  #schedule .sharedDates .periodNav {flex:1}
+  #schedule:has(.listing) .sharedDates>.periodNav {display:none}
+  #schedule .sharedDates {gap:2px}
+  #schedule .sharedDates .taskLayouts button {min-width:44px;padding-inline:5px}
+  #schedule .sharedDates .boardTop {margin-left:auto}
+  #schedule:has(.kanban) .sharedDates #viewOptions {margin-left:0}
+  #schedule .sharedDates .calToolbar {flex:1;gap:0}
+  #schedule .sharedDates .calNavigation {width:100%;justify-content:start}
+  #schedule .sharedDates .calNavigation h2 {font-size:13px;max-width:none;flex:1}
+  #schedule .sharedDates .calOptions {width:100%;justify-content:start;flex-wrap:wrap}
+}
+@media screen and (max-width:540px) {
+  #schedule .sharedDates .calModes button {font-size:12px;padding-inline:4px}
+  .sharedDates .calNavigation {min-width:0}
+}
+
+@media screen {
+  #schedule .sharedDates .scheduleSheet .calOptions {margin-top:8px;gap:12px}
+  #schedule .sharedDates .scheduleSheet .weekPicker {padding-top:6px;max-width:100%}
+  #schedule .sharedDates .scheduleSheet .calModes .calMode {font-size:14px;padding:0 10px}
+  #schedule .sharedDates .scheduleSheet .calMeetings {min-height:44px;font-size:14px;gap:6px}
+  #schedule .sharedDates .scheduleSheet .weekPicker .weekStep {width:44px}
+  #schedule .sharedDates .scheduleSheet #weekStart {min-width:0}
+}
+@media screen and (max-width:1099px) {
+  #schedule:has(.listing) .sharedDates .boardTop,
+  #schedule:has(.listing:not(.kanban)) .sharedDates:has(.matchCount) #viewOptions {margin-left:auto}
+  #schedule:has(.calendarView) .sharedDates .calNavigation h2 {font-size:13px}
+}
+@media screen and (min-width:761px) and (max-width:930px) {
+  #schedule:has(.calendarView) .sharedDates .weekPicker {max-width:150px}
+  #schedule:has(.calendarView) .sharedDates .weekPicker .weekStep {display:none}
+}
+@media screen and (max-width:369px) {
+  #schedule:has(.kanban) .sharedDates #addSection {display:none}
+}
+
+/* In Operations, reserve the end of the tab row for the native week menu.
+   Schedule views keep their full previous and next week controls. */
+@media screen and (max-width:940px) {
+  header:has(#weekPicker) #workspaceTabs:not([hidden]) {margin-right:100px}
+  header #weekPicker {grid-area:2/1/3/-1;justify-self:end;align-self:center;padding:0;width:96px}
+  header #weekPicker .weekStep {display:none}
+  header #weekPicker,#schedule:has(.listing) .sharedDates>.weekPicker {
+    display:grid;grid-template-columns:minmax(0,1fr)
+  }
+  #schedule:has(.listing) .sharedDates>.weekPicker .weekStep {display:none}
+  :is(header,#schedule:has(.listing) .sharedDates)>#weekPicker::before {
+    content:attr(data-week) " ⌄";grid-area:1/1;justify-self:center;pointer-events:none;
+    font-size:12px;font-weight:550;white-space:nowrap
+  }
+  :is(header,#schedule:has(.listing) .sharedDates)>#weekPicker select {
+    grid-area:1/1;width:100%;opacity:0;appearance:none;padding:0;border:0
+  }
+  :is(header,#schedule:has(.listing) .sharedDates)>#weekPicker:has(select:focus-visible)::before {
+    outline:2px solid var(--action);outline-offset:3px
+  }
+}

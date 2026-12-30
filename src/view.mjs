@@ -298,7 +298,7 @@ function showSection(previous) {
     const name=label.value.trim();
     if(activePhase&&(!previous||previous===activePhase))activePhase=name;
     folded.delete(name);
-    if(!["gantt","list"].includes(section))section="gantt";
+    if(!isScheduleTab(section))section=scheduleTab(true);
     commit(next);
     const index=sectionNames(next).indexOf(name);
     get("phase-"+index)?.parentElement.scrollIntoView({block:"nearest"});
@@ -340,6 +340,13 @@ function suggestedDates(group) {
     const date=today>=chosenWeek&&today<=addDays(chosenWeek,6)?today:chosenWeek;
     const start=date<from?from:date;
     return {start,end:start};
+  }
+  if(filterDates()){
+    const {rangeStart,rangeEnd}=timeChart.dataset;
+    if(rangeStart<=to&&rangeEnd>=from){
+      const start=rangeStart<from?from:rangeStart;
+      return {start,end:[addDays(start,4),rangeEnd,to].sort()[0]};
+    }
   }
   const members=tasks.filter(task=>task.group===group);
   const firstDay=members.length ? members.map(task=>task.start).sort()[0] : from;
@@ -393,19 +400,19 @@ function growNotes(notes){
   fit();
 }
 
-function showTask(item,owner="",group="",parent=null) {
-  if(item&&previewSession&&(!["gantt","list"].includes(section)||tabLevel(section)!=="edit"))
+function showTask(item,owner="",group="",parent=null,seed=null) {
+  if(item&&previewSession&&(!isScheduleTab(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
   const base=editableWeek();
   if(item)item=base.tasks.find(value=>value.id===item.id);
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
-    kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[]};
+    kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[],...seed};
   if(!item&&!parent&&isFiltered()){
     t.assignee=owner||workFilters.Assignee.value.trim();
     const role=workFilters.Role.value;
     if(role.length<=80)t.lead=role;
   }
-  const actionName=t.parentId?"Add subtask":"Add work item";
+  const actionName=t.parentId?"Add subtask":seed?.kind==="meeting"?"Add meeting":seed?.kind==="decision"?"Add milestone":"Add task";
   const parentName=base.tasks.find(other=>other.id===t.parentId)?.name;
   const context=[parentName?"Subtask of "+parentName:t.group,t.status,rangeLabel(t)].filter(Boolean).join(" · ");
   showPanel(plan.name,item?t.name:actionName,item?context:get("period").textContent,palette[0][0],t.id);
@@ -416,7 +423,7 @@ function showTask(item,owner="",group="",parent=null) {
   const field=(label,type,value,options)=>mainField(label,type,value,options,fields);
   const {title,kind}=taskIdentityFields(field,t);
   title.placeholder="What needs to happen?";
-  let datesEdited=false;
+  let datesEdited=!!seed;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
     ...base.tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
@@ -522,7 +529,8 @@ function showTask(item,owner="",group="",parent=null) {
     if(chosenWeek && task.start!==t.start && (task.start>addDays(chosenWeek,6)||task.end<chosenWeek))chosenWeek=monday(task.start);
     closedSections().delete(task.group.trim());
     if(task.parentId)openBranches().add(task.parentId);
-    if(activePhase&&["gantt","list"].includes(section))activePhase=task.group.trim();
+    if(activePhase&&isScheduleTab(section))activePhase=task.group.trim();
+    if(section==="calendar")calendarState.day=task.start;
     commit(next);
     rows.get(task.id)?.row.scrollIntoView({block:"nearest"});
     if(submitter?.classList.contains("addSubtask")){
@@ -544,7 +552,7 @@ function showTask(item,owner="",group="",parent=null) {
     },"deleteTask");
     remove.setAttribute("aria-label","Delete task");
   }
-  if(item && !t.parentId && t.kind==="work" && ["gantt","list"].includes(section)){
+  if(item && !t.parentId && t.kind==="work" && isScheduleTab(section)){
     const create=add(form.querySelector(".editActions"),"button","addSubtask","Add subtask");
     create.type="submit";
     form.addEventListener("input",()=>{
@@ -608,10 +616,10 @@ function renderEditorControls(pristine,phases){
   if(plan.type==="role")drawRoleSources();
   get("empty").hidden=Boolean(phases.length);
   if(gallery)gallery.hidden=!pristine||shared;
-  get("welcome").textContent=pristine?(gallery?"Where people and AI teammates get work done.":"What are you planning?"):"Add your first work item";
+  get("welcome").textContent=pristine?(gallery?"Where people and AI teammates get work done.":"What are you planning?"):"Add your first task";
   get("intro").textContent=pristine?"Choose a starting point. Add your team and set the timeline.":
     "Add a section in the toolbar or name one when you add the first task.";
-  get("startProject").textContent=pristine?"New project":"Add work item";
+  get("startProject").textContent=pristine?"New project":"Add task";
   get("startProject").onclick=pristine?()=>showProject("project"):()=>showTask();
   drawProgress();
 }
@@ -627,7 +635,7 @@ function editorControls(start){
   placeWeekPicker();
   get("startCampaign").hidden=!start;
   const canWrite=tabLevel(section)==="edit";
-  const work=!start&&["gantt","list"].includes(section)&&canWrite;
+  const work=!start&&isScheduleTab(section)&&canWrite;
   const chart=get("chart");
   chart.classList.toggle("viewOnly",!canWrite);
   get("startProject").hidden=!start&&!canWrite;
@@ -656,8 +664,28 @@ get("newPlan").onclick=()=>{const link=new URL(location.href);link.search="?draf
 get("exportPlan").onclick=exportPlan;
 get("customizeTabs").onclick=customizeTabs;
 get("workspaceSettings").onclick=workspaceSettings;
-get("addSection").onclick=()=>showSection();
-get("addTask").addEventListener("click",()=>showTask(null,"",["gantt","list"].includes(section)?activePhase:""));
+const createMenu=get("createMenu");
+const moreAdd=get("addSection");
+for(const [name,kind] of [["Add section",null],["Add milestone","decision"],["Add meeting","meeting"]]){
+  action(createMenu,name,()=>{
+    createMenu.hidePopover();
+    if(!isScheduleTab(section)||tabLevel(section)!=="edit")return;
+    if(!kind)return showSection();
+    const {start}=suggestedDates(activePhase);
+    showTask(null,"",activePhase,null,{kind,start,end:start});
+  });
+}
+createMenu.ontoggle=()=>{
+  if(!createMenu.matches(":popover-open"))return;
+  const box=moreAdd.getBoundingClientRect();
+  createMenu.style.top=Math.max(4,Math.min(innerHeight-createMenu.offsetHeight-4,box.bottom+4))+"px";
+  createMenu.style.left=Math.max(4,box.right-createMenu.offsetWidth)+"px";
+  createMenu.firstElementChild.focus();
+};
+get("addTask").addEventListener("click",()=>{
+  const date=section==="calendar"&&calendarState.day;
+  showTask(null,"",isScheduleTab(section)?activePhase:"",null,date?{start:date,end:date}:null);
+});
 get("saveCopy").addEventListener("click",saveCopy);
 get("undo").addEventListener("click",()=>lastUndo?.());
 window.addEventListener("beforeunload",event=>{
