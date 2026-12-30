@@ -21,6 +21,11 @@ never proves a write failed. Verify the current revision before retrying.
 
 ### Rehearse the alert and recovery
 
+For a single controlled exercise, see the
+[staging drill and rollback plan](docs/staging-alert-drill.md).
+The local tests use simulated email. A staging change and one real test
+pair require review and approval before deployment or delivery.
+
 The proposed defaults for review are seven days of restricted event retention
 and the on-duty Workspace operator as first responder. Confirm the named duty
 owner, private destination, retention and provider metadata controls before
@@ -49,6 +54,48 @@ Run `node --test cloudflare/checks/diagnostics.mjs cloudflare/checks/save-recove
 and `python3 -B test/save_recovery.py` before rollout. On an authorized isolated
 deployment, inject a temporary failure, correlate the private event and build,
 check notification delivery, confirm redaction and verify recovery.
+
+### Check delivery from stored incidents locally
+
+Run `node --test cloudflare/checks/incident-delivery.mjs` with Node 24.
+The tests use synthetic records, disposable SQLite files and a simulated
+mail provider. Neither the editor nor a deployed Worker starts this code.
+
+For a joint rehearsal with the persistent collector, use a new private
+directory, a dedicated SQLite connection for receipts and the same synthetic
+deployment ID as the collector. Supply only the collector's trusted
+`readCapture()` output in order. The incident ID relates an alert to its
+deployment, service, route and reference. It does not authenticate the source.
+Keep the submission function local. Records cannot select an address.
+
+```js
+const messages = []
+const delivery = incidentDelivery(receipts, {
+  deployment,
+  submit: async message => {
+    messages.push(message)
+    return {messageId: "simulated-" + message.key}
+  }
+})
+for (const row of collector.readCapture()) {
+  const outcome = await delivery.deliver(row)
+  if (!["accepted", "duplicate"].includes(outcome)) throw Error(outcome)
+}
+```
+
+After reopening both stores, replay the captures and check that no additional
+messages appear. Each submission uses the incident ID and event as its key.
+The claim commits before submission. A unique provider acknowledgment
+marks it accepted. A missing receipt, interrupted process or failed receipt
+write leaves a claim for review. Reconcile it with the provider before any
+manual action. Replaying the capture never retries that claim. Recovery
+requires a confirmed earlier alert for the same incident, service and route.
+
+Call `delivery.maintain()` during idle periods in a rehearsal. Claims and
+receipt hashes expire seven days after each transition. A recovery whose
+alert receipt has expired stays on hold. Live delivery requires a separate
+approved operator, private storage, trusted inputs, retention checks and
+an independently verified destination. The rehearsal schedules nothing.
 
 Start with [the web release workflow](docs/web-staging.md) for localhost,
 automatic staging and the one-time production approval.

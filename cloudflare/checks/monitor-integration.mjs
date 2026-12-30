@@ -177,6 +177,10 @@ test("real Workspace, portal and MCP diagnostics drive one local alert and recov
     assert.equal(item.reference,triggers.get(item.service));
   }
 
+  assert.deepEqual(await store.rehearse(),{alerts:4,recoveries:0,duplicates:0,held:0});
+  store.close();
+  store=undefined;
+  store=openMonitor(storePath,deployment);
   fault=false;
   for(const [index,item] of targets.entries()){
     assert.equal((await item.send("")).status,401);
@@ -204,6 +208,11 @@ test("real Workspace, portal and MCP diagnostics drive one local alert and recov
   assert.deepEqual(recovered.map(item=>item.release),targets.map(item=>item.release));
   assert.deepEqual([...store.readCapture()],capture);
   assert.equal(store.recordDiagnostic(events[0]),"late");
+  assert.deepEqual(await store.rehearse(),{alerts:0,recoveries:4,duplicates:4,held:0});
+  store.close();
+  store=undefined;
+  store=openMonitor(storePath,deployment);
+  assert.deepEqual(await store.rehearse(),{alerts:0,recoveries:0,duplicates:8,held:0});
   assert.equal(sends,0);
   assert.doesNotMatch(JSON.stringify(capture),new RegExp([owner,subject,secret,injectedReference].join("|")));
 });

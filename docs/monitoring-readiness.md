@@ -12,7 +12,7 @@ From the app checkout, run the synthetic pipeline and the existing
 diagnostic contract checks.
 
 ```sh
-node --test cloudflare/checks/monitor-*.mjs cloudflare/checks/diagnostics.mjs
+node --test cloudflare/checks/monitor-*.mjs cloudflare/checks/incident-delivery.mjs cloudflare/checks/stage-*.mjs cloudflare/checks/diagnostics.mjs
 ```
 
 The tests build a disposable private store, replay events across process
@@ -43,6 +43,7 @@ the origin of its input.
 | `diagnostics` | Read one normalized application diagnostic per standard input line and report accepted, duplicate, late, future and invalid counts. |
 | `verified-probes` | Read one successful authenticated synthetic check per line from the trusted operator process and print intake counts. |
 | `maintain` | Finalize eligible events and purge expired material. This needs an explicit invocation during quiet periods. |
+| `rehearse` | Simulate delivery from finalized captures using a separate private receipt store. Print alert, recovery, duplicate and held counts only. Exit nonzero on held entries. |
 | `capture` | Run maintenance, then print the private recorded transitions as newline-delimited JSON. Readback does not acknowledge or consume them. |
 
 ```sh
@@ -57,6 +58,25 @@ The process exits nonzero on invalid, future or already-finalized timestamps.
 Accepted rows in the same invocation can still commit. A replay inside the
 pending window is reported as a duplicate when its event and reference are
 already stored. Keep the original values on retry.
+
+### Simulate delivery and replay
+
+Once the capture window has closed, run the following twice with the same
+private store and deployment. For the signed staging exercise, follow the
+[capture and rollback procedure](staging-alert-drill.md) first.
+
+```sh
+node cloudflare/monitor-local.mjs "$MONITOR_DIR" "$DEPLOYMENT_ID" rehearse
+```
+
+The first run should accept the expected transitions. Subsequent runs
+suppress confirmed entries. `rehearsal.sqlite` uses the same private path and
+ownership checks as `monitor.sqlite`. A claim commits before a simulated
+submission. An interruption leaves the claim on hold. A recovery requires
+the corresponding earlier alert receipt. The local `maintain` command also
+expires rehearsal entries after seven days. A later recovery can still appear
+in capture after its alert expires, but simulated delivery holds it for review.
+Never use simulated receipts as proof of provider delivery.
 
 ## Diagnostic and probe contract
 
