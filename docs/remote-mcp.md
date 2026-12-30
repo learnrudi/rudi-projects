@@ -10,7 +10,9 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.42 Owner Worker exposes 54 tools, including 34 reads or previews and 20 writes. Check the selected organization for the permitted subset.
+The 0.9.51 Owner Worker exposes 55 tools, including 35 reads or previews
+and 20 writes. Verify the selected organization's permitted tools and the
+loaded schemas before relying on the version.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -877,12 +879,46 @@ or failed D1 batch can leave unreferenced bytes. Retry the identical request
 after an uncertain response and check `documents_list` for the link. The
 tool never updates reviewed downloads or publishes new ones.
 
+## RUDI outreach and analytics
+
+After the [owner checks](#owner-connection), verify that all seven names below
+are loaded, `workspace_context.managementFields` includes `initiatives_analytics`,
+and the three edits appear in `writes` when editing. Pass `organization: "rudi"` and
+the exact hosted initiative UUID. Verify `writable`, owner role and the
+initiative's capabilities. New campaigns default to Deliverables. Only use
+outreach on an initiative that already has it enabled. The same checks apply
+to Projects and Operations. Changing capabilities requires separate approval.
+
+| Action | Inputs and result |
+| --- | --- |
+| `outreach_prospects` | Filter by `wave`, `stage`, `query` or `recordId`. An exact record ID returns private contact fields. |
+| `outreach_prospect` | Create with `prospect.name` and `prospect.company` or patch by `prospect.id`. Optional fields include a Team owner, a string priority from 0 to 100 and a follow-up date. |
+| `outreach_sequences` | Filter drafts by `prospectId`, `query` or `recordId`. Use an exact draft ID to see its messages. A linked contact's name and company are searchable only with a visible prospect or pipeline view. |
+| `outreach_sequence` | Create a named draft with at least one of `connection`, `followup` or `email`. Link it with `sequence.prospectId`, or patch by `sequence.id`. |
+| `outreach_pipeline` | Use the prospect filters. Stage counts cover all matches before pagination. |
+| `outreach_move` | Supply `prospectId`, `stage` and optional `nextAction` and `followUp`. Stage changes preserve history. |
+| `initiatives_analytics` | Read task counts, quality of reviewed work and enabled deliverable and outreach totals. Requires the Analytics view. |
+
+Lists default to 10 rows. Pass `offset` and `limit` (1–25), following
+`nextOffset` to null. Search results omit private email addresses, notes and
+draft text unless an exact record is requested. For a write, check the tool
+in `workspace_context.writes`, send the current revision, a unique requestId
+and `preview: true`. After approval repeat the same request without preview.
+Read back by the returned recordId. On a transport failure retry unchanged.
+On a revision conflict reread before editing. These tools never send messages,
+contact a provider, schedule follow-ups or execute workflows.
+
+Analytics uses the same calculation as the local CLI. Treat an omitted group as
+unavailable. Hiding Sequences omits the sequence and linked-draft counts. The result omits contact details and message bodies.
+The separate campaign enrollment below keeps its own six-tool contract.
+Neither portal access nor a shared profile grants RUDI owner access.
+
 ## Collaborative campaign enrollment
 
 Owner MCP 0.9.40 adds an opt-in route for one collaborative campaign. It can
-coexist with the separate reviewed portal. Existing RUDI, portal and other
-organization grants do not gain these six actions. A folder reference only
-reserves the local ID. Do not create a local plan or use local outreach tools
+coexist with the separate reviewed portal. Enrollment leaves RUDI, portal
+and other organization grants unchanged. A folder reference only reserves
+the local ID. Do not create a local plan or use local outreach tools
 as a substitute for a remote connection.
 
 ### Check the connection

@@ -10,7 +10,7 @@ const date=z.union([z.iso.date(),z.literal("")]);
 const fields=type=>Object.fromEntries(recordFields[type].map(k=>[k,text.optional()]));
 const prospect=z.strictObject({...fields("prospect"),id:recordId.optional(),stage:stage.optional(),followUp:date.optional()});
 const sequence=z.strictObject({...fields("sequence"),id:recordId.optional(),prospectId:z.union([recordId,z.literal("")]).optional()});
-const scope={organization:z.uuid(),id:z.uuid()};
+const scope={organization:z.union([z.literal("rudi"),z.uuid()]),id:z.uuid()};
 const page={...scope,offset:z.int().min(0).max(1000000).optional(),limit:z.int().min(1).max(25).optional(),
   recordId:recordId.optional(),query:z.string().trim().min(1).max(180).optional()};
 const contacts={...page,wave:z.string().max(180).optional(),stage:stage.optional()};
@@ -32,14 +32,14 @@ export const outreachWrites=writes.map(([name])=>name);
 export function registerOutreach(register,route){
   for(const [name,help,schema] of [...reads,...writes]){
     const write=outreachWrites.includes(name);
-    register(name,"Enrolled campaign owner only. "+help,schema,!write,args=>route(name,args,write));
+    register(name,"RUDI owner with outreach enabled or separately enrolled campaign owner. "+help,schema,!write,args=>route(name,args,write));
   }
 }
 
 const tabs={outreach_prospects:"prospects",outreach_prospect:"prospects",outreach_sequences:"sequences",
   outreach_sequence:"sequences",outreach_pipeline:"pipeline",outreach_move:"pipeline"};
 export function outreachViews(plan){
-  if(plan.type!=="campaign"||!enabled(plan,"outreach"))return [];
+  if(!enabled(plan,"outreach"))return [];
   const visible=availableTabs(plan);
   return ["prospects","sequences","pipeline"].filter(key=>visible.includes(key));
 }
@@ -52,16 +52,20 @@ const summary={
   pipeline:["name","company","wave","stage","owner","followUp","nextAction"]
 };
 
-export function readOutreach(plan,name,args){
+export function readOutreach(plan,name,args,linkedSearch=false){
   if(!outreachReads.includes(name)||!allowedOutreach(plan,name))return;
   const {recordId,query,limit=10,offset=0}=args;
   const tab=tabs[name],kind=tab==="sequences"?"sequence":"prospect";
   const showLink=outreachViews(plan).some(t=>t!=="sequences");
   if(args.prospectId&&!showLink)return;
   const keys=(recordId&&tab!=="pipeline"?recordFields[kind]:summary[tab]).filter(k=>k!=="prospectId"||showLink);
+  // Only a visible prospect view permits matching a draft by its contact.
+  const people=linkedSearch&&showLink&&kind==="sequence"&&query?
+    new Map((plan.prospects??[]).map(p=>[p.id,[p.name,p.company]])):null;
+  const matches=value=>value?.toLowerCase().includes(query.toLowerCase());
   const rows=(plan[kind+"s"]??[]).filter(row=>
     (!recordId||row.id===recordId)&&["stage","wave","prospectId"].every(k=>args[k]===undefined||row[k]===args[k])&&
-    (!query||keys.some(k=>row[k]?.toLowerCase().includes(query.toLowerCase()))));
+    (!query||keys.some(k=>matches(row[k]))||people?.get(row.prospectId)?.some(matches)));
   const items=rows.slice(offset,offset+limit).map(row=>Object.fromEntries(["id",...keys]
     .filter(k=>typeof row[k]==="string").map(k=>[k,row[k]])));
   const nextOffset=offset+items.length;

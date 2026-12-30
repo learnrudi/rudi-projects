@@ -17,6 +17,7 @@ import {taskReport} from "../../src/task-manager.mjs";
 import {hostedPrerequisites,changePrerequisite,prerequisiteReport} from "./owner-prerequisites.mjs";
 import {inbox} from "./owner-team.mjs";
 
+import {outreachWrites,allowedOutreach} from "./outreach.mjs";
 import {contentWrites,contentReceipt} from "./owner-content.mjs";
 import {scope,portfolioOwner,metadataOnly} from "./owner-scope.mjs";
 const columns="SELECT i.plan_uuid AS id,p.slug,p.revision,m.role,s.member AS linkedMember,";
@@ -46,7 +47,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?["documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply"]:[])]};
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?[...outreachWrites,"documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply"]:[])]};
     if(name==="tasks_prerequisites")return prerequisiteReport(primary(),email,args);
     if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
@@ -57,6 +58,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   // activity receipt also binds the normalized arguments, including the original revision.
   async function write(name,args){
     const {requestId,preview,...changes}=args;
+    const outreach=outreachWrites.includes(name);
+    if(outreach&&(!rudi||source!=="Workspace MCP"))return unavailable;
     const create=name==="initiatives_create";
     const metadata=rudi&&metadataOnly(name,changes);
     const access=metadata?portfolioOwner:scope;
@@ -68,6 +71,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       .bind(email,create?slug:args.id).first();
     const receipt=async row=>{
       if(!row)return;
+      // A receipt cannot outlive the current tab and capability grants.
+      if(outreach&&!allowedOutreach(JSON.parse(row.document),name))return unavailable;
       const event=await primary().prepare("SELECT details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+access+")")
         .bind(row.slug,key,email).first();
       if(!event)return;
@@ -130,6 +135,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       const {needs,waitingFor,ready,prerequisites}=report.tasks.find(item=>item.id===taskId);
       dependencies={needs,waitingFor,ready,...(prerequisites?{prerequisites:prerequisites.map(refs.publicRef)}:{})};
     }
+    if(preview&&outreach)return {preview:true,id:row.id,revision:row.revision,action:name,fields:change.fields,
+      recordId:changes.prospectId??changes.prospect?.id??changes.sequence?.id};
     if(preview)return {preview:true,rename:change.rename,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
       ...(name==="initiatives_section"?{sections:JSON.parse(document).sections}:{}),
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,

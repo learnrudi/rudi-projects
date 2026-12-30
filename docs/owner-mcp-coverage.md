@@ -1,5 +1,12 @@
 # RUDI Workspace Owner MCP coverage
 
+Owner Worker 0.9.51 exposes 55 tools. All 34 preferred local MCP
+names have hosted counterparts, including [outreach and analytics](remote-mcp.md#rudi-outreach-and-analytics).
+The other 34 local names are compatibility aliases. For example,
+`projects_prospect` and `outreach_prospect` select the same local action.
+Hosted actions use explicit organization scope, hosted IDs and the current
+owner's permissions. The CLI's folder commands and HTML export stay local.
+
 Owner Worker 0.9.42 adds selected Settings labels on exact task reads and
 source relationships on authorized Library reads. The 54 tools, write
 permissions and provider access are unchanged.
@@ -14,7 +21,7 @@ sequences and pipeline moves. Only a separately approved writer can edit.
 The historical checklist below predates this route.
 
 Owner Worker 0.9.39 supports [assignment connector comparisons and single-project agent renames](remote-mcp.md#compare-connectors-and-rename-a-specialist).
-Both actions use existing tool inputs. The portable CLI and registry package remain on 0.9.38.
+Both actions use existing tool inputs. The portable CLI and registry package have a separate release cycle.
 
 For 0.9.38 and later, follow the [per-host field check](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
 The RUDI Owner context reports server version and management inputs. Use the
