@@ -4,16 +4,17 @@ import {mkdtempSync,writeFileSync,unlinkSync,rmdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
-const repo="learnrudi/rudi-projects";
-const repoId=1502514107;
+import {currentRepository,repositoryPath,workspaceRepoId as repoId} from "./workspace-repository.mjs";
+
 export const hash=value=>createHash("sha256").update(value).digest("hex");
 const run=(name,args)=>execFileSync(name,args,{stdio:["ignore","pipe","ignore"],timeout:60000,maxBuffer:8_000_000});
 function github(path,binary=false){
-  const result=run("gh",["api","--hostname","github.com","repos/"+repo+path]);
+  const result=run("gh",["api","--hostname","github.com",repositoryPath+path]);
   return binary?result:JSON.parse(result);
 }
 
 export function mainHead(get=github){
+  currentRepository(get(""));
   const head=get("/git/ref/heads/main");
   if(head.ref!=="refs/heads/main"||head.object?.type!=="commit"||!/^[0-9a-f]{40}$/.test(head.object.sha))
     throw Error("Unverified main branch");
@@ -21,12 +22,14 @@ export function mainHead(get=github){
 }
 
 export function approvedRun(sha,get=github){
+  const repo=currentRepository(get(""));
+  const matches=value=>value?.id===repoId&&value.full_name===repo;
   const merges=get("/commits/"+sha+"/pulls").filter(pr=>pr.merged_at&&pr.merge_commit_sha===sha&&
-    pr.base?.ref==="main"&&pr.base.repo?.id===repoId);
+    pr.base?.ref==="main"&&matches(pr.base.repo));
   if(merges.length!==1)throw Error("A merged main PR is required");
   const [ci]=get("/actions/workflows/projects.yml/runs?branch=main&event=push&head_sha="+sha).workflow_runs;
   if(!ci||ci.status!=="completed"||ci.conclusion!=="success"||ci.event!=="push"||ci.path!==".github/workflows/projects.yml"||
-    ci.head_branch!=="main"||ci.head_sha!==sha||ci.repository?.id!==repoId||ci.head_repository?.id!==repoId)
+    ci.head_branch!=="main"||ci.head_sha!==sha||!matches(ci.repository)||!matches(ci.head_repository))
     throw Error("Waiting for passing main CI");
   const jobs=get("/actions/runs/"+ci.id+"/jobs?per_page=100").jobs;
   for(const name of ["Test and verify standalone editor",...[1,2,3].map(n=>"Browser checks ("+n+" of 3)"),"Package tested web Worker"]){
@@ -56,6 +59,7 @@ export function candidate(sha,schema,get=github){
   const {artifacts,total_count:count}=get("/actions/runs/"+id+"/artifacts?name=workspace-web");
   const [item]=artifacts;
   if(count!==1||item.name!=="workspace-web"||item.expired||item.workflow_run?.id!==id||
-    item.workflow_run?.head_sha!==sha||!Number.isSafeInteger(item.id))throw Error("Expected one tested artifact");
+    item.workflow_run.repository_id!==repoId||item.workflow_run.head_repository_id!==repoId||
+    item.workflow_run.head_sha!==sha||!Number.isSafeInteger(item.id))throw Error("Expected one tested artifact");
   return {...readArchive(get("/actions/artifacts/"+item.id+"/zip",true),item.digest,sha,schema),run:id};
 }

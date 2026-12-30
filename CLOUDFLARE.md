@@ -617,6 +617,17 @@ Run the Worker tests and browser check above before an authorized release. The [
 
 The single timer runs every 15 minutes. Each invocation checks up to ten active connections, oldest attempt first. Larger workspaces take multiple cycles. The reader accepts up to 4 MB and 20,000 records per feed. It requests a fixed public GitHub path without credentials or plan information and checks the recorded repository ID, name and branch. An invalid feed, inactive owner, stale revision or conflicting task or link prevents that import. Failures are isolated and retried. The log shows check status. If a merge is absent from the feed, inspect the publishing run on GitHub and rerun it after fixing the cause.
 
+For Workspace, both `learnrudi/rudi-projects` and `learnrudi/rudi-workspace` identify
+one public repository on `main`. The reader requests GitHub metadata and the
+raw feed by ID `1502514107`, without following name redirects. The last file
+may still have the earlier name. Each successful check saves the current
+name with the check timestamp and uses it for new links. The import start,
+connection version, enabled state, previous links and event keys stay intact.
+A disabled connection stays disabled. An unavailable or invalid repository,
+missing imported merge or different commit holds that import until a retry.
+Do not reconnect. Other repositories still require their own matching names
+and IDs. See [the release sequence](docs/web-staging.md#github-repository-rename).
+
 Each check compares full history with durable keys for that plan, repository and PR. Delayed records remain eligible. [D1 batches](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) keep writes and receipts together. This importer creates no Task Manager source grants. Avoid configuring a separate importer for the same PRs. Refresh an open plan after an external change. Download an unsaved draft before reloading if there is a conflict. Keep the activity and connection tables on rollback.
 
 ### Additional owner destinations

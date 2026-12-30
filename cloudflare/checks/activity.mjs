@@ -9,6 +9,11 @@ import {decompose,storeFiles} from "../storage.mjs";
 
 const {slug,repo,repoId}=target;
 const path="/projects/"+slug;
+const metadata="https://api.github.com/repositories/"+repoId;
+const contents=metadata+"/contents/merges.json?ref=merge-feed";
+const renamed="learnrudi/rudi-workspace";
+const project={id:repoId,full_name:repo,default_branch:"main",private:false,fork:false};
+const read=feed=>async url=>Response.json(url===metadata?project:feed);
 const feedFor=merges=>({version:1,repo,repoId,branch:"main",merges});
 function pull(number,merged_at="2026-12-22T04:45:37Z"){
   return {number,state:"closed",merged_at,updated_at:merged_at,title:"Work "+number,
@@ -28,16 +33,17 @@ async function setup(t,feed){
   await prepareLog((sql,params=[])=>database(db).rows(sql,params),owner);
   const request=(suffix="",email=owner,body)=>send(path+suffix,email,body,origin,"pilot");
   const load=async()=>db.prepare("SELECT document,revision FROM projects WHERE slug=?").bind(slug).first();
-  const check=async(list,io=database(db))=>sync(io,target,owner,async()=>Response.json(feedFor(list)),false,Date.parse("2091-01-01"));
+  const check=async(list,io=database(db))=>sync(io,target,owner,read(feedFor(list)),false,Date.parse("2091-01-01"));
   return {...app,input,load,request,check};
 }
 
 test("scheduled import, Eastern dates, replay, durable activity and private owner history",async t=>{
   let calls=0;
   const {db,tick,request,load,check}=await setup(t,url=>{
+    if(url===metadata)return project;
     calls++;
-    assert.equal(url,"https://raw.githubusercontent.com/"+repo+"/refs/heads/merge-feed/merges.json");
-    return feedFor([pull(22),pull(21),pull(20),pull(19),pull(18),pull(17,target.after)]);
+    assert.equal(url,contents);
+    return feedFor([22,21,20,19,18].map(n=>pull(n)).concat(pull(17,target.after)));
   });
   const before=JSON.parse((await load()).document);
   await tick("* * * * *");
@@ -63,11 +69,71 @@ test("scheduled import, Eastern dates, replay, durable activity and private owne
   assert.equal((await request("/activity/3")).status,200);
   for(const sql of ["DELETE FROM plan_activity","UPDATE plan_activity SET details='{}'"])
     await assert.rejects(db.prepare(sql).run(),/append-only/);
-  await check([pull(24,"2027-04-02T10:00:00Z")]);
+  await check([22,21,20,19,18].map(n=>pull(n)).concat(pull(24,"2027-04-02T10:00:00Z")));
   assert.equal(JSON.parse((await load()).document).endDate,"2027-04-02");
   await db.prepare("UPDATE members SET enabled=0").run();
   assert.equal((await request("/activity")).status,403);
   await assert.rejects(check([pull(25)]),/owner/);
+});
+
+test("rename keeps the import boundary and receipts, including a retry, rollback and disconnect",async t=>{
+  let current=repo,calls=0;
+  const feed=feedFor([pull(17,target.after),pull(18)]);
+  const {db,tick,load,request}=await setup(t,url=>{
+    calls++;
+    if(url===metadata)return {...project,full_name:current};
+    assert.equal(url,contents);
+    return feed;
+  });
+  const connection=()=>db.prepare("SELECT * FROM plan_github WHERE project=?").bind(slug).first();
+  const initial=await connection();
+  await tick(cadence);
+  const first=await load();
+  assert.equal(JSON.parse(first.document).tasks.at(-1).id,"pr-18");
+  current=renamed;
+  await tick(cadence); // GitHub changed names before the next publication.
+  assert.deepEqual(await connection(),{...initial,repo:renamed});
+  assert.deepEqual(await load(),first);
+  feed.repo=renamed;
+  feed.merges.push(pull(19));
+  await tick(cadence);
+  const second=await load();
+  const plan=JSON.parse(second.document);
+  assert.equal(plan.library.items.at(-1).url,"https://github.com/"+renamed+"/pull/19");
+  assert.equal(plan.library.items.at(-2).url,pull(18).html_url);
+  await tick(cadence);
+  assert.deepEqual(await load(),second);
+  current=repo;
+  await tick(cadence);
+  assert.deepEqual(await connection(),initial);
+  assert.deepEqual(await load(),second);
+  const keys=await db.prepare("SELECT event_key FROM plan_activity ORDER BY id").all();
+  assert.deepEqual(keys.results.map(row=>row.event_key),[18,19].map(n=>"github:"+repoId+":"+n));
+  assert.equal((await request("/github",owner,{action:"disconnect",version:initial.version})).status,200);
+  current=renamed;
+  const count=calls;
+  await tick(cadence);
+  assert.equal(calls,count);
+  assert.equal((await connection()).enabled,0);
+});
+
+test("incomplete or conflicting history holds a rename until the original commit returns",async t=>{
+  const feed=feedFor([pull(18)]);
+  const {db,tick,load,check}=await setup(t,url=>url===metadata?{...project,full_name:renamed}:feed);
+  await check(feed.merges);
+  const before=await load();
+  const state=()=>db.prepare("SELECT repo,failed_at FROM plan_github WHERE project=?").bind(slug).first();
+  for(const records of [[pull(19)],[{...pull(18),merge_commit_sha:"b".repeat(40)},pull(19)]]){
+    feed.merges=records;
+    await tick(cadence);
+    assert.ok((await state()).failed_at);
+    assert.equal((await state()).repo,repo);
+    assert.deepEqual(await load(),before);
+  }
+  feed.merges=[pull(18),pull(19)];
+  await tick(cadence);
+  assert.deepEqual(await state(),{repo:renamed,failed_at:null});
+  assert.equal(JSON.parse((await load()).document).tasks.at(-1).id,"pr-19");
 });
 
 test("editor audit is atomic and never includes notes, file contents or unrelated plans",async t=>{
@@ -93,7 +159,7 @@ test("changed owner, collision, bad origin, network outage and failed event appe
   await assert.rejects(check([{...pull(19),merge_commit_sha:"invalid"}]),/Unexpected/);
   await assert.rejects(sync(io,target,owner,async()=>new Response("",{status:429})),/429/);
   for(const invalid of [{repoId:0},{repo:"someone/else"},{branch:"other"},{version:2},{merges:[]}]){
-    await assert.rejects(sync(io,target,owner,async()=>Response.json({...feedFor([pull(19)]),...invalid})),/Unexpected/);
+    await assert.rejects(sync(io,target,owner,read({...feedFor([pull(19)]),...invalid})),/Unexpected/);
   }
   await assert.rejects(check([pull(20),pull(20)]),/Duplicate/);
   await assert.rejects(check([pull(18)],{...io,batch:async statements=>{

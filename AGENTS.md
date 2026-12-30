@@ -5,6 +5,13 @@ Keep the public name **RUDI Workspace**. Use `rudi-workspace` for the CLI
 and primary skill, `rudi-projects` for the stack slug and existing scripts, `initiatives_*` for initiative actions, `projects_*` for compatibility, `rudi-workforce` as the shortcut
 and `role` for stored Operations. Use `scripts/product-brand.json` for brand settings.
 
+- For an authorized merge or shared release, apply the same Workforce release
+  checklist and hosted roadmap workflow to `learnrudi/rudi-projects` and
+  `learnrudi/rudi-workspace` only for GitHub repository ID `1502514107` on
+  `main`. Verify the current full name by ID. Before saving, reread the matching
+  hosted task and skip an existing PR number. A merge feed event does not
+  replace the dated roadmap note or prove release or acceptance. Keep the
+  recovery record frozen. See [the transition checks](docs/web-staging.md#github-repository-rename).
 - For UI changes, previews and reviews, read the [design guidelines](docs/design-system.md)
   first. Reuse the existing controls, tables and responsive layouts. Explain
   where an existing pattern falls short before adding a new one.

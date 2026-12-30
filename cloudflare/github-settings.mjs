@@ -1,4 +1,5 @@
 import {hosted} from "./activity.mjs";
+import {workspaceName,currentRepository,repositoryPath,workspaceRepoId} from "./workspace-repository.mjs";
 
 export function repository(value){
   if(typeof value!=="string")return;
@@ -30,15 +31,35 @@ async function readFeed(response){
   return JSON.parse(text+decoder.decode());
 }
 
+async function requestJSON(request,url,accept="application/json"){
+  const response=await request(url,{redirect:"manual",signal:AbortSignal.timeout(15000),
+    headers:{"User-Agent":"RUDI-Projects-sync",Accept:accept}});
+  if(!response.ok||response.redirected)throw Error("Merge feed unavailable ("+response.status+")");
+  return readFeed(response);
+}
+
+async function resolveFeed(name,request){
+  if(!workspaceName(name)){
+    const url="https://raw.githubusercontent.com/"+name+"/refs/heads/merge-feed/merges.json";
+    const feed=await requestJSON(request,url);
+    if(feed.repoId===workspaceRepoId||typeof feed.repo!=="string"||feed.repo.toLowerCase()!==name.toLowerCase())
+      throw Error("Unexpected merge feed");
+    return feed;
+  }
+  // Read both resources by ID. The last published file can still use the prior name.
+  const root="https://api.github.com/"+repositoryPath;
+  const repo=currentRepository(await requestJSON(request,root));
+  const feed=await requestJSON(request,root+"/contents/merges.json?ref=merge-feed","application/vnd.github.raw+json");
+  if(feed.repoId!==workspaceRepoId||!workspaceName(feed.repo)||feed.branch!=="main"||!feed.merges?.length)
+    throw Error("Unexpected merge feed");
+  return {...feed,repo};
+}
+
 export async function publicFeed(name,request=fetch){
   if(!name||repository(name)!==name)throw Error("Invalid repository");
-  const url="https://raw.githubusercontent.com/"+name+"/refs/heads/merge-feed/merges.json";
-  const response=await request(url,{redirect:"manual",signal:AbortSignal.timeout(15000),
-    headers:{"User-Agent":"RUDI-Projects-sync",Accept:"application/json"}});
-  if(!response.ok)throw Error("Merge feed unavailable ("+response.status+")");
-  const feed=await readFeed(response);
+  const feed=await resolveFeed(name,request);
   const {version,repo,repoId,branch,merges}=feed;
-  if(version!==1||typeof repo!=="string"||repo.toLowerCase()!==name.toLowerCase()||
+  if(version!==1||
     !Number.isSafeInteger(repoId)||repoId<1||typeof branch!=="string"||!branch||branch.length>255||
     /[\s\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(branch)||branch==="merge-feed"||
     !Array.isArray(merges)||merges.length>20000)throw Error("Unexpected merge feed");

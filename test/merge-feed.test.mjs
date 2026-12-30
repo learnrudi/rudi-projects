@@ -11,12 +11,12 @@ function pull(number){
     body:"excluded body",user:{login:"excluded login"}};
 }
 function remote(){
-  let commit,content;
+  let commit,content,repository=project;
   const rows=[pull(24),{...pull(23),merged_at:null},pull(22)];
   const writes=[];
   async function api(route,method="GET",input){
     if(method!=="GET")writes.push({route,method,input});
-    if(route==="")return project;
+    if(route==="")return repository;
     if(route.startsWith("/pulls?"))return rows;
     if(route==="/git/ref/heads/merge-feed")return commit?{ref:branch,object:{sha:commit,type:"commit"}}:null;
     if(route==="/git/trees/"+commit)return {tree:[{path:"merges.json",type:"blob",sha:blob}]};
@@ -42,7 +42,14 @@ function remote(){
     }
     commit=input.sha;
   }
-  return {api,rows,writes,read:()=>JSON.parse(content)};
+  function rename(full_name){
+    repository={...repository,full_name};
+    for(const pr of rows)pr.base={...pr.base,repo:repository};
+    const env={GITHUB_REPOSITORY:full_name,GITHUB_REPOSITORY_ID:String(repository.id),
+      GITHUB_REF:"refs/heads/main",GITHUB_EVENT_NAME:"push"};
+    return destination(env,{repository});
+  }
+  return {api,rows,writes,rename,read:()=>JSON.parse(content)};
 }
 
 test("feed creates only its data branch, omits private fields and unmerged PRs, then fast-forwards",async()=>{
@@ -80,6 +87,48 @@ test("full history includes earlier PRs merged late and spans multiple pages",as
   });
   assert.equal(data.merges.length,101);
   assert.equal(data.merges[0].number,1);
+});
+
+test("Workspace rename fast-forwards the same history, survives retry and can roll back",async()=>{
+  const {api,rows,writes,rename,read}=remote();
+  const next="learnrudi/rudi-workspace";
+  await assert.rejects(publish(api,24,rename(next)),/Missing original/);
+  await publish(api,24,rename(project.full_name));
+  const original=read();
+  rows.push(pull(25));
+  const target=rename(next);
+  // An older merged PR can still report its original full name.
+  rows[0].base.repo={...project,id:42};
+  await assert.rejects(publish(api,25,target),/Unexpected merge record/);
+  rows[0].base.repo=project;
+  const previous=rows[0].merge_commit_sha;
+  rows[0].merge_commit_sha="c".repeat(40);
+  await assert.rejects(publish(api,25,target),/conflicting/);
+  rows[0].merge_commit_sha=previous;
+  const removed=rows.shift();
+  await assert.rejects(publish(api,25,target),/Incomplete/);
+  rows.unshift(removed);
+  assert.equal(writes.length,3);
+  await publish(api,25,target);
+  assert.equal(read().repo,next);
+  assert.deepEqual(read().merges.slice(0,2),original.merges);
+  assert.equal(await publish(api,25,target),"Feed is current");
+  assert.equal(writes.length,6);
+  const renamed=read();
+  await publish(api,25,rename(project.full_name));
+  assert.deepEqual(read(),{...renamed,repo:project.full_name});
+});
+
+test("only the original ID on main may publish under either Workspace name",()=>{
+  for(const full_name of [project.full_name,"learnrudi/rudi-workspace"]){
+    for(const patch of [{id:999},{default_branch:"next"},{fork:true},{full_name:"learnrudi/other"},
+      {full_name:full_name.toUpperCase(),id:999}]){
+      const repository={...project,full_name,...patch};
+      const env={GITHUB_REPOSITORY:repository.full_name,GITHUB_REPOSITORY_ID:String(repository.id),
+        GITHUB_REF:"refs/heads/"+repository.default_branch,GITHUB_EVENT_NAME:"workflow_dispatch"};
+      assert.throws(()=>destination(env,{repository}));
+    }
+  }
 });
 
 test("copied publisher binds to the Actions repository and default branch, including a first empty feed",async()=>{
