@@ -909,6 +909,12 @@
       "title": "Rebuild company demos with the current Workspace editor on every demo release",
       "merged_at": "2026-12-30T02:32:32Z",
       "merge_commit_sha": "2a17927af1244e880ea0174c770c27d05e1ab185"
+    },
+    {
+      "number": 153,
+      "title": "Give Calendar the full width and open a sidebar on demand",
+      "merged_at": "2026-12-30T03:14:48Z",
+      "merge_commit_sha": "02ffc8273df6496556618b1cc5bd0c503df2a9aa"
     }
   ]
 }
