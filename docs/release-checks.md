@@ -22,7 +22,8 @@ reachable while scrolling and that the last field can scroll above the row.
 
 Run `python3 -B test/initiative_settings.py` in Chrome and WebKit. Check
 return focus, browser Back, Escape, canceled discards, failed validation,
-the Branding preview and direct shortcuts. Verify that the Activity log hint
+the Branding preview and direct shortcuts. Reload immediately after saving
+and verify the saved change. Repeated visits should reuse one history entry. Verify that the Activity log hint
 appears only for hosted owners with the log enabled.
 
 ## Hosted web builds

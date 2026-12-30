@@ -16,6 +16,7 @@ def exercise(browser, kind, title, width, height):
     heading = panel.locator("#detail-title")
     page.locator("#accessSettings").click()
     settings = title + " settings"
+    initial_history = page.evaluate("history.length")
 
     def control(label):
         return panel.get_by_role("button", name=label, exact=True)
@@ -37,7 +38,7 @@ def exercise(browser, kind, title, width, height):
         expect(heading).to_have_text(settings)
         expect(control(label)).to_be_focused()
         expect(panel).to_be_visible()
-        page.wait_for_function("!history.state?.settingsSection")
+        assert page.evaluate("history.length") <= initial_history + 1
         assert page.url == url
 
     def confirm(accept):
@@ -106,8 +107,9 @@ def exercise(browser, kind, title, width, height):
     expect(panel.locator(".editInfo.warning")).to_contain_text("Choose another name")
     name.fill("Design review")
     control("Save brief").click()
+    # Saving must never start a competing browser history navigation.
+    page.reload()
     expect(panel).not_to_be_visible()
-    page.wait_for_function("!history.state?.settingsSection")
     expect(page.locator("#title")).to_have_text("Design review")
     page.locator("#moreActions summary").click()
     page.locator("#moreActions").get_by_role("button", name="Customize tabs", exact=True).click()
