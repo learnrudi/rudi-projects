@@ -38,6 +38,9 @@ test("writer is scoped to the selected owner, with private creation, audited edi
   const ctx=await a.read("workspace_switch",{organization});
   assert.equal(ctx.readOnly,false);
   assert.deepEqual(ctx.writes,portalWrites);
+  assert.ok(!ctx.writes.includes("runs_start"));
+  await deny(a,"operations_discover",{organization});
+  await deny(a,"initiatives_create",{...create,organization,type:"operation",requestId:"portal-operation"});
   assert.equal((await a.read("workspace_context",{organization})).managementFields,undefined);
   assert.equal((await a.read("workspace_organizations")).organizations[1].readOnly,false);
   assert.equal((await send(await token(viewer))).status,403);
