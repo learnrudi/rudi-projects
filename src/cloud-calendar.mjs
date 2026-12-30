@@ -24,7 +24,12 @@ function scheduleWindow(view,items){
   const fit=visibleSchedule(items);
   if(view.mode==="fit")return fit;
   if(view.mode==="custom")return view.custom;
-  return presetWindow(view.anchor??fit[0],Number(view.mode));
+  const anchor=view.anchor??fit[0];
+  if(editing&&view.mode==="3"){
+    const start=monthOffset(anchor,-(new Date(anchor).getUTCMonth()%3));
+    return [start,within(monthOffset(start,3)-DAY)];
+  }
+  return presetWindow(anchor,Number(view.mode));
 }
 function dateShift(task,mode,diff){
   const start=Date.parse(task.start),end=Date.parse(task.end);
@@ -55,7 +60,7 @@ function timeSelect(parent,label,choices){
 }
 function timeControls(){
   const tools=document.createElement("div");
-  tools.className="timeTools";
+  tools.className=editing?"timeTools sharedDates":"timeTools";
   tools.setAttribute("role","group");
   tools.setAttribute("aria-label","Timeline controls");
   const chart=get("chart");
@@ -63,6 +68,7 @@ function timeControls(){
   taskFilters(tools);
   const periods=add(tools,"div","periodNav");
   const move=delta=>{
+    if(editing)ganttScroll=0;
     timeView.anchor=monthOffset(first,delta*Number(timeView.mode));
     redrawTime();
   };
@@ -74,11 +80,17 @@ function timeControls(){
   next.setAttribute("aria-label","Next period");
   const actions=add(tools,"div","timeOptions");
   const range=timeSelect(actions,"Timeline range",[[1,"Month"],[3,"Quarter"],[6,"6 months"],[12,"Year"],
-    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],[120,"10 years"],["fit","Fit project"],["custom","Custom"]]);
-  const scale=timeSelect(actions,"Timeline scale",[["auto","Auto scale"],["day","Days"],["week","Weeks"],
+    [24,"2 years"],[36,"3 years"],[48,"4 years"],[60,"5 years"],[120,"10 years"],["fit",editing?"All dates":"Fit project"],["custom",editing?"Custom dates":"Custom"]]);
+  const scale=timeSelect(actions,"Timeline scale",[["auto",editing?"Auto zoom":"Auto scale"],["day","Days"],["week","Weeks"],
     ["month","Months"],["quarter","Quarters"],["year","Years"]]);
-  const fit=action(actions,"Fit project",()=>chooseRange("fit"),"fitTime");
-  fit.title="Show all scheduled work";
+  const fit=action(actions,editing?"Fit to screen":"Fit project",()=>{
+    if(!editing)return chooseRange("fit");
+    timeView.scale="auto";
+    redrawTime();
+  },"fitTime");
+  fit.title=editing?"Fit the selected dates to the chart":"Show all scheduled work";
+  range.title="Date range";
+  if(editing)workFilters.allDates=()=>chooseRange("fit");
   if(editing)tools.append(get("workActions"));
   const custom=add(tools,"div","timeCustom");
   function input(text){
@@ -96,6 +108,7 @@ function timeControls(){
   action(custom,"Apply range",()=>{
     to.setCustomValidity(to.value<from.value?"Finish must be on or after the start.":"");
     if(!from.reportValidity()||!to.reportValidity())return;
+    if(editing)ganttScroll=0;
     timeView.custom=[from.valueAsNumber,to.valueAsNumber];
     redrawTime();
   },"applyTime");
@@ -103,7 +116,8 @@ function timeControls(){
     timeView.mode=mode;
     timeView.anchor=first;
     if(mode==="custom")timeView.custom=[first,first+(days-1)*DAY];
-    if(mode==="fit")timeView.scale="auto";
+    if(!editing&&mode==="fit")timeView.scale="auto";
+    if(editing)ganttScroll=0;
     redrawTime();
   }
   range.onchange=()=>chooseRange(range.value);
@@ -121,13 +135,14 @@ function timeControls(){
     prev.disabled=fixed||start===minDay;
     next.disabled=fixed||end===maxDay;
     prev.hidden=next.hidden=fixed;
-    fit.hidden=range.value==="fit"&&scale.value==="auto";
+    fit.hidden=(editing||range.value==="fit")&&scale.value==="auto";
     custom.hidden=range.value!=="custom";
     from.value=iso(start);
     to.value=iso(end);
     const month=d=>monthShort.format(d)+" "+new Date(d).getUTCFullYear();
     const a=month(start),b=month(end);
     label.textContent=custom.hidden?(a===b?a:a+" – "+b):cloudRange({start:iso(start),end:iso(end)});
+    if(editing&&range.value==="3")label.textContent="Q"+(Math.floor(new Date(start).getUTCMonth()/3)+1)+" "+new Date(start).getUTCFullYear();
     if(hosted)get("period").textContent=a===b?a:a+" – "+b;
     else{
       const [from,to]=bounds(plan).map(Date.parse).map(month);
@@ -146,6 +161,7 @@ function redrawTime(center){
     const parts=rows.get(t.id);
     if(parts)placeSchedule(parts,t);
   }
+  if(editing)applyFilters(false);
   const width=get("scale").getBoundingClientRect().width;
   const viewport=width-chart.scrollWidth+chart.clientWidth;
   chart.scrollLeft=center===undefined?0:Math.max(0,center*width-viewport/2);
@@ -163,7 +179,7 @@ function cloudGrid(){
   if(!timeView.mode){
     const [a,b]=visibleSchedule(tasks);
     const quarterEnd=presetWindow(a,3)[1];
-    timeView.mode=b>quarterEnd||(!hosted&&b<quarterEnd)?"fit":"3";
+    timeView.mode=editing||b>quarterEnd||(!hosted&&b<quarterEnd)?"fit":"3";
   }
   const [start,end]=scheduleWindow(timeView,tasks);
   if(timeView.mode!=="fit")timeView.anchor=start;
@@ -203,7 +219,7 @@ function drawScale(start,end,scale){
     if(!width)return;
     const px=width/days,chunk=640;
     if(timeView.mode==="fit"&&timeView.scale==="auto"){
-      const best=px>=23?"day":px>=3.5?"week":px>=1.45?"month":px>=.34?"quarter":"year";
+      const best=px>=23?"day":px>=3.5||(editing&&days<=93)?"week":px>=1.45?"month":px>=.34?"quarter":"year";
       if(best!==scale)return drawScale(start,end,best);
     }
     const at=Math.floor(timeChart.scrollLeft/chunk);

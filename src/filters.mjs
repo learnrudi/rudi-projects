@@ -28,6 +28,15 @@ function taskFilters(tools){
   search.setAttribute("aria-controls","rows");
   search.oninput=()=>applyFilters(true);
   workFilters.sections=search;
+  if(editing){
+    const find=search.cloneNode();
+    find.className="quickSearch";
+    find.placeholder="Search tasks";
+    find.setAttribute("aria-label","Search tasks");
+    find.oninput=()=>{search.value=find.value;applyFilters(true)};
+    tools.append(find);
+    workFilters.quick=find;
+  }
   for(const key of ["Role","Assignee","Status"]){
     workFilters[key]=timeSelect(group,"Filter by "+key.toLowerCase(),[]);
     workFilters[key].setAttribute("aria-controls","rows");
@@ -45,6 +54,7 @@ function taskFilters(tools){
   get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
     resetWorkFilters();
+    if(filterDates())workFilters.allDates();
     get("filter").value="all";
     get("filter").onchange();
   });
@@ -77,7 +87,7 @@ function scheduleOptions(tools,range){
   add(sheet,"h3","","Filters");
   const filters=add(sheet,"div","sheetFilters");
   const timeline=add(sheet,"div","sheetTimeline");
-  add(timeline,"h3","","Timeline");
+  add(timeline,"h3","",editing?"Date range":"Timeline");
   const trigger=viewAction(tools,"View options",()=>sheet.showModal(),"filters");
   trigger.id="viewOptions";
   tools.querySelector(".timeOptions").after(trigger);
@@ -101,7 +111,7 @@ function scheduleOptions(tools,range){
   function arrange(){
     if(sheet.open)sheet.close();
     tools.classList.toggle("compactTools",compact.matches);
-    if(compact.matches&&!narrow.matches)trigger.before(progress);
+    if(editing||compact.matches&&!narrow.matches)trigger.before(progress);
     else get("chart").prepend(progress);
     for(const {marker,control,target} of slots){
       if(compact.matches&&(target===filters||narrow.matches||control.matches(".timeCustom")))target.append(control);
@@ -118,7 +128,7 @@ function filterByPerson(name){
   workFilters.Assignee.value=name;
   activePhase="";
   get("filter").value="all";
-  selectSection(viewKeys().includes("list")?"list":"gantt");
+  selectSection(scheduleTab());
   applyFilters(true);
 }
 // A schedule role describes the work. Account permissions belong in Settings.
@@ -157,8 +167,11 @@ function populateFilters(){
     if(menu.parentElement.hidden)menu.value="";
   }
 }
+function filterDates(){
+  return editing&&plan.type!=="role"&&timeView.mode&&timeView.mode!=="fit";
+}
 function isFiltered(){
-  return !!(workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
+  return !!(filterDates()||workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
@@ -166,12 +179,14 @@ function openBranches(){
 function applyFilters(reset){
   const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
   const documents=workFilters.documents?.value;
+  if(workFilters.quick)workFilters.quick.value=workFilters.sections.value;
   const query=workFilters.sections?.value.trim().toLowerCase();
   const matching=new Set(),parents=new Set(),groups=new Set();
   let total=0;
   for(const t of tasks){
     if(summaries.has(t))continue;
     total++;
+    if(filterDates()&&(t.end<timeChart.dataset.rangeStart||t.start>timeChart.dataset.rangeEnd))continue;
     if(activePhase&&t.group!==activePhase)continue;
     if(query&&![t.group,t.name].some(value=>value?.toLowerCase().includes(query)))continue;
     const people=peopleFor(t);
@@ -210,5 +225,11 @@ function applyFilters(reset){
   get("chart").classList.toggle("filtered",isFiltered());
   get("noMatches").hidden=!isFiltered()||matching.size>0;
   syncFolds();
+  if(editing){
+    workFilters.total=total;
+    workFilters.matches=matching;
+    if(section==="list")drawTaskLayout();
+    if(section==="calendar")drawWorkCalendar();
+  }
   if(reset)get("chart").scrollTop=0;
 }

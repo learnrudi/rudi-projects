@@ -1,6 +1,6 @@
 function taskDocumentsVisible(){
   const views=viewKeys();
-  return views.includes("library")&&views.some(key=>key==="list"||key==="gantt");
+  return views.includes("library")&&views.some(isScheduleTab);
 }
 
 function documentLinkFilter(parent,label,choices){
@@ -25,7 +25,7 @@ function indexTaskDocuments(){
 }
 
 function canAttachHere(){
-  return allowFirstDocument&&["list","gantt"].includes(section)&&tabLevel(section)==="edit";
+  return allowFirstDocument&&isScheduleTab(section)&&tabLevel(section)==="edit";
 }
 
 function taskDocumentButton(parent,task,count){
@@ -53,6 +53,7 @@ function checkScheduleDocuments(original){
 }
 
 function focusTaskPaperclip(task){
+  if(section==="calendar")return focusCalendarItem(task.id,true);
   const clip=rows.get(task.id)?.row.querySelector(".taskDocCount,.taskDocAttach");
   // A first link or last unlink can filter this row out of the schedule.
   const menu=workFilters.documents;

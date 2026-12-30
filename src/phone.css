@@ -39,7 +39,8 @@
   #schedule .compactTools .workActions {flex:none;margin:0;gap:2px}
   #schedule:has(.listing,.rolePlan) .compactTools .matchCount {display:flex;align-items:center;min-width:0}
   .compactTools #viewOptions {display:flex;justify-content:center;position:relative;min-height:var(--control);min-width:var(--control);margin-left:auto;color:var(--action)}
-  .compactTools .filterCaption,#schedule:has(.listing,.rolePlan) .sheetTimeline {display:none}
+  .compactTools .filterCaption,#schedule:has(.rolePlan) .sheetTimeline,
+  #schedule:has(.listing) .compactTools:not(.sharedDates) .sheetTimeline {display:none}
   .compactTools:has(.taskFilters button:not([hidden])) #viewOptions::after {content:"";position:absolute;right:3px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--action)}
   .compactTools :is(.timeOptions,.timeCustom,.periodNav) :is(select,button,input),
   .compactTools .workActions button {height:var(--control)}
@@ -102,23 +103,23 @@
   .compactTools .periodNav strong {flex:1;min-width:0;line-height:1.2;text-wrap:balance}
   .compactTools .periodNav .step {flex:none}
   .compactTools>.timeOptions {flex:none;gap:6px}
-  .compactTools>#scheduleProgress {
+  .timeTools>#scheduleProgress {
     position:static;flex:none;width:auto;padding:0 10px 0 4px;margin-left:auto;
     color:var(--ink);--tone:var(--action)
   }
-  .compactTools>#scheduleProgress>strong {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .compactTools>#scheduleProgress .completion {gap:6px}
-  .compactTools>#scheduleProgress .sectionTotal {min-width:0;white-space:nowrap}
-  .compactTools>#scheduleProgress progress {width:clamp(54px,6vw,90px)}
-  .compactTools>#scheduleProgress .completionPercent {width:auto}
+  .timeTools>#scheduleProgress>strong {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .timeTools>#scheduleProgress .completion {gap:6px}
+  .timeTools>#scheduleProgress .sectionTotal {min-width:0;white-space:nowrap}
+  .timeTools>#scheduleProgress progress {width:clamp(54px,6vw,90px)}
+  .timeTools>#scheduleProgress .completionPercent {width:auto}
   #schedule:has(#chart:not(.listing)) .compactTools #viewOptions {margin-left:0}
 }
 @media screen and (min-width:681px) and (max-width:1099px) {
   #schedule:not(:has(.listing)) .compactTools #viewOptions {flex:none;width:44px;padding:0}
   #schedule:not(:has(.listing)) .compactTools #viewOptions span,
-  .compactTools>#scheduleProgress progress+.sectionTotal {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .compactTools>#scheduleProgress .completion {flex-direction:column-reverse;gap:0}
-  .compactTools>#scheduleProgress progress {width:42px}
+  .timeTools>#scheduleProgress progress+.sectionTotal {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .timeTools>#scheduleProgress .completion {flex-direction:column-reverse;gap:0}
+  .timeTools>#scheduleProgress progress {width:42px}
 }
 @media screen and (min-width:960px) {
   .compactTools .workActions button {width:auto;padding-inline:9px}

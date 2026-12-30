@@ -120,14 +120,17 @@ function makeWeekPicker(){
 }
 
 // Share one row with the schedule actions in both compact views.
+const smallWorkView=matchMedia("(max-width:760px)");
+smallWorkView.addEventListener("change",placeWeekPicker);
 function placeWeekPicker(){
   const picker=get("weekPicker");
   if(!picker)return;
   const tools=get("schedule").querySelector(".compactTools");
-  const inline=tools&&(section==="gantt"||section==="list")&&get("empty").hidden;
-  const parent=inline?tools:get("workspaceTabs").parentElement;
+  const inline=tools&&isScheduleTab(section)&&get("empty").hidden;
+  const inSheet=inline&&smallWorkView.matches&&(boardVisible()||section==="calendar");
+  const parent=inSheet?tools.querySelector(".scheduleSheet"):inline?tools:get("workspaceTabs").parentElement;
   if(picker.parentElement!==parent){
-    if(inline)parent.prepend(picker);
+    if(inline&&!inSheet)parent.prepend(picker);
     else parent.append(picker);
   }
 }

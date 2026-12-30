@@ -6,11 +6,88 @@ function optionalTabs(){
   if(tabs.some(t=>t.id==="library"||t.name?.toLowerCase()==="library"))return tabs;
   return [...tabs,{id:"library",visible:true}];
 }
+// Personal work layouts never enter an initiative snapshot or its permissions.
+const workLayouts={gantt:"Gantt",list:"Task list",board:"Board",calendar:"Calendar"};
+const defaultLayouts={show:["gantt","list","board"],first:"overview"};
+let layoutPrefs=defaultLayouts,taskLayout="list";
+const layoutKey="rudi:work-views:v1:"+location.pathname+location.search;
+function workViews(){
+  if(!previewSession)return layoutPrefs.show;
+  return layoutPrefs.show.includes("calendar")?Object.keys(workLayouts):defaultLayouts.show;
+}
+const layoutTab=layout=>layout==="board"?"list":layout;
+function restoreLayouts(){
+  if(previewSession)return;
+  try{
+    const saved=JSON.parse(localStorage.getItem(layoutKey));
+    // An explicit Calendar link can open a temporary view. Saved choices take precedence.
+    if(!Array.isArray(saved?.show)){
+      if(location.hash==="#calendar")layoutPrefs={...defaultLayouts,show:Object.keys(workLayouts)};
+      return;
+    }
+    const show=Object.keys(workLayouts).filter(key=>saved.show.includes(key));
+    if(show.length)layoutPrefs={show,first:show.includes(saved.first)?saved.first:"overview"};
+  }catch{ /* A private browser or an old preference can start with the defaults. */ }
+  taskLayout=layoutPrefs.first==="board"||!workViews().includes("list")?"board":"list";
+  if(section==="overview")section=layoutTab(layoutPrefs.first);
+}
+function workViewControls(form){
+  const group=add(form,"fieldset","workViews");
+  add(group,"legend","","My work views");
+  add(group,"p","","For this initiative in this browser. List and Board appear under Tasks.");
+  const row=add(group,"div","workViewChoices");
+  const checks=new Map();
+  const label=add(group,"label","openingView","Open first");
+  const menu=timeSelect(label,"Open first",Object.entries({overview:"Overview",...workLayouts}));
+  const selected=()=>[...checks].filter(([,check])=>check.checked).map(([key])=>key);
+  function refresh(){
+    const show=selected();
+    for(const option of menu.options)option.disabled=option.value!=="overview"&&!show.includes(option.value);
+    if(menu.selectedOptions[0]?.disabled)menu.value=show[0]??"overview";
+  }
+  for(const [key,name] of Object.entries(workLayouts)){
+    const label=add(row,"label");
+    const check=add(label,"input");
+    check.type="checkbox";
+    check.checked=layoutPrefs.show.includes(key);
+    check.onchange=refresh;
+    add(label,"span","",name);
+    checks.set(key,check);
+  }
+  action(row,"Gantt only",()=>{
+    for(const [key,check] of checks)check.checked=key==="gantt";
+    menu.value="gantt";
+    refresh();
+  });
+  menu.value=layoutPrefs.first;
+  refresh();
+  return ()=>{
+    const show=selected();
+    if(!show.length)throw Error("Choose at least one work view.");
+    const next={show,first:menu.value};
+    if(JSON.stringify(next)===JSON.stringify(layoutPrefs))return false;
+    try{localStorage.setItem(layoutKey,JSON.stringify(next))}
+    catch{notice("Browser storage unavailable. These choices apply until you reload.")}
+    layoutPrefs=next;
+    taskLayout=next.first==="board"||!show.includes("list")?"board":"list";
+    if(next.first!=="overview"||!viewKeys().includes(section))section=layoutTab(next.first);
+    return true;
+  };
+}
+
 function viewKeys(){
-  return [...coreViews,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
+  const shown=workViews().map(layoutTab);
+  const core=[...coreViews,"calendar"].filter(key=>!isScheduleTab(key)||shown.includes(key));
+  return [...core,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
 }
 function arrangeTabs(){
   const nav=get("workspaceTabs");
+  if(!get("calendarTab")&&viewKeys().includes("calendar")){
+    const calendar=action(nav,"Calendar",()=>selectSection("calendar"),"");
+    calendar.id="calendarTab";
+    calendar.setAttribute("aria-controls","chart");
+    get("listTab").after(calendar);
+  }
   for(const control of nav.querySelectorAll("[data-custom]"))control.remove();
   for(const tab of optionalTabs()){
     if(!tab.items){
@@ -54,10 +131,13 @@ function tabOption(row,tab){
 }
 
 function customizeTabs(){
-  showPanel(plan.name,"Customize tabs","Overview, Team, Gantt and Tasks are always visible.",palette[0][0]);
+  showPanel(plan.name,"Customize tabs","Overview and Team stay available.",palette[0][0]);
   const draft=optionalTabs().map(tab=>({...tab}));
   const {form,finish}=editor();
+  const saveViews=workViewControls(form);
+  const original=JSON.stringify(draft);
   const options=add(form,"div","tabOptions");
+  add(options,"h3","","Shared tabs");
   columnHead(options,"tabGrid",[["","Show"],["","Tab name"],["","Order"]]);
   const list=add(options,"div");
   function draw(){
@@ -92,8 +172,12 @@ function customizeTabs(){
     draw();
     list.children[pos].querySelector(".tabName").focus();
   },"textAction tabAdd");
-  finish("Save tabs",()=>commit(validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]})),
-    "Hiding a tab keeps its records. Changes apply to this "+initiativeName(plan.type)+" only.");
+  finish("Save tabs",()=>{
+    const next=JSON.stringify(draft)!==original&&validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]});
+    const changed=saveViews();
+    if(next)commit(next);
+    else if(changed)render();
+  },"Hiding a shared tab keeps its records. Shared changes apply to this "+initiativeName(plan.type)+".");
 }
 
 function saveTabItems(tab,items){

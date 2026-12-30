@@ -14,7 +14,8 @@ const fieldNames={
 function recordForm(type,old,seed={}){
   const values={...seed,...old};
   showPanel(plan.name,(old?"Edit ":"Add ")+type,type==="sequence"?"Drafts only. Review before sending.":"",palette[0][0]);
-  const {field,finish}=editor();
+  if(type==="deliverable"&&old)deliveryEvidence(content,old);
+  const {field,finish,form}=editor();
   const inputs={};
   const options=items=>items.map(x=>[x,x]);
   const choices={stage:options(stages),status:options(deliveryStates),
@@ -32,6 +33,15 @@ function recordForm(type,old,seed={}){
     if(long)inputs[key].rows=4;
   }
   const repeat=type==="deliverable"?repeatPicker(field,values):null;
+  if(type==="deliverable"){
+    outputChoice(form,inputs.link);
+    if(old){
+      const snapshot=()=>JSON.stringify([...form.querySelectorAll("input,select,textarea")].map(el=>el.value));
+      const before=snapshot();
+      taskReview={dirty:()=>snapshot()!==before,busy:()=>form.hasAttribute("aria-busy"),
+        message:"Discard unsaved changes to this deliverable?"};
+    }
+  }
   if(type==="deliverable"&&chosenWeek&&!old){
     const firstDay=bounds(plan)[0];
     inputs.due.value=chosenWeek<firstDay?firstDay:chosenWeek;
@@ -44,8 +54,9 @@ function recordForm(type,old,seed={}){
     namedLink(content,"Profile",old.profile);namedLink(content,"Job",old.jobUrl);
     for(const event of [...old.history].reverse())add(content,"p","editInfo",event.at.slice(0,10)+" · "+event.from+" → "+event.to);
   }
-  finish("Save "+type,()=>{
+  finish("Save "+type,submitter=>{
     const data=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]));
+    if(submitter?.classList.contains("acceptDelivery"))data.status="Accepted";
     if(old)data.id=old.id;
     const next=editRecord(editableWeek(),type,data);
     if(!old)filters.delete(section);
@@ -54,6 +65,12 @@ function recordForm(type,old,seed={}){
       commit(validatePlan(scheduleSeries(next,"deliverables",id,repeat.value)));
     }else commit(next);
   });
+  if(type==="deliverable"&&old?.status==="In review"){
+    const accept=add(form.querySelector(".editActions"),"button","acceptDelivery","Accept deliverable");
+    accept.type="submit";
+    accept.title="Save changes and mark this deliverable accepted";
+    inputs.status.addEventListener("change",()=>{accept.hidden=inputs.status.value!=="In review"});
+  }
 }
 function drawMetrics(root){
   const a=analytics(scopedPlan);
@@ -95,8 +112,7 @@ function deliveryTable(list,items,writable){
     const row=add(body,"tr","recordLine");
     const title=add(row,"th");
     title.scope="row";
-    if(writable)action(title,item.name,()=>recordForm("deliverable",item),"itemTitle");
-    else add(title,"span","itemTitle",item.name);
+    action(title,item.name,()=>reviewDelivery(item),"itemTitle");
     const repeat=chosenWeek&&item.due&&item.due<chosenWeek?"Carried over":cadences.get(item.cadence);
     if(repeat)add(title,"small","repeatHint",repeat);
     labeledValue(row,"td","itemOwner","Owner",item.owner||"Unassigned");
@@ -115,7 +131,7 @@ function deliveryTable(list,items,writable){
       menu.onchange=()=>commit(editRecord(editableWeek(),"deliverable",{id:item.id,status:menu.value}));
     }else add(status,"span","",item.status);
     const link=add(row,"td","itemLink");
-    if(item.link){
+    if(outputAddress(item.link)){
       namedLink(link,"Open",item.link);
       link.firstChild.setAttribute("aria-label","Open "+item.name);
     }else link.textContent="—";
@@ -127,7 +143,7 @@ function editRecords(root,top,key){
   const type=key==="pipeline"?"prospect":key.slice(0,-1);
   const items=scopedPlan[type+"s"];
   const writable=tabLevel(key)==="edit";
-  if(writable)viewAction(top,"Add "+type,()=>recordForm(type));
+  if(writable&&type!=="deliverable")viewAction(top,"Add "+type,()=>recordForm(type));
   const people=new Map(plan.prospects?.map(p=>[p.id,p]));
   const state=filters.get(key)||{query:"",filter:"",wave:"",page:0};
   filters.set(key,state);
@@ -136,14 +152,21 @@ function editRecords(root,top,key){
   search.type="search";search.placeholder="Search "+key;
   search.setAttribute("aria-label","Search "+key);search.value=state.query;
   search.oninput=()=>{state.query=search.value;state.page=0;refresh()};
+  const delivery=type==="deliverable";
+  const group=delivery?add(controls,"div","deliveryChoices"):controls;
   function filter(label,values,field){
-    const select=add(controls,"select");
+    const select=add(group,"select");
     select.setAttribute("aria-label",label);
     add(select,"option","",label).value="";
     const totals=field==="filter"&&key==="pipeline"?analytics(scopedPlan).stages:null;
     for(const v of values)add(select,"option","",totals?v+" ("+totals[v]+")":v).value=v;
     select.value=state[field]||"";
-    select.onchange=()=>{state[field]=select.value;state.page=0;recordView(key)};
+    select.onchange=()=>{
+      state[field]=select.value;
+      state.page=0;
+      if(delivery)refresh();
+      else recordView(key);
+    };
   }
   if(type==="prospect"){
     filter("All stages",stages,"filter");
@@ -155,16 +178,23 @@ function editRecords(root,top,key){
     const owners=new Set(items.map(item=>item.owner||"Unassigned"));
     if(state.owner&&!owners.has(state.owner))state.owner="";
     filter("All owners",owners,"owner");
+    filter("Due date",["Overdue","Today","Next 7 days","No date"],"due");
+    top.parentElement.classList.add("libraryHeading");
+    controls.classList.add("deliveryFilters");
   }
   if(type!=="deliverable")controls.classList.add("campaignFilters");
   const count=add(controls,"small");
+  const update=delivery?libraryFilterToggle(controls,...group.querySelectorAll("select")):null;
+  if(delivery&&writable)viewAction(controls,"Add deliverable",()=>recordForm(type),"plus","Deliverable");
   const list=add(root,"div","recordList");
   function refresh(){
+    update?.();
     const query=state.query.trim().toLowerCase();
     const matches=items.filter(row=>{
       const p=people.get(row.prospectId);
       if(state.filter&&state.filter!==(row.stage||row.status))return false;
       if(state.wave&&row.wave!==state.wave)return false;
+      if(delivery&&!dueMatch(row,state.due))return false;
       if(state.owner&&(row.owner||"Unassigned")!==state.owner)return false;
       return !query||[...Object.values(row),p?.name,p?.company].join(" ").toLowerCase().includes(query);
     });
@@ -172,6 +202,7 @@ function editRecords(root,top,key){
     state.page=Math.max(0,Math.min(state.page,Math.ceil(matches.length/size)-1));
     const offset=state.page*size;
     count.textContent=matches.length?(offset+1)+"–"+Math.min(offset+size,matches.length)+" of "+matches.length:"0 results";
+    if(delivery&&matches.length<=size)count.textContent=matches.length+" "+(matches.length===1?"result":"results");
     list.replaceChildren();
     if(!matches.length)add(list,"p",items.length?"helper":"helper requestPlaceholder",items.length?"No matches. Change your filters.":"Add your first "+type+" to get started.");
     const page=matches.slice(offset,offset+size);

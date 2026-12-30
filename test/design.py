@@ -70,7 +70,7 @@ def check_columns(pane, key, width):
             if compact:
                 pane.locator(".sheetTitle button").click()
             labels(".axis #workLabel,.axislead span,.axis .listOnly",
-                   ["Work item","Role","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
+                   ["Task","Role","Assigned to"] + (["Start","Finish","Status"] if key=="list" else []))
             aligned(".axis", ".job", [(".axislead span:first-child",".roleLabel"),(".axislead span:last-child",".assigneeLabel")])
     elif key == "library":
         if phone:

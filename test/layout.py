@@ -89,6 +89,7 @@ def check_sections(page):
     page.locator("#ganttTab").click()
     form = page.locator("form.editor")
     submit = form.locator(".saveEdit")
+    page.get_by_role("button", name="More ways to add", exact=True).click()
     page.get_by_role("button", name="Add section", exact=True).click()
     form.get_by_label("Section name").fill("Launch")
     submit.click()

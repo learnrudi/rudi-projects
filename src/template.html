@@ -61,20 +61,21 @@
   <main id="schedule">
 <!-- EDIT -->
     <div class="workActions" hidden id="workActions" role="group" aria-label="Add to schedule">
-      <button id="addSection" type="button" aria-label="Add section" title="Add section" aria-haspopup="dialog" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h9M3 17h7M18 12v9m-4.5-4.5h9"/></svg><span>Section</span>
+      <button id="addTask" type="button" title="Add task" aria-label="Add task" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Task</span>
       </button>
-      <button id="addTask" type="button" title="Add work item" aria-label="Add work item" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Work item</span>
+      <button id="addSection" type="button" title="More ways to add" aria-label="More ways to add" popovertarget="createMenu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
+    <div id="createMenu" popover="auto"></div>
 <!-- /EDIT -->
     <section tabindex="0" id="chart" aria-label="Gantt chart">
       <div id="scheduleProgress"></div>
       <div class="sticky">
         <div class="columns axis">
           <div class="axisname">
-            <span id="workLabel">Work item</span>
+            <span id="workLabel">Task</span>
             <select id="filter" aria-label="Section" aria-controls="rows" hidden></select>
             <span id="foldActions" hidden>
               <button type="button" id="expandAll" aria-controls="rows">Expand all</button>

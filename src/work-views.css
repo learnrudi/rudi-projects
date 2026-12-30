@@ -1,0 +1,173 @@
+/* Personal choices and shared tabs have different audiences. */
+.workViews {grid-column:1/-1;min-width:0;margin:0;padding:0 0 16px;border:0;border-bottom:1px solid var(--line)}
+.workViews legend,.tabOptions h3 {font-size:15px;font-weight:600;padding:0 0 6px}
+.workViews p,.workViewChoices,.openingView {font-size:13px;color:var(--sub)}
+.workViewChoices,.workViewChoices label,.editor .workViews .openingView {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.workViewChoices {gap:4px 16px;margin-block:8px}
+.workViewChoices label {min-height:var(--control);color:var(--ink);cursor:pointer}
+.editor .workViewChoices input[type=checkbox] {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--action)}
+.workViews .openingView select {width:auto;min-width:132px}
+.taskLayouts:not([hidden]),.boardTop,.boardReviews {display:flex;align-items:center;gap:4px}
+.taskLayouts {flex:none;font-size:13px}
+.taskLayouts button {min-width:48px;min-height:var(--control);padding:0 10px;color:var(--sub);font-weight:500;border-radius:6px}
+.taskLayouts button[aria-pressed=true] {background:var(--active-wash);color:var(--action);font-weight:650}
+.taskLayouts button:hover {color:var(--action);text-decoration:underline}
+#schedule #chart.kanban :is(.sticky,#rows),#schedule:has(.kanban) #foldActions {display:none}
+.boardTop,.boardReviews {flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.boardTop {padding:4px 0;justify-content:space-between}
+#schedule:has(.kanban) .phoneRowDetails {display:none}
+#schedule:has(.listing) .sharedDates .matchCount {margin-right:12px}
+#schedule:has(.listing:not(.rolePlan)) .compactTools.sharedDates .matchCount {flex:none}
+@media screen and (max-width:960px) {
+  #schedule:has(.listing:not(.rolePlan)) .compactTools.sharedDates .matchCount {display:none}
+}
+.boardTop:not(:has(.boardReviews,.boardNav:not([hidden]))) {display:none}
+.boardNav:not([hidden]) {display:flex;gap:4px;margin-left:auto}
+.boardNav button {min-width:var(--control);min-height:var(--control);font:22px/1 sans-serif;color:var(--action);border-radius:var(--control-radius)}
+.boardNav button:enabled:hover {background:var(--active-wash)}
+.boardNav button:disabled {opacity:.35;cursor:default}
+.boardLanes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;padding:4px 0 16px}
+.boardLane {min-width:0;min-height:180px;padding:0 8px 8px;background:color-mix(in srgb,var(--wash) 65%,var(--page));border-radius:8px}
+.boardLane h3 {display:flex;align-items:center;gap:8px;padding:12px 4px;font-size:14px;font-weight:600}
+.boardLane h3::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--sub)}
+.boardLane[aria-label="In progress"] h3::before {background:#3976D2}
+.boardLane[aria-label="Blocked"] h3::before {background:var(--coral)}
+.boardLane[aria-label="Done"] h3::before {background:var(--deep-teal)}
+.boardLane h3 span,.boardLane p {color:var(--sub);font-weight:400;font-size:13px}
+.boardLane p {padding:12px 4px}
+.boardLane.dropTarget {box-shadow:inset 0 0 0 2px var(--action);background:var(--active-wash)}
+.boardCard {background:var(--paper);border:1px solid var(--line);border-radius:7px;break-inside:avoid}
+.boardCard+.boardCard {margin-top:8px}
+.boardCard:focus-within,.boardCard:hover {border-color:var(--action)}
+.boardTitle {display:grid;gap:4px;width:100%;padding:12px;text-align:left;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.boardTitle strong {font-size:15px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:4px}
+.boardTitle:hover strong {color:var(--action)}
+.boardTitle small {font-size:12px}
+.boardFlag {color:var(--action);font-size:12px;font-weight:550}
+.boardFlag.waiting {color:#8a4a23}
+.boardCard select {max-width:calc(100% - 16px);margin:0 8px 8px;font:inherit}
+@media screen {
+  #chart.kanban,.taskBoard {display:flex;flex-direction:column;min-height:0;scroll-padding-top:0}
+  #chart.kanban>.requestWork {flex:none;max-height:30%;overflow-y:auto}
+  .taskBoard,.boardLanes {flex:1 1 0;min-width:0}
+  .boardTop {flex:none}
+  .boardReviews {max-height:calc(2 * var(--control) + 4px);overflow-y:auto}
+  .boardLanes {
+    min-height:0;grid-template-rows:minmax(0,1fr);
+    grid-template-columns:repeat(4,minmax(min(84%,264px),1fr));
+    overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+  }
+  .boardLane {
+    display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;
+    padding:0;scroll-snap-align:start;
+  }
+  .boardLane h3 {padding-inline:12px}
+  .boardCards {
+    min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+    scrollbar-width:thin;padding:0 8px 8px;scroll-padding-block:4px;
+  }
+  :is(.boardLanes,.boardCards):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .boardLanes {scroll-behavior:smooth}
+}
+@media screen and (max-width:540px) {
+  .boardReviews {display:none}
+}
+@media screen and (max-height:500px) {
+  .boardTop {padding-block:0;flex-wrap:nowrap;gap:8px}
+  .boardReviews {order:0;flex:1;min-width:0;max-height:var(--control)}
+  .boardLane h3 {padding-block:5px}
+  .boardLanes {padding-block:0 4px}
+}
+@media print {
+  .taskLayouts,.boardNav,.boardCard select {display:none!important}
+  #schedule #chart.kanban :is(.sticky,#rows) {display:none!important}
+}
+
+/* Calendar uses the schedule toolbar, with a day list for the existing task editor. */
+#schedule #chart.calendarView :is(.sticky,#rows,#empty,#noMatches),
+#schedule:has(.calendarView) :is(#foldActions,.phoneRowDetails,#addSection) {display:none}
+#chart.calendarView {scroll-padding-top:0}
+.workCalendar {min-width:0;color:var(--ink);padding-bottom:12px}
+.calToolbar,.calNavigation,.calOptions,.calModes,.calMeetings,.calHeading,.calEntry {display:flex;align-items:center}
+.calToolbar,.calHeading {justify-content:space-between;gap:12px}
+.calToolbar {flex-wrap:wrap;padding:4px 0 12px}
+.calNavigation,.calModes {gap:4px}
+.calNavigation h2,.calHeading h3 {margin:0;font-size:17px;line-height:1.3;font-weight:600}
+.calNavigation h2 {min-width:146px;text-align:center}
+.calNavigation h2:first-child {min-width:0}
+.calOptions {gap:16px;flex-wrap:wrap}
+.calNavigation button,.calMode,.calAdd,.calMeetings {
+  min-height:var(--control);min-width:var(--control);font-size:13px;font-weight:550;
+  color:var(--sub);border-radius:var(--control-radius);padding-inline:10px
+}
+.calNavigation .calArrow {font:22px/1 sans-serif;color:var(--action);padding:0}
+.calNavigation button:disabled {opacity:.35;cursor:default}
+.calNavigation .calToday,.calAdd {color:var(--action)}
+.calMode[aria-pressed=true],.calMode:hover,.calAdd:hover,.calNavigation button:enabled:hover {background:var(--active-wash);color:var(--action)}
+.calMeetings {gap:8px;cursor:pointer;padding-inline:0;font-weight:500}
+.calMeetings input {width:16px;height:16px;margin:0;accent-color:var(--action)}
+.calBody {display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,27%,375px);gap:20px;align-items:start}
+.calGrid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.calWeekday {color:var(--sub);font-size:12px;font-weight:600;padding:8px 6px;text-align:center;background:var(--wash)}
+.calDay,.calBlank {min-width:0;background:var(--paper);min-height:clamp(87px,11vh,125px)}
+.calDay {padding:5px;display:flex;align-items:stretch;flex-direction:column;gap:3px;text-align:left;font-size:12px;line-height:1.3}
+.calBlank,.calDay:disabled {background:var(--page);color:var(--sub);cursor:default}
+.calDay:disabled .calNumber {opacity:.55}
+.calDay:enabled:hover,.calDay[aria-pressed=true] {background:var(--active-wash)}
+.calDay[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--action)}
+.calNumber {display:grid;place-items:center;width:23px;height:23px;font-weight:600;font-variant-numeric:tabular-nums}
+.calDay[aria-current=date] .calNumber {background:var(--action);color:white;border-radius:50%}
+.calSummary,.calMore {display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px}
+.calSummary {background:var(--wash);border-radius:3px;border-left:2px solid var(--sub)}
+.calSummary[data-kind=meeting] {color:var(--action);font-weight:600;background:var(--active-wash);border-color:var(--action)}
+.calSummary[data-kind=decision] {border-color:#8254cc}
+.calCount {display:none}
+.calMore {color:var(--sub);font-size:11px}
+.calDetails {min-width:0}
+.calHeading {min-height:40px;padding:4px 0;border-bottom:1px solid var(--line)}
+.calGroup h3 {display:flex;gap:8px;align-items:center;margin:0;padding:12px 0 4px;color:var(--sub);font-size:13px;font-weight:550}
+.calGroup h3 span {font-weight:400;font-variant-numeric:tabular-nums}
+.calEntry {gap:8px;border-bottom:1px solid var(--line)}
+.calOpen {display:grid;gap:3px;padding:12px 4px 12px 0;text-align:left;min-width:0;flex:1;overflow-wrap:anywhere;font-size:13px;color:var(--sub)}
+.calOpen strong {color:var(--ink);font-size:15px;font-weight:550;line-height:1.35}
+.calOpen:hover strong,.calEntry[data-kind=meeting] .calKind {color:var(--action)}
+.calOpen:hover strong {text-decoration:underline}
+.calKind {font-size:12px;font-weight:550;font-variant-numeric:tabular-nums}
+.calEmpty {font-size:14px;color:var(--sub);padding:18px 0}
+.calBody.agendaMode,.calBody.weekMode {grid-template-columns:minmax(0,1fr)}
+.agendaMode .calOpen,.weekMode .calOpen {grid-template-columns:minmax(148px,1fr) 2fr minmax(215px,1fr);align-items:center;gap:12px}
+.weekMode .calDay {min-height:125px}
+@media screen and (min-width:981px) {
+  .workCalendar .calGrid {position:sticky;top:0}
+  .workCalendar .weekMode .calGrid {position:static}
+}
+@media screen and (max-width:980px) {
+  .calBody {grid-template-columns:minmax(0,1fr);gap:12px}
+  .calDay,.calBlank {min-height:72px}
+  .weekMode .calDay {min-height:90px}
+  .calToolbar {gap:6px}
+}
+@media screen and (max-width:760px) {
+  .calToolbar {gap:0;padding:0 0 6px}
+  .calToolbar :is(.calNavigation,.calOptions) {width:100%;gap:4px}
+  .calNavigation h2 {min-width:0;flex:1;font-size:16px}
+  .calNavigation .calToday {padding-inline:4px}
+  .calOptions {justify-content:space-between}
+  .calModes {gap:0}
+  .calMode {padding-inline:8px}
+  .calMeetings {font-size:12px;gap:5px}
+  .calDay,.calBlank,.weekMode .calDay {min-height:46px}
+  .calDay {align-items:center;justify-content:center;gap:0;padding:2px}
+  .calWeekday {padding:5px 0}
+  .calSummary,.calMore {display:none}
+  .calCount {display:flex;align-items:center;gap:3px;font-size:11px;color:var(--sub)}
+  .calCount::before {content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  .calCount.hasMeeting {color:var(--action);font-weight:650}
+  .agendaMode .calOpen,.weekMode .calOpen {grid-template-columns:minmax(0,1fr);gap:3px}
+}
+@media print {
+  .calToolbar button,.calMeetings,.calAdd {display:none}
+  .calEntry {break-inside:avoid}
+}

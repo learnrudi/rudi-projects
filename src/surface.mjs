@@ -50,16 +50,18 @@ function paintBrand(){
 // Folds, filters and the current Operation week have already been applied here.
 let returnTask,taskReview;
 function visibleTaskIds(){
+  if(editing&&boardVisible())return [...boardRoot.querySelectorAll(".boardTitle")].map(button=>button.dataset.task);
+  if(editing&&section==="calendar")return [...calendarRoot.querySelectorAll(".calEntry")].map(row=>row.dataset.item);
   return [...rows].filter(([,parts])=>!parts.row.closest("[hidden]")).map(([id])=>id);
 }
 function leaveTask(navigating=false){
   if(!taskReview)return true;
   if(navigating&&taskReview.busy())return false;
-  return !taskReview.dirty()||confirm("Discard unsaved changes to this task, including comments and attachments?");
+  return !taskReview.dirty()||confirm(taskReview.message??"Discard unsaved changes to this task, including comments and attachments?");
 }
 function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
   taskReview={dirty,busy};
-  if(!["gantt","list"].includes(section)||get("schedule").hidden)return;
+  if(!isScheduleTab(section)||get("schedule").hidden)return;
   const ids=visibleTaskIds(),index=ids.indexOf(task.id);
   if(index<0)return;
   const header=get("eyebrow");
@@ -74,7 +76,7 @@ function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
       const next=tasks.find(item=>item.id===id);
       if(!next||!visibleTaskIds().includes(id))return;
       returnTask=id;
-      rows.get(id).row.scrollIntoView({block:"nearest",inline:"nearest"});
+      if(!editing||section!=="calendar"&&!boardVisible())rows.get(id)?.row.scrollIntoView({block:"nearest",inline:"nearest"});
       showTask(next);
       const target=panel.querySelector('.taskStep[aria-keyshortcuts="'+key+'"]:enabled');
       (target??panel.querySelector(".taskStep:enabled")??get("closeDetails")).focus({preventScroll:true});
@@ -106,7 +108,9 @@ panel.addEventListener("cancel",event=>{if(!leaveTask())event.preventDefault()})
 panel.addEventListener("close",()=>{
   if(panel.open)return;
   taskReview=null;
-  if(returnTask){
+  if(returnTask&&editing&&section==="calendar")focusCalendarItem(returnTask);
+  else if(returnTask&&editing&&boardVisible())focusCard(returnTask);
+  else if(returnTask){
     const row=rows.get(returnTask)?.row;
     const target=row&&!row.closest("[hidden]")?row:get(section+"Tab");
     target?.focus({preventScroll:true});
@@ -181,10 +185,19 @@ function render() {
     firstRender=false;
     const saved=history.state?.workforceTab;
     const linked=location.hash==="#tasks"?"list":location.hash.slice(1);
-    if(location.hash.startsWith("#task-")&&location.hash!=="#task-manager"&&allowed.some(k=>k==="list"||k==="gantt"))
-      section=allowed.includes("list")?"list":"gantt";
-    else if(allowed.includes(linked))section=linked;
-    else if(allowed.includes(saved))section=saved;
+    if(editing&&linked==="board"&&allowed.includes("list")&&workViews().includes("board")){
+      section="list";
+      taskLayout="board";
+    }else if(location.hash.startsWith("#task-")&&location.hash!=="#task-manager"&&allowed.some(isScheduleTab))
+      section=scheduleTab();
+    else if(allowed.includes(linked)){
+      section=linked;
+      if(editing&&section==="list"&&workViews().includes("list"))taskLayout="list";
+    }else if(allowed.includes(saved)){
+      section=saved;
+      const layout=history.state.taskLayout;
+      if(editing&&section==="list"&&["list","board"].includes(layout)&&workViews().includes(layout))taskLayout=layout;
+    }
   }
   selectSection(section,true);
 }
@@ -213,7 +226,7 @@ function selectSection(name,rendering=false){
   const y=chart.scrollTop;
   // Keep a visible task anchored even when wrapped text changes its row height.
   let anchor,top;
-  if(switching&&y&&["gantt","list"].includes(name)&&!get("schedule").hidden){
+  if(switching&&y&&name!=="calendar"&&section!=="calendar"&&isScheduleTab(name)&&!get("schedule").hidden){
     const edge=chart.querySelector(".sticky").getBoundingClientRect().bottom;
     for(const {row} of rows.values()){
       const box=row.getBoundingClientRect();
@@ -229,10 +242,14 @@ function selectSection(name,rendering=false){
   const start=pristinePlan();
   if(!start&&name&&(!editing||!previewSession||previewSession.hosted)){
     const clearLink=!rendering&&location.hash;
-    if(clearLink||history.state?.workforceTab!==name){
+    const layout=editing&&name==="list"?taskLayout:undefined;
+    if(clearLink||history.state?.workforceTab!==name||history.state?.taskLayout!==layout){
       // Keep separate browser tabs independent and never persist a plan or access decision.
       try{
-        history.replaceState({...history.state,workforceTab:name},"",clearLink?location.href.split("#")[0]:undefined);
+        const state={...history.state,workforceTab:name};
+        if(layout)state.taskLayout=layout;
+        else delete state.taskLayout;
+        history.replaceState(state,"",clearLink?location.href.split("#")[0]:undefined);
       }catch{ /* Sandboxed embeds can disable history changes. Navigation still works. */ }
     }
   }
@@ -240,7 +257,7 @@ function selectSection(name,rendering=false){
 
   get("overview").hidden=start||name!=="overview";
   get("team").hidden=start||name!=="team";
-  get("schedule").hidden=!start&&!["gantt","list"].includes(name);
+  get("schedule").hidden=!start&&!isScheduleTab(name);
   for(const tab of get("workspaceTabs").querySelectorAll('button[id$="Tab"]')){
     const key=tab.id.slice(0,-3);
     tab.hidden=!allowed.includes(key);
@@ -248,18 +265,26 @@ function selectSection(name,rendering=false){
   }
   const records=get("records");
   stopLibrary();
-  records.hidden=start||["overview","team","gantt","list"].includes(name);
+  records.hidden=start||["overview","team"].includes(name)||isScheduleTab(name);
   if(!records.hidden){
     records.setAttribute("aria-label",get(name+"Tab").textContent);
     if(switching&&name==="library")libraryState.expandedFolders.clear();
     recordView(name);
     if(switching)records.scrollTop=0;
   }
-  if(!start&&["list","gantt"].includes(name)){
-    setView(name==="list");
-    if(editing)scheduleRunWork(chart,name==="list");
+  const scheduleActive=!start&&isScheduleTab(name);
+  if(scheduleActive)setView(name!=="gantt");
+  if(editing){
+    drawTaskLayout();
+    drawWorkCalendar();
+  }
+  if(scheduleActive){
+    if(editing){
+      if(name==="calendar")chart.querySelector(".requestWork")?.remove();
+      else scheduleRunWork(chart,name==="list");
+    }
     if(switching){
-      chart.scrollTop=anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
+      chart.scrollTop=name==="calendar"||editing&&boardVisible()?0:anchor?chart.scrollTop+anchor.getBoundingClientRect().top-top:y;
       if(name==="gantt")chart.scrollLeft=ganttScroll;
     }
     refreshViewport();
@@ -269,7 +294,12 @@ function selectSection(name,rendering=false){
   get("period").hidden=start;
   if(!start)revealSelectedTab();
 }
-const showsSchedule=()=>viewKeys().some(key=>key==="gantt"||key==="list");
+const isScheduleTab=key=>key==="gantt"||key==="list"||editing&&key==="calendar";
+const showsSchedule=()=>viewKeys().some(isScheduleTab);
+function scheduleTab(preferGantt=false){
+  const allowed=viewKeys();
+  return (preferGantt?["gantt","list","calendar"]:["list","gantt","calendar"]).find(key=>allowed.includes(key));
+}
 function memberProgress(parent,items){
   if(!showsSchedule())return;
   const done=items.filter(t=>t.status==="Done").length;
@@ -377,7 +407,7 @@ function drawOverview(){
   else if(editing)action(group,plan.team.length?"Manage team →":"Build your team →",()=>selectSection("team"));
 }
 function openWorkstream(i){
-  const tab=plan.type==="role"&&viewKeys().includes("list")?"list":viewKeys().includes("gantt")?"gantt":"list";
+  const tab=scheduleTab(plan.type!=="role");
   selectSection(tab);
   get("filter").value=String(i);
   get("filter").onchange();
@@ -389,7 +419,7 @@ function drawScheduleSummary(root){
     add(root,"p","reviewText",item.body);
   }
   const groups=sectionNames(plan);
-  if(groups.length&&viewKeys().some(key=>key==="gantt"||key==="list")){
+  if(groups.length&&showsSchedule()){
     add(root,"h3","","Workstreams");
     groups.forEach((name,i)=>{
       const row=add(root,"div","workstream");

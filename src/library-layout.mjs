@@ -57,12 +57,12 @@ function libraryLocation(parent,doc){
 }
 
 function editableScheduleTab(){
-  return ["list","gantt"].find(key=>tabLevel(key)==="edit");
+  return ["list","gantt","calendar"].find(key=>viewKeys().includes(key)&&tabLevel(key)==="edit");
 }
 function librarySources(){
   const sources=new Map();
   const allowed=viewKeys();
-  const tab=editableScheduleTab()||["list","gantt"].find(key=>allowed.includes(key));
+  const tab=editableScheduleTab()||["list","gantt","calendar"].find(key=>allowed.includes(key));
   if(!tab||!plan.library?.taskLinks)return sources;
   const tasks=new Map(plan.tasks.map(t=>[t.id,t]));
   for(const {taskId,documentId} of plan.library.taskLinks){
