@@ -21,6 +21,11 @@ with two sample initiatives. Keep real data and credentials out. Invitations,
 external integrations, access changes, public file links and scheduled work are
 disabled. Check the Local or Staging label before making sample edits.
 
+In a sample initiative, **Settings → Task Manager** reports on the open
+copy. **Check now** reviews the same copy. Reload after saving to pick up
+other changes. Automatic report checks and the saved-plan reporting endpoint
+stay disabled here. Owners can review saved changes in **More → Activity log**.
+
 Run `node --test cloudflare/checks/staging.mjs` and
 `python3 -B test/local_workspace.py` with the browser dependencies from the
 [development guide](../README.md#development). Verify the dashboard, Team,
