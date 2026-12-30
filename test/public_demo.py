@@ -82,6 +82,8 @@ def check_completion(browser,files):
         expect(find("#panel").get_by_role("button",name="Next task")).to_be_visible()
         expect(find("#panel")).to_contain_text("Task details")
         page.keyboard.press("Escape")
+        # The dialog's close event returns focus to the task row.
+        expect(row).to_be_focused()
         toggle.press("Space")
         expect(row.locator(".badge")).to_have_text("In progress")
         find("#undo").click()
