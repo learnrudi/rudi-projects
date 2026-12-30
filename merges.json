@@ -963,6 +963,12 @@
       "title": "Recover failed saves and add private failure references in Workspace 0.9.48",
       "merged_at": "2026-12-30T17:54:04Z",
       "merge_commit_sha": "e44cd04ec4eb531a818123536a83c01d9e96adbb"
+    },
+    {
+      "number": 163,
+      "title": "Scope initiative roles, tab visibility and opening views per sign-in",
+      "merged_at": "2026-12-30T18:16:19Z",
+      "merge_commit_sha": "b2cd274da5db9681ab16e86c00b67172a7d8a270"
     }
   ]
 }
