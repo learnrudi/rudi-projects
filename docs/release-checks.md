@@ -45,6 +45,13 @@ on the approved target separately from local simulation.
 
 ## Hosted web builds
 
+For changes to organization storage, run the [Relationships upgrade and prior
+Worker checks](relationships-foundation.md#rehearse-an-upgrade) and the
+[second-operator rehearsal](relationships-rehearsal.md). Verify the active
+Worker bytes, matching D1 history, restored file hashes, withdrawn grants and
+unchanged peer. Keep migration and feature activation separate from release
+of the Worker.
+
 Follow [localhost, automatic staging and production approval](web-staging.md).
 A merge starts verification. A passing main build can update the isolated
 web staging host. Releasing that exact build to production requires a

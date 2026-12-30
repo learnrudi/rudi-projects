@@ -7,8 +7,10 @@ import {decompose,hydrate} from "../storage.mjs";
 import {fixture,owner} from "../workspace-fixture.mjs";
 import {holdKey,readyKey,servingEpoch,whileAvailable} from "../recovery-gate.mjs";
 import {capturePoint,recover,finishRecovery,gateReader} from "../recovery.mjs";
+import {sqliteAdapter} from "../relationships-drill.mjs";
+import {upgradeD1Schema} from "../schema-upgrades.mjs";
 
-async function setup(t){
+async function setup(t,prepare){
   const db=new DatabaseSync(":memory:"),objects=new Map();
   t.after(()=>db.close());
   for(const name of ["schema","workspace","activity","manager"])
@@ -34,6 +36,7 @@ async function setup(t){
       assert.equal((await query("SELECT count(*) AS n FROM members WHERE enabled=1"))[0].n,3);
       await io.afterRollback?.();
     }};
+  await prepare?.(db);
   const point=await capturePoint(io);
   db.exec(`UPDATE members SET enabled=0 WHERE email='removed';
     UPDATE library_shares SET revoked=100;
@@ -185,4 +188,94 @@ test("recovery checks archived unit identities and cleanup receipts",async t=>{
   const after=await permissions(io.query);
   assert.notDeepEqual(after.workspace_unit_archive,before.workspace_unit_archive);
   assert.notDeepEqual(after.workspace_unit_receipts,before.workspace_unit_receipts);
+});
+
+async function relationships(db){
+  await upgradeD1Schema(sqliteAdapter(db),"rudi");
+  db.exec("INSERT INTO relationship_records VALUES('rudi','orchard','same-record',1,'original')");
+}
+
+test("a matching recovery verifies Relationships data, keeps revoked grants off and leaves the peer alone",async t=>{
+  const {io,point,db}=await setup(t,relationships);
+  const peer=await setup(t,relationships);
+  db.exec("UPDATE relationship_records SET value='repair'");
+  peer.db.exec("UPDATE relationship_records SET value='independent'");
+  assert.equal((await recover(io,point)).denied,3);
+  const read=store=>store.prepare("SELECT value FROM relationship_records").get().value;
+  assert.equal(read(db),"original");
+  assert.equal(read(peer.db),"independent");
+  assert.equal(await servingEpoch(gateReader(peer.io.read)),null);
+  assert.equal(db.prepare("SELECT enabled FROM members WHERE email='removed'").get().enabled,0);
+});
+
+for(const [label,sql] of [
+  ["activation","UPDATE relationship_settings SET enabled=1"],
+  ["receipt","INSERT INTO relationship_receipts VALUES('rudi','orchard','actor','request','same-record',1,'hash')"],
+  ["event","INSERT INTO relationship_events VALUES('rudi','orchard','actor','request','same-record',1,'test',1)"],
+  ["schema drift","ALTER TABLE relationship_records ADD COLUMN unexpected"],
+  ["unknown table","CREATE TABLE unknown_grants(id TEXT)"]
+])test("stop before rollback on Relationships "+label,async t=>{
+  const {io,db,point}=await setup(t,relationships);
+  db.exec(sql);
+  let restores=0;
+  io.restore=async()=>{restores++};
+  await assert.rejects(recover(io,point),/schema|history/);
+  assert.equal(restores,0);
+  await assert.rejects(servingEpoch(gateReader(io.read)),/incomplete/);
+});
+
+test("a pre-upgrade bookmark cannot erase new tables, and a damaged restored row holds the store",async t=>{
+  const before=await setup(t);
+  await relationships(before.db);
+  await assert.rejects(recover(before.io,before.point),/Relationships schema/);
+  assert.equal(before.db.prepare("SELECT count(*) AS n FROM relationship_records").get().n,1);
+  const after=await setup(t,relationships);
+  after.io.afterRollback=()=>after.db.exec("UPDATE relationship_records SET value='changed'");
+  await assert.rejects(recover(after.io,after.point),/revision/);
+  await assert.rejects(servingEpoch(gateReader(after.io.read)),/incomplete/);
+});
+
+for(const ddl of [
+  "CREATE INDEX extra_identity ON client_workspace_identity(client)",
+  "CREATE TRIGGER hidden_change AFTER UPDATE ON client_workspace_identity BEGIN SELECT 1; END"
+])test("stop before rollback on an unexpected customer identity "+ddl.split(" ")[1],async t=>{
+  const organization=crypto.randomUUID();
+  const {io,db,point}=await setup(t,async store=>{
+    store.exec(`UPDATE projects SET client='orchard';
+      CREATE TABLE client_workspace_identity(singleton INTEGER PRIMARY KEY,client TEXT,organization TEXT)`);
+    store.prepare("INSERT INTO client_workspace_identity VALUES(1,'orchard',?)").run(organization);
+    await upgradeD1Schema(sqliteAdapter(store),organization,"orchard");
+  });
+  db.exec(ddl);
+  let restored=false;
+  io.restore=async()=>{restored=true};
+  await assert.rejects(recover(io,point),/Unverified Relationships schema/);
+  assert.equal(restored,false);
+  assert.equal(io.receipt,undefined);
+  await assert.rejects(servingEpoch(gateReader(io.read)),/incomplete/);
+});
+
+test("recovery pins the registered customer identity even before Relationships is installed",async t=>{
+  const {io,db,point}=await setup(t,store=>{
+    store.exec(`UPDATE projects SET client='orchard';
+      CREATE TABLE client_workspace_identity(singleton INTEGER PRIMARY KEY,client TEXT,organization TEXT)`);
+    store.prepare("INSERT INTO client_workspace_identity VALUES(1,'orchard',?)").run(crypto.randomUUID());
+  });
+  db.prepare("UPDATE client_workspace_identity SET organization=?").run(crypto.randomUUID());
+  await assert.rejects(recover(io,point),/Relationships schema/);
+  assert.equal(io.receipt,undefined);
+});
+
+for(const ddl of [
+  "CREATE VIEW relationship_shadow AS SELECT slug FROM projects",
+  "CREATE INDEX relationship_shortcut ON members(email)",
+  "CREATE TRIGGER relationship_side_effect AFTER UPDATE ON projects BEGIN SELECT 1; END"
+])test("an unexpected "+ddl.split(" ")[1]+" blocks rollback on a legacy store",async t=>{
+  const {db,io,point}=await setup(t);
+  db.exec(ddl);
+  let restored=false;
+  io.restore=async()=>{restored=true};
+  await assert.rejects(recover(io,point),/Unrecognized Relationships schema/);
+  assert.equal(restored,false);
+  await assert.rejects(servingEpoch(gateReader(io.read)),/incomplete/);
 });

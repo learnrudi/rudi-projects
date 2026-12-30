@@ -7,6 +7,7 @@ import {clientAccess} from "./client-access.mjs";
 import {journal,openLaunch,exclusive} from "./journal.mjs";
 import {inspect,ensureStorage,initialize,query,seedProject} from "./provision.mjs";
 import {checkWorker,upload,previewDomain,attach,release} from "./deploy.mjs";
+import {onboardingSchema} from "./relationships-inventory.mjs";
 
 export async function activateProject(operator,request,anchor,store,probe=fetch){
   if(request.action==="portal")return activatePortal(operator,request,anchor,store,probe);
@@ -26,6 +27,7 @@ export async function activateProject(operator,request,anchor,store,probe=fetch)
     if(row&&!state.initial)throw Error("Project URL already exists outside this launch");
     if(!row&&state.seeded)throw Error("Project data is missing");
   }
+  const before=state.db?await onboardingSchema(run,state,target.client):{};
   if(!existing)receipt.begin();
   const root=await ensureStorage(connection,receipt);
   if(!rudi&&!state.schema){
@@ -48,8 +50,11 @@ export async function activateProject(operator,request,anchor,store,probe=fetch)
   const verified=rudi?(await verifyPilot(operator)).access:
     await clientAccess(connection,receipt,members,anchor.access.issuer,false);
   if(verified.audience!==access.audience||verified.issuer!==access.issuer)throw Error("Access target changed");
+  const {boundary,ledger}=await onboardingSchema(run,state,target.client);
+  if(boundary!==before.boundary)throw Error("D1 schema changed during onboarding");
+  if(!existing&&!rudi&&ledger)save({onboardingD1:ledger});
   await release(connection,receipt,access,probe);
-  return {url,existing};
+  return {url,existing,...(ledger?{ledger}:{})};
 }
 
 export async function launch(operator,input){

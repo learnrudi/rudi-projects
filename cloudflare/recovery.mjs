@@ -1,9 +1,11 @@
 // Trusted, single-writer operator only. No restore endpoint in the Worker.
 // All callbacks are scoped to one verified database and private bucket.
-import {checksum} from "./storage.mjs";
+import {checksum,fileKey} from "./storage.mjs";
 import {holdKey,readyKey,servingEpoch} from "./recovery-gate.mjs";
 import {inventory,archiveFiles,verifyFiles} from "./recovery-files.mjs";
 import {permissions,reconcile} from "./recovery-access.mjs";
+import {relationshipInventory} from "./relationships-inventory.mjs";
+import {inspectD1SchemaStatus} from "./schema-upgrades.mjs";
 
 const encode=s=>new TextEncoder().encode(s);
 const decode=b=>new TextDecoder().decode(b);
@@ -59,6 +61,36 @@ async function checkPoint(io,point){
   return {target,bookmark};
 }
 
+// Restricted operator readback only. The trusted approval comes separately
+// from the copy. No filesystem path, object destination or write is accepted.
+export async function verifyRetainedCopy(io,receipt,approved,manifest,bytes){
+  const {point}=await evidence(io,receipt);
+  await requireHold(io,receipt.id);
+  const {target}=await checkPoint(io,point);
+  const fields=["organization","project","record","source","sourceRevision","digest","checkpoint"];
+  if(!manifest||Object.keys(manifest).length!==fields.length||
+     fields.some(key=>typeof approved?.[key]!=="string"||!approved[key].trim()||manifest[key]!==approved[key])||
+     approved.organization!==io.organization||approved.checkpoint!==point.hash)
+    throw Error("Recovery copy provenance differs");
+  const {project,record,digest}=approved;
+  const plan=target.projects.find(p=>p.slug===project);
+  const file=target.files.find(f=>f.key===fileKey(project,digest)&&f.digest===digest);
+  if(!plan||!file||!(await inspectD1SchemaStatus(io.query,io.organization,io.client)).ready)
+    throw Error("Unverified recovery copy destination");
+  const base=io.organization==="rudi"&&io.client==="rudi";
+  const [row]=await io.query("SELECT revision,document FROM projects WHERE slug=? AND client IN (?,?)",
+    [project,io.client,base?"rudi-online":io.client]);
+  if(row?.revision!==plan.revision||await checksum(encode(row.document))!==plan.hash)
+    throw Error("Restored project differs from checkpoint");
+  const items=JSON.parse(row.document).library?.items?.filter(item=>item.id===record);
+  if(items?.length!==1||!items[0].filename||items[0].digest!==digest)
+    throw Error("Recovery copy record differs");
+  if(!(bytes instanceof Uint8Array)||(file.size!==null&&bytes.length!==file.size)||await checksum(bytes)!==digest)
+    throw Error("Recovery copy checksum differs");
+  await requireHold(io,receipt.id);
+  return {digest,bytes:bytes.length};
+}
+
 // Releasing is deliberately the last operation. Keep the hold until a supervisor
 // can retry verification with the original pinned receipt after an interruption.
 export async function finishRecovery(io,receipt){
@@ -83,7 +115,7 @@ export async function finishRecovery(io,receipt){
 
 export async function recover(io,point){
   const previous=await servingEpoch(gateReader(io.read));
-  const {bookmark}=await checkPoint(io,point);
+  const {bookmark,target}=await checkPoint(io,point);
   const id=crypto.randomUUID();
   if(previous===null)await io.put(readyKey,encode(crypto.randomUUID()));
   await io.put(holdKey,encode(id));
@@ -91,6 +123,9 @@ export async function recover(io,point){
   // No other writers may remain, including already-started jobs and direct API clients.
   if(await io.drain(id)!==true)throw Error("Writers have not drained");
   const current=await permissions(io.query);
+  const live=await relationshipInventory(io.query);
+  if(live.boundary!==target.relationships?.boundary||live.history!==target.relationships?.history)
+    throw Error("Relationships schema, settings or history changed. Reconcile before restore.");
   const receipt=await save(io,{scope:io.scope,id,point,current});
   await io.retain(receipt);
   await evidence(io,receipt);

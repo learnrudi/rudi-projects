@@ -1,4 +1,5 @@
 import {signature} from "./client-access.mjs";
+import {workspaceSchemaEvidence} from "./relationships-inventory.mjs";
 import {webTabs,effectiveTabs,originalTabs} from "./permissions.mjs";
 import {pilot} from "./account.mjs";
 
@@ -56,7 +57,10 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
   // The plan's tools count through the views they open.
   const revisions=plans.map(({originalLayout,capabilities,...plan})=>plan);
   const slugs=plans.filter(p=>p.client===target.client).map(p=>p.slug).sort();
-  return {projects:plans.length,slugs,access:signature([revisions,members,invites,grants,links,views,workspaces,independent])};
+  const {boundary,ledger}=await workspaceSchemaEvidence(run,tables,target.client);
+  const evidence=[revisions,members,invites,grants,links,views,workspaces,independent];
+  if(boundary)evidence.push(boundary);
+  return {projects:plans.length,slugs,access:signature(evidence),...(ledger?{ledger}:{})};
 }
 
 export async function checkSnapshot(entry,requireSchema){

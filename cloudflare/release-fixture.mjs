@@ -51,7 +51,10 @@ function deployment(t,target){
   const config=metadata(client,access,target,workspace);
   const data={resources:state,projects:client==="rudi"?[]:[{slug,live:true,seeded:true}]};
   const store={read:()=>structuredClone(data),write:value=>Object.assign(data,structuredClone(value))};
-  return {target,db,data,store,config,app,policy,access,version:"before",staged:0};
+  const versions=new Map([["before",{config,code:"previous synthetic worker"}]]);
+  return {target,db,data,store,app,policy,access,versions,version:"before",staged:0,
+    get config(){return versions.get(this.version)?.config},
+    get code(){return versions.get(this.version)?.code}};
 }
 
 export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async()=>{}}={}){
@@ -83,7 +86,7 @@ export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async
     if(path==="/zones/zone/email/sending/subdomains/sender/dns/status")return dns;
     const query=path.match(/^\/d1\/database\/(\w+)\/query$/);
     if(query){
-      if(!body.sql.startsWith("SELECT"))writes.push(body.sql);
+      if(!body.sql.startsWith("SELECT")&&body.sql!=="PRAGMA table_info(projects)")writes.push(body.sql);
       return [{success:true,results:lookup(query[1]).db.prepare(body.sql).all(...body.params)}];
     }
     if(method!=="GET")writes.push(path);
@@ -108,29 +111,30 @@ export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async
     if(path.endsWith("/settings"))return client.candidate??client.config;
     if(path.endsWith("/deployments?per_page=100"))return {deployments:[{versions:[{version_id:client.version,percentage:100}]}]};
     if(path.endsWith("/versions")&&method==="POST"){
-      client.staged++;
-      client.latest="v"+client.staged;
-      client.candidate=JSON.parse(body.get("metadata"));
-      client.code=await body.get("worker.mjs").text();
-      return {id:"v"+client.staged};
+      const id="v"+(++client.staged);
+      const config=JSON.parse(body.get("metadata"));
+      const code=await body.get("worker.mjs").text();
+      client.versions.set(id,{config,code});
+      client.latest=id;
+      client.candidate=config;
+      return {id};
     }
     if(path.includes("/versions/")){
       const id=path.split("/").pop();
-      const {bindings,compatibility_date}=id===client.version?client.config:client.candidate;
+      const {bindings:stored=[],compatibility_date}=client.versions.get(id)?.config??{};
+      const bindings=structuredClone(stored);
       if(client.extraBinding&&id!==client.version)bindings.push({name:"unexpected",type:"plain_text",text:"test"});
       return {id,resources:{script:{etag:id},bindings,script_runtime:{compatibility_date}}};
     }
     if(path.endsWith("/deployments")&&method==="POST"){
-      if(client===base&&guests){
-        client.original??=client.config;
-        client.config=body.versions[0].version_id==="before"?client.original:client.candidate;
-      }
-      client.version=body.versions[0].version_id;
+      const id=body.versions[0].version_id;
+      if(!client.versions.has(id))throw Error("Unknown synthetic deployment version");
+      client.version=id;
       client.switches=(client.switches??0)+1;
       client.onSwitch?.();
       return {};
     }
-    if(binary)return Buffer.from(client.wrongCode?"wrong":client.code);
+    if(binary)return Buffer.from(client.wrongCode&&client.latest===client.version?"wrong":client.code);
     throw Error("Unexpected operation "+path);
   }
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
@@ -138,5 +142,5 @@ export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async
     apply,source,anchor,baseOnly,enableInvites,approve,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
     request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
   });
-  return {run,clients,one,two,base,anchor,writes,domains,guestApp,guestRule,sender,dns};
+  return {run,api,clients,one,two,base,anchor,writes,domains,guestApp,guestRule,sender,dns};
 }

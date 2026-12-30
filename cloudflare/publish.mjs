@@ -11,6 +11,7 @@ import {checkWorker,metadata,verifyGate} from "./deploy.mjs";
 import {exclusive,journal,registeredClients} from "./journal.mjs";
 import {deployedWorker,ensureStorage,initialize,inspect,query} from "./provision.mjs";
 import {accessSnapshot,checkSnapshot} from "./release-access.mjs";
+import {verifyD1History} from "./relationships-inventory.mjs";
 import {promote,requireVersion,stageVersion} from "./release-version.mjs";
 import {registeredTarget} from "./request.mjs";
 import {checksum} from "./storage.mjs";
@@ -120,15 +121,19 @@ async function prepareEntry(entry,source){
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
   const files=target.client===pilot.client?["schema","workspace","activity","manager","profile"]:["schema"];
-  const schema=signature(files.map(file=>readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8")));
+  const baseSchema=signature(files.map(file=>readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8")));
   const requireSchema=!!state.releaseVersion||!!state.tabDefaults||build===state.build;
   const before=await accessSnapshot(run,target,operator.email,{requireSchema,reference:true});
+  verifyD1History(state,before.ledger);
+  const schema=before.ledger?signature([baseSchema,before.ledger]):baseSchema;
   if(!same(entry.slugs.sort(),before.slugs))throw Error("Registered projects differ from the database for "+target.worker);
   const profiles=target.client===pilot.client?await profileStatus(run):undefined;
   if(profiles)console.log(target.worker,"workspace_profiles",profiles);
   const change=build!==state.build||state.releaseSchema!==schema||profiles==="missing";
   console.log(target.worker,before.projects,"plans",change?"update":"current");
-  return {...entry,profiles,run,before,config,previousConfig,schedule,zoneId,previous,build,requireSchema,schema,change};
+  const save=(changes,prior)=>entry.save(before.ledger&&changes.releaseVersion?
+    {...changes,releaseD1:before.ledger}:changes,prior);
+  return {...entry,save,profiles,run,before,config,previousConfig,schedule,zoneId,previous,build,requireSchema,schema,change};
 }
 
 // File delivery is an explicit, separate operation. Reuse the same read-only
@@ -208,7 +213,8 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
       }
     }
     const status=change?(apply?"published":"planned"):"current";
-    results.push({worker:target.worker,status});
+    const ledger=entry.before?.ledger;
+    results.push({worker:target.worker,status,...(ledger?{ledger}:{})});
     console.log(target.worker,status);
   }
   return results;

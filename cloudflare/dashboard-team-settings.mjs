@@ -15,6 +15,7 @@ function settingsSections(parent,{plans,sample,organization,units,teamSettings,c
   const area=node(parent,"div",undefined,"workspaceSettings");
   if(teamSettings)teamVocabulary(area,plans,teamSettings,id==="team"?value||"roles":null,save);
   if(units)businessSettings(area,plans,units,save);
+  if(creator&&organization)relationshipSettings(area);
   const profile=surface(area,"My profile","#my-work","My work →");
   const row=node(profile,"div",undefined,"unitLine");
   node(row,"strong",email);
@@ -37,6 +38,29 @@ function settingsSections(parent,{plans,sample,organization,units,teamSettings,c
   if(clients)link(access,"Manage existing client labels","#clients","legacyFiling");
   const jump=id==="units"?area.querySelector(".settingsArea"):id==="profile"?profile:id==="access"?access:null;
   if(jump)requestAnimationFrame(()=>{if(jump.isConnected)jump.scrollIntoView({block:"start"})});
+}
+
+async function relationshipSettings(parent){
+  const group=node(parent,"div",undefined,"settingsArea");
+  group.hidden=true;
+  try{
+    const response=await fetch("/workspace/relationships/capabilities",{credentials:"same-origin",cache:"no-store"});
+    if([401,403,404].includes(response.status))return group.remove();
+    if(!response.ok)throw Error("Unavailable");
+    const status=await response.json();
+    if(!parent.isConnected)return;
+    node(group,"h2","Relationships");
+    if(!status.schemaReady){
+      node(group,"p","Setup on hold. The database schema has not been verified.");
+    }else{
+      const state=status.enabled?"Relationships on. Opportunities "+(status.opportunitiesEnabled?"on.":"off."):"Relationships off.";
+      node(group,"p","Database ready. "+state);
+    }
+  }catch{
+    node(group,"h2","Relationships");
+    node(group,"p","Could not verify database status. Reopen Settings to retry.");
+  }
+  group.hidden=false;
 }
 
 function teamVocabulary(parent,plans,catalog,expanded,save){

@@ -18,6 +18,10 @@ An assistant viewing a page inherits the signed-in browser’s capabilities.
 A local tool needs its own verified folder. Check scope again if the active
 organization, host, folder or selection changes. Never fall back to another copy.
 
+The [Relationships foundation](relationships-foundation.md) describes the
+owner status check, private storage boundaries, opt-in migration history and
+isolated recovery checks for organization databases.
+
 ## Who does what
 
 The RUDI dashboard and owner MCP share a membership query and status rules.

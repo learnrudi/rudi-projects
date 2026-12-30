@@ -5,6 +5,7 @@ import {encodePlan} from "../../src/plan.mjs";
 import {newPlan} from "../../src/initiative-actions.mjs";
 import {fixture,owner,issuer,viewer} from "../mcp-fixture.mjs";
 import {holdKey} from "../recovery-gate.mjs";
+import {migrateRelationships,readRelationshipSchema} from "../relationships-schema.mjs";
 import {campaignSchema} from "../remote-mcp/outreach-schema.mjs";
 import {campaignBindings,enrollment,transition,inspectEnrollment} from "../remote-mcp/outreach-deploy.mjs";
 import {reviewedBuild} from "../remote-mcp/owner-release.mjs";
@@ -113,6 +114,29 @@ test("owner SDK edits the web campaign, previews, paginates, reads back, and saf
   await run("UPDATE members SET enabled=0 WHERE project=?",[target.slug]);
   await deny(a,"outreach_move",move);
   await deny(a,"outreach_pipeline",{organization,id});
+});
+
+test("a disabled Relationships install preserves the enrolled campaign and adds no MCP grants",async t=>{
+  const {a,readWeb,ref,organization,id,f,run}=await setup(t);
+  const db=await f.mf.getD1Database("OUTREACH_DB");
+  const original=await readWeb();
+  const tools=async()=>(await a.sdk.listTools()).tools.map(tool=>tool.name);
+  const previous=await tools();
+  const context=await a.read("workspace_context",{organization});
+  const installed=await migrateRelationships(db,organization,target.client);
+  assert.equal(installed.enabled,false);
+  assert.deepEqual(await readWeb(),original);
+  assert.deepEqual(await tools(),previous);
+  assert.deepEqual((await a.read("workspace_context",{organization})).writes,context.writes);
+  const request={...ref,requestId:"preserved-edit",prospect:person};
+  await a.read("outreach_prospect",request);
+  assert.equal((await a.read("outreach_prospects",{organization,id})).total,1);
+  assert.equal((await a.read("outreach_prospect",request)).duplicate,true);
+  await run("UPDATE members SET enabled=0 WHERE project=?",[target.slug]);
+  await deny(a,"outreach_prospects",{organization,id});
+  await deny(a,"outreach_prospect",request);
+  assert.deepEqual(await readRelationshipSchema(db,organization,target.client),installed);
+  assert.deepEqual(await run("SELECT * FROM relationship_receipts"),[]);
 });
 
 test("reader cannot write and an owner cannot use another organization, campaign or tool",async t=>{

@@ -10,6 +10,9 @@ import {fleet} from "../release-fixture.mjs";
 import {registeredClients} from "../journal.mjs";
 import {effectiveTabs} from "../permissions.mjs";
 import {accessSnapshot} from "../release-access.mjs";
+import {sqliteAdapter} from "../relationships-drill.mjs";
+import {upgradeD1Schema} from "../schema-upgrades.mjs";
+import {onboardingSchema} from "../relationships-inventory.mjs";
 import {builtInTabs,createPlan,withCapabilities} from "../../src/plan.mjs";
 import {portalTabs} from "../portal-profile.mjs";
 import {signature} from "../client-access.mjs";
@@ -34,6 +37,44 @@ test("discover standard journals only, rejecting missing or ambiguous records",t
 });
 
 const records=({db})=>["projects","members","project_tab_access"].map(table=>db.prepare("SELECT * FROM "+table).all());
+test("a release must preserve the verified Relationships ledger, feature state and access",async t=>{
+  const {base:{db,target}}=fleet(t);
+  const run=async(sql,params=[])=>db.prepare(sql).all(...params);
+  const snapshot=async()=>accessSnapshot(run,target,"owner@learnrudi.com");
+  const initial=await snapshot();
+  await upgradeD1Schema(sqliteAdapter(db),"rudi");
+  const ready=await snapshot();
+  assert.notEqual(initial.access,ready.access);
+  db.exec("UPDATE relationship_settings SET enabled=1");
+  assert.notEqual(ready.access,(await snapshot()).access);
+  db.exec("DROP TRIGGER relationship_receipts_no_delete");
+  await assert.rejects(snapshot(),/Unverified Relationships schema/);
+});
+test("registered releases pin per-store D1 history and refuse a return to an untracked store",async t=>{
+  const {base,one,run,writes,anchor}=fleet(t);
+  await run();
+  const prior=base.data.resources.releaseSchema,count=writes.length;
+  await upgradeD1Schema(sqliteAdapter(base.db),"rudi");
+  const [preview,peer]=await run(false);
+  assert.equal(preview.ledger.version,2);
+  assert.deepEqual(preview.ledger.applied.map(r=>r.outcome),["applied","applied"]);
+  assert.equal(peer.ledger,undefined);
+  assert.equal(preview.status,"planned");
+  assert.equal(peer.status,"current");
+  assert.equal(writes.length,count);
+  assert.equal(base.data.resources.releaseD1,undefined);
+  assert.equal((await run())[0].status,"published");
+  assert.notEqual(base.data.resources.releaseSchema,prior);
+  assert.deepEqual(base.data.resources.releaseD1,preview.ledger);
+  assert.deepEqual(anchor.state.releaseD1,preview.ledger);
+  assert.equal(one.data.resources.releaseD1,undefined);
+  assert.equal((await run())[0].status,"current");
+  const before=writes.length;
+  base.db.exec("DROP TABLE relationship_receipts; DROP TABLE relationship_events; DROP TABLE relationship_records; "+
+    "DROP TABLE relationship_migrations; DROP TABLE relationship_settings");
+  await assert.rejects(run(),/Installed D1 history/);
+  assert.equal(writes.length,before);
+});
 test("publish once, update every registered Worker, preserve branding and grants, retry without writing",async t=>{
   const {run,writes,clients,one}=fleet(t);
   const before=clients.map(records);
@@ -384,7 +425,7 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
   const viewers=["default","hidden","tasks"].map((name,i)=>({project:slug,email:name+"@example.org",
     member:i?"Alias":null,tabs:[null,"[]",'["tasks"]'][i],revision:i+1}));
   const records={projects:[{slug,client,revision:"r",active:1}],members:[{project:slug,email,enabled:1,role:"owner"}],
-    plan_ids:[{project:slug,plan_id:1}],viewer_access:viewers,project_signin_links:[]};
+    plan_ids:[{project:slug,plan_id:1}],viewer_access:viewers,project_signin_links:[],sqlite_schema:[]};
   const run=sql=>sql.includes("FROM sqlite_master")?[{type:"table",sql:profileStatement}]:records[sql.match(/FROM (\w+)/)[1]];
   const rule=(id,list)=>({id,decision:"allow",include:list.map(email=>({email:{email}}))});
   const app=(id,domain)=>({id,domain,aud:id,type:"self_hosted",app_launcher_visible:false,policies:[{id}]});
@@ -446,6 +487,7 @@ test("reviewed site keeps separate identities, custom bindings, files and all sa
   const request=url=>Response.redirect(issuer+"/login?kid="+(url.includes("/projects/")?"owner":"view"),302);
   const prepare=()=>prepareReviewed({api,email,account:"test"},site,issuer,request);
   const original=structuredClone(records);
+  assert.deepEqual(await onboardingSchema(run,receipt,client),{});
   const entry=await prepare();
   assert.equal(entry.before.configured,2);
   assert.equal(version,"old");
@@ -477,7 +519,7 @@ test("never roll back over a concurrent deployment",async t=>{
 test("a reviewed portal accepts only recorded private projects with the original owner",async()=>{
   const email="owner@example.org",client="example";
   const site={target:{client,slug:"reviewed"},receipt:{viewerRoster:signature([])},defaults:[]};
-  const rows={projects:[],members:[],plan_ids:[],viewer_access:[],project_signin_links:[],sqlite_master:[]};
+  const rows={projects:[],members:[],plan_ids:[],viewer_access:[],project_signin_links:[],sqlite_master:[],sqlite_schema:[]};
   const run=sql=>rows[sql.match(/FROM (\w+)/)[1]];
   function insert(slug){
     rows.projects.push({slug,client,revision:"v1",active:1});
@@ -485,6 +527,7 @@ test("a reviewed portal accepts only recorded private projects with the original
     rows.plan_ids.push({plan_id:rows.projects.length,project:slug});
   }
   insert("reviewed");
+  assert.deepEqual(await onboardingSchema(run,site.receipt,client),{});
   const before=await reviewedSnapshot(run,site,email);
   insert("private");
   await assert.rejects(reviewedSnapshot(run,site,email));

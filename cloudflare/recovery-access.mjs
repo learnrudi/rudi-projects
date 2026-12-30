@@ -1,8 +1,10 @@
 // Operator only. Keep an independent, complete list of permitted rows outside
 // the D1 rollback. Never promote an old role or recreate a missing grant.
 import {createHash} from "node:crypto";
+import {relationshipTables} from "./relationships-inventory.mjs";
 
-const fixed=["workforce_capabilities","workforce_sources","workforce_policies","workforce_programs",
+const fixed=["client_workspace_identity","relationship_settings","relationship_migrations",
+  "workforce_capabilities","workforce_sources","workforce_policies","workforce_programs",
   "workforce_profiles","workforce_members","mcp_identity_links","workspace_profiles","project_tab_access","project_signin_links","original_tab_layouts","portfolio_sources",
   "workspace_invites","workspace_memberships","workspace_unit_settings","workspace_units","workspace_unit_plans","workspace_unit_archive","workspace_unit_receipts",
   "workspace_team_titles","workspace_team_choices","workspace_clients","workspace_client_plans","library_delivery",
@@ -17,7 +19,7 @@ const grants={
   // Synthetic grant adapter only. An unknown production grant schema stops recovery.
   drill_app_grants:{active:"enabled=1",disable:"enabled=0",where:"id=?",args:r=>[r.id]}
 };
-const known=new Set(["projects",...fixed,...history,...Object.keys(grants)]);
+const known=new Set(["projects",...fixed,...history,...relationshipTables,...Object.keys(grants)]);
 const fingerprint=row=>createHash("sha256").update(JSON.stringify(row,Object.keys(row).sort())).digest("hex");
 
 async function authorityTables(query){
