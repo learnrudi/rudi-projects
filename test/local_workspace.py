@@ -47,6 +47,20 @@ def review_saved_file(page, origin, kind):
     expect(panel.locator(".taskPosition")).to_have_text("1 of 2")
     panel.get_by_role("button", name="Next task").click()
     expect(panel.get_by_label("Notes", exact=True)).to_have_value("Second draft")
+    page.keyboard.press("Escape")
+    requests = []
+    page.on("request", lambda req: requests.append(req.url) if "/task-manager/" in req.url else None)
+    page.get_by_role("button", name="Project settings", exact=True).click()
+    panel.get_by_role("button", name="Task Manager", exact=True).click()
+    expect(panel).to_contain_text("Read only · Open copy")
+    expect(panel.locator(".managerStats")).to_be_visible()
+    expect(panel.get_by_label("Check frequency")).to_be_hidden()
+    panel.get_by_role("button", name="Check now").click()
+    expect(panel).to_contain_text("No reported changes since the last check")
+    expect(panel).to_contain_text("More → Activity log")
+    panel.get_by_role("button", name="Back to project settings").click()
+    expect(panel.get_by_role("button", name="Task Manager")).to_be_focused()
+    assert not requests, requests
 
 
 try:

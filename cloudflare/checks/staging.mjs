@@ -26,6 +26,13 @@ test("sandbox requires its own origin, signed owner and audience, blocks externa
   const list=await (await post("list")).json();
   assert.equal(list.email,sampleOwner);
   assert.equal(list.plans.length,2);
+  const sample=await get("/workspace/plans/"+list.plans[0].slug);
+  assert.equal(sample.status,200);
+  const html=await sample.text();
+  assert.match(html,/<body [^>]*data-activity="enabled"/);
+  assert.doesNotMatch(html,/<body [^>]*data-manager-id=/);
+  assert.equal((await get("/workspace/task-manager/1")).status,404);
+  assert.equal((await post("change","/workspace/task-manager/1")).status,404);
   assert.equal((await post("list","/workspace/api","https://other.invalid")).status,403);
   for(const action of ["accept","invite","grantHuman","workspace","unknown"])assert.equal((await post(action)).status,403);
   for(const suffix of ["github","permissions","file-links"])assert.equal((await post("change","/workspace/plans/"+list.plans[0].slug+"/"+suffix)).status,404);

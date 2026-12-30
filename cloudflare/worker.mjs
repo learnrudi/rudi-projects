@@ -365,7 +365,8 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   if(file)return body?attachment(body,file.filename,security):reply(404);
   if(contents)return reply(200,JSON.stringify(contents),"application/json");
   const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
-  const managerId=activity&&project.planId?' data-manager-id="'+project.planId+'"':'';
+  // The sandbox blocks saved-plan reports. Use the open copy without polling.
+  const managerId=activity&&!env.sample&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
   let choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,alias):null;
