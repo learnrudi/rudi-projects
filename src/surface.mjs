@@ -244,7 +244,7 @@ function selectSection(name,rendering=false){
   const start=pristinePlan();
   if(!start&&name&&(!editing||!previewSession||previewSession.hosted)){
     const clearLink=!rendering&&location.hash;
-    const layout=workLayoutsEnabled&&name==="list"?taskLayout:undefined;
+    const layout=workLayoutsEnabled&&name==="list"&&(editing||workViews().includes("board"))?taskLayout:undefined;
     if(clearLink||history.state?.workforceTab!==name||history.state?.taskLayout!==layout){
       // Keep separate browser tabs independent and never persist a plan or access decision.
       try{

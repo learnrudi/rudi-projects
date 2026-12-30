@@ -139,7 +139,7 @@ function memberSettings(person){
       if(owner||role.value==="contributor"&&!layout)add(menu,"option","","Edit").value="edit";
       menu.disabled=owner;
       const write=owner||role.value==="contributor"&&!layout&&!["team","overview","analytics"].includes(key);
-      menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":"view";
+      menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":layout?"hidden":"view";
       choices.set(key,menu);
     }
     tabVisibilityControls(grid);

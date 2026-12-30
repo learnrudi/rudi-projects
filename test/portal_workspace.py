@@ -177,6 +177,7 @@ def exercise(browser, pipe, layouts_only=False, site=None):
             find = page.locator
             assert not errors, errors
             expect(find(".boardTitle")).to_have_count(1)
+            assert page.evaluate("history.state.taskLayout") == "board"
             if width in (1440, 768):
                 page.screenshot(path=f"output/viewer-board-{width}.png")
             expect(find(".boardCard select, .boardTitle[draggable=true]")).to_have_count(0)

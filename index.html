@@ -5768,7 +5768,7 @@ function selectSection(name,rendering=false){
   const start=pristinePlan();
   if(!start&&name&&(!editing||!previewSession||previewSession.hosted)){
     const clearLink=!rendering&&location.hash;
-    const layout=workLayoutsEnabled&&name==="list"?taskLayout:undefined;
+    const layout=workLayoutsEnabled&&name==="list"&&(editing||workViews().includes("board"))?taskLayout:undefined;
     if(clearLink||history.state?.workforceTab!==name||history.state?.taskLayout!==layout){
       // Keep separate browser tabs independent and never persist a plan or access decision.
       try{
@@ -10444,7 +10444,7 @@ function memberSettings(person){
       if(owner||role.value==="contributor"&&!layout)add(menu,"option","","Edit").value="edit";
       menu.disabled=owner;
       const write=owner||role.value==="contributor"&&!layout&&!["team","overview","analytics"].includes(key);
-      menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":"view";
+      menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":layout?"hidden":"view";
       choices.set(key,menu);
     }
     tabVisibilityControls(grid);
