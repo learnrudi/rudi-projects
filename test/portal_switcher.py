@@ -67,7 +67,7 @@ def respond(route):
 
 with sync_playwright() as pw:
     browser = launch_chrome(pw)
-    for width in (1440, 768, 390, 320):
+    for width in (1440, 1024, 768, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 840}, service_workers="block")
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -124,6 +124,11 @@ with sync_playwright() as pw:
         expect(page.locator("#chart .group")).to_have_count(2)
         assert page.locator("#chart .axis").evaluate(axis_style) == editor_axis
         assert page.locator("#scale").evaluate(axis_layout) == editor_scale
+        if width > 680:
+            # The sticky heading and row must stop before the first day of the calendar.
+            for selector in ("#chart .axislead", "#chart .job .lead"):
+                right = page.locator(selector).first.evaluate("el => el.getBoundingClientRect().right")
+                assert abs(right - editor_scale[0]) < 0.1, (width, selector, right, editor_scale[0])
         assert page.locator(".parentTask .mark").first.evaluate("el => el.style.width") == editor_bar
         expect(page.locator("#months")).to_be_visible()
         expect(page.locator("#weeks")).to_be_visible()
