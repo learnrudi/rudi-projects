@@ -44,12 +44,21 @@ review the new state, retry once, and check the other store, access grants,
 audit history and file bytes. Confirm a previous Worker can still save and
 that a restore across version boundaries is refused.
 
+For the RUDI base, rehearse the [supervised migration](rudi-upgrade.md) and
+[private custody checks](recovery-custody.md). Include the interrupted
+upgrade, lost writer hold, missing receipt and repeat verification cases.
+
 ## Save recovery and diagnostics
 
 Run `python3 -B test/save_recovery.py` against the loopback Worker and
 `node --test cloudflare/checks/save-recovery.mjs cloudflare/checks/diagnostics.mjs`.
 Check the [private reference and alert procedure](../CLOUDFLARE.md#investigate-a-failed-save)
 on the approved target separately from local simulation.
+
+Run the [local monitoring integration](monitoring-readiness.md) with the four
+compiled Workers. Verify the captured alert and recovery for each service,
+including a slow request, a restart and expiry. Record hosted delivery and
+private retention separately after approval.
 
 ## Hosted web builds
 

@@ -58,9 +58,9 @@ relationship and campaign phases own the domain tables and import process.
 ## Rehearse an upgrade
 
 Use disposable stores and the test resolver in
-`cloudflare/checks/relationships-operator.mjs`. The operator library has no
-production resolver or live command. An operator must separately authorize and
-verify a destination before connecting any real resource.
+`cloudflare/checks/relationships-operator.mjs`. Use the [supervised RUDI operator](rudi-upgrade.md) for the registered base only.
+The separate operator requires an approved binding session, a verified writer
+hold and independent evidence. No live migration command is installed.
 
 1. Verify the approved account, Worker, client, organization, D1 name and UUID,
    private R2 bucket and creation receipt. Resolve the Worker bindings from

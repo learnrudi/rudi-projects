@@ -55,7 +55,9 @@ notification delivery require their own authorized verification.
 node --test cloudflare/checks/relationships-custody.mjs
 ```
 
-Expect one passing test. A synthetic Admin record and a separately retained
+Expect two passing tests. The first checks Operation input and result files
+and refuses an unknown grant schema. The second verifies recovery custody.
+A synthetic Admin record and a separately retained
 copy have different file identities. The test removes the simulated bucket
 object and its archive, verifies that recovery stays closed, and checks
 the [independent copy](relationships-foundation.md#independently-retained-files).
