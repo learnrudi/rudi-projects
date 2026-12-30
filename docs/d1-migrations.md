@@ -42,8 +42,9 @@ unchanged attachments. All test data is synthetic.
 ## Review one upgrade
 
 The operator functions in `cloudflare/d1-rollout.mjs` take a trusted resolver.
-The test harness supplies disposable D1 and R2 bindings. No production resolver
-or live migration command is installed by this change.
+The test harness supplies disposable D1 and R2 bindings. The [supervised base upgrade](rudi-upgrade.md) resolves the registered RUDI
+pair through an explicitly approved operator session. It installs no live
+migration command and never runs as part of a release.
 
 The [Relationships operator](relationships-foundation.md#rehearse-an-upgrade)
 uses the same storage, schema and recovery checks for seeded, non-portal

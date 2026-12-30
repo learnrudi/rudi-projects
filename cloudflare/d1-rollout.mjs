@@ -85,7 +85,7 @@ export async function openD1Upgrade(registration,resolve,scope="workspace"){
       reg.newDatabase===true,reg.preLayout===true,epoch,bindingCheck(reg.organization),state]);
     return {organization:reg.organization,uuid:reg.uuid,...state,proof};
   }
-  const apply=proof=>applyReviewed({reg,db,live,inspect,check,through},proof);
+  const apply=(proof,beforeBatch)=>applyReviewed({reg,db,live,inspect,check,through},proof,beforeBatch);
   return {inspect,apply};
 }
 
@@ -118,7 +118,7 @@ export async function applyD1Upgrade(registration,resolve,proof){
   return operator.apply(proof);
 }
 
-async function applyReviewed({reg,db,live,inspect,check,through},proof){
+async function applyReviewed({reg,db,live,inspect,check,through},proof,beforeBatch){
   let before=await inspect();
   if(proof!==before.proof)throw Error("Review the current D1 upgrade first");
   if(!before.pending.length||before.version>=through)return before;
@@ -135,6 +135,11 @@ async function applyReviewed({reg,db,live,inspect,check,through},proof){
     await upgradeD1Schema(db,reg.organization,reg.client,async()=>{
       await check();
       if((await inspect()).proof!==before.proof)throw Error("D1 changed between migrations");
+      // A supervised upgrade can require retained evidence for every step.
+      if(beforeBatch){
+        await beforeBatch(before.version);
+        await check();
+      }
     },step.id);
     const after=await inspect();
     if(after.version!==step.id||after.applied.at(-1).checksum!==step.checksum||
