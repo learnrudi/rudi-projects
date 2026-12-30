@@ -51,7 +51,7 @@ function paintBrand(){
 let returnTask,taskReview;
 function visibleTaskIds(){
   if(editing&&boardVisible())return [...boardRoot.querySelectorAll(".boardTitle")].map(button=>button.dataset.task);
-  if(editing&&section==="calendar")return [...calendarRoot.querySelectorAll(".calEntry")].map(row=>row.dataset.item);
+  if(editing&&section==="calendar")return calendarReviewIds();
   return [...rows].filter(([,parts])=>!parts.row.closest("[hidden]")).map(([id])=>id);
 }
 function leaveTask(navigating=false){
@@ -62,6 +62,7 @@ function leaveTask(navigating=false){
 function reviewTask(task,{dirty=()=>false,busy=()=>false}={}){
   taskReview={dirty,busy};
   if(!isScheduleTab(section)||get("schedule").hidden)return;
+  if(editing&&section==="calendar")calendarBackAction(task);
   const ids=visibleTaskIds(),index=ids.indexOf(task.id);
   if(index<0)return;
   const header=get("eyebrow");
@@ -108,7 +109,8 @@ panel.addEventListener("cancel",event=>{if(!leaveTask())event.preventDefault()})
 panel.addEventListener("close",()=>{
   if(panel.open)return;
   taskReview=null;
-  if(returnTask&&editing&&section==="calendar")focusCalendarItem(returnTask);
+  if(editing&&calendarDayView)closeCalendarDay(returnTask);
+  else if(returnTask&&editing&&section==="calendar")focusCalendarItem(returnTask);
   else if(returnTask&&editing&&boardVisible())focusCard(returnTask);
   else if(returnTask){
     const row=rows.get(returnTask)?.row;
