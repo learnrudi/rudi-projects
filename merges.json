@@ -927,6 +927,12 @@
       "title": "Combine Workspace design updates and refresh the shared demo editor",
       "merged_at": "2026-12-30T03:56:24Z",
       "merge_commit_sha": "75fb91010fba3d941543247fac04709298a044df"
+    },
+    {
+      "number": 156,
+      "title": "Return to initiative Settings and keep task actions at the bottom",
+      "merged_at": "2026-12-30T04:49:30Z",
+      "merge_commit_sha": "da191955fc0432b690004349d6768e4b94b15b87"
     }
   ]
 }
