@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {portalFixture,owner,guest} from "../portal-fixture.mjs";
 import {reviewedSnapshot} from "../reviewed-release.mjs";
 import {signature} from "../client-access.mjs";
-import {portalTabs} from "../portal-profile.mjs";
+import {portalTabs,viewerAreas} from "../portal-profile.mjs";
 
 const api="/projects/workspace/access/second",direct="/workspace/initiatives/second/";
 const home="/workspace/home",preview="/projects/workspace/viewers/";
@@ -150,8 +150,8 @@ test("each additional tab is independent, survives preview and preserves the rev
   assert.equal((await send(api,reader,request,"view")).status,401);
   assert.equal((await send(api,owner,{...request,projectRevision:"old"})).status,409);
   await db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].name','PRIVATE renamed') WHERE slug='second'").run();
-  for(let mask=0;mask<32;mask++){
-    const tabs=portalTabs.filter((key,i)=>mask&(1<<i));
+  for(let mask=0;mask<2**viewerAreas.length;mask++){
+    const tabs=viewerAreas.filter((key,i)=>mask&(1<<i));
     assert.equal((await send(api,owner,await options(tabs))).status,200);
     const saved=(await json(api)).viewers.find(v=>v.id===request.id);
     assert.deepEqual(saved.tabs,tabs);
@@ -167,19 +167,19 @@ test("each additional tab is independent, survives preview and preserves the rev
     }
     const p=data.plans[1];
     assert.equal(p.teamVisible,tabs.includes("team"));
-    assert.equal(p.scheduleVisible,tabs.includes("gantt")||tabs.includes("tasks"));
+    assert.equal(p.scheduleVisible,tabs.some(key=>["gantt","tasks","board","calendar"].includes(key)));
     assert.equal(!!p.tasks[0]?.start,tabs.includes("gantt"));
     assert.equal(!!p.library,tabs.includes("library"));
     assert.doesNotMatch(JSON.stringify(data),/PRIVATE|Handout|@example|digest/);
     assert.deepEqual((await json(preview+request.id)).plans[1].tasks,p.tasks);
     const page=JSON.parse(html.split('id="schedule-data">')[1].split("</script>")[0]);
-    assert.deepEqual(portalTabs.filter(k=>page.tabs[k]==="view"),tabs);
+    assert.deepEqual([...portalTabs.filter(k=>page.tabs[k]==="view"),...page.layouts],tabs);
     assert.equal(page.rows.length,p.tasks.length);
     assert.equal(page.workspace.team.length,p.team.length);
   }
   assert.equal((await send(api,owner,request)).status,409);
   const after=await snapshot();
-  assert.deepEqual(after,{...initial,files:[],review:{...initial.review,tabs:{...initial.review.tabs,library:"view"}}});
+  assert.deepEqual(after,{...initial,files:[],review:{...initial.review,tabs:{...initial.review.tabs,library:"view",board:"view",calendar:"view"}}});
 });
 
 test("only explicitly approved current PDFs open on each audience's route, even from a saved link",async t=>{

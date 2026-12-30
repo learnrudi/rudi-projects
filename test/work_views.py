@@ -16,7 +16,7 @@ def fixture():
         import {createPlan,encodePlan,validatePlan} from "./src/plan.mjs";
         const p=createPlan("Release review","2027-02","project","Jules");
         p.team.push({name:"Guest",type:"human",access:{role:"viewer",tabs:{
-          tasks:"view",gantt:"view",library:"hidden",deliverables:"view"}}});
+          tasks:"view",gantt:"view",board:"view",calendar:"view",library:"hidden",deliverables:"view"}}});
         const url="https://example.org/review";
         p.tasks=[["draft","Prepare draft"],["hold","Blocked on draft"],["gate","Approval","decision"],
           ["meet","Review call","meeting"]].map(([id,name,kind="work"])=>({

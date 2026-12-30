@@ -16,7 +16,7 @@ function showSourceColumn(){
 const layoutKey="rudi:work-views:v1:"+location.pathname+location.search;
 function workViews(){
   if(!previewSession)return layoutPrefs.show;
-  return layoutPrefs.show.includes("calendar")?Object.keys(workLayouts):defaultLayouts.show;
+  return Object.keys(workLayouts).filter(key=>grantedLevel(key)!=="hidden");
 }
 const layoutTab=layout=>layout==="board"?"list":layout;
 function restoreLayouts(){
@@ -70,6 +70,7 @@ function viewKeys(){
   return layoutTabs().filter(tab=>tab.visible&&tabLevel(tab.id)!=="hidden").map(tab=>tab.id);
 }
 function arrangeTabs(){
+  get("listTab").textContent=previewSession&&workViews().includes("board")&&!workViews().includes("list")?"Board":"Tasks";
   const nav=get("workspaceTabs");
   if(!get("calendarTab")&&viewKeys().includes("calendar")){
     const calendar=action(nav,"Calendar",()=>selectSection("calendar"),"");

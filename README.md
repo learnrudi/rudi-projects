@@ -156,7 +156,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.46 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.47 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -580,6 +580,8 @@ Choose **Add link** below the brief to save a title, a web address and an option
 Private editable copies include links. Reviewed schedule exports omit them. Update all editors and plan writers to **0.7.0 or later** before adding links, since older versions can drop them on save. Reopen any older sessions.
 
 ## Review work across views
+
+Viewer permissions apply separately to each initiative. In **People & permissions** choose **View only** for **Board** or **Calendar**. For a second portal initiative use **Settings → Organization sign-ins and initiative access → Edit tabs**. A person with both Tasks and Board uses the List and Board switch in Tasks. Board by itself opens as a tab. Neither view grants edits, combined Gantt access or Library access. Your own settings in **Customize tabs** do not change what anyone else can see.
 
 **Tasks** offers **List** and **Board**. Search or filter once, then switch views to review the same work. Open a card for the task sidebar. To change status, drag a card or choose a status on the card. Check outstanding requirements and record milestone outcomes in the task. The arrow beside **+ Task** offers sections, milestones and meetings.
 

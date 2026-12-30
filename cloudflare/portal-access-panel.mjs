@@ -36,7 +36,7 @@ function reviewFields(parent,{review,meetings},member){
   return ()=>picks.map(pick=>pick.checked?"1":"0").join("");
 }
 
-const grantTitles={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",library:"Library"};
+const grantTitles={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",library:"Library",board:"Board",calendar:"Calendar"};
 function tabSelection(panel,record,viewer){
   function group(title){
     const box=node(panel,"fieldset");

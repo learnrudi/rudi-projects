@@ -371,8 +371,9 @@ function accessProfile(input){
     throw Error("Invalid project access.");
   const entries=Object.entries(tabs);
   for(const [key,level] of entries){
-    if(!/^(overview|team|gantt|tasks|library|deliverables|analytics|prospects|sequences|pipeline|custom-[\w-]{1,80})$/.test(key)||
-       !["hidden","view","edit"].includes(level)||role==="viewer"&&level==="edit"||role==="owner"&&level!=="edit")
+    if(!/^(overview|team|gantt|tasks|board|calendar|library|deliverables|analytics|prospects|sequences|pipeline|custom-[\w-]{1,80})$/.test(key)||
+       !["hidden","view","edit"].includes(level)||
+       (role==="viewer"||role!=="owner"&&["board","calendar"].includes(key))&&level==="edit"||role==="owner"&&level!=="edit")
       throw Error("Invalid tab permission.");
   }
   return {role,tabs:Object.fromEntries(entries)};

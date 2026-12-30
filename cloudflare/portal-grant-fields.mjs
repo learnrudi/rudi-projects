@@ -1,6 +1,6 @@
-import {portalTabs} from "./portal-profile.mjs";
+import {viewerAreas} from "./portal-profile.mjs";
 
-export const visibleTabs=tabs=>portalTabs.filter(key=>tabs?.[key]==="view");
+export const visibleTabs=tabs=>viewerAreas.filter(key=>tabs?.[key]==="view");
 
 // The owner checks individual PDFs. Never accept an uploaded URL, title or digest
 // from the form. Replaced, removed and renamed files need a fresh review.
@@ -19,11 +19,11 @@ export function approvedFiles(saved,available){
 
 export function applyChoices(saved,{action,tabs,files},document){
   if(!Array.isArray(tabs)||!Array.isArray(files)||action==="grant"&&!tabs.length||
-    tabs.some(key=>!portalTabs.includes(key))||new Set(tabs).size!==tabs.length||
+    tabs.some(key=>!viewerAreas.includes(key))||new Set(tabs).size!==tabs.length||
     files.length&&!tabs.includes("library"))return false;
   const approved=availableFiles(document).filter(f=>files.includes(f.id));
   if(approved.length!==files.length||new Set(files).size!==files.length)return false;
-  for(const key of portalTabs)saved.review.tabs[key]=tabs.includes(key)?"view":"hidden";
+  for(const key of viewerAreas)saved.review.tabs[key]=tabs.includes(key)?"view":"hidden";
   saved.files=approved;
   return true;
 }

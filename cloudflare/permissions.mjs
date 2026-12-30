@@ -9,8 +9,12 @@ function visibleIds(tabs){
   return keys;
 }
 
+// Web layout selections alone do not authorize a connected reader.
 export function availableTabs(plan){
   return ["overview","team","gantt","tasks",...visibleIds(plan.tabs??builtInTabs(plan))];
+}
+export function webTabs(plan){
+  return [...availableTabs(plan),"board","calendar"];
 }
 
 // These lists describe the shared views before automatic updates. Never extend
@@ -29,7 +33,10 @@ export function effectiveTabs(allowed,stored,layout,type){
   return allowed.filter(key=>list.includes(key));
 }
 
+// Contributor writes still require a writable schedule surface. Granting a
+// read-only layout in isolation must never enable schedule or MCP writes.
 export const hasSchedule=tabs=>tabs.includes("tasks")||tabs.includes("gantt");
+export const hasWorkView=tabs=>hasSchedule(tabs)||tabs.includes("board")||tabs.includes("calendar");
 
 // Remove hidden records before resolving any library objects or embedding a snapshot.
 // The two schedule views and the two prospect views each share a record set.
@@ -45,7 +52,7 @@ export function visibleDocument(document,tabs){
   }
   if(!tabs.includes("library"))delete plan.library;
   plan.tasks=hidePrerequisites(plan.tasks);
-  if(!hasSchedule(tabs)){
+  if(!hasWorkView(tabs)){
     plan.tasks=[];
     delete plan.sections;
     if(plan.library)delete plan.library.taskLinks;
@@ -96,7 +103,8 @@ export async function previewTabs(db,client,project,id,allowed,bits){
   const row=await db.prepare(roster(client)+" AND m.id=?").bind(project.slug,id).first();
   if(!row)return;
   if(!bits)return effectiveTabs(allowed,row.tabs,row.layout,JSON.parse(project.document).type);
-  if(bits.length===allowed.length)return allowed.filter((key,index)=>bits[index]==="1");
+  const keys=bits.length===allowed.length?allowed:allowed.filter(key=>!["board","calendar"].includes(key));
+  if(bits.length===keys.length)return keys.filter((key,index)=>bits[index]==="1");
 }
 
 export async function setPermissions(db,client,actor,project,allowed,input,activity=false){

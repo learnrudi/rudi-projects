@@ -9,8 +9,9 @@ import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
 import {generateKeyPair,exportJWK,SignJWT} from "jose";
 import {createPlan,encodePlan} from "../../src/plan.mjs";
 import {holdKey,readyKey} from "../recovery-gate.mjs";
+import {reviewedData} from "../portal-view.mjs";
 import {portalBundle} from "../portal-bundle.mjs";
-import {portalTabs,profileKey,themeCSS} from "../portal-profile.mjs";
+import {portalTabs,viewerAreas,profileKey,themeCSS} from "../portal-profile.mjs";
 import {prepare} from "../request.mjs";
 import {checksum,decompose,storeFiles} from "../storage.mjs";
 
@@ -27,6 +28,20 @@ function example(){
     {id:"secret",title:"PRIVATE file",filename:"other.pdf",data:btoa("%PDF-1.4 internal")}]};
   return {brief:"Shared introduction",snapshot:encodePlan(plan,"draft"),tasks:["item"],people:["Alice"],files:["guide"]};
 }
+
+test("Calendar receives approved meeting titles and dates only, independently of the brief",()=>{
+  const tasks=[{id:"approved",start:"2027-02-12",kind:"meeting",name:"PRIVATE renamed",notes:"PRIVATE"},
+    {id:"other",start:"2027-02-13",kind:"meeting",name:"PRIVATE new work"}];
+  const config={review:{title:"Sample",first:"2027-01-01",last:"2027-01-31",objective:"PRIVATE brief",
+    groups:[],rows:[],workspace:{documents:[]},tabs:Object.fromEntries(portalTabs.map(k=>[k,"view"]))},
+    meetings:[{id:"approved",title:"Kickoff"}]};
+  const view=key=>reviewedData(config,{document:JSON.stringify({tasks})},false,[key]);
+  const calendar=view("calendar");
+  assert.deepEqual(calendar.calendarEvents,[{date:"2027-02-12",title:"Kickoff"}]);
+  assert.equal(calendar.last,"2027-02-28");
+  assert.doesNotMatch(JSON.stringify(calendar),/PRIVATE|approved/);
+  assert.doesNotMatch(JSON.stringify(view("board")),/Kickoff|PRIVATE|2027-02-12/);
+});
 
 test("portal intake rejects unverified viewers, projects, content and styles",()=>{
   const portal=example();
@@ -137,8 +152,9 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   const access=editor+"/permissions";
   const {viewers}=await (await send(access,a)).json();
   assert.deepEqual(viewers[0].tabs,portalTabs);
-  for(let mask=0;mask<32;mask++){
-    const tabs=portalTabs.filter((_,i)=>mask&(1<<i));
+  const limit=2**viewerAreas.length;
+  for(let mask=0;mask<limit;mask++){
+    const tabs=viewerAreas.filter((_,i)=>mask&(1<<i));
     const input={id:1,member:null,email:reader,revision:mask+1,projectRevision:"v1",linkId:null,tabs,confirmHideAll:true};
     assert.equal((await send(access,a,input)).status,200);
     assert.equal((await send(access,a,input)).status,409);
@@ -153,16 +169,17 @@ test("shared portal authenticates both audiences, previews all masks and gates r
     if(!mask){assert.match(preview,/All tabs hidden/);continue}
     assert.doesNotMatch(html,/PRIVATE|reader@example/);
     const data=parse(html);
-    assert.deepEqual(portalTabs.filter(key=>data.tabs[key]==="view"),tabs);
+    assert.deepEqual([...portalTabs.filter(key=>data.tabs[key]==="view"),...data.layouts],tabs);
+    assert.deepEqual(parse(preview).layouts,data.layouts);
     assert.deepEqual(parse(preview).tabs,data.tabs);
-    assert.equal(data.rows.length,mask&12?1:0);
+    assert.equal(data.rows.length,tabs.some(key=>["gantt","tasks","board","calendar"].includes(key))?1:0);
     assert.equal(data.workspace.team.length,mask&2?1:0);
     assert.equal(data.workspace.documents.length,mask&16?1:0);
     assert.equal(data.objective,mask&1?"Shared introduction":"");
   }
   // New profiles never enter the approved public snapshot or enroll a sign-in.
   const body={action:"add",member:"PRIVATE teammate",role:"Partner",accessRole:"viewer",email:reader,
-    id:1,revision:33,projectRevision:"v1",tabs:["team"]};
+    id:1,revision:limit+1,projectRevision:"v1",tabs:["team"]};
   const apply=patch=>send(access,a,{...body,...patch});
   assert.equal((await send(access,b,body)).status,401);
   assert.equal((await apply({revision:32})).status,409);
@@ -177,7 +194,7 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   assert.equal(updated.viewers[0].linkId,linkId);
   assert.equal(updated.viewers[0].member,body.member);
   assert.deepEqual(updated.viewers[0].tabs,["team"]);
-  assert.equal((await apply({projectRevision:revision,revision:34,member:"Duplicate"})).status,409);
+  assert.equal((await apply({projectRevision:revision,revision:limit+2,member:"Duplicate"})).status,409);
   const html=await (await send(view,b)).text();
   assert.doesNotMatch(html,/PRIVATE|reader@example/);
   assert.deepEqual(portalTabs.filter(key=>parse(html).tabs[key]==="view"),["team"]);

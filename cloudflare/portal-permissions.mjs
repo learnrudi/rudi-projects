@@ -1,7 +1,8 @@
 import {changeSignin} from "./signin-links.mjs";
 import {approveViewer,portalSharing} from "./portal-approvals.mjs";
-import {portalTabs as areas} from "./portal-profile.mjs";
-const available=review=>areas.filter(key=>review.tabs[key]==="view");
+import {portalTabs,viewerAreas as areas} from "./portal-profile.mjs";
+export const available=review=>areas.filter(key=>portalTabs.includes(key)?review.tabs[key]==="view":
+  review.tabs.tasks==="view"||review.tabs.gantt==="view");
 function valid(tabs,allowed){
   return Array.isArray(tabs)&&tabs.length<=allowed.length&&new Set(tabs).size===tabs.length&&
     tabs.every(key=>allowed.includes(key));
@@ -9,7 +10,7 @@ function valid(tabs,allowed){
 export function selected(row,allowed){
   if(!row)return [];
   // Existing approved reviewers keep the reviewed set until individually configured.
-  if(row.tabs===null)return allowed;
+  if(row.tabs===null)return allowed.filter(key=>portalTabs.includes(key));
   const tabs=JSON.parse(row.tabs);
   return valid(tabs,allowed)?tabs:[];
 }
@@ -30,7 +31,10 @@ export async function viewerTabs(db,review,project,email,previewId,bits,guest,su
   if((subject?subject.audience==="guest":guest)&&row?.tabs===null)return [];
   const allowed=available(review);
   if(previewId!==undefined){
-    if(!row||bits&&bits.length!==allowed.length)return;
+    if(!row)return;
+    if(bits?.length===portalTabs.length&&allowed.length===areas.length)
+      return portalTabs.filter((key,index)=>bits[index]==="1");
+    if(bits&&bits.length!==allowed.length)return;
     if(bits)return allowed.filter((key,index)=>bits[index]==="1");
   }
   return selected(row,allowed);

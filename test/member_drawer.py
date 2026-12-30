@@ -167,6 +167,8 @@ def check_access(page):
     assert labels.evaluate_all("items => items.every(e => e.offsetWidth > 50 && getComputedStyle(e).clipPath === 'none')")
     panel.get_by_role("button", name="Permissions").tap()
     check_panel(page, 320)
+    for label in ("Board", "Calendar"):
+        assert panel.get_by_label(label, exact=True).input_value() == "hidden"
     for label in ("Gantt", "Tasks"):
         panel.get_by_label(label, exact=True).select_option("hidden")
     panel.locator(".saveEdit").click()

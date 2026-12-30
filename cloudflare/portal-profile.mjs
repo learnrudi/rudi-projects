@@ -1,6 +1,9 @@
 import {checksum} from "./storage.mjs";
 
 export const portalTabs=["overview","team","gantt","tasks","library"];
+// Keep the sealed review and every implicit grant at their original five areas.
+// The two new layouts are opt-in projections of those same reviewed rows.
+export const viewerAreas=/* @__PURE__ */ portalTabs.concat("board","calendar");
 export const profileKey=digest=>"portal/v1/"+digest+".json";
 
 export function themeCSS(colors={}){

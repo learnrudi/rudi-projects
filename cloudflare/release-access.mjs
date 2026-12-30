@@ -1,5 +1,5 @@
 import {signature} from "./client-access.mjs";
-import {availableTabs,effectiveTabs,originalTabs} from "./permissions.mjs";
+import {webTabs,effectiveTabs,originalTabs} from "./permissions.mjs";
 import {pilot} from "./account.mjs";
 
 // Compare what members and pending invitations can actually open, including
@@ -44,7 +44,7 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
     if(!plan)throw Error("Orphan project membership");
     if(role==="owner")return "owner";
     const stored=choices.get(JSON.stringify([project,email]))??null;
-    const allowed=availableTabs({type:plan.type,tabs:JSON.parse(plan.layout),capabilities:JSON.parse(plan.capabilities)});
+    const allowed=webTabs({type:plan.type,tabs:JSON.parse(plan.layout),capabilities:JSON.parse(plan.capabilities)});
     if(reference||!migrated){
       // The preflight contract is independent of the candidate's grant filtering.
       const original=stored===null?originalTabs(migrated?plan.originalLayout:plan.layout,plan.type):JSON.parse(stored);

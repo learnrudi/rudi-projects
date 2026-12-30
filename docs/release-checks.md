@@ -181,6 +181,10 @@ own and opposite records by ID and revision. Verify preview immutability,
 stale revisions, retry receipts, member revocation, hidden tabs, metadata
 redaction and preserved file digests. Use no production records or runs.
 
+## Viewer layout checks
+
+Run the portal, initiative and permissions Worker checks and the browser journeys in test/portal_workspace.py, test/online_workspace.py and test/work_views.py. Check old five-tab grants, independent Board and Calendar grants, combined Tasks and Board, hidden links, approved documents and denied writes. Compare owner previews with the corresponding viewer. Review the static demo and both company pages separately.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions
