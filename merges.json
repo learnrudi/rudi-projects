@@ -891,6 +891,12 @@
       "title": "Restore Work/Personal and task checkboxes in public demo builds",
       "merged_at": "2026-12-30T02:06:27Z",
       "merge_commit_sha": "d713fc72da3c9f2b1117d8e175d78b7025fc07d7"
+    },
+    {
+      "number": 151,
+      "title": "Check sidebar focus before sending Space in the public demo test",
+      "merged_at": "2026-12-30T02:20:49Z",
+      "merge_commit_sha": "44aa89a1ee70e22c251bd6fab18b01b471a78cea"
     }
   ]
 }
