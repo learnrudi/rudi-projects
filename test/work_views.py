@@ -34,6 +34,10 @@ def fixture():
 def check_board(page):
     find = page.locator
     expect(find(".boardLane")).to_have_count(4)
+    expect(find('[data-layout="board"]')).to_have_attribute("aria-pressed","true")
+    assert page.evaluate("history.state.taskLayout") == "board"
+    page.reload()
+    expect(find(".boardLane")).to_have_count(4)
     find(".boardTitle").first.press("Enter")
     expect(find(".taskPosition")).to_have_text("1 of 4")
     page.keyboard.press("ArrowDown")
@@ -64,6 +68,7 @@ def check_board(page):
     find(".openingView select").select_option("calendar")
     find("#panel .saveEdit").click()
     expect(find(".calGrid")).to_be_visible()
+    assert page.evaluate("!('taskLayout' in history.state)")
 
 
 def check_calendar(page):

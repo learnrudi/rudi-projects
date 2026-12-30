@@ -246,7 +246,10 @@ function selectSection(name,rendering=false){
     if(clearLink||history.state?.workforceTab!==name||history.state?.taskLayout!==layout){
       // Keep separate browser tabs independent and never persist a plan or access decision.
       try{
-        history.replaceState({...history.state,workforceTab:name,taskLayout:layout},"",clearLink?location.href.split("#")[0]:undefined);
+        const state={...history.state,workforceTab:name};
+        if(layout)state.taskLayout=layout;
+        else delete state.taskLayout;
+        history.replaceState(state,"",clearLink?location.href.split("#")[0]:undefined);
       }catch{ /* Sandboxed embeds can disable history changes. Navigation still works. */ }
     }
   }
