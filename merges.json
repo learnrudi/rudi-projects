@@ -921,6 +921,12 @@
       "title": "Keep Calendar task titles clickable after closing a day with Escape",
       "merged_at": "2026-12-30T03:41:55Z",
       "merge_commit_sha": "ce302fb5d30cf15f453ff2ffa5a6afcfaffc161b"
+    },
+    {
+      "number": 155,
+      "title": "Combine Workspace design updates and refresh the shared demo editor",
+      "merged_at": "2026-12-30T03:56:24Z",
+      "merge_commit_sha": "75fb91010fba3d941543247fac04709298a044df"
     }
   ]
 }
