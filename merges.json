@@ -903,6 +903,12 @@
       "title": "Check sidebar focus before sending Space in the public demo test",
       "merged_at": "2026-12-30T02:20:49Z",
       "merge_commit_sha": "44aa89a1ee70e22c251bd6fab18b01b471a78cea"
+    },
+    {
+      "number": 152,
+      "title": "Rebuild company demos with the current Workspace editor on every demo release",
+      "merged_at": "2026-12-30T02:32:32Z",
+      "merge_commit_sha": "2a17927af1244e880ea0174c770c27d05e1ab185"
     }
   ]
 }
