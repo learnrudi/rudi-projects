@@ -81,7 +81,11 @@ test("shared portal authenticates both audiences, previews all masks and gates r
   const send=(path,token,body)=>mf.dispatchFetch(origin+path,{method:body?"POST":"GET",headers:{
     "Cf-Access-Jwt-Assertion":token,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
   await files.put(profileKey(digest),"changed");
-  assert.equal((await send(view,b)).status,503);
+  const failure=await send(view,b);
+  assert.equal(failure.status,503);
+  const ref=failure.headers.get("X-Workspace-Reference");
+  assert.match(ref,/^[a-f0-9]{32}$/);
+  assert.ok((await failure.text()).includes(ref));
   await files.put(profileKey(digest),bytes);
   for(const name of ["schema","activity","manager","portal"]){
     const sql=readFileSync(new URL("../"+name+".sql",import.meta.url),"utf8");

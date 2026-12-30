@@ -1,3 +1,4 @@
+import {stampBuild} from "./release-fingerprint.mjs";
 import {build} from "esbuild";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
@@ -28,5 +29,5 @@ export async function portalBundle(){
   const result=await build({entryPoints:[fileURLToPath(new URL("portal-worker.mjs",import.meta.url))],
     absWorkingDir:fileURLToPath(new URL("../",import.meta.url)),bundle:true,write:false,platform:"browser",
     format:"esm",target:"es2022",define:{PORTAL_TEMPLATES:JSON.stringify({editor,viewer,csp,portfolio,portfolioCsp,pdfAsset,workspace})}});
-  return result.outputFiles[0].text;
+  return stampBuild(result.outputFiles[0].text);
 }

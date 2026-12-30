@@ -25,7 +25,7 @@ async function flowCall(name,args={},write=false){
     return data;
   }
   await pending;
-  if(failed)throw Error("Reload the Operation to check your latest saved changes.");
+  if(failed||unsaved)throw Error("Resolve unsaved changes before using workflows.");
   const body=JSON.stringify({name,args:write?{...args,revision}:args});
   const res=await fetch(location.pathname+"/workflows",{...sameOriginPost,
     headers:{"Content-Type":"application/json"},body});

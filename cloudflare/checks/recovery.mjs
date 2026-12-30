@@ -112,6 +112,9 @@ test("bundled Worker blocks signed-in pages, updates, guest and public files unt
   for(const result of [await send("/workspace"),await send("/workspace/api",owner,{}),
       await send("/shared/plans/example"),await visit("/s")]){
     assert.equal(result.status,503);
+    const ref=result.headers.get("X-Workspace-Reference");
+    assert.match(ref,/^[a-f0-9]{32}$/);
+    assert.ok((await result.text()).includes(ref));
     assert.match(result.headers.get("cache-control"),/no-store/);
   }
   await bucket.put(readyKey,crypto.randomUUID());

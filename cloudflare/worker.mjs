@@ -1,3 +1,4 @@
+import {observed} from "./diagnostics.mjs";
 import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
@@ -22,7 +23,7 @@ import {workspaceAction,guestSummary} from "./workspace.mjs";
 import {organizationAccess,guestGrant} from "./workspace-accounts.mjs";
 import {dropsSavedFields,encodePlan,retainTaskLinks} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
-import {decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
+import {invalidPlan,savedPlan,decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
 
 const security={
   "Cache-Control":"private, no-store",
@@ -69,7 +70,7 @@ async function save(request,env,actor,project,tabs){
     const expectedType=env.CLIENT==="rudi-online"||campaign?saved.type:"project";
     const plan=project.role==="owner"?{...input.plan,tasks:keepPrerequisites(saved.tasks,input.plan.tasks,true)}:input.plan;
     next=await decompose(plan,project.slug,expectedType,env.CLIENT==="rudi-online",true);
-  }catch{return reply(400)}
+  }catch(error){return invalidPlan(error,reply)}
   if(project.role==="contributor"){
     // Compare the normalized stored records before allowing any object write.
     const {tasks:edited,sections}=JSON.parse(next.document);
@@ -96,7 +97,7 @@ async function save(request,env,actor,project,tabs){
     }
     const tasks=keepPrerequisites(full.tasks,edited,false);
     if(!tasks)return reply(403);
-    try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch{return reply(400)}
+    try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch(error){return invalidPlan(error,reply)}
   }else{
     if(hosted(env)&&actor.email===env.WORKSPACE_OWNER){
       const existing=JSON.parse(project.document).team;
@@ -122,7 +123,9 @@ async function save(request,env,actor,project,tabs){
   const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision,intake?.guards,
       intake?intakeBindings(env.DB,actor.email,project.slug,revision,intake.bindings):[]):await update.first();
-  return result?.revision===revision?reply(200,JSON.stringify({revision}),"application/json"):reply(409);
+  if(result?.revision!==revision)return reply(409);
+  const response=reply(200,JSON.stringify({revision}),"application/json");
+  return project.role==="owner"?savedPlan(response,next.document):response;
 }
 
 function portal(){
@@ -429,10 +432,7 @@ function page(plan,project,tabs,attributes,choices){
 
 export default {
   scheduled(event,env,ctx){if(isolated(env))return;return whileAvailable(env,()=>scheduled(event,env,ctx))},
-  async fetch(request,env){
-    try{
-      if(isolated(env))return await sandbox(request,env,serve);
-      return await whileAvailable(env,()=>serve(request,env));
-    }catch{return reply(503,"Project temporarily unavailable.")}
-  }
+  fetch:observed("workspace",(request,env)=>isolated(env)?
+    sandbox(request,env,serve):whileAvailable(env,()=>serve(request,env)),
+    reference=>reply(503,"Project temporarily unavailable. Reference "+reference+"."))
 };

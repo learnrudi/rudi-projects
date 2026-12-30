@@ -31,6 +31,13 @@ Overview and Team can move or hide, Open first follows visible tabs, an empty
 navigation is rejected and personal choices leave shared records intact.
 Check fresh opens, direct links, unavailable storage and restricted previews.
 
+## Save recovery and diagnostics
+
+Run `python3 -B test/save_recovery.py` against the loopback Worker and
+`node --test cloudflare/checks/save-recovery.mjs cloudflare/checks/diagnostics.mjs`.
+Check the [private reference and alert procedure](../CLOUDFLARE.md#investigate-a-failed-save)
+on the approved target separately from local simulation.
+
 ## Hosted web builds
 
 Follow [localhost, automatic staging and production approval](web-staging.md).
