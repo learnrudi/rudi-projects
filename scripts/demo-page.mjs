@@ -28,7 +28,9 @@ export function demoGallery(html){
 // Only adapt the empty, public editor template. Never rewrite plan JSON, saved
 // drafts, job roles, storage keys or file types. Stop on a changed template.
 export function demoEditor(html,branded=false){
+  const controls="function renderEditorControls(pristine,phases){";
   const labels=[
+    [controls,controls+"\n  renderTaskCompletion();"],
     ["Employees","People"],["Proposed AI teammates","AI teammates"],
     [brand.name+" · Sign in to save a private copy","Sign in to save a private copy"],
     ["Choose a starting point. Add your team and set the timeline.","Explore the editable examples or start your own plan. Changes stay in this browser until you save online."]
@@ -39,7 +41,7 @@ export function demoEditor(html,branded=false){
     ['window.open(workspaceAPI+"/save",','window.open(workspaceAPI+"/save/demo",']
   );
   for(const [from,to] of labels){
-    if(html.split(from).length!==2)throw Error("Check the public editor label "+from);
+    if(html.split(from).length!==2)throw Error("Check the public editor template "+from);
     html=html.replace(from,()=>to);
   }
   return html;

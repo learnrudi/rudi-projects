@@ -248,6 +248,8 @@ only during authorized work. A profile grants no access or execution.
 
 ## Explore the examples
 
+In the public demo, select **Personal** to try personal tasks, projects and daily routines. They stay in this browser profile, where anyone using the profile can see them. They are excluded from Work and **Save online**. Select **Work** to return to the previous view. In an editable sample’s **Tasks** list, check a task to complete it or uncheck it to restore its previous status. Select the title to open the task sidebar.
+
 [Try the public demo](https://demo.workspace.learnrudi.com/) without signing in. The homepage and [Workspace Overview](https://demo.workspace.learnrudi.com/workspace) show the same sample organization. Switch to **My work** to see assigned tasks and supervised AI teammates. Change the sample profiles under **Settings**. Choose **Portfolio** to browse Projects, Campaigns and Operations, **Team** to open a profile or **+ New** to start a browser draft. New drafts appear in the current tab’s Portfolio. Keep the draft URL or export a copy before closing the tab.
 
 | Plan | What to try |
