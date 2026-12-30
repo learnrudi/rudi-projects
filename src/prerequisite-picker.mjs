@@ -57,7 +57,7 @@ function watchPrerequisites(){
 // Explain a refused link in the form. The save itself checks again.
 async function checkPrerequisites(next){
   await pending;
-  if(failed)throw Error("This plan is no longer connected. Save a copy, then reload before changing links.");
+  if(failed||unsaved)throw Error("Resolve unsaved changes before changing links.");
   await askProjects("/check",{revision,plan:next});
 }
 

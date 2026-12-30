@@ -1,3 +1,4 @@
+import {stampBuild} from "./release-fingerprint.mjs";
 import {workspacePage,workspaceAssets} from "./workspace-assets.mjs";
 import {build as bundle} from "esbuild";
 import {pdfAsset,pdfPolicy} from "../src/pdf-assets.mjs";
@@ -32,7 +33,7 @@ export async function workerBundle(){
       WORKSPACE_SIGN_IN:JSON.stringify(signInHTML),PORTAL_HTML:JSON.stringify(portalHTML),
       PORTAL_HASH:JSON.stringify(portalHash),PROJECTS_EDITOR:JSON.stringify(template),PROJECTS_SCRIPT_HASH:JSON.stringify(scriptHash)}
   });
-  return result.outputFiles[0].text;
+  return stampBuild(result.outputFiles[0].text);
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

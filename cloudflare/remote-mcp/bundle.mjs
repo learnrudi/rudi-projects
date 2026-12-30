@@ -1,3 +1,4 @@
+import {stampBuild} from "../release-fingerprint.mjs";
 import {build} from "esbuild";
 import {fileURLToPath} from "node:url";
 
@@ -10,5 +11,5 @@ export async function bundleMcp(entry){
   });
   const inputs=Object.keys(result.metafile.inputs);
   if(inputs.includes(entry==="pilot"?"hosted.mjs":"synthetic.mjs"))throw Error("Mixed staging and hosted sources.");
-  return result.outputFiles[0].text;
+  return stampBuild(result.outputFiles[0].text);
 }

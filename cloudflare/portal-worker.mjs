@@ -1,3 +1,4 @@
+import {observed} from "./diagnostics.mjs";
 import {addSignin,membership,organization} from "./portal-memberships.mjs";
 import {linkOwner} from "./workspace-summary.mjs";
 import {editPerson} from "./portal-directory.mjs";
@@ -8,7 +9,7 @@ import {managePlan} from "./manager.mjs";
 import {recordSave,history} from "./activity.mjs";
 import {dropsSavedFields,encodePlan} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
-import {checksum,decompose,hydrate,maxBody,readFileBytes,storeFiles} from "./storage.mjs";
+import {invalidPlan,savedPlan,checksum,decompose,hydrate,maxBody,readFileBytes,storeFiles} from "./storage.mjs";
 import {initiativeAccess,sharedInitiatives} from "./portal-grants.mjs";
 import {ownerDashboard,ownerLibrary,viewerDashboard} from "./portal-workspace.mjs";
 import {ownerProjects,portfolioPage,workspaceLinks} from "./portal-schedules.mjs";
@@ -70,7 +71,7 @@ async function save(request,env,actor,record,{slug,client,origin}){
     if(dropsSavedFields(saved,input))return reply(409);
     const tasks=keepPrerequisites(saved.tasks,input.plan.tasks,true);
     next=await decompose({...input.plan,tasks},slug);
-  }catch{return reply(400)}
+  }catch(error){return invalidPlan(error,reply)}
   await storeFiles(env.FILES,next.files);
   const revision=crypto.randomUUID();
   const update=env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
@@ -78,7 +79,7 @@ async function save(request,env,actor,record,{slug,client,origin}){
     (SELECT 1 FROM members WHERE project=projects.slug AND email=? AND role='owner' AND enabled=1) RETURNING revision`)
     .bind(next.document,revision,actor.sub,new Date().toISOString(),slug,client,record.revision,actor.email);
   const saved=await recordSave(env.DB,update,record,next.document,revision);
-  return saved?.revision===revision?json({revision}):reply(409);
+  return saved?.revision===revision?savedPlan(json({revision}),next.document):reply(409);
 }
 
 async function ownerPage(request,env,actor,record,path,config){
@@ -262,10 +263,10 @@ async function serve(request,env){
   if(dest.page==="view")return reply(200,renderView(config,record,dest.private,tabs,dest.bits,dest.guest),"text/html; charset=utf-8");
   return reply(404);
 }
-export default {async fetch(request,env){
+export default {fetch:observed("portal",async(request,env)=>{
   try{return await whileAvailable(env,()=>serve(request,env))}
   catch(error){
-    if(request.method==="POST"&&error.message?.includes("Review portal team"))return json({reason:"reviewTeam"},409);
-    return reply(503,"Workspace temporarily unavailable.");
+    if(request.method==="POST"&&error?.message?.includes("Review portal team"))return json({reason:"reviewTeam"},409);
+    throw error;
   }
-}};
+},reference=>reply(503,"Workspace temporarily unavailable. Reference "+reference+"."))};

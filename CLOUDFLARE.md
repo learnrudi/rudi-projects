@@ -1,5 +1,55 @@
 # RUDI Workspace on Cloudflare
 
+## Investigate a failed save
+
+Use the support reference displayed in the editor or the
+`X-Workspace-Reference` response header. A reference identifies a request.
+It grants no access. Start in that deployment's private application logs.
+Match the reference and release to the tested Worker. The diagnostic release
+is the first 20 hex characters of the SHA-256 of the unmarked bundle with
+the original placeholder intact. Deployment verification continues to use
+the separate full digest of the final bundle.
+
+`workspace.failure` events contain the server time in milliseconds, service,
+route category, release fingerprint, status, safe error class, random reference
+and duration in milliseconds. The application omits the URL, identity, request
+content and raw exception. An MCP tool error inside a successful transport
+has logical status 500. A returned 5xx without an exception has class
+`unavailable`. Rejected saves are warnings. Count size, conflict, validation
+and access outcomes separately from service failures. A missing log entry
+never proves a write failed. Verify the current revision before retrying.
+
+### Rehearse the alert and recovery
+
+The proposed defaults for review are seven days of restricted event retention
+and the on-duty Workspace operator as first responder. Confirm the named duty
+owner, private destination, retention and provider metadata controls before
+enabling delivery. Verify what the platform itself collects separately. This
+code neither configures Cloudflare nor subscribes a responder.
+
+Run `node cloudflare/incident-monitor.mjs` with a chronological JSON line
+stream of just the normalized application events for **one deployment**.
+Never pipe raw invocation logs or customer payloads. The process keeps
+only an in-memory window. It writes an alert to stdout on the third distinct
+5xx reference for one service and route in five minutes. Check the affected
+build, hold rollout and follow the approved recovery procedure. No alert
+authorizes rollback.
+
+For recovery, exercise the affected route with an authorized synthetic record.
+Verify the operation and read back any save. Feed one trusted
+`workspace.probe` event per verified success using the same service and route,
+the measured release, HTTP status and numeric time in milliseconds. Two
+successes on the same release at different times within five minutes, with
+no intervening failure, emit one recovery. Silence, a restart and ordinary
+HTTP 200 responses are insufficient. Reconcile active incidents manually
+after a restart. An approved integration must supply the event stream, probes,
+delivery and durable incident state.
+
+Run `node --test cloudflare/checks/diagnostics.mjs cloudflare/checks/save-recovery.mjs`
+and `python3 -B test/save_recovery.py` before rollout. On an authorized isolated
+deployment, inject a temporary failure, correlate the private event and build,
+check notification delivery, confirm redaction and verify recovery.
+
 Start with [the web release workflow](docs/web-staging.md) for localhost,
 automatic staging and the one-time production approval.
 

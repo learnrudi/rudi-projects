@@ -1,4 +1,5 @@
 import {createRemoteJWKSet,jwtVerify} from "jose";
+import {observed} from "../diagnostics.mjs";
 import {respond} from "./server.mjs";
 
 let keys;
@@ -19,7 +20,7 @@ export function reply(status,extra={}){
 }
 
 export function endpoint(host,authorize,serve){
-  return {async fetch(request,env){
+  return {fetch:observed("read-mcp",async(request,env,ctx,report)=>{
     const url=new URL(request.url);
     if(url.href!=="https://"+host+"/mcp")return reply(404);
     const origin=request.headers.get("Origin");
@@ -29,13 +30,11 @@ export function endpoint(host,authorize,serve){
     if(!authorize(env,user))return reply(403);
     if(request.method!=="POST")return reply(405,{Allow:"POST"});
     if(Number(request.headers.get("Content-Length"))>32768)return reply(413);
-    try{
-      const result=await serve(env,user,source=>respond(request,source));
-      const headers=new Headers(result.headers);
-      headers.set("Cache-Control","private, no-store");
-      headers.set("X-Content-Type-Options","nosniff");
-      headers.delete("Access-Control-Allow-Origin");
-      return new Response(result.body,{status:result.status,headers});
-    }catch{return reply(503)}
-  }};
+    const result=await serve(env,user,source=>respond(request,source,report));
+    const headers=new Headers(result.headers);
+    headers.set("Cache-Control","private, no-store");
+    headers.set("X-Content-Type-Options","nosniff");
+    headers.delete("Access-Control-Allow-Origin");
+    return new Response(result.body,{status:result.status,headers});
+  },()=>reply(503))};
 }

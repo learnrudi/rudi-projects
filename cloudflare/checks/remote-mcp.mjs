@@ -225,7 +225,9 @@ test("owner MCP enforces live tab access and separates owner status from content
   assert.equal((await db.prepare("SELECT revision FROM projects").first()).revision,revision);
   const bucket=await mf.getR2Bucket("FILES");
   await bucket.put(holdKey,crypto.randomUUID());
-  assert.equal((await send(await token())).status,503);
+  const failure=await send(await token());
+  assert.equal(failure.status,503);
+  assert.match(failure.headers.get("X-Workspace-Reference"),/^[a-f0-9]{32}$/);
 });
 
 test("RUDI portfolio returns the same ten initiatives across pages, including originals and client labels",async t=>{

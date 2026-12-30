@@ -3,6 +3,15 @@ import {validatePlan} from "../src/plan.mjs";
 export const maxBody=4_100_000;
 export const maxRow=1_800_000;
 const encoder=new TextEncoder();
+class PlanSizeError extends Error {}
+export function invalidPlan(error,reply){
+  if(!(error instanceof PlanSizeError))return reply(400);
+  return reply(413,JSON.stringify({reason:error.message}),"application/json");
+}
+export function savedPlan(response,document){
+  if(encoder.encode(document).length>=maxRow*0.9)response.headers.set("X-Workspace-Size","near-limit");
+  return response;
+}
 
 export async function checksum(bytes){
   const hash=await crypto.subtle.digest("SHA-256",bytes);
@@ -19,8 +28,8 @@ export function fileKey(slug,digest){
 export async function decompose(input,slug,expectedType="project",online=false,listed=false){
   if(input?.automation!==undefined)throw Error("Portable workflows require a separate import.");
   const plan=validatePlan(input,listed);
-  if(plan.type!==expectedType||encoder.encode(JSON.stringify(plan)).length>maxBody-256)
-    throw Error("Unsupported project or size");
+  if(plan.type!==expectedType)throw Error("Unsupported project or size");
+  if(encoder.encode(JSON.stringify(plan)).length>maxBody-256)throw new PlanSizeError("body");
   const files=new Map();
   for(const item of plan.library?.items??[]){
     if(!item.filename)continue;
@@ -35,7 +44,7 @@ export async function decompose(input,slug,expectedType="project",online=false,l
     delete item.data;
   }
   const document=JSON.stringify(plan);
-  if(encoder.encode(document).length>maxRow)throw Error("Project metadata is too large");
+  if(encoder.encode(document).length>maxRow)throw new PlanSizeError("metadata");
   return {document,files};
 }
 

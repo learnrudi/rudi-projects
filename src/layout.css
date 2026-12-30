@@ -233,7 +233,9 @@ body:has(dialog[open]) {overflow:hidden}
 #notice {position:fixed;z-index:8;bottom:15px;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:9px;background:var(--ink);color:var(--paper);box-shadow:0 4px 16px #0F111522;font-size:13px;max-width:95vw;width:max-content}
 #notice:not([hidden]) {display:flex;align-items:center;gap:18px}
 #undo {min-height:var(--control);color:var(--teal);font-weight:650;padding:3px}
-#storageNote {max-width:640px}
+#storageNote {max-width:640px;overflow-wrap:anywhere}
+#retrySave {margin-inline-start:8px;min-height:32px;color:var(--ink);text-decoration:underline}
+@media (pointer:coarse) {#retrySave {min-height:44px}}
 header .actions #onlineAction {width:auto;flex:none;color:var(--action);font-size:13px;font-weight:600;padding:0 9px;min-height:var(--control);white-space:nowrap;border:0;background:transparent;border-radius:6px}
 header .actions #onlineAction:hover {background:var(--active-wash)}
 .branded header .actions #onlineAction {color:var(--brand-foreground)}

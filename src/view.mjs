@@ -116,9 +116,15 @@ async function portableSnapshot(current=plan){
   });
   return {copy:{...current,library:{...current.library,items}},linked};
 }
+function copyWarning(message){
+  if(shared&&saveProblem){
+    showSaveProblem();
+    get("storageNote").prepend(message+" ");
+  }else storageMessage(message,true);
+}
 function reportLinked(count){
-  if(count)storageMessage("Your copy has every edit, but "+(count===1?"1 file":count+" files")+
-    " couldn’t be loaded and will open as a link after sign-in.",true);
+  if(count)copyWarning("Your copy has every edit, but "+(count===1?"1 file":count+" files")+
+    " couldn’t be loaded and will open as a link after sign-in.");
 }
 async function saveCopy() {
   try {
@@ -139,7 +145,7 @@ async function saveCopy() {
     notice("Check Downloads for your editable copy.");
     reportLinked(linked);
   } catch {
-    storageMessage("The download could not start. Keep this tab open and try Save copy again.",true);
+    copyWarning("The download could not start. Keep this tab open and try Save copy again.");
   }
 }
 
