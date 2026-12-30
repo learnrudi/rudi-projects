@@ -1,7 +1,7 @@
 // Log only product-defined values. Never forward exceptions, URLs, headers,
 // account identifiers, plan data or caller-supplied correlation IDs.
-const release="__WORKSPACE_BUILD_DIGEST__";
-function category(request){
+export const release="__WORKSPACE_BUILD_DIGEST__";
+export function category(request){
   const {pathname}=new URL(request.url);
   if(pathname==="/mcp")return "mcp";
   if(/^\/(?:projects\/[\w-]+|(?:workspace|shared)\/plans\/w-[a-f0-9]{64})$/.test(pathname))
@@ -17,7 +17,7 @@ function errorClass(error){
   if(error instanceof RangeError)return "range";
   return "unexpected";
 }
-function rejection(status){
+export function rejection(status){
   if(status===409||status===412)return "conflict";
   if(status===413)return "size";
   if([401,403,404,410].includes(status))return "access";

@@ -138,7 +138,52 @@ Do not export or back up this store into a location with broader access or
 a longer retention policy. The collector does not set provider log retention
 or control filesystem snapshots.
 
-## Activation gates
+## Continuous monitoring on web staging
+
+With approval, the staging web Worker runs a fixed internal list operation
+every minute. It checks the recovery markers, sample account access, deployed
+build, owner role and seeded plan. Only a platform scheduled event can do
+this. HTTP requests still require the existing signed identity. No sign-in
+credential is stored. This check exercises application and storage code
+inside the Worker. Browser sign-in, outbound delivery, portal and MCP
+availability need separate verification.
+
+A fresh heartbeat enables best-effort capture of web staging failures.
+The private staging bucket holds only timing, release, reference, fixed
+categories and status in `stage-health/v1/events/`. A successful check
+records the synthetic result without any plan content. The checkpoint at
+`stage-health/v1/current` contains the latest check, build, observation
+cutoff, per-route state and recent transitions. The next tick processes
+observations through the prior 30-second cutoff. Three distinct 5xx results
+within five minutes open one incident per route. Only the workspace API
+gets automatic recovery from two healthy list checks on the same release.
+Other routes, including saves, require separate investigation. An old
+heartbeat indicates a coverage gap. A storage outage can stop both probes
+and capture. No alert delivery is configured.
+
+Each tick removes observations and transitions that have reached seven
+days and clears old failure details. A private R2 expiry rule on just
+`stage-health/v1/` provides fallback cleanup after a stopped schedule.
+Provider deletion can lag. The rule leaves file storage, recovery markers,
+drill replay protection and provider logging settings unchanged.
+
+### Staging operator checks
+
+1. Run `node --test cloudflare/checks/stage-health.mjs` with the locked
+   dependencies. Confirm the merged main CI artifact, receipt, deployed
+   bytes, isolated bindings, Access gate, empty schedule and unused prefix.
+2. Keep all existing R2 rules. Add the seven-day prefix rule only to the
+   verified web staging bucket and read it back. Stop on drift. Set the
+   verified web staging Worker's schedule to `* * * * *` and read it back.
+3. Verify two distinct automatic ticks against the accepted build, inspect
+   the matching private observations, check the accessible time window and
+   verify no email binding. No live fault injection is needed.
+4. To stop, after authorization remove only the matching web staging
+   trigger, verify no new ticks after propagation and let the heartbeat
+   age out for five minutes. Leave the scoped expiry rule in place. Keep
+   the ordinary staging updater and the production schedule intact.
+
+## Activation gates for production
 
 Keep rollout on hold pending separate approval of the exact target, named
 first responder, restricted store, trusted log and probe producers, retention
