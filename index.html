@@ -9603,7 +9603,7 @@ function selectCalendarDay(date,items,task=null){
   calendarState.day=date;
   for(const day of calendarRoot.querySelectorAll(".calDay"))
     day.setAttribute("aria-pressed",String(day.dataset.date===date));
-  calendarDayView={date,ids:items.map(item=>item.id),direct:!!task};
+  calendarDayView={date,ids:items.map(item=>item.id),direct:!!task,opener:document.activeElement};
   if(task)showTask(task);
   else openCalendarDay();
 }
@@ -9645,9 +9645,12 @@ function calendarBackAction(task){
   content.prepend(back);
 }
 function closeCalendarDay(id){
-  const {date,direct}=calendarDayView;
+  const {date,direct,opener}=calendarDayView;
   calendarDayView=null;
   content.querySelector(".calDayList")?.remove();
+  // The native close event runs after focus returns to the opener. Keep
+  // any newer keyboard selection the user has already made in the grid.
+  if(document.activeElement!==opener&&calendarRoot.contains(document.activeElement))return;
   const day=calendarRoot.querySelector('.calDay[data-date="'+date+'"]');
   if(!day||day.disabled)return focusCalendarItem(id);
   const entry=direct&&[...day.parentElement.querySelectorAll(".calSummary")].find(el=>el.dataset.item===id);
