@@ -5,16 +5,96 @@ let viewerPermissions=null;
 const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
   previewSession?.hosted?"Team profile":projectRoles[member.access?.role]??"No profile";
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
+function settingsDraft(form){
+  const controls=form.querySelectorAll("input,textarea,select,.assignmentBadge");
+  return JSON.stringify([
+    ...Array.from(controls,item=>[item.id,item.getAttribute("aria-label"),item.value,item.checked]),
+    form.querySelector("#finishHint")?.textContent,
+    form.querySelector(".brandSample img")?.src
+  ]);
+}
+
+// Only sections opened from Settings return there. Direct shortcuts stay independent.
+function settingsSection(event,open){
+  const trigger=event.currentTarget.getAttribute("aria-label");
+  const scroll=panel.scrollTop;
+  const stop=open();
+  const controller=new AbortController();
+  const {signal}=controller;
+  const form=content.querySelector("form");
+  const before=form&&settingsDraft(form);
+  if(form)taskReview={
+    dirty:()=>settingsDraft(form)!==before,busy:()=>form.hasAttribute("aria-busy"),
+    message:"Discard unsaved changes in "+get("detail-title").textContent+"?"
+  };
+  const head=get("eyebrow");
+  head.replaceChildren();
+  const back=action(head,overviewType()+" settings",()=>{if(leaveTask(true))returnToSettings()},"settingsBack");
+  back.setAttribute("aria-label","Back to "+overviewType().toLowerCase()+" settings");
+  back.focus({preventScroll:true});
+  function dispose(){
+    controller.abort();
+    stop?.();
+    if(history.state?.settingsSection)history.back();
+  }
+  function returnToSettings(){
+    dispose();
+    projectAccessSettings();
+    panel.scrollTop=scroll;
+    Array.from(content.querySelectorAll("button")).find(item=>item.getAttribute("aria-label")===trigger)?.focus({preventScroll:true});
+  }
+  form?.querySelector(".cancel")?.addEventListener("click",event=>{
+    event.stopImmediatePropagation();
+    back.click();
+  },{capture:true,signal});
+  // Repeated Escape can produce a non-cancelable native dialog close.
+  // Check now can also move focus to the body while its button is disabled.
+  window.addEventListener("keydown",event=>{
+    if(event.key!=="Escape"||event.defaultPrevented||event.isComposing||!panel.open||
+      (event.target!==document.body&&!panel.contains(event.target)))return;
+    event.preventDefault();
+    if(!event.repeat)back.click();
+  },{signal});
+  panel.addEventListener("cancel",event=>{
+    // The shared dialog handler has already checked for unsaved changes.
+    if(event.defaultPrevented)return;
+    event.preventDefault();
+    returnToSettings();
+  },{signal});
+  panel.addEventListener("close",()=>{
+    if(!panel.open||!back.isConnected)dispose();
+  },{signal});
+  // A same-document entry keeps browser Back inside the current initiative.
+  function remember(){
+    try{history.pushState({...history.state,settingsSection:true},"")}
+    catch{ /* The visible Back control also works in restricted file previews. */ }
+  }
+  remember();
+  window.addEventListener("popstate",()=>{
+    if(!panel.open||!back.isConnected)return;
+    if(leaveTask(true))returnToSettings();
+    else remember();
+  },{signal});
+}
+
 function projectAccessSettings(){
   const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
-  showPanel(plan.name,overviewType()+" settings",hint,palette[0][0]);
-  const links=add(content,"div","controls");
-  action(links,"Dates & brief",()=>showProject());
-  action(links,"Customize tabs",customizeTabs);
-  action(links,"Branding",workspaceSettings);
-  action(links,"Task Manager",openManager);
-  connectionSummary(content);
+  showPanel(plan.name,overviewType()+" settings","",palette[0][0]);
+  const links=add(content,"div","settingsLinks");
+  function link(label,description,open){
+    const item=button(links,"",label,event=>settingsSection(event,open));
+    add(item,"strong","",label);
+    const detail=add(item,"small","",description);
+    detail.id="settingsHint"+links.childElementCount;
+    item.setAttribute("aria-describedby",detail.id);
+  }
+  link("Dates & brief","Schedule, objective and success measure",showProject);
+  link("Customize tabs","Work views, opening view and shared tabs",customizeTabs);
+  link("Branding","Name, logo and colors",workspaceSettings);
+  link("Task Manager","Read-only report of progress, blockers and handoffs",openManager);
+  connectionSummary(content,event=>settingsSection(event,connectionSettings));
   add(content,"h3","","Team access");
+  add(content,"p","helper",hint);
   const people=plan.team.filter(m=>m.type==="human");
   if(viewerPermissions)action(content,"Manage access by email",()=>viewerPermissions());
   if(!people.length&&!viewerPermissions)add(content,"p","helper","Add a person to configure project access.");

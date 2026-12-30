@@ -1,14 +1,19 @@
-.brandEditor .brandLabel {grid-column:1/-1;font-size:12px;font-weight:600;margin-bottom:-5px}
 .brandEditor>.textAction {grid-column:1/-1;justify-self:start;margin:0;min-height:40px}
 .brandEditor .editActions {flex-wrap:wrap}
 .brandEditor .editActions .textAction {order:-1;margin:0 auto 0 0}
-.brandEditor input[type=color] {padding:3px 0;cursor:pointer}
-.brandEditor input[type=file] {height:auto;padding:6px 0}
-.brandSample {grid-column:1/-1;border-radius:6px;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
+.brandEditor .brandColor {display:flex;align-items:center;gap:8px;font:13px var(--mono);border-bottom:1px solid var(--line)}
+.brandColor input[type=color] {cursor:pointer;width:var(--control);height:var(--control);padding:2px;border:0}
+.brandEditor input[type=file] {height:auto;padding:4px 0;overflow:hidden;text-overflow:ellipsis}
+.brandEditor input::file-selector-button {font:inherit;font-weight:600;min-height:var(--control);cursor:pointer;color:var(--action);background:var(--wash);border:0;border-radius:6px;padding:0 10px;margin-right:10px}
+.brandSample {grid-column:1/-1;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.brandBanner,.brandTabs {display:flex;align-items:center;gap:14px;padding:0 12px}
+.brandBanner {min-height:52px;font-size:15px}
+.brandBanner :is(strong,span),.brandName {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandBanner strong:not(:only-child),.brandName {max-width:38%}
 .brandSample img,.branded header .wordmark {width:68px;height:27px;object-fit:contain;object-position:left center;flex:none}
-.brandSample i {width:26px;height:6px;margin-left:auto;flex:none}
-.brandSample strong,.brandName {max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brandSample span {min-width:0}
+.brandTabs {min-height:42px;color:var(--sub)}
+.brandTabs strong {line-height:39px;border-bottom:3px solid;color:var(--ink)}
+.brandTabs span:last-child {margin-left:auto;font-size:12px;font-weight:600;padding:4px 8px;border-radius:5px}
 .brandName {font-weight:650}
 .branded {--brand-h:52px;--blue:var(--brand-link,#254fd4);--deep-teal:var(--brand-link,#17756d)}
 .branded header {position:relative;isolation:isolate;z-index:6}

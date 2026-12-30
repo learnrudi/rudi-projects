@@ -16,6 +16,14 @@ selected date on new tasks and meetings, and verify return focus, unsaved
 draft protection and read-only access. After Escape returns focus to a
 date, click a task title and the overflow button on that date. Confirm the
 title opens the task and the overflow button opens the full day list.
+Run `python3 -B test/task_review.py` and check the bottom action row on short
+tasks, long subtasks and open Comments. Verify that every button remains
+reachable while scrolling and that the last field can scroll above the row.
+
+Run `python3 -B test/initiative_settings.py` in Chrome and WebKit. Check
+return focus, browser Back, Escape, canceled discards, failed validation,
+the Branding preview and direct shortcuts. Verify that the Activity log hint
+appears only for hosted owners with the log enabled.
 
 ## Hosted web builds
 

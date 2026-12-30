@@ -113,7 +113,15 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   .taskReview .taskDocHint {font-size:13px}
   .taskReview .editInfo:not(:empty) {margin:8px 0}
   .taskReview .editInfo.warning {color:#a23b2a}
-  #panel.taskReview .editActions {padding-block:10px;bottom:0}
+  /* Let short forms fill the drawer and longer forms scroll behind the actions. */
+  #panel.taskReview[open]:has(form.taskEditor) {display:flex;flex-direction:column}
+  #panel.taskReview:has(form.taskEditor) .panelbody {padding-bottom:0}
+  #panel.taskReview:has(form.taskEditor) :is(.panelbody,#content,form.taskEditor) {
+    display:flex;flex-direction:column;flex:1 0 auto
+  }
+  #panel.taskReview form.taskEditor > .editActions {
+    align-self:stretch;margin-top:auto;padding-block:10px max(10px,env(safe-area-inset-bottom))
+  }
 }
 @media screen and (max-width:480px){
   #panel.taskReview:not(.memberDrawer) {width:100vw}
