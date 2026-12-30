@@ -945,6 +945,12 @@
       "title": "Use the open copy for Task Manager in sample Settings",
       "merged_at": "2026-12-30T14:50:28Z",
       "merge_commit_sha": "913be98d4a2373a6727b58a4c2de711659621dd8"
+    },
+    {
+      "number": 160,
+      "title": "Let every initiative tab move, hide or open first",
+      "merged_at": "2026-12-30T16:31:29Z",
+      "merge_commit_sha": "c81dd9afffc46c1cb7c384aa233d83d032daedbf"
     }
   ]
 }
