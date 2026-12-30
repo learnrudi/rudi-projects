@@ -34,13 +34,13 @@ function checkRegistration(registration,approval){
     throw Error("Unverified recovery custody owner or operator");
 }
 
-function checkExpiry(approval){
+export function checkCustodyExpiry(approval){
   if(!Number.isSafeInteger(approval?.expiresAt)||Date.now()>=approval.expiresAt)
     throw Error("Missing or expired recovery custody approval");
 }
 
 function checkApproval(approval,expected){
-  checkExpiry(approval);
+  checkCustodyExpiry(approval);
   if(!exact(expected,provenanceFields)||!provenanceFields.every(key=>opaque(expected[key]))||
       expected.organization!=="rudi"||!/^[a-z0-9-]+$/.test(expected.project)||
       !hash.test(expected.digest)||!hash.test(expected.checkpoint)||
@@ -54,7 +54,24 @@ function checkApproval(approval,expected){
 }
 
 function parse(bytes){
-  try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))}
+  try{
+    const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+    const value=JSON.parse(text);
+    // Count property tokens in valid JSON, including escaped keys. Any
+    // duplicate discarded by JSON.parse leaves more tokens than properties.
+    const fields=text.matchAll(/"(?:[^"\\]|\\.)*"\s*(:)?/g);
+    let count=0;
+    for(const token of fields)if(token[1])count++;
+    const objects=[value];
+    while(objects.length){
+      const item=objects.pop();
+      if(!item||typeof item!=="object")continue;
+      if(!Array.isArray(item))count-=Object.keys(item).length;
+      objects.push(...Object.values(item));
+    }
+    if(count!==0)throw Error();
+    return value;
+  }
   catch{throw Error("Invalid recovery custody JSON")}
 }
 
@@ -74,7 +91,7 @@ export async function verifyRecoveryCustody(input){
     throw Error("Recovery custody retained evidence differs");
   const digest=await checksum(files.copy);
   if(digest!==expected.digest)throw Error("Recovery custody copy checksum differs");
-  checkExpiry(approval);
+  checkCustodyExpiry(approval);
   return Object.freeze({digest,bytes:files.copy.length});
 }
 

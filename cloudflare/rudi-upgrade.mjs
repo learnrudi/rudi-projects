@@ -2,6 +2,7 @@
 // authority to stop writers, create an approval, start a proxy or send mail.
 import {openD1Upgrade} from "./d1-rollout.mjs";
 import {servingEpoch} from "./recovery-gate.mjs";
+import {checkCustodyExpiry} from "./recovery-custody.mjs";
 import {recoveryOperator} from "./recovery-operator.mjs";
 import {inventory} from "./recovery-files.mjs";
 import {evidenceHash,legacyFingerprint,readPoint,verifyDisabled,verifyPointFiles,verifySource} from "./rudi-upgrade-evidence.mjs";
@@ -47,6 +48,8 @@ export async function openRudiUpgrade({operator,readRegistration,bindings,mainte
   // The evidence and DDL must share the same sequence of D1 bookmarks.
   const primary={prepare:sql=>session.prepare(sql),batch:async statements=>{
     await check();
+    // No asynchronous work between the approval check and dispatch.
+    checkCustodyExpiry(checked.approval);
     return session.batch(statements);
   }};
   const pinnedDB={withSession(mode){
@@ -83,7 +86,13 @@ export async function openRudiUpgrade({operator,readRegistration,bindings,mainte
     if(confirmed.proof!==proof)throw Error("Migration evidence changed after review");
     if(before.version<2){
       try{await migration.apply(before.schemaProof,version=>beforeStep(state,before.origin,version))}
-      catch(error){await check();throw error}
+      catch(error){
+        // A failed D1 batch is normally diagnosed by schema readback. Surface
+        // the original hold instead when local approval expired at dispatch.
+        await check();
+        checkCustodyExpiry(checked.approval);
+        throw error;
+      }
     }
     return finish(state,operator,before.origin);
   }

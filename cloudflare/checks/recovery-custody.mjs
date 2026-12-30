@@ -83,6 +83,19 @@ test("the authorized operator, owning organization and independently current sco
     point:{...approval.point,id:"1234"}}}),/scope differs/);
 });
 
+test("retained metadata rejects conflicting duplicate fields even with escaped keys",async t=>{
+  const {input,manifest,checkpoint}=await fixture(t);
+  const original=JSON.stringify(input.expected);
+  await privateFile(manifest,'{"sourceRevision":"older",'+original.slice(1));
+  await assert.rejects(verifyRecoveryCustody(input),/Invalid recovery custody JSON/);
+  await privateFile(manifest,JSON.stringify(input.expected,null,2));
+  const point=JSON.stringify(input.approval.point);
+  await privateFile(checkpoint,'{"\\u0069d":"other",'+point.slice(1));
+  await assert.rejects(verifyRecoveryCustody(input),/Invalid recovery custody JSON/);
+  await privateFile(checkpoint,point);
+  assert.equal((await verifyRecoveryCustody(input)).digest,input.expected.digest);
+});
+
 test("altered or missing retained evidence is refused without disclosing local paths",async t=>{
   const {input,bytes,copy,manifest,checkpoint}=await fixture(t);
   const {approval,expected}=input;

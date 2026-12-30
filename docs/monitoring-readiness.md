@@ -107,9 +107,13 @@ outbox rows seven days after their transition timestamps. It uses secure
 deletion within the SQLite store. It also removes expired probe
 and failure details from open state. Only an opaque incident ID and its service
 and route remain for an incident that outlasts the window. A later recovery
-can still use that ID even when the alert has expired from capture. Expiry
-runs on intake, capture or maintenance. A quiet or stopped collector needs
-an independently approved maintenance runner before any live retention claim.
+can still use that ID even when the alert has expired from capture.
+
+Intake, capture and maintenance finalize pending events in completion order
+before removing expired data. Capture reads bounded pages through its initial
+finalization time so a slow output stream does not hold a database cursor.
+A quiet or stopped collector needs an independently approved maintenance
+runner before any live retention claim.
 Do not export or back up this store into a location with broader access or
 a longer retention policy. The collector does not set provider log retention
 or control filesystem snapshots.

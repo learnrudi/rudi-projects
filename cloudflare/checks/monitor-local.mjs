@@ -315,6 +315,57 @@ test("macOS allowing ACLs are rejected even when the store still has owner-only 
   });
 
 
+test("restart finalizes slow failures before expiring their original diagnostics",t=>{
+  const f=fixture(t,epoch+36_000);
+  for(const id of [1,2,3]){
+    assert.equal(f.store.recordDiagnostic(diagnostic(epoch,id,{durationMs:35_000})),"accepted");
+  }
+  f.restart();
+  f.time=epoch+retentionMs;
+  const [alert]=f.capture();
+  assert.equal(alert.event,"alert");
+  assert.equal(alert.time,epoch+35_000);
+  assert.equal(f.inspect("SELECT count(*) AS n FROM monitor_events")[0].n,0);
+  f.time=epoch+retentionMs+35_000;
+  assert.deepEqual(f.capture(),[]);
+});
+
+test("a slow intervening failure prevents false recovery after seven days offline",t=>{
+  const f=fixture(t);
+  for(const id of [1,2,3])f.store.recordDiagnostic(diagnostic(epoch,id));
+  f.time=epoch+36_000;
+  assert.equal(f.store.recordVerifiedProbe(healthy(epoch+34_000,4)),"accepted");
+  assert.equal(f.store.recordDiagnostic(diagnostic(epoch,5,{durationMs:35_000})),"accepted");
+  assert.equal(f.store.recordVerifiedProbe(healthy(epoch+36_000,6)),"accepted");
+  f.restart();
+  f.time=epoch+retentionMs;
+  assert.deepEqual(f.capture(),[]);
+  assert.deepEqual({...f.inspect("SELECT last_failure,probe_time FROM monitor_incidents")[0]},
+    {last_failure:epoch+35_000,probe_time:epoch+36_000});
+});
+
+test("a paused capture releases its read lock and excludes newer transitions across pages",t=>{
+  const f=fixture(t);
+  const db=new DatabaseSync(f.path);
+  try{
+    const add=db.prepare("INSERT INTO monitor_capture VALUES(?,?,?,?,?,?,?)");
+    for(let i=1;i<=130;i++)add.run(ref(i),"alert","workspace","save",current,epoch,ref(i));
+  }finally{db.close()}
+  f.time=epoch+reorderMs;
+  const other=openMonitor(f.directory,deployment,()=>epoch+reorderMs);
+  const stream=f.store.readCapture();
+  try{
+    assert.equal(stream.next().value.incidentId,ref(1));
+    for(const id of [201,202,203]){
+      assert.equal(other.recordDiagnostic(diagnostic(epoch+reorderMs,id)),"accepted");
+    }
+    f.time=epoch+2*reorderMs;
+    f.store.advance();
+    assert.deepEqual([...stream].map(row=>row.incidentId),Array.from({length:129},(_,i)=>ref(i+2)));
+    assert.equal(f.capture().length,131);
+  }finally{stream.return();other.close()}
+});
+
 test("clock rollback preserves the finalized watermark and rejects future input against current time",t=>{
   const f=fixture(t);
   f.time=epoch+reorderMs+4;

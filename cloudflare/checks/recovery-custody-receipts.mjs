@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {randomUUID} from "node:crypto";
 import {chmod,link,mkdir,mkdtemp,readFile,realpath,readdir,rename,rm,stat,symlink,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -78,6 +80,34 @@ test("key, phase, credential and exact proof shape are enforced before any write
   await assert.rejects(store.retain(key,"origin",origin),blocked);
 });
 
+for(const failure of ["file","directory"]){
+  test("completed bytes without a successful "+failure+" sync cannot authorize a restart",async t=>{
+    const {root,registration,key,origin,originFile}=await fixture(t);
+    // Inject the fault in a disposable writer process only.
+    const hook=`
+      import {open} from "node:fs/promises";
+      const handle=await open(".","r");
+      const prototype=Object.getPrototypeOf(handle),sync=prototype.sync;
+      await handle.close();
+      prototype.sync=async function(){
+        const type=(await this.stat()).isDirectory()?"directory":"file";
+        if(type===${JSON.stringify(failure)})throw Error("simulated sync loss");
+        return sync.call(this);
+      };
+    `;
+    const writer=fileURLToPath(new URL("../recovery-custody-receipts.mjs",import.meta.url));
+    const result=spawnSync(process.execPath,["--import","data:text/javascript,"+encodeURIComponent(hook),writer],{
+      cwd:root,input:JSON.stringify({registration,key,phase:"origin",value:origin})
+    });
+    assert.equal(result.status,1);
+    assert.deepEqual(JSON.parse(await readFile(originFile,"utf8")).value,origin);
+    assert.deepEqual(await readdir(root),[key+".origin.json"]);
+    const reopened=await openMigrationReceipts(registration);
+    await assert.rejects(reopened.read(key,"origin"),blocked);
+    await assert.rejects(reopened.retain(key,"origin",origin),blocked);
+  });
+}
+
 test("a competing writer cannot overwrite the first persisted phase",async t=>{
   const {registration,key,origin,store}=await fixture(t);
   const rival=await openMigrationReceipts(registration);
@@ -115,6 +145,9 @@ test("changed, torn, misplaced or missing origin evidence leaves the verified re
   await assert.rejects(store.read(key,"origin"),blocked);
   await assert.rejects(store.retain(key,"origin",origin),blocked);
   await rm(originFile);
+  await assert.rejects(store.read(key,"origin"),blocked);
+  await assert.rejects(store.retain(key,"origin",origin),blocked);
+  await rm(originFile+".durable");
   assert.equal(await store.read(key,"origin"),null);
   await assert.rejects(store.read(key,"verified"),blocked);
 });

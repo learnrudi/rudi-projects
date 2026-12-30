@@ -50,6 +50,9 @@ approval and checkpoint. The programmatic entry point
 and byte count for use by the authorized operator. Keep the digest with the
 private evidence.
 
+Duplicate JSON properties in the manifest or checkpoint are rejected even
+when the final value matches the approved record.
+
 The custody result verifies only the local retained evidence. The migration
 operator must separately recheck the live D1/R2 pair, current schema, Library
 record and paired checkpoint. During a held restore, use the existing private
@@ -79,8 +82,10 @@ Pass the returned store to the supervised migration operator. It keeps
 `origin` and `verified` as separate private files under the exact registered
 key. The verified receipt must identify the matching origin, version-two
 migration ledger and post-upgrade checkpoint. The store writes each phase
-at most once, flushes it and the directory, and verifies readback. Reading a
-phase returns its payload or reports an absent entry. A changed, ambiguous
+at most once and flushes it and the directory before writing a matching
+`.durable` marker. Preserve the file and marker together. A phase is absent
+only if both are absent. A missing or mismatched marker stops the upgrade,
+even when the JSON appears complete. A changed, ambiguous
 or unreadable phase raises a redacted error. If a write is interrupted,
 preserve the reserved file and hold migration for review. The operator
 requires a current receipt registration for every read or retention.

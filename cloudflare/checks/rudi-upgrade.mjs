@@ -79,7 +79,8 @@ async function simulation(t){
     if(approvals.get(approvalId)!==proof)return false;
     return approvals.delete(approvalId);
   }};
-  const config={operator,readRegistration:async()=>({anchor:state,launch:structuredClone(state)}),
+  const launch={resources:structuredClone(state),projects:[]};
+  const config={operator,readRegistration:async()=>({anchor:state,launch}),
     bindings:async()=>({DB,FILES}),maintenance,receipts,custody};
   const version=()=>query("SELECT 1 FROM sqlite_schema WHERE name='relationship_migrations'").length?
     query("SELECT count(*) AS n FROM relationship_migrations")[0].n:0;
@@ -223,10 +224,55 @@ test("an identity mismatch cannot even open native bindings",async t=>{
   let attempted=false;
   x.config.bindings=async()=>{attempted=true};
   const {anchor,launch}=await x.config.readRegistration();
-  x.config.readRegistration=async()=>({anchor,launch:{...launch,db:crypto.randomUUID()}});
+  x.config.readRegistration=async()=>({anchor,launch:{...launch,resources:{...launch.resources,db:crypto.randomUUID()}}});
   await assert.rejects(x.open(),/registration/);
   assert.equal(attempted,false);
 });
+
+test("the entire launch must be ready and pinned across inspections and approvals",async t=>{
+  const x=await simulation(t);
+  const {launch}=await x.config.readRegistration();
+  const target=await rudiUpgradeTarget(x.config.operator,x.config.readRegistration);
+  const op=await x.open(),{proof}=await op.preview();
+  const project={slug:"another-project",live:false,seeded:false};
+  launch.projects.push(project);
+  await assert.rejects(target.inspect(),/receipt changed/);
+  const open=x.config.bindings;
+  x.config.bindings=async()=>assert.fail("opened a pending registration");
+  await assert.rejects(x.open(),/not pinned/);
+  project.live=true;
+  await assert.rejects(x.open(),/not pinned/);
+  project.seeded=true;
+  x.config.bindings=open;
+  await assert.rejects(op.apply(proof,x.approve(proof)),/receipt changed/);
+  const changed=await x.open();
+  assert.notEqual((await changed.preview()).deployment,target.deployment);
+  await assert.rejects(changed.apply(proof,x.approve(proof)),/Review current/);
+  launch.projects.push({...project});
+  await assert.rejects(x.open(),/not pinned/);
+  assert.equal(x.version(),0);
+});
+
+for(const version of [0,1]){
+  test("custody expires during the final archive read before step "+(version+1),async t=>{
+    const x=await simulation(t);
+    const {FILES}=x.store,read=FILES.get.bind(FILES);
+    let now=Date.now(),archiveReads=0;
+    t.mock.method(Date,"now",()=>now);
+    FILES.get=async key=>{
+      const file=await read(key);
+      if(x.version()===version&&key.startsWith("recovery/v1/files/")&&x.records.size){
+        // Version zero also reads the archive in the post-retention review.
+        if(++archiveReads===(version===0?2:1))now=x.config.custody.approval.expiresAt;
+      }
+      return file;
+    };
+    const op=await x.open(),{proof}=await op.preview();
+    await assert.rejects(op.apply(proof,x.approve(proof)),/expired recovery custody/);
+    assert.equal(now,x.config.custody.approval.expiresAt);
+    assert.equal(x.version(),version);
+  });
+}
 
 test("unchanged ledger cannot hide changed audit rows before resume",async t=>{
   const x=await simulation(t);

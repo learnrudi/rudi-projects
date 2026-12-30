@@ -30,7 +30,9 @@ evidence to the release machine to work around a permissions failure.
 1. Match the original RUDI account, owner and pilot checkpoint to the launch
    journal. Verify one full-traffic version, its exact tag, bindings, D1 UUID,
    private bucket creation time and absence of public endpoints. A pending
-   registration, unpinned release or changed target stops the run.
+   registration, unpinned release or changed target stops the run. Every
+   registered project must be seeded and live. A change to the launch journal
+   invalidates the deployment fingerprint and requires a new review.
 2. Acquire an independent exclusive maintenance hold that survives the
    operator process. Account for every web, MCP, scheduled and direct writer
    and wait for in-flight work to finish. Keep the hold through review,
@@ -79,6 +81,7 @@ registered storage or binding provider is missing, leave the migration closed.
   records and rereads the origin before the first change. It verifies the
   hold, original evidence, private files and legacy data before each batch.
   One primary D1 session carries the schema changes and evidence reads.
+  Custody approval must still be current at dispatch of each batch.
 - At version one, keep the hold and original receipt. Inspect the committed
   prefix with a fresh preview and obtain a new approval for step two. Do not
   take a replacement legacy checkpoint or use ordinary recovery to bypass a

@@ -126,7 +126,7 @@ function queries(db){
     )`,
     capture:"INSERT INTO monitor_capture VALUES(?,?,?,?,?,?,?)",
     captures:`SELECT incident_id AS incidentId,event,service,route,release,time,reference FROM monitor_capture
-      ORDER BY time,event,incident_id`,
+      WHERE time<=? AND (time,event,incident_id)>(?,?,?) ORDER BY time,event,incident_id LIMIT 128`,
     pruneEvents:"DELETE FROM monitor_events WHERE time<=?",
     pruneCapture:"DELETE FROM monitor_capture WHERE time<=?",
     pruneFailure:"UPDATE monitor_incidents SET last_failure=NULL WHERE last_failure<=?",
@@ -163,16 +163,18 @@ function advance(q,deployment,now){
   const last=q.finalized.get().time;
   const cutoff=Math.max(last,now-reorderMs);
   const expiry=cutoff+reorderMs-retentionMs;
-  q.pruneEvents.run(expiry);
-  q.pruneCapture.run(expiry);
-  q.pruneFailure.run(expiry);
-  q.pruneProbe.run(expiry);
+  // A slow failure can have expired by start time but still separate two
+  // retained probes. Settle all pending transitions before expiring evidence.
   for(const event of q.pending.iterate(last,cutoff)){
     if(event.event===failure&&event.status<500)continue;
     const active=q.active.get(event.service,event.route);
     if(event.event===failure)fail(q,deployment,event,active);
     else recover(q,event,active);
   }
+  q.pruneEvents.run(expiry);
+  q.pruneCapture.run(expiry);
+  q.pruneFailure.run(expiry);
+  q.pruneProbe.run(expiry);
   q.finalize.run(cutoff);
   return cutoff;
 }
@@ -197,10 +199,17 @@ function observer(db,q,deployment,clock){
     recordVerifiedProbe:input=>record(input,probe),
     advance:()=>atomic(db,sync),
     *readCapture(){
-      atomic(db,sync);
-      for(const row of q.captures.iterate()){
-        const {reference,...capture}=row;
-        yield reference===null?capture:{...capture,reference};
+      // No live SQLite cursor across a slow stdout write. Later transitions
+      // are above this watermark and belong to the next capture.
+      const through=atomic(db,sync);
+      let after=[-1,"",""];
+      for(;;){
+        const rows=q.captures.all(through,...after);
+        if(!rows.length)return;
+        for(const {reference,...capture} of rows){
+          after=[capture.time,capture.event,capture.incidentId];
+          yield reference===null?capture:{...capture,reference};
+        }
       }
     },
     close:()=>db.close(),

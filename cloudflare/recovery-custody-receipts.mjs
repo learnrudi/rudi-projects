@@ -80,12 +80,22 @@ function ioFailure(){
   return Error("Migration receipt storage could not be verified");
 }
 
+function seal(key,phase,value){
+  return Buffer.from(evidenceHash(["durable",key,phase,value])+"\n");
+}
+
 async function readReceipt(registration,key,phase){
   const filename=name(registration,key,phase);
   await checkedRoot(registration);
-  const bytes=await readOptionalCustodyFile(join(registration.root,filename),registration.ownerUid);
+  const path=join(registration.root,filename);
+  const bytes=await readOptionalCustodyFile(path,registration.ownerUid);
+  const marker=await readOptionalCustodyFile(path+".durable",registration.ownerUid);
   await checkedRoot(registration);
-  return bytes===null?null:parse(bytes,key,phase);
+  if(bytes===null&&marker===null)return null;
+  if(!bytes||!marker)throw ioFailure();
+  const value=parse(bytes,key,phase);
+  if(!marker.equals(seal(key,phase,value)))throw ioFailure();
+  return value;
 }
 
 async function checkOrigin(registration,key,completion){
@@ -127,6 +137,16 @@ export async function openMigrationReceipts(input){
   });
 }
 
+async function writeOnce(dir,filename,bytes){
+  const flags=constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW;
+  const file=await open(filename,flags,0o600);
+  try{
+    await file.writeFile(bytes);
+    await file.sync();
+  }finally{await file.close()}
+  await dir.sync();
+}
+
 async function persist({registration,key,phase,value}){
   const filename=name(registration,key,phase);
   const bytes=format(key,phase,value);
@@ -136,13 +156,12 @@ async function persist({registration,key,phase,value}){
   authorize(registration);
   const dir=await open(".",constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);
   try{
-    const flags=constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW;
-    const file=await open(filename,flags,0o600);
-    try{
-      await file.writeFile(bytes);
-      await file.sync();
-    }finally{await file.close()}
-    await dir.sync();
+    // A complete JSON file can be visible before either sync succeeds.
+    // Publish its matching marker only after both have completed.
+    if(await readOptionalCustodyFile(filename+".durable",registration.ownerUid)!==null)throw ioFailure();
+    await writeOnce(dir,filename,bytes);
+    authorize(registration);
+    await writeOnce(dir,filename+".durable",seal(key,phase,value));
   }finally{await dir.close()}
 }
 
