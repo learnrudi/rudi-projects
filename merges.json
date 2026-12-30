@@ -975,6 +975,12 @@
       "title": "Add the Relationships foundation and verify D1 upgrades and recovery",
       "merged_at": "2026-12-30T18:49:28Z",
       "merge_commit_sha": "6d65b7990baaeb078e2e27fc2a8e3dc59e6ae7d4"
+    },
+    {
+      "number": 165,
+      "title": "Verify and resume versioned Workspace D1 upgrades",
+      "merged_at": "2026-12-30T19:00:29Z",
+      "merge_commit_sha": "7d4bb8d55a0a82ea337a8c11f154f950182e3bd9"
     }
   ]
 }
