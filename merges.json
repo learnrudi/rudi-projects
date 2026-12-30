@@ -893,6 +893,12 @@
       "merge_commit_sha": "d713fc72da3c9f2b1117d8e175d78b7025fc07d7"
     },
     {
+      "number": 150,
+      "title": "Unify task views, Calendar and deliverable review in the shared editor",
+      "merged_at": "2026-12-30T02:24:55Z",
+      "merge_commit_sha": "c9fb57b5a9c11980c3d043d006cbbfaaba6e2f0f"
+    },
+    {
       "number": 151,
       "title": "Check sidebar focus before sending Space in the public demo test",
       "merged_at": "2026-12-30T02:20:49Z",
