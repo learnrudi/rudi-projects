@@ -933,6 +933,12 @@
       "title": "Return to initiative Settings and keep task actions at the bottom",
       "merged_at": "2026-12-30T04:49:30Z",
       "merge_commit_sha": "da191955fc0432b690004349d6768e4b94b15b87"
+    },
+    {
+      "number": 158,
+      "title": "Keep Settings saves from interrupting an immediate reload",
+      "merged_at": "2026-12-30T05:06:58Z",
+      "merge_commit_sha": "52afece43f6b44d638c3100c1e4b4fcd5bb9357a"
     }
   ]
 }
