@@ -4,13 +4,13 @@
     "label": "Operation",
     "snapshot": {
       "version": 7,
-      "edition": "demo-83c07b48d853e271e26ce91a9a9f3896",
+      "edition": "demo-676cc8047163c5dd1521dcd6a404f7a2",
       "plan": {
         "name": "Accounts payable",
         "month": "2026-12",
         "type": "role",
         "objective": "Keep invoices moving while holding unsupported charges for human review.",
-        "strategy": "Start with INV-1048. Compare the two documents, inspect the $240 difference and review the draft vendor reply.",
+        "strategy": "Accounts Payable Coordinator\nArchWell Health | Finance | Remote | Nashville, TN\n\nThe coordinator checks invoices against contracts and vendor statements, follows up on discrepancies and routes coded NetSuite entries for approval. They also answer vendor questions, help prepare payments and support month-end close, reporting and annual 1099 preparation.",
         "target": "Every invoice has supporting evidence, a named reviewer and a clear disposition before payment.",
         "team": [
           {
@@ -54,7 +54,7 @@
             "cadence": "weekdays",
             "sources": "Sample AP inbox",
             "needs": [],
-            "notes": "Three sample invoices received. Two have matching support. Route INV-1048 to review.",
+            "notes": "Start with INV-1048. Compare the two documents, inspect the $240 difference and review the draft vendor reply.\n\nThree sample invoices received. Two have matching support. Route INV-1048 to review.",
             "name": "Sort the AP inbox",
             "group": "Invoice intake",
             "assignee": "Invoice Assistant",
@@ -70,7 +70,7 @@
             "needs": [
               "inbox"
             ],
-            "notes": "Cedar Office Supply billed $3,840 against a $3,600 agreement. The $240 delivery fee has no supporting order.",
+            "notes": "Start with INV-1048. Compare the two documents, inspect the $240 difference and review the draft vendor reply.\n\nCedar Office Supply billed $3,840 against a $3,600 agreement. The $240 delivery fee has no supporting order.",
             "name": "Match INV-1048 to the vendor agreement",
             "group": "Invoice intake",
             "assignee": "Invoice Assistant",
@@ -407,6 +407,22 @@
             {
               "taskId": "batch",
               "documentId": "aging"
+            },
+            {
+              "taskId": "inbox",
+              "documentId": "invoice"
+            },
+            {
+              "taskId": "inbox",
+              "documentId": "terms"
+            },
+            {
+              "taskId": "inbox",
+              "documentId": "draft"
+            },
+            {
+              "taskId": "match",
+              "documentId": "draft"
             }
           ]
         },
