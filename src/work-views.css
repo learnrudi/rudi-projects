@@ -179,3 +179,14 @@
   .calToolbar button,.calMeetings,.calAdd {display:none}
   .calEntry {break-inside:avoid}
 }
+
+/* Reader controls use the same schedule toolbar without editor actions. */
+[data-library-portal] #schedule:has(.calendarView,.kanban) .timeTools {gap:8px}
+[data-library-portal] #schedule:has(.calendarView,.kanban) .matchCount {white-space:nowrap}
+[data-library-portal] .timeTools .calToolbar {order:-1;padding-block:0}
+@media (max-width:1000px) {
+  [data-library-portal] #schedule:has(.calendarView,.kanban) .matchCount {margin-left:auto}
+}
+@media (max-width:600px) {
+  [data-library-portal] #schedule:has(.calendarView,.kanban) .matchCount {display:none}
+}

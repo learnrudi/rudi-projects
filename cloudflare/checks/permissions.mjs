@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {examplePlans} from "../../scripts/examples.mjs";
 import {fixture,listed,owner} from "../workspace-fixture.mjs";
 import {initialize} from "../provision.mjs";
-import {availableTabs,effectiveTabs,visibleDocument} from "../permissions.mjs";
+import {webTabs,effectiveTabs,visibleDocument} from "../permissions.mjs";
 import {allowListedFiles,builtInTabs,createPlan,validatePlan,withCapabilities} from "../../src/plan.mjs";
 
 // These tests edit plans as the hosted page does. The Worker keeps its own copy of this setting.
@@ -222,7 +222,8 @@ test("tab access is separate for every plan and account, and zero needs confirma
   assert.ok(draft.plan.tasks.length);
   assert.deepEqual(draft.plan.team,[]);
   assert.equal(draft.plan.library,undefined);
-  assert.deepEqual((await read()).viewers[0].tabs,allowed);
+  assert.deepEqual(allowed.slice(-2),["board","calendar"]);
+  assert.deepEqual((await read()).viewers[0].tabs,allowed.slice(0,-2));
   assert.equal((await save(["overview"])).status,200);
   assert.equal((await save(["team"])).status,409);
   const view=await snapshot(await send(path,viewer));
@@ -250,6 +251,20 @@ test("tab access is separate for every plan and account, and zero needs confirma
   assert.equal((await list()).length,2);
   assert.equal((await save(allowed,{revision:3})).status,200);
   assert.deepEqual((await snapshot(await send(path,viewer))).plan.library,listed(plan).library);
+});
+
+test("each new layout is read-only in isolation even for a contributor",async t=>{
+  const {send,project}=await setup(t);
+  for(const layout of ["board","calendar"]){
+    const {path,save,read}=await project(layout,"contributor");
+    assert.equal((await save([layout])).status,200);
+    assert.deepEqual((await read()).viewers[0].tabs,[layout]);
+    const visible=await snapshot(await send(path,viewer));
+    assert.equal(visible.plan.tasks.length,plan.tasks.length);
+    assert.equal(visible.plan.library,undefined);
+    assert.deepEqual(visible.plan.team,[]);
+    assert.equal((await send(path,viewer,{plan:visible.plan,revision:visible.edition})).status,403);
+  }
 });
 
 test("restricted contributor edits the shared schedule without replacing hidden fields",async t=>{
@@ -285,7 +300,7 @@ test("added tabs stay private for implicit, explicit, pending and future members
   assert.ok(data.allowed.includes(extra.id));
   assert.equal(data.viewers.length,3);
   for(const row of data.viewers){
-    assert.deepEqual(row.tabs,allowed);
+    assert.deepEqual(row.tabs,row.email===viewer?allowed:allowed.slice(0,-2));
     const preview=await snapshot(await send(path+"/preview/"+row.id));
     assert.ok(!JSON.stringify(preview).includes(extra.id));
   }
@@ -338,11 +353,12 @@ test("a future built-in and its data start private even without a saved selectio
 });
 
 test("each project, role and campaign tab can stand alone without unrelated records",()=>{
-  for(const plan of examplePlans())for(const tab of availableTabs(plan)){
+  for(const plan of examplePlans())for(const tab of webTabs(plan)){
     const filtered=validatePlan(JSON.parse(visibleDocument(JSON.stringify(plan),[tab])));
     if(tab!=="library")assert.equal(filtered.library,undefined);
     if(tab!=="team")assert.deepEqual(filtered.team,[]);
-    if(!["tasks","gantt"].includes(tab))assert.deepEqual(filtered.tasks,[]);
+    if(["tasks","gantt","board","calendar"].includes(tab))assert.equal(filtered.tasks.length,plan.tasks.length);
+    else assert.deepEqual(filtered.tasks,[]);
     if(tab!=="overview")assert.equal(filtered.objective,"");
     for(const custom of filtered.tabs??[])if(custom.items)assert.equal(custom.id,tab);
   }
@@ -351,7 +367,9 @@ test("each project, role and campaign tab can stand alone without unrelated reco
 test("hosted access follows each plan's tools when no tab list is saved",()=>{
   const optional=plan=>{
     const {tabs,...older}=plan;
-    return availableTabs(older).slice(4);
+    const allowed=webTabs(older);
+    assert.deepEqual(allowed.slice(-2),["board","calendar"]);
+    return allowed.slice(4,-2);
   };
   const campaign=createPlan("Older campaign","2026-12","campaign");
   assert.deepEqual(optional(campaign),["prospects","sequences","pipeline","analytics","library"]);

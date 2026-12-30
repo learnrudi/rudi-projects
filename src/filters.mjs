@@ -210,7 +210,7 @@ function applyFilters(reset){
   get("chart").classList.toggle("filtered",isFiltered());
   get("noMatches").hidden=!isFiltered()||matching.size>0;
   syncFolds();
-  if(editing){
+  if(workLayoutsEnabled){
     workFilters.total=total;
     workFilters.matches=matching;
     if(section==="list")drawTaskLayout();

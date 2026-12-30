@@ -747,6 +747,14 @@ def exercise(browser,pipe,folder):
         click(box,"Save permissions")
         click(box,"Go back")
         assert friend.reload().status==200
+        for name, view in [("Board",".taskBoard"),("Calendar",".workCalendar")]:
+            box.get_by_label(name,exact=True).select_option("view")
+            with owner.expect_page() as layout:click(box,"Preview changes")
+            layout.value.locator(view).wait_for()
+            assert layout.value.locator("#workspaceTabs button:visible").all_text_contents()==[name]
+            assert not layout.value.locator(".boardCard select,.calAdd,#addTask:visible").count()
+            layout.value.close()
+            box.get_by_label(name,exact=True).select_option("hidden")
         box.get_by_label("Tasks",exact=True).select_option("view")
         with owner.expect_page() as draft:click(box,"Preview changes")
         draft.value.locator("#listTab").wait_for()

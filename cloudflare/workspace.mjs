@@ -7,7 +7,7 @@ import {unitAction,unitQueries} from "./workspace-units.mjs";
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
 import {guestGrant,organizationSignins} from "./workspace-accounts.mjs";
 import {memberships} from "./workspace-memberships.mjs";
-import {effectiveTabs,availableTabs,hasSchedule} from "./permissions.mjs";
+import {effectiveTabs,webTabs,hasWorkView} from "./permissions.mjs";
 import {appendEvents} from "./activity.mjs";
 import {clientsQuery,directoryOwner,organize,clientExists,destinationArgs,clientConflict,validId} from "./workspace-clients.mjs";
 import {bounds,createPlan,validatePlan} from "../src/plan.mjs";
@@ -129,7 +129,7 @@ async function listPlans(env,actor,creator,dashboard,{guest=false,library=false}
     if(!validPortfolioSlug(row))return [];
     const {slug,name,role,type,month,endDate,edited_at}=row;
     const identity=ids&&role==="owner"?{planId:row.planId,planUuid:row.planUuid}:{};
-    const allowed=availableTabs({type,tabs:JSON.parse(row.layout),capabilities:JSON.parse(row.capabilities)});
+    const allowed=webTabs({type,tabs:JSON.parse(row.layout),capabilities:JSON.parse(row.capabilities)});
     const tabs=role==="owner"?allowed:effectiveTabs(allowed,row.selection,row.originalLayout,type);
     if(!tabs.length)return [];
     if(library){
@@ -138,12 +138,13 @@ async function listPlans(env,actor,creator,dashboard,{guest=false,library=false}
     }
     const finish=type==="role"?null:bounds({month,endDate:endDate??undefined})[1];
     const team=tabs.includes("team")?JSON.parse(row.team):[];
-    const work=hasSchedule(tabs)?{...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}:
+    const work=hasWorkView(tabs)?{...JSON.parse(row.progress),nextTask:row.nextTask?JSON.parse(row.nextTask):null}:
       {total:0,done:0,blocked:0,nextTask:null};
     const filing=directory&&role==="owner"&&row.filingRevision?
       {clientId:row.clientId,filingRevision:row.filingRevision}:{};
     if(dashboard&&team.length)groupSignins(team,row,keys);
-    const summary=dashboard?overviewFields(row,team,tabs,hasSchedule(tabs)):{};
+    const summary=dashboard?overviewFields(row,team,tabs,hasWorkView(tabs)):{};
+    if(summary.scheduleTab==="tasks"&&!tabs.includes("tasks"))summary.scheduleTab=tabs.includes("board")?"board":"calendar";
     if(dashboard&&!tabs.includes("gantt"))for(const task of summary.tasks)delete task.start;
     if(dashboard&&tabs.includes("library"))summary.libraryVisible=true;
     if(dashboard)summary.status=initiativeStatus(summary.scheduleVisible?work:null,row.lifecycle,type);

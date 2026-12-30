@@ -3,7 +3,7 @@ import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {sandbox,isolated,sampleAction} from "./sandbox.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
-import {availableTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
+import {webTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
 import {managePlan} from "./manager.mjs";
 import {codexProgress} from "./codex-progress.mjs";
 import {scheduled} from "./github.mjs";
@@ -340,7 +340,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   const permitted=roles?["owner","viewer","contributor"]:["owner"];
   if(!project||!permitted.includes(project.role))return reply(403,env.CLIENT==="rudi-online"?"This plan is unavailable for the current account.":null);
   const document=JSON.parse(project.document);
-  const allowed=availableTabs(document);
+  const allowed=webTabs(document);
   if(access){
     if(!roles||project.role!=="owner")return reply(403);
     if(access[2])return preview(request,env,project,allowed,access);

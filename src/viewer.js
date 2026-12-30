@@ -1,7 +1,7 @@
 // This adapter receives only the approved snapshot. There is no draft plan or write transport.
 const review=JSON.parse(get("schedule-data").textContent);
 const workspace=review.workspace??{};
-const viewKeys=()=>navigation(review.tabs);
+const viewKeys=()=>workLayoutsEnabled?reviewedViews(review):navigation(review.tabs);
 
 function reviewedLibrary(){
   const items=[...(workspace.documents??[])];
@@ -58,7 +58,7 @@ function attentionItems(work){
 }
 
 function showTask(t){
-  showPanel(t.group,t.name,rangeLabel(t),palette[review.groups.indexOf(t.group)%palette.length][0],t.id);
+  showPanel(t.group,t.name,rangeLabel(t),palette[Math.max(0,review.groups.indexOf(t.group))%palette.length][0],t.id);
   reviewTask(t);
   const summary=add(content,"dl","taskSummary");
   for(const [label,value] of [["Team",t.teamLabel],["Status",t.status]]){
@@ -82,12 +82,13 @@ if(!viewKeys().length){
   document.querySelector(".axislead span").textContent="Team";
   get("chart").classList.add("reviewed");
   plan=reviewedPlan();
+  if(workLayoutsEnabled)setupViewerLayouts();
   section=viewKeys()[0];
   get("storageNote").textContent="View only · "+review.client+" · Updated "+review.updated;
   render();
   if(document.body.dataset.libraryPortal&&location.hash.startsWith("#task-")){
     const task=tasks.find(t=>"#task-"+encodeURIComponent(t.id)===location.hash);
-    if(task&&["list","gantt"].includes(section)){
+    if(task&&isScheduleTab(section)){
       if(phaseRows.has(task.group))foldSection(task.group,false);
       if(task.parentId)openBranches().add(task.parentId);
       syncFolds();

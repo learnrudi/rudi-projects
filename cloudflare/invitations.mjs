@@ -1,5 +1,5 @@
 import {mailConfigured,individualEmail,sendProjectEmail} from "./project-email.mjs";
-import {availableTabs,effectiveTabs} from "./permissions.mjs";
+import {webTabs,effectiveTabs} from "./permissions.mjs";
 
 const client="rudi-online";
 const validEmail=value=>typeof value==="string"&&value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -49,7 +49,7 @@ export async function notifyMember(env,actor,slug,email,code){
     WHERE p.client=? AND p.slug=? AND p.active=1`).bind(email,code,actor.email,client,slug).first();
   if(!row||(!invitedDomain(env,email)&&row.tabs===null))return denied();
   const plan=JSON.parse(row.document);
-  if(!effectiveTabs(availableTabs(plan),row.tabs,row.layout,plan.type).length)return denied();
+  if(!effectiveTabs(webTabs(plan),row.tabs,row.layout,plan.type).length)return denied();
   const url=projectLink(env,slug,email);
   const access=row.role==="viewer"?"View only":"Contributor";
   const signIn=invitedDomain(env,email)?"Sign in to your workspace with "+email+".":
@@ -86,7 +86,7 @@ export async function accept(env,actor,code){
 
 function guestChoices(project){
   const plan=JSON.parse(project.document);
-  return availableTabs(plan).map(id=>({
+  return webTabs(plan).map(id=>({
     id,name:plan.tabs?.find(tab=>tab.id===id)?.name??(id==="gantt"?"Gantt":id[0].toUpperCase()+id.slice(1))
   }));
 }

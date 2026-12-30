@@ -1,8 +1,7 @@
 import {directoryProfiles} from "./portal-directory.mjs";
 import {connectProfiles,viewerProfiles} from "./portal-profiles.mjs";
 import {ownerGrants,sharedInitiatives} from "./portal-grants.mjs";
-import {selected} from "./portal-permissions.mjs";
-import {portalTabs} from "./portal-profile.mjs";
+import {selected,available} from "./portal-permissions.mjs";
 import {groupSignins} from "./workspace-profile.mjs";
 import {contrast} from "../src/display.mjs";
 import {bounds} from "../src/plan.mjs";
@@ -12,8 +11,9 @@ import {dashboardColumns,overviewFields} from "./workspace-summary.mjs";
 
 function summary(row,team,tabs,finish){
   const {slug,name,type,role,edited_at,path}=row;
-  const scheduled=tabs.includes("gantt")||tabs.includes("tasks");
+  const scheduled=tabs.some(key=>["gantt","tasks","board","calendar"].includes(key));
   const fields=overviewFields(row,team,tabs,scheduled);
+  if(fields.scheduleTab==="tasks"&&!tabs.includes("tasks"))fields.scheduleTab=tabs.includes("board")?"board":"calendar";
   if(role!=="owner")delete fields.linkVersion;
   const {tasks}=fields;
   const progress=scheduled?{finish,edited_at,total:tasks.length,done:tasks.filter(t=>t.status==="Done").length,
@@ -61,7 +61,7 @@ export async function ownerDashboard(db,email,config){
     }
     groupSignins(team,{verifiedLinks:JSON.stringify([...verified,...extra])},keys);
     const viewers=new Map(primary.map(link=>[link.member,link]));
-    const allowed=portalTabs.filter(tab=>config.review.tabs[tab]==="view");
+    const allowed=available(config.review);
     for(const person of team){
       if(person.type!=="human")continue;
       if(person.name===row.linkedMember)person.access="owner";

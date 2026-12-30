@@ -4,8 +4,8 @@ import {reviewedNext} from "../src/prerequisites.mjs";
 // The reviewed range is fixed at launch, while approved work keeps its saved dates.
 // Extend it to whole months for the rows and meetings this viewer still shows. A later
 // plan finish stays private, and an approved earlier estimate keeps its lead-in outside.
-function reviewedRange({rows,meetings,first,last,period},earlier){
-  const dates=rows.flatMap(({id,start,end})=>id===earlier?.id&&start===earlier.start?[end]:[start,end]).concat(meetings).sort();
+function reviewedRange({rows,meetings,calendarEvents=[],first,last,period},earlier){
+  const dates=rows.flatMap(({id,start,end})=>id===earlier?.id&&start===earlier.start?[end]:[start,end]).concat(meetings,calendarEvents.map(event=>event.date)).sort();
   const end=dates.at(-1);
   const from=dates[0]<first?dates[0].slice(0,7)+"-01":first;
   const to=end>last?iso(Date.UTC(Number(end.slice(0,4)),Number(end.slice(5,7)),0)):last;
@@ -41,9 +41,17 @@ export function publicPlan(config,plan,preview,guest=false){
 }
 
 // Apply the saved selection to the already-reviewed snapshot before serialization.
-// Tasks and Gantt share the same reviewed schedule. A hidden Library has no links.
+// All four work views use only the reviewed schedule. A hidden Library has no links.
 function restrict(data,tabs){
+  // Keep the v1 navigation contract intact. Layouts carry no new source fields.
+  data.layouts=["board","calendar"].filter(key=>tabs.includes(key));
+  delete data.tabs.board;
+  delete data.tabs.calendar;
   for(const key of Object.keys(data.tabs))if(!tabs.includes(key))data.tabs[key]="hidden";
+  if(data.layouts.includes("calendar")){
+    // Only the already approved titles and dates. Never add meeting notes or participants.
+    data.calendarEvents=data.meetings.map(date=>({date,title:data.workspace.reviews[date]}));
+  }
   if(data.tabs.overview!=="view"){
     data.objective="";
     data.meetings=[];
@@ -51,7 +59,7 @@ function restrict(data,tabs){
   }
   if(data.tabs.team!=="view")data.workspace.team=[];
   if(data.tabs.library!=="view")data.workspace.documents=[];
-  if(data.tabs.gantt!=="view"&&data.tabs.tasks!=="view"){
+  if(data.tabs.gantt!=="view"&&data.tabs.tasks!=="view"&&!data.layouts.length){
     data.rows=[];
     data.groups=[];
     data.caveat="";
@@ -123,6 +131,6 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   const tail=path.slice(editor.length);
   if(tail==="/permissions")return {page:"permissions",private:true};
   if(tail==="/preview")return {page:"view",private:true};
-  const match=tail.match(/^\/preview\/([1-9]\d{0,14})(?:\/draft\/([01]{5}))?$/);
+  const match=tail.match(/^\/preview\/([1-9]\d{0,14})(?:\/draft\/([01]{5}(?:[01]{2})?))?$/);
   if(match)return {page:"view",private:true,previewId:Number(match[1]),bits:match[2]};
 }

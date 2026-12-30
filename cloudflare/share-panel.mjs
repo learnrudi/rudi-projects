@@ -29,9 +29,10 @@ function guestChoices(form,choices,email,role,domain){
   const hint=node(field,"p");
   function refresh(){
     const schedule=checks.some(box=>box.checked&&["gantt","tasks"].includes(box.value));
-    hint.textContent=schedule?(role.value==="contributor"?"Can edit":"Can read")+
-      " the full schedule, including task details and comments. Gantt and Tasks use the same records.":
-      "The schedule is private. Select Tasks or Gantt to share it.";
+    const visible=schedule||checks.some(box=>box.checked&&["board","calendar"].includes(box.value));
+    hint.textContent=visible?(schedule&&role.value==="contributor"?"Can edit":"Can read")+
+      " the full schedule, including task details and comments. Board and Calendar are read-only.":
+      "The schedule is private. Select Gantt, Tasks, Board or Calendar to share it.";
     if(checks.some(box=>box.checked&&box.value==="library"))hint.textContent+=" Library includes every file.";
   }
   for(const box of checks)box.checked=box.value==="overview";

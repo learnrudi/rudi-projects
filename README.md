@@ -581,6 +581,8 @@ Private editable copies include links. Reviewed schedule exports omit them. Upda
 
 ## Review work across views
 
+Viewer permissions apply separately to each initiative. In **People & permissions** choose **View only** for **Board** or **Calendar**. For a second portal initiative use **Settings → Organization sign-ins and initiative access → Edit tabs**. A person with both Tasks and Board uses the List and Board switch in Tasks. Board by itself opens as a tab. Neither view grants edits, combined Gantt access or Library access. Your own settings in **Customize tabs** do not change what anyone else can see.
+
 **Tasks** offers **List** and **Board**. Search or filter once, then switch views to review the same work. Open a card for the task sidebar. To change status, drag a card or choose a status on the card. Check outstanding requirements and record milestone outcomes in the task. The arrow beside **+ Task** offers sections, milestones and meetings.
 
 The public examples include **Calendar** by default. **More → Customize tabs → My work views** lets you enable **Calendar** and choose a starting view for this initiative in this browser. Month and Week use the full calendar width. Select a date or **+ more** to open that day’s sidebar. Select a task title directly to see its details. Use **Back to day** to return to the list or **Escape** to return to the grid. Editors can add tasks and meetings on the selected date. Agenda keeps the full list. Select **Meetings only** to narrow the results. On phones, open **View options** for these controls. Tasks and Calendar share access. Choose **All dates** to clear a date restriction. Gantt also offers **Auto zoom** and **Fit to screen**.

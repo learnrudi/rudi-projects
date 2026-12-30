@@ -1,5 +1,10 @@
 // A calendar date selects work in the shared schedule. Only the view and cursor
 // live here. Task dates, attachments and edit permissions stay with the editor.
+// Separate approved calendar entries never become tasks on the board or list.
+function calendarWork(){
+  const items=tasks.filter(task=>workFilters.matches.has(task.id));
+  return editing?items:items.concat(approvedCalendarEvents());
+}
 const calendarState={mode:"month",day:null,meetings:false};
 const calendarRoot=document.createElement("div");
 calendarRoot.className="workCalendar";
@@ -31,10 +36,11 @@ function calendarEntry(parent,t){
     showTask(t);
   });
   open.setAttribute("aria-haspopup","dialog");
-  const kind=kinds.get(t.kind)+" · "+t.status;
+  const kind=[kinds.get(t.kind),t.status].filter(Boolean).join(" · ");
   add(open,"small","calKind",kind);
   add(open,"strong","",t.name);
-  add(open,"span","",[t.assignee||"Unassigned",rangeLabel(t)].join(" · "));
+  add(open,"span","",(editing?[t.assignee||"Unassigned",rangeLabel(t)]:[t.teamLabel,rangeLabel(t)].filter(Boolean)).join(" · "));
+  if(!editing)return;
   const count=taskDocumentCounts.get(t.id);
   if(count||canAttachHere())taskDocumentButton(row,t,count);
 }
@@ -84,15 +90,15 @@ function calendarAddAction(header,date,kind){
 function openCalendarDay(focusId){
   if(!calendarDayView||section!=="calendar"||!viewKeys().includes("calendar"))return;
   const {date,ids}=calendarDayView;
-  const byId=new Map(tasks.map(t=>[t.id,t]));
-  const items=ids.filter(id=>workFilters.matches.has(id)).map(id=>byId.get(id)).filter(Boolean);
+  const byId=new Map(calendarWork().map(t=>[t.id,t]));
+  const items=ids.map(id=>byId.get(id)).filter(Boolean);
   calendarDayView.ids=items.map(t=>t.id);
   calendarDayView.direct=false;
   const title=calendarDate.format(Date.parse(date))+", "+date.slice(0,4);
   showPanel("Calendar",title,"",palette[0][0]);
   panel.classList.add("taskDrawer");
   const list=add(content,"div","calDayList");
-  if(tabLevel("calendar")==="edit"&&!failed){
+  if(editing&&tabLevel("calendar")==="edit"&&!failed){
     const actions=add(list,"div","calDayActions");
     if(!calendarState.meetings)calendarAddAction(actions,date,"work");
     calendarAddAction(actions,date,"meeting");
@@ -179,7 +185,7 @@ function changeCalendar(control,change){
 }
 // On a phone the date and navigation stay in the toolbar. The same controls
 // for month, week and agenda move into the existing options sheet.
-const smallCalendar=matchMedia("(max-width:760px)");
+const smallCalendar=matchMedia(editing?"(max-width:760px)":"(max-width:1000px)");
 const calendarTools=document.createElement("div");
 const calendarOptions=document.createElement("div");
 calendarOptions.className="calOptions";
@@ -257,12 +263,13 @@ function drawWorkCalendar(){
   timeChart.setAttribute("aria-label","Work calendar");
   get("hint").textContent="Choose a day to see all its work or open a task directly.";
   const [low,high]=calendarLimits();
-  const visible=tasks.filter(t=>workFilters.matches.has(t.id)&&(!calendarState.meetings||t.kind==="meeting"));
+  const visible=calendarWork().filter(t=>!calendarState.meetings||t.kind==="meeting");
   const items=visible.filter(t=>t.start&&t.end&&t.end>=low&&t.start<=high).sort(calendarSort);
   const undated=visible.filter(t=>!t.start||!t.end);
   const state=calendarState;
   if(chosenWeek&&state.mode==="month")state.mode="week";
-  workFilters.count.textContent=visible.length+" of "+workFilters.total+" work items";
+  const total=workFilters.total+(editing?0:review.calendarEvents?.length??0);
+  workFilters.count.textContent=visible.length+" of "+total+" work items";
   if(!state.day||state.day<low||state.day>high){
     const upcoming=items.filter(t=>t.end>=todayISO).sort((a,b)=>a.start.localeCompare(b.start));
     const anchor=upcoming.find(t=>t.kind==="meeting")??upcoming[0]??items[0];
@@ -283,7 +290,7 @@ function drawWorkCalendar(){
     const details=add(body,"div","calDetails");
     const heading=add(details,"div","calHeading");
     add(heading,"h3","","Scheduled work");
-    if(tabLevel("calendar")==="edit"&&!failed)calendarAddAction(heading,state.day,"meeting");
+    if(editing&&tabLevel("calendar")==="edit"&&!failed)calendarAddAction(heading,state.day,"meeting");
     calendarAgenda(details,items,low);
   }else calendarGrid(body,items,start,end,low,high,week);
   const earlier=chosenWeek?visible.filter(t=>t.end&&t.end<low):[];

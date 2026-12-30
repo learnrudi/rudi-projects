@@ -65,6 +65,7 @@ function openPlan() {
     if(cloudflareProject&&role!=="owner"){
       const visible=document.body.dataset.visibleTabs?.split(" ");
       previewSession={hosted:true,access:{role,visible}};
+      taskLayout=workViews().includes("list")?"list":"board";
     }
     if(permissionPreview){
       storageMessage(permissionPreview+" preview · Read only · Close this tab to return to permissions.");

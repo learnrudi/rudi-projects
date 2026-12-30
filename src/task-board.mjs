@@ -20,10 +20,10 @@ for(const [layout,label] of [["list","List"],["board","Board"]]){
   control.dataset.layout=layout;
 }
 function boardVisible(){
-  return section==="list"&&taskLayout==="board"&&viewKeys().includes("list")&&workViews().includes("board");
+  return section==="list"&&(taskLayout==="board"||!workViews().includes("list"))&&viewKeys().includes("list")&&workViews().includes("board");
 }
 function canMoveCard(){
-  return boardVisible()&&tabLevel("list")==="edit"&&!get("chart").inert&&!failed;
+  return editing&&boardVisible()&&tabLevel("board")==="edit"&&!get("chart").inert&&!failed;
 }
 function focusCard(id){
   const card=[...boardRoot.querySelectorAll(".boardTitle")].find(btn=>btn.dataset.task===id);
@@ -68,10 +68,10 @@ function taskCard(lane,task,report,parent){
   open.dataset.task=task.id;
   add(open,"small","",parent?.name||task.group||kinds.get(task.kind));
   add(open,"strong","",task.name);
-  add(open,"span","",task.assignee||"Unassigned");
+  if(editing||task.teamLabel)add(open,"span","",editing?task.assignee||"Unassigned":task.teamLabel);
   add(open,"span","",rangeLabel(task));
   if(task.kind==="decision")add(open,"b","boardFlag","Milestone");
-  if(task.status!=="Done"&&awaitingWork(report))add(open,"b","boardFlag waiting","Waiting on requirements");
+  if(editing&&task.status!=="Done"&&awaitingWork(report))add(open,"b","boardFlag waiting","Waiting on requirements");
   if(!canMoveCard())return;
   const options=timeSelect(card,"Move "+task.name,statuses.map(value=>[value,value]));
   options.value=task.status;
@@ -180,7 +180,7 @@ function drawTaskLayout(){
   get("hint").textContent=canMoveCard()?"Drag a card or choose a status. Open its title for details.":"View only";
   const row=boardTools;
   get("viewOptions").before(row);
-  boardReviews(row);
+  if(editing)boardReviews(row);
   const lanes=add(boardRoot,"div","boardLanes");
   const reports=new Map(overviewReport().tasks.map(t=>[t.id,t]));
   const byId=new Map(tasks.map(t=>[t.id,t]));

@@ -3,7 +3,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
   const ownerOnly=document.body.dataset.permissions==="owner-only";
   const endpoint=location.pathname+"/permissions";
   const options={redirect:"error",mode:"same-origin",cache:"no-store"};
-  const title=key=>get((key==="tasks"?"list":key)+"Tab").textContent;
+  const title=key=>key==="board"?"Board":key==="calendar"?"Calendar":get((key==="tasks"?"list":key)+"Tab").textContent;
   const names=tabs=>tabs.length?tabs.map(title).join(", "):"All tabs hidden";
   let roster,requestId=0;
   const matches=person=>roster?.viewers.filter(row=>row.member===person.name)??[];
@@ -144,10 +144,11 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       else text+=check.checked?"We’ll email the project link.":"No email will be sent.";
       if(viewerOnly){
         text="Saving approves this email for the client portal. "+text;
-        if(tabs.some(id=>["tasks","gantt","library"].includes(id)))text+=" Only reviewed content is visible.";
+        if(tabs.some(id=>["tasks","gantt","board","calendar","library"].includes(id)))text+=" Only reviewed content is visible.";
       }else{
         if(tabs.some(id=>id==="tasks"||id==="gantt"))
           text+=viewer.role==="contributor"?" They can edit the full schedule.":" They can read the full schedule.";
+        else if(tabs.some(id=>id==="board"||id==="calendar"))text+=" They can read the full schedule.";
         if(tabs.includes("library"))text+=" Library includes every file.";
       }
       note.textContent=access.value==="none"?"Only the name and role will be saved. No sign-in or email.":text;
@@ -481,7 +482,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       save.disabled=same;
       save.hidden=cancel.hidden=false;
       done.hidden=back.hidden=confirm.hidden=true;
-      const shared=allowed.includes("pipeline")?" Gantt and Tasks share a schedule. Pipeline and Prospects share records.":" Gantt and Tasks share a schedule.";
+      const shared=allowed.includes("pipeline")?" Gantt, Tasks, Board and Calendar share a schedule. Pipeline and Prospects share records.":" Gantt, Tasks, Board and Calendar share a schedule.";
       status.textContent=(same?"Current · ":"Unsaved · ")+viewer.email+(same?"":" · "+names(tabs)+shared);
     }
     function submit(){

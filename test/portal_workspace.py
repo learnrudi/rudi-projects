@@ -52,8 +52,8 @@ try{
 """
 
 
-def exercise(browser, pipe):
-    site = json.loads(pipe.stdout.readline())
+def exercise(browser, pipe, layouts_only=False, site=None):
+    site = site or json.loads(pipe.stdout.readline())
     origin = site["origin"]
     assert origin == "https://example-studio.learnrudi.com"
     errors = []
@@ -168,6 +168,63 @@ def exercise(browser, pipe):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errors, errors
 
+    def check_layouts():
+        # The live Worker serves the same approved fields to viewers and previews.
+        for width, height in ((1440, 900), (768, 1024), (1180, 820), (568, 820), (390, 844)):
+            send(role="view", tabs=["tasks", "board", "calendar"])
+            page = visit("view", site["view"] + "#board", width, touch=width < 1300)
+            page.set_viewport_size({"width":width, "height":height})
+            find = page.locator
+            assert not errors, errors
+            expect(find(".boardTitle")).to_have_count(1)
+            if width in (1440, 768):
+                page.screenshot(path=f"output/viewer-board-{width}.png")
+            expect(find(".boardCard select, .boardTitle[draggable=true]")).to_have_count(0)
+            find(".boardTitle").first.click()
+            expect(find("#panel")).to_be_visible()
+            expect(find("#panel form, #panel textarea")).to_have_count(0)
+            page.keyboard.press("Escape")
+            find('[data-layout="list"]').click()
+            expect(find("#rows")).to_be_visible()
+            find("#calendarTab").click()
+            assert not errors, errors
+            expect(find(".calDay:enabled").first).to_be_visible()
+            if width in (1440, 768):
+                page.screenshot(path=f"output/viewer-calendar-{width}.png")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            find('.calDay[data-date="2026-12-01"]').click()
+            expect(find(".calDayList .calOpen")).to_have_count(1)
+            expect(find(".calAdd,.taskDocAttach,.taskDocCount")).to_have_count(0)
+            find(".calDayList .calOpen").click()
+            expect(find("#panel form, #panel textarea")).to_have_count(0)
+            find(".calBack").click()
+            page.keyboard.press("Escape")
+            for mode in ("week", "agenda", "month"):
+                control = find('[data-control="'+mode+'"]')
+                if not control.is_visible():
+                    find("#viewOptions").click()
+                control.click()
+                expect(control).to_have_attribute("aria-pressed","true")
+                if find("dialog[open]").count():
+                    page.keyboard.press("Escape")
+            assert not errors, errors
+            page.close()
+        for only, blocked, target in (("calendar","board",".workCalendar"),("board","calendar",".taskBoard"),("tasks","calendar","#rows")):
+            send(role="view", tabs=[only])
+            page = visit("view", site["view"] + "#" + blocked, 1280)
+            expect(page.locator(target)).to_be_visible()
+            expect(page.locator("#workspaceTabs button:visible")).to_have_count(1)
+            expect(page.locator(".taskLayouts:visible,#ganttTab:visible")).to_have_count(0)
+            assert "PRIVATE" not in page.content()
+            page.close()
+        send(role="view", tabs=["team","gantt"])
+        assert not errors, errors
+        print("PASS independently granted read-only Board and Calendar, deep links, task details and tablet views")
+
+    (ROOT/"output").mkdir(exist_ok=True)
+    check_layouts()
+    if layouts_only:
+        return site
     landing("owner", 390, "Overview")
     landing("unknown", 1280, None)
     for role, path in (("owner", site["editor"]), ("view", site["view"])):
@@ -421,8 +478,8 @@ def exercise(browser, pipe):
         panel = page.locator("dialog[open]")
         expect(panel).to_contain_text("No invitation will be sent.")
         fields = panel.get_by_role("group", name="View-only tabs")
-        expect(fields.get_by_role("checkbox")).to_have_count(5)
-        for name in ("Overview", "Team", "Gantt", "Tasks", "Library"):
+        expect(fields.get_by_role("checkbox")).to_have_count(7)
+        for name in ("Overview", "Team", "Gantt", "Tasks", "Library", "Board", "Calendar"):
             fields.get_by_label(name, exact=True).set_checked(name in keys)
         expect(panel.locator("fieldset:nth-of-type(2) input:checked")).to_have_count(0)
         assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
@@ -460,7 +517,7 @@ def exercise(browser, pipe):
     expect(page.locator(".planRow")).to_have_count(2)
     page.close()
     send(role="view", tabs=["team", "gantt", "library"])
-    edit_tabs(["Overview", "Team", "Gantt", "Tasks", "Library"])
+    edit_tabs(["Overview", "Team", "Gantt", "Tasks", "Library", "Board", "Calendar"])
     page = visit("owner", "/projects/workspace/home#portfolio/library", 768)
     expect(page.locator(".combinedLibrary .workLine")).to_have_count(10)
     page.route("**/projects/workspace/library",lambda route:route.fulfill(status=403),times=1)
@@ -557,8 +614,11 @@ def exercise(browser, pipe):
 with Popen(["node", "--eval", BRIDGE], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True) as bridge:
     try:
         with sync_playwright() as playwright:
+            webkit = playwright.webkit.launch()
+            site = exercise(webkit, bridge, layouts_only=True)
+            webkit.close()
             chrome = launch_chrome(playwright)
-            exercise(chrome, bridge)
+            exercise(chrome, bridge, site=site)
             chrome.close()
     finally:
         bridge.stdin.close()

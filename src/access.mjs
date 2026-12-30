@@ -123,9 +123,10 @@ function memberSettings(person){
   function populate(saved){
     grid.replaceChildren();
     choices.clear();
-    for(const id of [...coreViews,...optionalTabs().map(tab=>tab.id)]){
+    for(const id of [...coreViews,"board","calendar",...optionalTabs().map(tab=>tab.id)]){
       const key=id==="list"?"tasks":id;
-      const title=get(id+"Tab").textContent;
+      const layout=key==="board"||key==="calendar";
+      const title=layout?workLayouts[key]:get(id+"Tab").textContent;
       const line=add(grid,"label","accessRow");
       add(line,"span","",title);
       const menu=add(line,"select");
@@ -135,9 +136,9 @@ function memberSettings(person){
         add(menu,"option","","Hidden").value="hidden";
         add(menu,"option","","View only").value="view";
       }
-      if(role.value!=="viewer")add(menu,"option","","Edit").value="edit";
+      if(owner||role.value==="contributor"&&!layout)add(menu,"option","","Edit").value="edit";
       menu.disabled=owner;
-      const write=owner||role.value==="contributor"&&!["team","overview","analytics"].includes(key);
+      const write=owner||role.value==="contributor"&&!layout&&!["team","overview","analytics"].includes(key);
       menu.value=saved&&!owner?saved[key]??"hidden":write?"edit":"view";
       choices.set(key,menu);
     }
@@ -156,7 +157,11 @@ get("accessSettings").onclick=projectAccessSettings;
 // Simulated access never changes the source plan or calls its write transport.
 let previewSession=null;
 function tabLevel(key){
-  if(key==="calendar")key="list"; // The calendar never grants a separate permission.
+  if(!previewSession||previewSession.access.role==="owner")return "edit";
+  if(key==="list"&&taskLayout==="board"&&workViews().includes("board"))key="board";
+  return grantedLevel(key);
+}
+function grantedLevel(key){
   if(!previewSession||previewSession.access.role==="owner")return "edit";
   if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
   if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
@@ -174,7 +179,7 @@ function startPreview(person){
     add(content,"p","helper","No visible tabs for "+person.name+".");
     return;
   }
-  taskLayout="list";
+  taskLayout=workViews().includes("list")?"list":"board";
   panel.close();
   get("notice").hidden=true;
   const exit=action(get("accessSettings").parentNode,"Exit preview",()=>{

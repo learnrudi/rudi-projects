@@ -22,7 +22,7 @@ function portalAccess(person){
   if(person.access==="owner")return "Owner · Full access";
   if(person.access!=="viewer")return "No linked sign-in";
   if(!person.visibleTabs.length)return "No access · All tabs hidden";
-  const titles={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",library:"Library"};
+  const titles={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",library:"Library",board:"Board",calendar:"Calendar"};
   return "View only · "+person.visibleTabs.map(tab=>titles[tab]).join(", ");
 }
 

@@ -16,7 +16,7 @@ function showSourceColumn(){
 const layoutKey="rudi:work-views:v1:"+location.pathname+location.search;
 function workViews(){
   if(!previewSession)return layoutPrefs.show;
-  return layoutPrefs.show.includes("calendar")?Object.keys(workLayouts):defaultLayouts.show;
+  return Object.keys(workLayouts).filter(key=>grantedLevel(key)!=="hidden");
 }
 const layoutTab=layout=>layout==="board"?"list":layout;
 function restoreLayouts(){
@@ -90,9 +90,10 @@ function workViewControls(form){
 function viewKeys(){
   const shown=workViews().map(layoutTab);
   const core=[...coreViews,"calendar"].filter(key=>!isScheduleTab(key)||shown.includes(key));
-  return [...core,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>tabLevel(key)!=="hidden");
+  return [...core,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>key==="list"?shown.includes("list"):tabLevel(key)!=="hidden");
 }
 function arrangeTabs(){
+  get("listTab").textContent=workViews().includes("board")&&!workViews().includes("list")?"Board":"Tasks";
   const nav=get("workspaceTabs");
   if(!get("calendarTab")&&viewKeys().includes("calendar")){
     const calendar=action(nav,"Calendar",()=>selectSection("calendar"),"");
