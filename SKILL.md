@@ -49,14 +49,27 @@ For the online CLI run `rudi-workspace --help directory`. The separate `--owner`
 They require an authenticated host bridge or a short-lived owner token and never use
 local folders, local plan copies or report-only sessions.
 
-For a separately configured 0.9.38 remote owner MCP, use
+For a separately configured remote Owner MCP, use
 `workspace_organizations` and `workspace_switch` within the host's authorized
 organization. Repeat the returned `organization` ID on every operation.
 Verify the selected workspace, `readOnly` and `writes` before a save.
 Never substitute another organization on failure. The local CLI and stdio
 server keep their original folder boundaries and do not provide these tools.
 
-For RUDI Owner 0.9.38, verify `workspace_context` and the loaded fields before
+For RUDI Owner 0.9.51 or later, check the loaded tools and
+`workspace_context.managementFields` first. Require `organization: "rudi"`,
+the hosted initiative UUID, owner role and `writable: true`. Read
+`initiatives_analytics` for visible totals. An omitted group is unavailable.
+For outreach, verify the initiative has the outreach capability and the
+relevant view enabled. Use `outreach_prospects`, `outreach_sequences` and
+`outreach_pipeline` for filtered reads. Request an exact `recordId` only
+when private details are needed. For `outreach_prospect`, `outreach_sequence`
+and `outreach_move`, check `writes` and use the current revision, a unique
+`requestId` and `preview: true`. Save only when authorized, then read back
+the returned record ID. These tools never send messages or schedule work.
+Separate campaign enrollment keeps its own access rules.
+
+For RUDI Owner 0.9.38 or later, verify `workspace_context` and the loaded fields before
 using these edits on a writable initiative. Send `organization: "rudi"`, the
 initiative UUID, current revision and a unique request ID. Preview first and
 read back by ID. Reuse an unchanged request on retry.
@@ -72,7 +85,7 @@ read back by ID. Reuse an unchanged request on retry.
   `connectors`, `context` and `permissions` on the supervised placement.
   Labels confer no authority. Never copy private notes to another placement.
 
-On the 0.9.38 RUDI Owner connection, read `sections` with `initiatives_read`
+On RUDI Owner 0.9.38 or later, read `sections` with `initiatives_read`
 and use `initiatives_section` to create or rename a section. A task can move
 under another work parent or detach with an empty `parentId`. Use `kind`
 for work, meetings, estimates and milestones. A milestone reads back as
