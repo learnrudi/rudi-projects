@@ -104,6 +104,17 @@ def check_calendar(page):
     expect(find("#detail-title")).to_have_text("Mon, Feb 1, 2027")
     page.keyboard.press("Escape")
     expect(day).to_be_focused()
+    # Escape returns keyboard focus to the date. Its hit area must stay
+    # behind both the task titles and the overflow button on the next click.
+    find(".calSummary").first.click(timeout=2500)
+    expect(find("#detail-title")).to_have_text("Review call")
+    page.keyboard.press("Escape")
+    day.press("Enter")
+    page.keyboard.press("Escape")
+    expect(day).to_be_focused()
+    find(".calMore").click(timeout=2500)
+    expect(panel.locator(".calEntry")).to_have_count(4)
+    page.keyboard.press("Escape")
     day.press("Enter")
     expect(panel.locator(".calDayList")).to_be_visible()
     panel.locator(".calOpen").first.click()
