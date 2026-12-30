@@ -66,6 +66,7 @@ async function request(store,p,name,args,subject,authorize){
   const row=await store.lookup();
   if(!row)return denied;
   const plan=JSON.parse(row.document);
+  if(plan.type!=="campaign")return denied;
   const views=outreachViews(plan);
   const writes=p.access==="write"?outreachWrites.filter(key=>allowedOutreach(plan,key)):[];
   if(name==="workspace_context")return {workspace:p.name,host:p.host,synthetic:false,scope:"Enrolled owner campaign",

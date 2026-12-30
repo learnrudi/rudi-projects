@@ -100,6 +100,7 @@ export function prepareChange(name,row,args,read){
         return {error:"Use distinct, existing task IDs from this initiative in needs. No change saved."};
     }
     if(["documents_save","tasks_document"].includes(name))return {error:"Check Library visibility, task and item IDs. Use HTTPS and choose one existing folder or section."};
+    if(name.startsWith("outreach_"))return {error:"Check enabled views, record ID, Team owner, required fields, stage, dates, links and draft message. Nothing saved."};
     if(name==="deliverables_save")return {error:"Check the enabled Deliverables view, ID, owner, date, status and link."};
     if(name==="initiatives_link")return {error:"Use a valid Overview link, existing link ID or in-range move position."};
     if(name==="teams_member_save")return {error:"Use a unique name and type for creation. For edits keep the exact name and type. Agents need an existing human supervisor. Check fields and supply a change."};

@@ -127,10 +127,9 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await send(await token(owner,{aud:["web"]}))).status,401);
   assert.equal((await send(await token(),{Origin:"https://untrusted.example"})).status,403);
   const {tools}=await sdk.listTools();
-  assert.equal(tools.length,54);
-  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","initiatives_section","tasks_prerequisite","tasks_document","deliverables_save","initiatives_link","documents_save","workflows_save","runs_start","runs_update","workforce_apply","business_units_apply","directory_merge_apply","workforce_manage_apply"];
-  assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),
-    [...writes.slice(0,9),"outreach_prospect","outreach_sequence","outreach_move",...writes.slice(9)]);
+  assert.equal(tools.length,55);
+  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","initiatives_section","tasks_prerequisite","tasks_document","deliverables_save","initiatives_link","outreach_prospect","outreach_sequence","outreach_move","documents_save","workflows_save","runs_start","runs_update","workforce_apply","business_units_apply","directory_merge_apply","workforce_manage_apply"];
+  assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),writes);
   assert.deepEqual((await read("workspace_context")).writes,writes);
   assert.ok(tools.find(x=>x.name==="teams_inbox").annotations.readOnlyHint);
   assert.match(tools.find(x=>x.name==="tasks_save").description,/reassign/);

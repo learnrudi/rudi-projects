@@ -1,4 +1,5 @@
-import {enabled,recordFields} from "../../src/plan.mjs";
+import {outreachReads,readOutreach} from "./outreach.mjs";
+import {analytics,enabled,recordFields} from "../../src/plan.mjs";
 import {documents} from "../../src/workspace-documents.mjs";
 import {availableTabs} from "../permissions.mjs";
 import {agentDetails} from "./owner-team.mjs";
@@ -26,11 +27,33 @@ function ownedRecords(plan,tabs,name){
   return owned;
 }
 
+// Keep the local arithmetic, but never count rows behind a disabled view.
+function visibleAnalytics(plan,view){
+  const tabs=availableTabs(plan);
+  if(!view.schedule||!tabs.includes("analytics"))return unavailable;
+  const outputs=hasOutputs(plan,tabs);
+  const outreach=enabled(plan,"outreach");
+  const people=outreach&&(tabs.includes("prospects")||tabs.includes("pipeline"));
+  const drafts=outreach&&tabs.includes("sequences");
+  const result=analytics({...plan,capabilities:[...(outputs?["deliverables"]:[]),...(people||drafts?["outreach"]:[])],
+    deliverables:outputs?plan.deliverables??[]:[],prospects:people?plan.prospects??[]:[],sequences:drafts?plan.sequences??[]:[]});
+  if(!people)for(const key of ["prospects","companies","waves"])delete result[key];
+  if(!tabs.includes("pipeline"))delete result.stages;
+  if(!drafts)delete result.sequences;
+  if(!drafts||!people)delete result.withDrafts;
+  return result;
+}
+
 // Never widen a shared, portal or original-plan projection. Detail fields
 // are opt-in even for owners so ordinary lists stay suitable for handoffs.
 export function ownerContent(row,view,name,args,data){
-  if(!["initiatives_connections","deliverables_list","projects_read","projects_documents","projects_team","teams_inbox"].includes(name))return data;
+  if(outreachReads.includes(name)){
+    const page=readOutreach(JSON.parse(row.document),name,args,true);
+    return page?{id:row.id,...page}:unavailable;
+  }
+  if(!["initiatives_analytics","initiatives_connections","deliverables_list","projects_read","projects_documents","projects_team","teams_inbox"].includes(name))return data;
   const plan=JSON.parse(row.document);
+  if(name==="initiatives_analytics")return {id:row.id,...visibleAnalytics(plan,view)};
   if(name==="initiatives_connections")return {connections:{connectors:plan.connections?.connectors??"",sources:plan.connections?.sources??""}};
   if(name==="deliverables_list")return outputs(plan,availableTabs(plan),args);
   if(!data)return;

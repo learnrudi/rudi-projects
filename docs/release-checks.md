@@ -205,6 +205,24 @@ and compare the detailed report with the other client's readback. Verify
 stale edits, access loss and cycles fail safely. Compare with the browser
 journeys in `test/interactive.py` and `test/prerequisites.py`.
 
+### Verify RUDI campaign actions in 0.9.51
+
+Run `node --test cloudflare/checks/remote-mcp-{owner-campaign,outreach,management}.mjs`
+and the full Worker suite. Check 55 tool names, 38 management field groups,
+the nested prospect and sequence inputs and all stage options. Compare the
+34 preferred local names with the hosted inventory. Use disposable data in
+both installed clients. Preview and save a prospect, a linked draft and a
+pipeline move, then use both clients to check records, counts and revisions
+in both directions. Compare Analytics with the local calculation. Exercise
+hidden tabs, disabled capabilities, revoked ownership, failed receipts,
+stale changes and safe retries. Keep the separately enrolled campaign limited
+to its approved views. Leave delivery, scheduling and production data alone.
+
+Before a subsequent release, reconcile the version and the current retained
+build. Verify existing reader and writer bindings, including any campaign
+enrollment, against the new release and rollback plans. A version string
+alone cannot distinguish the earlier campaign-only contract.
+
 ### Verify Owner assignment changes in 0.9.39
 
 Run `cloudflare/checks/remote-mcp-assignment.mjs` with the Worker suite.

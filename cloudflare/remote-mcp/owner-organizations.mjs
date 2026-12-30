@@ -117,7 +117,6 @@ export function organizationRouter(env,user,actor,extra=[]){
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
     if(campaign&&organization===campaign.info.id)return campaign.run(key,args);
-    if(key.startsWith("outreach_"))return denied;
     if(nativeContent(key,args)&&(organization!=="rudi"||!actor||env.ORGANIZATION))return denied;
     if(key==="documents_save"&&organization==="rudi"&&
       (!args.document||Object.keys(args).some(k=>!["id","revision","requestId","preview","document"].includes(k))))return denied;

@@ -64,6 +64,7 @@ test("owner SDK edits the web campaign, previews, paginates, reads back, and saf
   assert.equal(directory.organizations.at(-1).id,organization);
   const ctx=await a.read("workspace_switch",{organization});
   assert.deepEqual(ctx.writes,["outreach_prospect","outreach_sequence","outreach_move"]);
+  await deny(a,"initiatives_analytics",{organization,id});
   assert.equal(ctx.campaignId,id);
   assert.equal((await a.read("initiatives_list",{organization})).items.length,1);
   assert.equal((await a.read("initiatives_read",{organization,id})).type,"campaign");

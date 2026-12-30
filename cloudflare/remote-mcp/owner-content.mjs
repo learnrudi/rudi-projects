@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {outreachWrites,outreachReads,editOutreach} from "./outreach.mjs";
 import {deliveryStates,editLink,editRecord,enabled} from "../../src/plan.mjs";
 import {editDocument,setTaskDocument} from "../../src/workspace-documents.mjs";
 import {availableTabs} from "../permissions.mjs";
@@ -19,6 +20,7 @@ const deliverable=z.strictObject({id:recordId.optional(),name:z.string().trim().
 const link=z.strictObject({id:recordId.optional(),title,url,description:z.string().max(400).optional()});
 
 export const contentReads=[
+  ["initiatives_analytics","Get task status and review quality, deliverable counts and outreach totals for enabled, visible views. Omitted groups are unavailable.",{id:z.uuid()}],
   ["initiatives_connections","Read connector and source labels for one writable RUDI initiative. No provider access.",{id:z.uuid()}],
   ["deliverables_list","Read enabled deliverables. Filter by recordId, query or status. Follow offset to total.",
     {id:z.uuid(),recordId:recordId.optional(),status:z.enum(deliveryStates).optional(),query:z.string().trim().min(1).max(120).optional(),
@@ -39,7 +41,7 @@ export const contentWrites=contentEdits({}).map(([name])=>name);
 
 // Portal uploads and separate enrollments must never inherit new RUDI authority.
 export function nativeContent(key,args){
-  return contentWrites.includes(key)||contentReads.some(([name])=>name===key)||
+  return outreachReads.includes(key)||outreachWrites.includes(key)||contentWrites.includes(key)||contentReads.some(([name])=>name===key)||
     key==="documents_save"&&args.document!==undefined||
     key==="projects_documents"&&args.recordId!==undefined||
     key==="projects_team"&&args.memberName!==undefined||
@@ -56,8 +58,8 @@ export const extendedReads={
     {includeLinks:z.boolean().optional()}]
 };
 
-export function contentReceipt({documentId,linkId,deliverableId}){
-  return {documentId,linkId,deliverableId};
+export function contentReceipt({documentId,linkId,deliverableId,recordId}){
+  return {documentId,linkId,deliverableId,recordId};
 }
 
 export function hasOutputs(plan,tabs){
@@ -118,6 +120,7 @@ function overviewEdit(plan,{link,operation="save",position}){
 }
 
 export function changeContent(name,plan,args){
+  if(outreachWrites.includes(name))return editOutreach(plan,name,args);
   const edit={documents_save:libraryEdit,tasks_document:libraryEdit,deliverables_save:outputEdit,initiatives_link:overviewEdit}[name];
   if(!edit)return;
   const result=edit(plan,args);
