@@ -1,3 +1,4 @@
+import {presentation} from "./initiative-policy.mjs";
 import {directoryProfiles} from "./portal-directory.mjs";
 import {connectProfiles,viewerProfiles} from "./portal-profiles.mjs";
 import {ownerGrants,sharedInitiatives} from "./portal-grants.mjs";
@@ -66,11 +67,12 @@ export async function ownerDashboard(db,email,config){
       if(person.type!=="human")continue;
       if(person.name===row.linkedMember)person.access="owner";
       else if(extra.some(g=>g.member===person.name)){
-        person.access="viewer";
+        person.access=extra.find(g=>g.member===person.name).role;
         person.visibleTabs=extra.find(g=>g.member===person.name).tabs;
       }else if(viewers.has(person.name)){
-        person.access="viewer";
-        person.visibleTabs=selected(viewers.get(person.name),allowed);
+        const row=viewers.get(person.name);
+        person.access=presentation(selected(row,allowed),row.tabs).role;
+        person.visibleTabs=selected(row,allowed);
       }else person.access="unlinked";
     }
     return summary({...row,type,path:"/projects/"+row.slug},team,["team","gantt","tasks"],finish);
@@ -94,7 +96,8 @@ export async function ownerLibrary(db,email,config){
 
 // A reviewer never queries owner summaries. Derive even dates and totals from
 // the same tab-filtered snapshot as their project. Never forward raw documents.
-async function viewerSummary(db,email,config,record,tabs,guest,path,combined,preview){
+async function viewerSummary(db,email,config,record,grant,guest,path,combined,preview){
+  const {tabs,role,first}=grant;
   const {slug}=config;
   const data=reviewedData(config,record,false,tabs,undefined,guest);
   const team=(data.workspace.team??[]).map(({name,role,teamGroup})=>({name,role,teamGroup,type:"human"}));
@@ -102,9 +105,11 @@ async function viewerSummary(db,email,config,record,tabs,guest,path,combined,pre
     .bind(slug,email).first("member"):null);
   const chart=combined&&tabs.includes("gantt");
   const tasks=data.rows.map(({id,title,start,end,kind,status})=>({id,name:title,end,kind,status,...(chart?{start}:{})}));
-  const row={slug,path,name:data.title,type:"project",role:"viewer",
+  const row={slug,path,name:data.title,type:"project",role,
     scheduled:JSON.stringify(tasks),linkedMember,edited_at:data.updated};
   const result=summary(row,team,tabs,data.last);
+  if(first)result.first=first;
+  if(preview&&role==="manager")result.preview=true;
   if(combined&&tabs.includes("library")){
     result.library=data.workspace.documents.map(({title,url})=>({
       title,url:preview&&!config.scopedFiles?config.origin+"/projects"+new URL(url).pathname:url
@@ -113,18 +118,19 @@ async function viewerSummary(db,email,config,record,tabs,guest,path,combined,pre
   return result;
 }
 
-export async function viewerDashboard(env,email,config,record,tabs,guest,preview){
+export async function viewerDashboard(env,email,config,record,grant,guest,preview){
+  const {tabs}=grant;
   const plans=[];
   const extra=await sharedInitiatives(env,config,email,guest,null,preview);
   const combined=extra.length+Number(tabs.length>0)>1;
   const prefix=preview?"/projects/workspace/viewers/"+preview:null;
   if(tabs.length){
     const path=prefix?config.editorPath+"/preview/"+preview:(guest?"/shared":"")+"/"+config.slug+"/";
-    plans.push(await viewerSummary(env.DB,email,config,record,tabs,guest,path,combined,preview));
+    plans.push(await viewerSummary(env.DB,email,config,record,grant,guest,path,combined,preview));
   }
   for(const item of extra){
     const path=prefix?prefix+"/"+item.profile.slug:(guest?"/shared":"/workspace")+"/initiatives/"+item.profile.slug+"/";
-    plans.push(await viewerSummary(env.DB,email,item.profile,item.record,item.tabs,guest,path,combined,preview));
+    plans.push(await viewerSummary(env.DB,email,item.profile,item.record,item.grant,guest,path,combined,preview));
   }
   if(!await directoryProfiles(env.DB,config.client,plans))await viewerProfiles(env.DB,plans,config.slug);
   if(plans.length)return workspace(config,plans);

@@ -248,3 +248,75 @@ test("profile links are scoped to the approved Team and follow the sign-in acros
   assert.deepEqual(hidden.plans[0].team,[]);
   assert.doesNotMatch(JSON.stringify(hidden),/teamProfile|@example|PRIVATE/);
 });
+
+test("one manager has two independent assignments and only the assigned initiative can change",async t=>{
+  const {change,send,read,access,view,editor,viewers,db,json}=await fixture(t,false);
+  const [manager,reader]=viewers;
+  const policy={role:"manager",first:"board"};
+  const tabs=["team","tasks","board","calendar","gantt","overview"];
+  const {viewers:rows,projectRevision}=await read();
+  const row=rows.find(person=>person.email===viewers[0]);
+  const promote={...row,projectRevision,tabs,policy};
+  assert.equal((await send(access,owner,promote)).status,200);
+  const extra={...await change(),policy:{...policy,first:"calendar"},tabs,files:[]};
+  assert.equal((await send(api,owner,extra)).status,200);
+  const dashboard=await json(home,manager,"view");
+  assert.deepEqual(dashboard.plans.map(p=>[p.role,p.first]),[["manager","board"],["manager","calendar"]]);
+  const visit=(path,body)=>send(path,manager,body,"view");
+  assert.equal((await visit("/workspace/initiatives/excluded/")).status,403);
+  assert.equal((await visit(editor)).status,401);
+  assert.equal((await visit("/projects/workspace/profile")).status,401);
+  for(const path of [view,direct]){
+    const page=await (await visit(path)).text();
+    assert.match(page,/data-project-role="manager"/);
+    assert.doesNotMatch(page,/data-manager-id="\d+"|data-activity="enabled"/);
+    const {plan,edition:revision}=JSON.parse(page.split('id="baseline">')[1].split("</script>")[0]);
+    assert.equal(plan.library,undefined);
+    const save=plan=>visit(path,{plan,revision});
+    assert.equal((await save({...plan,objective:"Manager brief"})).status,200);
+    assert.equal((await save(plan)).status,409);
+    const roster=await json(path+"permissions",manager,"view");
+    assert(!roster.viewers.some(v=>v.email===manager));
+    if(path===view){
+      const target=roster.viewers.find(v=>v.email===reader);
+      const {id,email,revision,member,linkId}=target;
+      const set=role=>visit(path+"permissions",{id,email,revision,member,linkId,projectRevision:roster.projectRevision,
+        tabs:["gantt"],policy:{role,first:"gantt"}});
+      assert.equal((await set("manager")).status,403);
+      assert.equal((await set("viewer")).status,200);
+      const html=await (await send(view,reader,undefined,"view")).text();
+      assert.doesNotMatch(html,/PRIVATE notes|Manager brief/);
+    }
+  }
+  const previewPage=await (await send(editor+"/preview/1")).text();
+  assert.match(previewPage,/data-project-role="viewer".*data-preview-role="manager"/);
+  assert.equal((await send(api,owner,await change())).status,200);
+  assert.equal((await visit(direct)).status,403);
+  assert.equal((await visit(direct+"permissions")).status,403);
+  assert.equal((await visit(view)).status,200);
+  await db.prepare("UPDATE viewer_access SET tabs='[]' WHERE email=?").bind(manager).run();
+  assert.equal((await visit(view)).status,403);
+});
+
+test("a contributor changes reviewed dates and status without receiving private fields or changing unrelated work",async t=>{
+  const {read,send,access,view,viewers,db}=await fixture(t,false);
+  const {viewers:rows,projectRevision}=await read();
+  const row=rows.find(person=>person.email===viewers[0]);
+  const tabs=["board","calendar"];
+  const policy={role:"contributor",first:"board"};
+  assert.equal((await send(access,owner,{...row,tabs,projectRevision,policy})).status,200);
+  const readPage=()=>send(view,viewers[0],undefined,"view").then(r=>r.text());
+  const html=await readPage();
+  assert.doesNotMatch(html,/PRIVATE notes|PRIVATE lead|PRIVATE other/);
+  const edit=patch=>send(view,viewers[0],{revision:projectRevision,id:"item",status:"In progress",
+    start:"2026-12-03",end:"2026-12-10",...patch},"view");
+  for(const patch of [{id:"unknown"},{notes:"private"},{status:"invalid"},{end:"2026-12-01"}])
+    assert.equal((await edit(patch)).ok,false);
+  assert.equal((await edit({})).status,200);
+  assert.equal((await edit({})).status,409);
+  const saved=await db.prepare("SELECT document FROM projects WHERE revision<>? AND slug NOT IN ('second','excluded')").bind(projectRevision).first();
+  const [task]=JSON.parse(saved.document).tasks;
+  assert.equal(task.start,"2026-12-03");
+  assert.equal(task.notes,"PRIVATE notes");
+  assert.doesNotMatch(await readPage(),/PRIVATE notes/);
+});

@@ -7,6 +7,7 @@ import {unitAction,unitQueries} from "./workspace-units.mjs";
 import {accept,audit,canCreate,denied,manage,result,workspaceUser} from "./invitations.mjs";
 import {guestGrant,organizationSignins} from "./workspace-accounts.mjs";
 import {memberships} from "./workspace-memberships.mjs";
+import {presentation} from "./initiative-policy.mjs";
 import {effectiveTabs,webTabs,hasWorkView} from "./permissions.mjs";
 import {appendEvents} from "./activity.mjs";
 import {clientsQuery,directoryOwner,organize,clientExists,destinationArgs,clientConflict,validId} from "./workspace-clients.mjs";
@@ -152,10 +153,12 @@ async function listPlans(env,actor,creator,dashboard,{guest=false,library=false}
       summary.unitId=row.unitId;
       summary.assignment=row.assignment??0;
     }
-    return [{...summary,...identity,slug,name,role,type,finish,edited_at,original,team,...work,...filing}];
+    const grant=role==="owner"?{role}:presentation(tabs,row.selection,role);
+    return [{...summary,...identity,slug,name,role:grant.role,first:grant.first,type,finish,edited_at,original,team,...work,...filing}];
   });
   if(library)return {plans,catalog:documents};
   const result={plans};
+  if(env.sample)result.sample=true;
   if(directory&&dashboard&&!env.sample)result.organization=true;
   if(profiles){
     result.directory=true;

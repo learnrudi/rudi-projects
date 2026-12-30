@@ -106,6 +106,27 @@ try:
             edit.click()
             expect(name).to_have_value("Jamie Example" if touch else "Jordan Example")
             review_saved_file(page, origin, "webkit" if touch else "chromium")
+            # A staging preview cannot change a membership or send an invitation.
+            page.goto(origin+"/#settings/access")
+            page.get_by_label("Preview as",exact=True).select_option("2")
+            page.get_by_role("link",name="Preview",exact=True).first.click()
+            expect(page.locator("#workspaceTabs button:visible")).to_have_text(["Gantt"])
+            page.goto(origin+"/workspace/plans/w-"+"1"*64+"#permissions")
+            box=page.locator("#panel")
+            box.get_by_role("button", name="Select viewer@example.org").click()
+            expect(box.get_by_role("button", name="Save permissions")).to_be_hidden()
+            with page.expect_popup() as opened:
+                box.get_by_role("button", name="Preview saved tabs").click()
+            expect(opened.value.locator("#workspaceTabs button:visible")).to_have_text(["Gantt"])
+            opened.value.close()
+            box.get_by_label("Initiative role", exact=True).select_option("manager")
+            box.get_by_label("Calendar", exact=True).select_option("view")
+            box.get_by_label("Open first", exact=True).select_option("calendar")
+            with page.expect_popup() as draft:
+                box.get_by_role("button", name="Preview changes").click()
+            expect(draft.value.locator(".workCalendar")).to_be_visible()
+            expect(draft.value.locator("#accessSettings")).to_be_hidden()
+            draft.value.close()
             assert not errors, errors
             browser.close()
             print("Local sample workspace verified", "tablet WebKit" if touch else "desktop Chrome")

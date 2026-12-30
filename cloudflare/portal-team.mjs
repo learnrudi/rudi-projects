@@ -20,10 +20,10 @@ function preparePortalTeam(plans){
 function portalAccess(person){
   if(person.type!=="human")return "No sign-in";
   if(person.access==="owner")return "Owner · Full access";
-  if(person.access!=="viewer")return "No linked sign-in";
+  if(!["viewer","manager","contributor"].includes(person.access))return "No linked sign-in";
   if(!person.visibleTabs.length)return "No access · All tabs hidden";
   const titles={overview:"Overview",team:"Team",gantt:"Gantt",tasks:"Tasks",library:"Library",board:"Board",calendar:"Calendar"};
-  return "View only · "+person.visibleTabs.map(tab=>titles[tab]).join(", ");
+  return labels[person.access]+" · "+person.visibleTabs.map(tab=>titles[tab]).join(", ");
 }
 
 function portalAssignmentData(person){

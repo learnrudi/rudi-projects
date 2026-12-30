@@ -65,13 +65,17 @@ function openPlan() {
     if(cloudflareProject&&role!=="owner"){
       const visible=document.body.dataset.visibleTabs?.split(" ");
       previewSession={hosted:true,access:{role,visible}};
-      taskLayout=workViews().includes("list")?"list":"board";
+      const first=document.body.dataset.openFirst;
+      taskLayout=first==="board"||!workViews().includes("list")?"board":"list";
+      if(first)section=grantKey(first);
     }
     if(permissionPreview){
-      storageMessage(permissionPreview+" preview · Read only · Close this tab to return to permissions.");
+      const role=document.body.dataset.previewRole;
+      const scope=role==="manager"?"Manager · Initiative settings and assigned views":role==="contributor"?"Contributor · Schedule edits":"Viewer";
+      storageMessage(permissionPreview+" preview · Read only · "+scope+" · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see AI teammate edits.");
+    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -151,7 +155,7 @@ async function saveCopy() {
 
 function commit(next,undo=false,workflow=false) {
   if (JSON.stringify(plan)===JSON.stringify(next)) return;
-  if(previewSession&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
+  if(previewSession&&!isManager()&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
   if(previewSession&&!previewSession.hosted){
     plan=next;
     render();
@@ -276,6 +280,7 @@ function showProject(type=plan.type) {
   if(type!=="role")choices.push(["outreach","Outreach"]);
   const current=creating?"deliverables":capabilitiesFor(plan).join(",");
   const tools=field("Plan tools","select",current,{choices});
+  if(isManager())tools.disabled=domain.disabled=true;
   const paragraph=(name,value)=>field(name,"textarea",value,{wide:true,max:600});
   const objective=paragraph("Objective",plan.objective);
   const strategy=type==="role"?field("Job description","textarea",plan.strategy,{wide:true,max:5000}):paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
@@ -640,13 +645,13 @@ function editorControls(start){
   const chart=get("chart");
   chart.classList.toggle("viewOnly",!canWrite);
   get("startProject").hidden=!start&&!canWrite;
-  get("projectSettings").disabled=!!previewSession;
+  get("projectSettings").disabled=!!previewSession&&!(isManager()&&tabLevel("overview")==="edit");
   more.hidden=start||!!previewSession;
   if(previewSession&&!canWrite)get("hint").textContent="View only";
   get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
-  get("accessSettings").hidden=start||!!previewSession;
+  get("accessSettings").hidden=start||!!previewSession&&!isManager();
   get("accessSettings").title=overviewType()+" settings";
   get("accessSettings").setAttribute("aria-label",overviewType()+" settings");
   get("startRole").hidden=!start;

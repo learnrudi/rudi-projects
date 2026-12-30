@@ -78,6 +78,9 @@ function settingsSection(event,open){
   },{signal});
 }
 
+function isManager(){
+  return previewSession?.hosted&&previewSession.access.role==="manager"&&!permissionPreview;
+}
 function projectAccessSettings(){
   const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
   showPanel(plan.name,overviewType()+" settings","",palette[0][0]);
@@ -89,11 +92,16 @@ function projectAccessSettings(){
     detail.id="settingsHint"+links.childElementCount;
     item.setAttribute("aria-describedby",detail.id);
   }
-  link("Dates & brief","Schedule, objective and success measure",showProject);
-  link("Customize tabs","Show, reorder and choose the opening tab",customizeTabs);
+  if(!isManager()||tabLevel("overview")==="edit")link("Dates & brief","Schedule, objective and success measure",showProject);
+  if(isManager()){
+    link("Customize tabs","Reorder assigned views in this browser",managerTabs);
+    if(!viewerPermissions)return;
+  }else{
+    link("Customize tabs","Show, reorder and choose the opening tab",customizeTabs);
   link("Branding","Name, logo and colors",workspaceSettings);
   link("Task Manager","Read-only report of progress, blockers and handoffs",openManager);
   connectionSummary(content,event=>settingsSection(event,connectionSettings));
+  }
   add(content,"h3","","Team access");
   add(content,"p","helper",hint);
   const people=plan.team.filter(m=>m.type==="human");
@@ -164,7 +172,9 @@ function tabLevel(key){
 function grantedLevel(key){
   if(!previewSession||previewSession.access.role==="owner")return "edit";
   if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
-  if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
+  if(isManager())return ["gantt","list","board","calendar","team","overview","library"].includes(key)?"edit":"view";
+  if(previewSession.hosted)return previewSession.access.role==="contributor"&&
+    (["gantt","list"].includes(key)||key==="board"&&document.body.dataset.openFirst)?"edit":"view";
   return previewSession.access.tabs[key==="list"?"tasks":key]??"hidden";
 }
 function startPreview(person){

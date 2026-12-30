@@ -11,13 +11,13 @@ import {portfolioAssets,pickerScript,pickerStyles} from "./portfolio-assets.mjs"
 // The Worker contains no organization data. Every portal uses the same module.
 export async function portalBundle(){
   const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
-  const extra=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("permissions-panel.mjs");
+  const extra=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("access-layout.mjs")+"\n"+read("permissions-panel.mjs");
   if(/<\/script/i.test(extra))throw Error("Unsafe owner script");
   const theme="/* PORTAL_THEME */";
   const workspace=workspaceAssets({reviewed:true});
   const viewer=page({hostedPDF:true,reviewed:{workspace:{}},theme:theme+pickerStyles(),portal:true})
     .replace('aria-label="Plan view">','$&<!-- WORKSPACE LINK -->').replace(/(id="schedule-data">)[^<]+/,"$1~REVIEWED_DATA~");
-  const editor=page({hostedPDF:true,theme:theme+pickerStyles()}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
+  const editor=page({hostedPDF:true,theme:theme+pickerStyles()+read("access-layout.css")}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
     '<script type="module">'+script+"\n"+extra+"</script>").replace("<body>",
     '<body data-project-host="cloudflare" data-client-portal="true" data-project-role="owner" data-permissions="~PORTAL_MODE~" data-activity="enabled" data-manager-id="~PLAN_NUMBER~"><!-- PORTAL PROJECTS -->');
   const js=editor.split('<script type="module">')[1].split("</script>")[0];

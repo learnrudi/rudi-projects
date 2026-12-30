@@ -11,7 +11,7 @@ function teamCatalog(saved=[]){
   return {roles,groups};
 }
 
-function settingsSections(parent,{plans,organization,units,teamSettings,clients,creator,save,id,value,email}){
+function settingsSections(parent,{plans,sample,organization,units,teamSettings,clients,creator,save,id,value,email}){
   const area=node(parent,"div",undefined,"workspaceSettings");
   if(teamSettings)teamVocabulary(area,plans,teamSettings,id==="team"?value||"roles":null,save);
   if(units)businessSettings(area,plans,units,save);
@@ -30,6 +30,7 @@ function settingsSections(parent,{plans,organization,units,teamSettings,clients,
     },true);
   }
   const access=node(area,"div",undefined,"accountAccess");
+  if(sample)sampleAccess(access,plans);
   if(creator)peopleSettings(access,plans);
   if(creator&&organization)button(node(access,"div",undefined,"unitLine"),"Organization sign-ins",showOrganizationSignins);
   workspaceAccess(access,plans,creator,true);
@@ -131,4 +132,26 @@ async function showOrganizationSignins(){
     list.replaceChildren();
     for(const {email,enabled} of rows)node(list,"p",email+(enabled?"":" · Suspended"));
   }catch{list.textContent="Sign-ins unavailable. Refresh to check your access."}
+}
+
+// The sandbox offers the same read-only previews without an account mutation.
+function sampleAccess(parent,plans){
+  const box=surface(parent,"Preview as");
+  const row=node(box,"div",undefined,"unitLine");
+  const select=node(row,"select",undefined,"peopleSelect");
+  select.setAttribute("aria-label","Preview as");
+  for(const [label,id] of [["Manager","1"],["Viewer · Gantt only","2"],["Contributor","3"]])select.add(new Option(label,id));
+  node(row,"span","Sample accounts only. Previews are read only.");
+  const list=node(box,"div");
+  select.onchange=()=>{
+    list.replaceChildren();
+    for(const plan of plans){
+      const item=node(list,"div",undefined,"unitLine");
+      node(item,"strong",plan.name);
+      const path=planHref(plan);
+      link(item,"Preview",path+"/preview/"+select.value);
+      link(item,"Choose tabs",path+"#permissions");
+    }
+  };
+  select.onchange();
 }

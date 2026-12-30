@@ -3350,6 +3350,12 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   [data-library-portal] #schedule:has(.calendarView,.kanban) .matchCount {display:none}
 }
 
+.reviewSchedule {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:12px;margin:16px 0}
+.reviewSchedule label {display:grid;gap:5px;font-weight:600}
+.reviewSchedule :is(input,select) {font:inherit;min-height:42px;color:inherit;min-width:0;max-width:100%;background-color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px}
+.reviewSchedule p {grid-column:1/-1;margin:0}
+.reviewSchedule button {grid-column:1/-1;justify-self:end;background:var(--ink);color:white;border-radius:6px;padding:10px 16px}
+
 /* Keep the first row on a common baseline across the editor. */
 @media screen {
   #schedule .sharedDates,.page #records :is(.deliveryFilters,.libraryFilters) {
@@ -9149,7 +9155,51 @@ function workViews(){
   return Object.keys(workLayouts).filter(key=>grantedLevel(key)!=="hidden");
 }
 const layoutTab=layout=>layout==="board"?"list":layout;
+const grantKey=key=>["tasks","board"].includes(key)?"list":key;
+function managerOrder(){
+  const access=previewSession.access;
+  const key=layoutKey+":manager:"+JSON.stringify(access.visible);
+  const views=access.visible.map(grantKey);
+  const initial=[...new Set(views)];
+  let order=initial;
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(saved)&&saved.length===initial.length&&initial.every(id=>saved.includes(id)))order=saved;
+  }catch{ /* Assigned order is still available. */ }
+  return {key,order};
+}
+function managerTabs(){
+  showPanel(plan.name,"Customize tabs","Your assigned views · This browser only",palette[0][0]);
+  const {key,order}=managerOrder();
+  const {form,finish}=editor();
+  const list=add(form,"div","accessGrid");
+  function draw(){
+    list.replaceChildren();
+    order.forEach((id,index)=>{
+      const row=add(list,"div","accessRow");
+      const title=get(id+"Tab")?.textContent??id;
+      add(row,"span","",title);
+      for(const [step,name,icon] of [[-1,"up","↑"],[1,"down","↓"]]){
+        const move=button(row,"tabMove","Move "+title+" "+name,()=>{
+          order.splice(index,1);
+          order.splice(index+step,0,id);
+          draw();
+          list.children[index+step].querySelector("button:enabled")?.focus();
+        });
+        move.textContent=icon;
+        move.disabled=!order[index+step];
+      }
+    });
+  }
+  draw();
+  finish("Save tabs",()=>{
+    localStorage.setItem(key,JSON.stringify(order));
+    previewSession.order=order;
+    render();
+  });
+}
 function restoreLayouts(){
+  if(isManager())previewSession.order=managerOrder().order;
   if(previewSession)return;
   try{
     const saved=JSON.parse(localStorage.getItem(layoutKey));
@@ -9194,6 +9244,11 @@ function layoutTabs(){
   result.push(...tabs,...sharedTabs.slice(cursor));
   // A tool can be disabled or the last visible list removed on another device.
   if(!previewSession&&!result.some(tab=>tab.visible))result.find(tab=>tab.id==="overview").visible=true;
+  if(previewSession?.hosted&&document.body.dataset.openFirst){
+    const order=previewSession.order??previewSession.access.visible.map(grantKey);
+    const rank=id=>order.includes(id)?order.indexOf(id):order.length;
+    result.sort((a,b)=>rank(a.id)-rank(b.id));
+  }
   return result;
 }
 function viewKeys(){
@@ -10385,6 +10440,9 @@ function settingsSection(event,open){
   },{signal});
 }
 
+function isManager(){
+  return previewSession?.hosted&&previewSession.access.role==="manager"&&!permissionPreview;
+}
 function projectAccessSettings(){
   const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
   showPanel(plan.name,overviewType()+" settings","",palette[0][0]);
@@ -10396,11 +10454,16 @@ function projectAccessSettings(){
     detail.id="settingsHint"+links.childElementCount;
     item.setAttribute("aria-describedby",detail.id);
   }
-  link("Dates & brief","Schedule, objective and success measure",showProject);
-  link("Customize tabs","Show, reorder and choose the opening tab",customizeTabs);
+  if(!isManager()||tabLevel("overview")==="edit")link("Dates & brief","Schedule, objective and success measure",showProject);
+  if(isManager()){
+    link("Customize tabs","Reorder assigned views in this browser",managerTabs);
+    if(!viewerPermissions)return;
+  }else{
+    link("Customize tabs","Show, reorder and choose the opening tab",customizeTabs);
   link("Branding","Name, logo and colors",workspaceSettings);
   link("Task Manager","Read-only report of progress, blockers and handoffs",openManager);
   connectionSummary(content,event=>settingsSection(event,connectionSettings));
+  }
   add(content,"h3","","Team access");
   add(content,"p","helper",hint);
   const people=plan.team.filter(m=>m.type==="human");
@@ -10471,7 +10534,9 @@ function tabLevel(key){
 function grantedLevel(key){
   if(!previewSession||previewSession.access.role==="owner")return "edit";
   if(previewSession.hosted&&previewSession.access.visible&&!previewSession.access.visible.includes(key==="list"?"tasks":key))return "hidden";
-  if(previewSession.hosted)return previewSession.access.role==="contributor"&&["gantt","list"].includes(key)?"edit":"view";
+  if(isManager())return ["gantt","list","board","calendar","team","overview","library"].includes(key)?"edit":"view";
+  if(previewSession.hosted)return previewSession.access.role==="contributor"&&
+    (["gantt","list"].includes(key)||key==="board"&&document.body.dataset.openFirst)?"edit":"view";
   return previewSession.access.tabs[key==="list"?"tasks":key]??"hidden";
 }
 function startPreview(person){
@@ -11712,13 +11777,17 @@ function openPlan() {
     if(cloudflareProject&&role!=="owner"){
       const visible=document.body.dataset.visibleTabs?.split(" ");
       previewSession={hosted:true,access:{role,visible}};
-      taskLayout=workViews().includes("list")?"list":"board";
+      const first=document.body.dataset.openFirst;
+      taskLayout=first==="board"||!workViews().includes("list")?"board":"list";
+      if(first)section=grantKey(first);
     }
     if(permissionPreview){
-      storageMessage(permissionPreview+" preview · Read only · Close this tab to return to permissions.");
+      const role=document.body.dataset.previewRole;
+      const scope=role==="manager"?"Manager · Initiative settings and assigned views":role==="contributor"?"Contributor · Schedule edits":"Viewer";
+      storageMessage(permissionPreview+" preview · Read only · "+scope+" · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+projectRoles[role]:"Shared plan · Refresh to see AI teammate edits.");
+    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -11798,7 +11867,7 @@ async function saveCopy() {
 
 function commit(next,undo=false,workflow=false) {
   if (JSON.stringify(plan)===JSON.stringify(next)) return;
-  if(previewSession&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
+  if(previewSession&&!isManager()&&tabLevel(section)!=="edit")throw Error("This tab is view only.");
   if(previewSession&&!previewSession.hosted){
     plan=next;
     render();
@@ -11923,6 +11992,7 @@ function showProject(type=plan.type) {
   if(type!=="role")choices.push(["outreach","Outreach"]);
   const current=creating?"deliverables":capabilitiesFor(plan).join(",");
   const tools=field("Plan tools","select",current,{choices});
+  if(isManager())tools.disabled=domain.disabled=true;
   const paragraph=(name,value)=>field(name,"textarea",value,{wide:true,max:600});
   const objective=paragraph("Objective",plan.objective);
   const strategy=type==="role"?field("Job description","textarea",plan.strategy,{wide:true,max:5000}):paragraph(type==="campaign"?"Audience and approach":"Scope and approach",plan.strategy);
@@ -12287,13 +12357,13 @@ function editorControls(start){
   const chart=get("chart");
   chart.classList.toggle("viewOnly",!canWrite);
   get("startProject").hidden=!start&&!canWrite;
-  get("projectSettings").disabled=!!previewSession;
+  get("projectSettings").disabled=!!previewSession&&!(isManager()&&tabLevel("overview")==="edit");
   more.hidden=start||!!previewSession;
   if(previewSession&&!canWrite)get("hint").textContent="View only";
   get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
-  get("accessSettings").hidden=start||!!previewSession;
+  get("accessSettings").hidden=start||!!previewSession&&!isManager();
   get("accessSettings").title=overviewType()+" settings";
   get("accessSettings").setAttribute("aria-label",overviewType()+" settings");
   get("startRole").hidden=!start;
@@ -13886,7 +13956,8 @@ const loopbackWorkspace=location.protocol==="http:"&&["localhost","127.0.0.1"].i
 const onlinePlan=document.body.dataset.projectHost==="cloudflare"&&(location.protocol==="https:"||loopbackWorkspace)&&/^\/workspace\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
 const permissionPreview=document.body.dataset.preview;
 const guestPlan=document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/shared\/plans\/w-[a-f0-9]{64}$/.test(location.pathname);
-const cloudflareProject=onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
+const delegatedPortal=document.body.dataset.clientPortal==="true"&&document.body.dataset.projectRole==="manager"&&location.protocol==="https:";
+const cloudflareProject=delegatedPortal||onlinePlan||guestPlan||!!permissionPreview||document.body.dataset.projectHost==="cloudflare"&&location.protocol==="https:"&&/^\/projects\/[a-z0-9-]+$/.test(location.pathname);
 const shared=cloudflareProject||location.protocol==="http:"&&location.hostname==="127.0.0.1"&&location.pathname.startsWith("/plan/");
 if(cloudflareProject)allowListedFiles();
 let revision,failed=false,pending=Promise.resolve();
@@ -13968,6 +14039,7 @@ if(openPlan()){
     if(planTypes.includes(kind))showProject(kind);
   }
   if(cloudflareProject&&location.hash==="#branding"&&document.body.dataset.projectRole==="owner")workspaceSettings();
+  if(isManager()&&location.hash==="#settings")queueMicrotask(projectAccessSettings);
   if(memberLink&&section==="team"){
     const person=plan.team[Number(memberLink[1])];
     if(person&&encodeURIComponent(revision)===memberLink[2])openTeamMember(person.name);

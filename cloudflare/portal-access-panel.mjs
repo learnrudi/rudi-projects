@@ -51,20 +51,31 @@ function tabSelection(panel,record,viewer){
     node(label,"span",title);
     return input;
   }
+  const layout=accessLayout(panel,viewer,Object.keys(grantTitles),key=>grantTitles[key],refresh,false,true);
   const tabs=group("View-only tabs");
-  const choices=Object.entries(grantTitles).map(([key,title])=>[key,check(tabs,title,viewer.tabs.includes(key))]);
+  for(const [key,title] of Object.entries(grantTitles)){
+    const line=node(tabs,"div");
+    const input=check(line,title,viewer.tabs.includes(key));
+    layout.attach(key,line,input,()=>input.checked);
+  }
   const documents=group("Approved PDFs");
   node(documents,"p",record.files.length?"Only checked files are shared. Hiding Library clears these approvals when saved.":"No PDFs available to share.");
   const files=record.files.map(({id,title})=>[id,check(documents,title,viewer.files.includes(id))]);
   const selected=items=>items.filter(([,input])=>input.checked).map(([id])=>id);
-  tabs.onchange=()=>{documents.hidden=!selected(choices).includes("library")};
-  tabs.onchange();
-  return ()=>({tabs:selected(choices),files:documents.hidden?[]:selected(files)});
+  function refresh(){
+    const role=layout.policy().role;
+    tabs.querySelector("legend").textContent=role==="viewer"?"View-only tabs":"Assigned tabs";
+    documents.hidden=role==="manager"||!layout.visible().includes("library");
+  }
+  tabs.onchange=()=>{layout.refresh();refresh()};
+  layout.refresh(layout.original);
+  refresh();
+  return ()=>({tabs:layout.visible(),policy:layout.policy(),files:documents.hidden?[]:selected(files)});
 }
 
 function confirmInitiative(path,record,viewer,member,action="grant"){
   const remove=action==="remove",edit=action==="update";
-  const panel=panelFor(remove?"Remove access":edit?"Edit view-only tabs":"Confirm view-only access");
+  const panel=panelFor(remove?"Remove access":edit?"Edit initiative access":"Confirm initiative access");
   panel.classList.add("initiativeAccess");
   node(panel,"p",member+" · "+viewer.email);
   node(panel,"strong",record.snapshot.review.title);
@@ -72,14 +83,14 @@ function confirmInitiative(path,record,viewer,member,action="grant"){
   if(remove)node(panel,"p","Access to other initiatives will stay the same.");
   else{
     node(panel,"p",edit?"Previously approved people and schedule items stay the same. Hide all tabs to block this initiative.":
-      "Choose the tabs and items to share. Dates and status stay current. Private notes and future additions stay hidden.");
+      "Choose the role and tabs. The reviewed items below limit Viewer and Contributor access. Managers receive the full contents of their assigned views.");
     choices=tabSelection(panel,record,viewer);
     if(!edit)selection=reviewFields(panel,record.snapshot,member);
   }
   node(panel,"p","No invitation will be sent.");
   const status=node(panel,"p");
   status.setAttribute("role","alert");
-  button(panel,remove?"Remove view-only access":edit?"Save tabs":"Grant view-only access",async()=>{
+  const save=button(panel,remove?(viewer.role==="viewer"?"Remove view-only access":"Remove initiative access"):edit?"Save tabs":"Grant view-only access",async()=>{
     const {id,email,revision,version}=viewer;
     const body={id,email,revision,version,member,selection:selection(),projectRevision:record.revision,action,...choices()};
     if(action==="grant"&&!body.tabs.length){status.textContent="Choose at least one tab.";return}
@@ -89,6 +100,10 @@ function confirmInitiative(path,record,viewer,member,action="grant"){
       location.reload();
     }catch{status.textContent="Could not confirm the change. Refresh and review access again."}
   },"primary");
+  if(!edit&&!remove)panel.addEventListener("change",()=>{
+    const {policy}=choices();
+    save.textContent=policy.role==="viewer"?"Grant view-only access":"Grant "+policy.role+" access";
+  });
 }
 
 function showRecipients(parent,path,record){
@@ -103,7 +118,7 @@ function showRecipients(parent,path,record){
     preview.rel="noopener";
     if(viewer.version){
       const names=viewer.tabs.map(key=>grantTitles[key]).join(", ");
-      node(controls,"p",viewer.assigned+" · "+(names?"View only · "+names:"All tabs hidden"));
+      node(controls,"p",viewer.assigned+" · "+(names?labels[viewer.role]+" · "+names:"All tabs hidden"));
       button(controls,"Edit tabs",()=>confirmInitiative(path,record,viewer,viewer.assigned,"update"));
       button(controls,"Review removal",()=>confirmInitiative(path,record,viewer,viewer.assigned,"remove"));
       return;
@@ -123,9 +138,9 @@ function initiativeSettings(){
   box.classList.add("initiativeAccess");
   root.querySelector(".workBlock").after(box);
   if(data.organization){
-    node(box,"p","A sign-in belongs to this organization. Choose what each person can view on each initiative. People with access to two or more see their own Portfolio.");
+    node(box,"p","A sign-in belongs to this organization. Choose a role and views for each person on each initiative. People with access to two or more see their own Portfolio.");
     button(box,"Add organization sign-in",()=>newOrganizationSignin("/projects/workspace/profile"));
-  }else node(box,"p","Give an approved sign-in view-only access to another initiative. People with two or more initiatives see their own Portfolio.");
+  }else node(box,"p","Choose access to another initiative for an approved sign-in. People with two or more initiatives see their own Portfolio.");
   const select=grantSelect(box,"Additional initiative",plans.map(p=>[p.name,p.slug]));
   const result=node(box,"div");
   let requestId=0;

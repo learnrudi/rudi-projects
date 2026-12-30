@@ -21,6 +21,11 @@ with two sample initiatives. Keep real data and credentials out. Invitations,
 external integrations, access changes, public file links and scheduled work are
 disabled. Check the Local or Staging label before making sample edits.
 
+Use **Settings → Preview as** to open either sample as a Manager, Gantt-only Viewer
+or Contributor. **Choose tabs** opens the sample permissions editor. Pick a sample
+sign-in and use **Preview changes** to test the role, order and opening view.
+No synthetic sign-in is enrolled or saved.
+
 In a sample initiative, **Settings → Task Manager** reports on the open
 copy. **Check now** reviews the same copy. Reload after saving to pick up
 other changes. Automatic report checks and the saved-plan reporting endpoint

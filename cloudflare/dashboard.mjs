@@ -47,7 +47,7 @@ function detail(parent,label,text,cls){
   node(cell,"span",text);
   return cell;
 }
-const openPlanHref=p=>planHref(p)+(p.scheduleTab?"#"+p.scheduleTab:"");
+const openPlanHref=p=>planHref(p)+(p.first?"":p.scheduleTab?"#"+p.scheduleTab:"");
 function initiative(p){
   const href=planHref(p);
   const shared={href,initiative:p.name,slug:p.slug};
@@ -153,6 +153,10 @@ function teamDirectory(parent,plans,filter,value,layout){
 }
 
 function planAccessLinks(row,p,creator){
+  if(p.role==="manager"){
+    link(node(row,"div",undefined,"accessLinks"),p.preview?"Preview access":"Manage",planHref(p)+(p.preview?"":"#settings"));
+    return;
+  }
   if(!creator||p.role!=="owner")return;
   const controls=node(row,"div",undefined,"accessLinks");
   link(controls,"Branding",planHref(p)+"#branding");
@@ -166,7 +170,7 @@ function workspaceAccess(parent,plans,creator,examples){
   node(parent,"p","Signed in through Cloudflare Access. Each initiative has its own permissions.");
   node(parent,"h2","Initiative access","groupTitle");
   if(!plans.length)node(parent,"p","No active memberships.");
-  const canManage=creator&&plans.some(p=>p.role==="owner");
+  const canManage=plans.some(p=>p.role==="manager"||creator&&p.role==="owner");
   const layout=canManage?"accessGrid canManage":"accessGrid";
   if(plans.length)listHead(parent,layout,canManage?["Initiative","Access","Actions"]:["Initiative","Access"]);
   for(const p of plans){
@@ -283,7 +287,7 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout,po
     }
     if(tab==="settings"){
       if(local)return local.settings(root,plans);
-      if(hosted)return settingsSections(root,{plans,organization:data.organization,units,teamSettings,clients,creator,save,id,value,email});
+      if(hosted)return settingsSections(root,{plans,sample:data.sample,organization:data.organization,units,teamSettings,clients,creator,save,id,value,email});
       if(canManagePeople)peopleSettings(root,plans,manageSlug);
       if(units)businessSettings(root,plans,units,save);
       profileLinks(root,plans,canManagePeople,save);

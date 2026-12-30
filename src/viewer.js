@@ -59,7 +59,8 @@ function attentionItems(work){
 
 function showTask(t){
   showPanel(t.group,t.name,rangeLabel(t),palette[Math.max(0,review.groups.indexOf(t.group))%palette.length][0],t.id);
-  reviewTask(t);
+  const editable=workLayoutsEnabled&&review.editRevision&&["list","gantt"].includes(section)&&review.rows.some(row=>row.id===t.id);
+  reviewTask(t,editable?editReviewedTask(t):undefined);
   const summary=add(content,"dl","taskSummary");
   for(const [label,value] of [["Team",t.teamLabel],["Status",t.status]]){
     if(!value)continue;
@@ -72,7 +73,7 @@ function showTask(t){
   ]){
     if(!related.length)continue;
     add(content,"h3","",title);
-    for(const item of related)action(content,item.name+" · "+rangeLabel(item),()=>showTask(item),"workLink");
+    for(const item of related)action(content,item.name+" · "+rangeLabel(item),()=>{if(leaveTask(true))showTask(item)},"workLink");
   }
 }
 if(!viewKeys().length){
@@ -83,8 +84,8 @@ if(!viewKeys().length){
   get("chart").classList.add("reviewed");
   plan=reviewedPlan();
   if(workLayoutsEnabled)setupViewerLayouts();
-  section=viewKeys()[0];
-  get("storageNote").textContent="View only · "+review.client+" · Updated "+review.updated;
+  section=workLayoutsEnabled&&review.openFirst?viewerKey(review.openFirst):viewKeys()[0];
+  get("storageNote").textContent=(review.role==="contributor"?(review.editRevision?"Contributor":"Contributor preview · Read only"):"View only")+" · "+review.client+" · Updated "+review.updated;
   render();
   if(document.body.dataset.libraryPortal&&location.hash.startsWith("#task-")){
     const task=tasks.find(t=>"#task-"+encodeURIComponent(t.id)===location.hash);

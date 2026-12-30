@@ -31,6 +31,11 @@ Overview and Team can move or hide, Open first follows visible tabs, an empty
 navigation is rejected and personal choices leave shared records intact.
 Check fresh opens, direct links, unavailable storage and restricted previews.
 
+Run `python3 -B test/initiative_permissions.py` for two independent Manager
+assignments, scoped permission changes, Calendar and Board opening views,
+a Gantt-only Viewer, Contributor edits, stale changes and revocation. Run
+`python3 -B test/local_workspace.py` for the isolated staging previews.
+
 ## Save recovery and diagnostics
 
 Run `python3 -B test/save_recovery.py` against the loopback Worker and

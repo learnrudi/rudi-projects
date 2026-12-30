@@ -1,3 +1,4 @@
+import {arrange,validPolicy} from "./initiative-policy.mjs";
 import {viewerAreas} from "./portal-profile.mjs";
 
 export const visibleTabs=tabs=>viewerAreas.filter(key=>tabs?.[key]==="view");
@@ -17,13 +18,25 @@ export function approvedFiles(saved,available){
     file.id===id&&file.title===title&&file.digest===digest));
 }
 
-export function applyChoices(saved,{action,tabs,files},document){
+export function savedGrant(saved){
+  const tabs=visibleTabs(saved.review.tabs);
+  return validPolicy(saved.policy,tabs)&&Array.isArray(saved.order)?arrange(tabs,saved.order,saved.policy):{tabs,role:"viewer"};
+}
+export function applyChoices(saved,{action,tabs,files,policy},document){
   if(!Array.isArray(tabs)||!Array.isArray(files)||action==="grant"&&!tabs.length||
     tabs.some(key=>!viewerAreas.includes(key))||new Set(tabs).size!==tabs.length||
     files.length&&!tabs.includes("library"))return false;
   const approved=availableFiles(document).filter(f=>files.includes(f.id));
   if(approved.length!==files.length||new Set(files).size!==files.length)return false;
   for(const key of viewerAreas)saved.review.tabs[key]=tabs.includes(key)?"view":"hidden";
+  if(policy!==undefined&&!validPolicy(policy,tabs))return false;
+  if(policy&&tabs.length){
+    saved.policy=policy;
+    saved.order=tabs;
+  }else{
+    delete saved.policy;
+    delete saved.order;
+  }
   saved.files=approved;
   return true;
 }

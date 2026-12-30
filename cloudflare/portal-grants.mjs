@@ -1,5 +1,5 @@
 import {bounds} from "../src/display.mjs";
-import {applyChoices,availableFiles,approvedFiles,visibleTabs} from "./portal-grant-fields.mjs";
+import {applyChoices,availableFiles,approvedFiles,savedGrant} from "./portal-grant-fields.mjs";
 
 // Freeze only the fields the owner reviewed. Subsequent edits may move existing
 // work or update its status, but cannot publish a new person, label, task or file.
@@ -42,22 +42,23 @@ function joined(config){
 
 export async function ownerGrants(db,config,email){
   if(!await hasGrants(db,config))return [];
-  const {results}=await db.prepare("SELECT g.project,g.member,v.email,json_extract(g.snapshot,'$.review.tabs') AS tabs"+joined(config))
+  const {results}=await db.prepare("SELECT g.project,g.member,v.email,g.snapshot"+joined(config))
     .bind(config.slug,config.client,email).all();
-  return results.map(g=>({...g,tabs:visibleTabs(JSON.parse(g.tabs))}));
+  return results.map(({snapshot,...g})=>({...g,...savedGrant(JSON.parse(snapshot))}));
 }
 
 export async function sharedInitiatives(env,config,email,guest,slug=null,preview){
   if(!await hasGrants(env.DB,config))return [];
   const scope=guest===undefined?"":config.organization?(guest?" AND v.audience='guest'":" AND v.audience='viewer'"):` AND ${guest?"":"NOT"} EXISTS
     (SELECT 1 FROM portal_approvals a WHERE a.viewer_id=v.id) `+(guest?"AND v.tabs IS NOT NULL":"");
-  const {results}=await env.DB.prepare(`SELECT g.member,g.snapshot,p.slug,p.document,p.edited_at`+joined(config)+
+  const {results}=await env.DB.prepare(`SELECT g.member,g.snapshot,g.version,p.revision,p.slug,p.document,p.edited_at`+joined(config)+
     " AND v.email=? AND (? IS NULL OR p.slug=?)"+scope+" ORDER BY p.slug")
     .bind(config.slug,config.client,env.WORKSPACE_OWNER,email,slug,slug).all();
   return results.map(record=>{
     const saved=JSON.parse(record.snapshot);
     const {review,meetings}=saved;
-    const tabs=visibleTabs(review.tabs);
+    const grant=savedGrant(saved);
+    const {tabs}=grant;
     const files=tabs.includes("library")?approvedFiles(saved,availableFiles(record.document)):[];
     const prefix=preview?"/projects/workspace/viewers/"+preview:(guest?"/shared":"/workspace")+"/initiatives";
     review.workspace.documents=files.map(({id,title})=>({title,url:config.origin+prefix+"/"+record.slug+"/library/"+id+".pdf"}));
@@ -66,7 +67,7 @@ export async function sharedInitiatives(env,config,email,guest,slug=null,preview
     const profile={slug:record.slug,page:config.page,review,meetings,scopedFiles:true,
       home:config.organization&&config.slug!=="workspace"?(guest?"/shared/":"/workspace/"):
         guest?"/shared/"+config.slug+"/workspace":"/"+config.slug+"/workspace"};
-    return {record,profile,tabs,files};
+    return {record,profile,tabs,files,grant};
   }).filter(item=>item.tabs.length);
 }
 
@@ -88,7 +89,7 @@ async function choices(env,config,project){
   const files=availableFiles(project.document);
   const viewers=results.map(({snapshot:raw,...viewer})=>{
     const saved=raw?JSON.parse(raw):snapshot;
-    return {...viewer,tabs:visibleTabs(saved.review.tabs),files:approvedFiles(saved,files).map(f=>f.id)};
+    return {...viewer,...savedGrant(saved),files:approvedFiles(saved,files).map(f=>f.id)};
   });
   return {viewers,people,snapshot,revision:project.revision,files:files.map(({id,title})=>({id,title}))};
 }
@@ -122,7 +123,7 @@ export async function initiativeAccess(request,env,actor,config,project){
   if(!Number.isSafeInteger(size)||size<1||size>4096)return {status:413};
   const input=await request.json().catch(()=>null);
   const edit=input?.action==="update"||input?.action==="grant"&&Object.hasOwn(input,"tabs");
-  const expected=edit?[...fields,"tabs","files"]:fields;
+  const expected=edit?[...fields,"tabs","files",...(Object.hasOwn(input,"policy")?["policy"]:[])]:fields;
   if(!input||Object.keys(input).length!==expected.length||!expected.every(key=>Object.hasOwn(input,key))||
     !["grant","remove","update"].includes(input.action)||!Number.isSafeInteger(input.id)||!Number.isSafeInteger(input.revision)||
     typeof input.member!=="string"||typeof input.email!=="string")return {status:400};

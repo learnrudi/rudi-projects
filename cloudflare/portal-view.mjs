@@ -77,8 +77,14 @@ export function reviewedData(config,record,preview,tabs,bits,guest=false){
   return data;
 }
 
-export function renderView(config,record,preview,tabs,bits,guest=false){
+export function renderView(config,record,preview,tabs,bits,guest=false,grant){
   const data=reviewedData(config,record,preview,tabs,bits,guest);
+  if(grant?.first){
+    data.openFirst=grant.first;
+    data.order=tabs;
+    data.role=grant.role;
+    if(grant.role==="contributor"&&!preview)data.editRevision=record.revision;
+  }
   const encoded=JSON.stringify(data).replaceAll("<","\\u003c");
   const home=config.home??(guest||config.slug==="workspace"?(guest?"/shared":"")+"/"+config.slug+"/workspace":"/workspace/");
   const link=preview?"":'<a class="workspaceHome" href="'+home+'">Workspace</a>';
@@ -101,6 +107,10 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
     return id?{page:"reader",private:true,viewer:Number(id),project,file}:
       {page:"initiative",guest:audience==="shared/initiatives",project,file};
   }
+  const manage=path.match(/^\/(workspace|shared)\/initiatives\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])\/permissions$/);
+  if(manage&&manage[2]!==slug)return {page:"delegate",project:manage[2],guest:manage[1]==="shared"};
+  if(path===view+"permissions"||path==="/shared"+view+"permissions")
+    return {page:"delegate",guest:path.startsWith("/shared/")};
   const extra=path.match(/^\/(workspace|shared)\/initiatives\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])\/$/);
   if(extra&&extra[2]!==slug)return {page:"initiative",guest:extra[1]==="shared",project:extra[2]};
   const access=path.match(/^\/projects\/workspace\/access\/([a-z0-9][a-z0-9-]{0,78}[a-z0-9])$/);
@@ -131,6 +141,6 @@ export function route(url,{origin,slug,pdf,editorPath:editor}){
   const tail=path.slice(editor.length);
   if(tail==="/permissions")return {page:"permissions",private:true};
   if(tail==="/preview")return {page:"view",private:true};
-  const match=tail.match(/^\/preview\/([1-9]\d{0,14})(?:\/draft\/([01]{5}(?:[01]{2})?))?$/);
-  if(match)return {page:"view",private:true,previewId:Number(match[1]),bits:match[2]};
+  const match=tail.match(/^\/preview\/([1-9]\d{0,14})(?:\/draft\/([01]{5}(?:[01]{2})?)(?:\/([0-9-]{3,48}))?)?$/);
+  if(match)return {page:"view",private:true,previewId:Number(match[1]),bits:match[2],layout:match[3]};
 }

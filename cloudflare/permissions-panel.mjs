@@ -1,7 +1,8 @@
 // Hosted owners can link approved sign-ins. Direct grants require a server capability.
-if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&document.body.dataset.permissions){
+if(cloudflareProject&&plan&&["owner","manager"].includes(document.body.dataset.projectRole)&&document.body.dataset.permissions){
   const ownerOnly=document.body.dataset.permissions==="owner-only";
-  const endpoint=location.pathname+"/permissions";
+  const manager=document.body.dataset.projectRole==="manager";
+  const endpoint=location.pathname.replace(/\/$/,"")+"/permissions";
   const options={redirect:"error",mode:"same-origin",cache:"no-store"};
   const title=key=>key==="board"?"Board":key==="calendar"?"Calendar":get((key==="tasks"?"list":key)+"Tab").textContent;
   const names=tabs=>tabs.length?tabs.map(title).join(", "):"All tabs hidden";
@@ -73,22 +74,25 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     if(person){
       const linked=viewers.find(row=>row.member===person.name);
       if(linked)return editTabs(ctx,linked);
+      if(manager||ctx.sample)return showSignins({...ctx,person:null});
       return chooseLink(ctx);
     }
     const saved=add(root,"div","accessSummary");
     add(saved,"b","","Current access · "+viewers.length+" sign-ins");
-    add(saved,"div","",owner+" · Owner · Full access");
+    if(ctx.managed)add(saved,"div","","You can manage existing Viewers and Contributors within your assigned tabs.");
+    else if(ctx.sample)add(saved,"div","","Sample sign-ins · Preview changes without changing access.");
+    else add(saved,"div","",owner+" · Owner · Full access");
     for(const row of viewers){
       const line=add(saved,"div","accessRow");
       const label=add(line,"span");
       add(label,"b","",row.email);
       add(label,"small","",(row.pending?"Pending · ":"")+(row.member||"No linked profile"));
-      add(label,"small","",names(row.tabs));
+      add(label,"small","",(row.role??"viewer")+" · "+names(row.tabs));
       action(line,"Select",()=>editTabs(ctx,row)).setAttribute("aria-label","Select "+row.email);
     }
     if(!viewers.length){
       status.textContent=onlinePlan?"Invite a teammate, then choose their tabs before sharing the link.":"No approved teammates yet.";
-      if(onlinePlan)action(root,"Invite team",inviteTeam);
+      if(onlinePlan&&!manager)action(root,"Invite team",inviteTeam);
     }
   }
   function grantReceipt(person,result,viewerOnly){
@@ -173,7 +177,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
 
   // This replaces only the new human form for owners of shared projects.
   // The sign-in never enters the editable plan, exports or task-assignee data.
-  if(!ownerOnly)viewerPermissions.addHuman=addHuman;
+  if(!ownerOnly&&!manager)viewerPermissions.addHuman=addHuman;
   function addHuman(){
     const {form,field}=editor();
     form.classList.add("permissionsEditor");
@@ -256,7 +260,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       else if(row.pending)hint.textContent="Invitation pending. They must accept it first. Use Manage access to set tabs before acceptance.";
       else{
         viewer=row;
-        hint.textContent="Approved · "+(row.role==="contributor"?"Contributor":"View only")+" · "+row.email;
+        hint.textContent="Approved · "+(row.role==="manager"?"Manager":row.role==="contributor"?"Contributor":"View only")+" · "+row.email;
         const summary=add(choices,"div","accessSummary");
         add(summary,"b","","Saved access · "+row.tabs.length+" of "+data.allowed.length+" tabs");
         add(summary,"div","",names(row.tabs));
@@ -356,7 +360,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     status.textContent=free.length?"No sign-in linked. Check the email before linking it to "+person.name+".":
       "No unlinked sign-ins available. Each email can belong to only one profile on this project.";
     if(!free.length){
-      if(onlinePlan)action(root,"Invite team",inviteTeam);
+      if(onlinePlan&&!manager)action(root,"Invite team",inviteTeam);
       return;
     }
     const wrap=add(root,"label","editField wide");
@@ -407,8 +411,9 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       if(!active())return;
       const current=data.viewers.find(row=>row.email===body.email);
       if(!current||current.member!==(body.action==="unlink"?null:body.member))throw Error("Check link");
-      if(!body.action&&(current.revision!==body.revision+1||current.linkId!==body.linkId||
-         JSON.stringify(current.tabs)!==JSON.stringify(body.tabs)))throw Error("Check tabs");
+      if(!body.action&&((typeof body.revision==="number"?current.revision!==body.revision+1:current.revision===body.revision)||current.linkId!==body.linkId||
+         JSON.stringify(current.tabs)!==JSON.stringify(body.tabs)||body.policy&&body.tabs.length&&
+         (current.first!==body.policy.first||current.role!==body.policy.role)))throw Error("Check tabs");
       Object.assign(ctx,data);
       return current;
     }catch{
@@ -417,9 +422,10 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       action(root,"Check current access",()=>openPermissions(person));
     }
   }
-  function tabPicker(root,viewer,allowed,changed){
+  function tabPicker(root,viewer,allowed,changed,ctx){
     let preview,draft;
-    if(!viewer.fresh){
+    const layout=ctx&&accessLayout(root,viewer,allowed,title,changed,manager,document.body.dataset.clientPortal==="true");
+    if(!viewer.fresh&&!manager){
       const controls=add(root,"div","accessPreviews");
       preview=action(controls,"Preview saved tabs",()=>openPreview());
       draft=action(controls,"Preview changes",()=>openPreview(selection()));
@@ -428,33 +434,41 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     const menus=new Map();
     for(const key of allowed){
       const label=title(key);
-      const row=add(grid,"label","accessRow");
+      const line=layout?add(grid,"div","grantRow"):grid;
+      const row=add(line,"label","accessRow");
       add(row,"span","",label);
       const select=add(row,"select");
       select.setAttribute("aria-label",label);
       add(select,"option","","Hidden").value="hidden";
-      const edit=viewer.role==="contributor"&&["tasks","gantt"].includes(key);
+      const edit=viewer.role==="manager"&&["overview","team","tasks","gantt","board","calendar","library"].includes(key)||
+        viewer.role==="contributor"&&["tasks","gantt"].includes(key);
       add(select,"option","",edit?"Can edit":"View only").value="view";
       select.value=viewer.tabs.includes(key)?"view":"hidden";
       menus.set(key,select);
+      layout?.attach(key,line,select,()=>select.value!=="hidden");
     }
-    const selection=()=>allowed.filter(key=>menus.get(key).value!=="hidden");
+    const selection=()=>layout?layout.visible():(viewer.first?[...new Set([...viewer.tabs,...allowed])]:allowed)
+      .filter(key=>menus.get(key).value!=="hidden");
     function openPreview(tabs){
-      const suffix=tabs?"/draft/"+allowed.map(key=>Number(tabs.includes(key))).join(""):"";
+      const suffix=tabs?"/draft/"+allowed.map(key=>Number(tabs.includes(key))).join("")+(layout?"/"+layout.preview(allowed):""):"";
       window.open(location.pathname+"/preview/"+viewer.id+suffix,"_blank","noopener");
     }
     const same=()=>{
+      if(layout)return layout.same();
       const tabs=selection();
       return allowed.every(key=>viewer.tabs.includes(key)===tabs.includes(key));
     };
     function update(){
+      layout?.refresh();
       if(draft)draft.hidden=same();
       changed();
     }
     if(draft)draft.hidden=true;
     tabVisibilityControls(grid,update);
+    if(layout&&grid.querySelector(".tabVisibility"))grid.prepend(grid.querySelector(".tabVisibility"));
     grid.addEventListener("change",update);
-    return {selection,same,preview};
+    layout?.refresh(layout.original);
+    return {selection,same,preview,layout,draft};
   }
   function editTabs(ctx,viewer,complete=false){
     const {root,status,person,allowed,projectRevision}=ctx;
@@ -462,12 +476,12 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     panel.scrollTop=0;
     const saved=add(root,"div","accessSummary");
     add(saved,"b","",viewer.email);
-    const role=viewer.role==="contributor"?"Contributor":"View only";
+    const role=viewer.role==="manager"?"Manager":viewer.role==="contributor"?"Contributor":"View only";
     add(saved,"div","",(viewer.member||"No linked profile")+" · "+role+(viewer.pending?" · Pending":""));
     add(saved,"strong","","Saved access · "+viewer.tabs.length+" of "+allowed.length+" tabs");
     add(saved,"div","",names(viewer.tabs));
-    const {selection,same:unchanged,preview}=tabPicker(root,viewer,allowed,update);
-    const unlink=viewer.member?action(root,"Unlink sign-in",()=>confirmLink(ctx,viewer)):null;
+    const {selection,same:unchanged,preview,layout,draft}=tabPicker(root,viewer,allowed,update,ctx);
+    const unlink=viewer.member&&!manager&&!ctx.sample?action(root,"Unlink sign-in",()=>confirmLink(ctx,viewer)):null;
     const footer=add(root,"div","editActions");
     footer.append(status);
     const cancel=action(footer,person?"Cancel":"All sign-ins",()=>person?panel.close():showSignins(ctx),"cancel");
@@ -480,10 +494,13 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       const same=unchanged();
       if(unlink)unlink.hidden=!same;
       save.disabled=same;
-      save.hidden=cancel.hidden=false;
+      save.hidden=!!ctx.sample;
+      cancel.hidden=false;
+      if(draft)draft.hidden=same;
       done.hidden=back.hidden=confirm.hidden=true;
-      const shared=allowed.includes("pipeline")?" Gantt, Tasks, Board and Calendar share a schedule. Pipeline and Prospects share records.":" Gantt, Tasks, Board and Calendar share a schedule.";
-      status.textContent=(same?"Current · ":"Unsaved · ")+viewer.email+(same?"":" · "+names(tabs)+shared);
+      const shared=allowed.includes("pipeline")?" Pipeline and Prospects share records.":"";
+      status.textContent=(ctx.sample?"Preview only":same?"Current":"Unsaved")+" · "+viewer.email+
+        (same?"":" · "+tabs.length+" visible. Work views share a schedule."+shared);
     }
     function submit(){
       if(save.disabled)return;
@@ -496,7 +513,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
     async function saveTabs(confirmHideAll){
       if(save.disabled||(!selection().length&&!confirmHideAll))return;
       const {id,email,member,linkId,revision}=viewer;
-      const current=await persist(ctx,{id,email,member,linkId,revision,projectRevision,tabs:selection(),confirmHideAll});
+      const current=await persist(ctx,{id,email,member,linkId,revision,projectRevision,tabs:selection(),policy:layout.policy(),confirmHideAll});
       if(current)editTabs(ctx,current,true);
     }
     update();
@@ -504,7 +521,7 @@ if(cloudflareProject&&plan&&document.body.dataset.projectRole==="owner"&&documen
       done.hidden=false;
       cancel.hidden=!!person;
       status.textContent="Saved for "+viewer.email+" · "+names(viewer.tabs)+". Takes effect on refresh.";
-      preview.focus({preventScroll:true});
+      (preview??done).focus({preventScroll:true});
     }
   }
 }

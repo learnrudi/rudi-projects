@@ -1,3 +1,4 @@
+import {unpackGrant} from "./initiative-policy.mjs";
 import {viewerAreas,portalTabs} from "./portal-profile.mjs";
 import {verifyWebOwner} from "./web-owner-policy.mjs";
 import {reviewedProfiles,createProfiles} from "./profile-schema.mjs";
@@ -89,7 +90,7 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
   // This also verifies older released portals. Keep their original allowlist.
   const choices=JSON.stringify(defaults)===JSON.stringify(portalTabs)?viewerAreas:defaults;
   const access=viewers.map(row=>{
-    const tabs=row.tabs===null?defaults:JSON.parse(row.tabs);
+    const tabs=row.tabs===null?defaults:unpackGrant(row.tabs).keys;
     if(row.project!==target.slug||!Array.isArray(tabs)||tabs.some(tab=>!choices.includes(tab))||
        new Set(tabs).size!==tabs.length||(row.member===null)!==(row.tabs===null))throw Error("Unverified viewer selection");
     return tabs;
