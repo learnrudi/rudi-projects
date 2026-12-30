@@ -987,6 +987,12 @@
       "title": "Guard supervised D1 upgrades and rehearse Workspace failure monitoring",
       "merged_at": "2026-12-30T20:03:20Z",
       "merge_commit_sha": "b81d22d38aa5ff18c75db405b24a171cfa08791f"
+    },
+    {
+      "number": 167,
+      "title": "Connect stored incidents to simulated delivery and prepare a signed staging drill",
+      "merged_at": "2026-12-30T20:30:51Z",
+      "merge_commit_sha": "70d490ae09e53301e3fb70bdf26b89141333c52d"
     }
   ]
 }
