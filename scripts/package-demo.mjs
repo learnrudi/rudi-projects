@@ -6,7 +6,7 @@ import {dirname,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {galleryPage,exampleStyles} from "./package.mjs";
 import {demoSamples} from "./demo-samples.mjs";
-import {demoEditor,demoGallery,demoLogin} from "./demo-page.mjs";
+import {demoEditor,demoGallery,demoLogin,demoPicker} from "./demo-page.mjs";
 import {demoWorkspace} from "./demo-workspace.mjs";
 import {pdfPolicy} from "../src/pdf-assets.mjs";
 import {planReader} from "../src/shell.mjs";
@@ -26,14 +26,15 @@ function genericFiles(branded){
   const landing=`if(location.pathname==="/"){
     const query=new URLSearchParams(location.search);
     if(query.has("examples"))history.replaceState(null,"","/?draft="+crypto.randomUUID());
-    else if(!query.has("example")&&!query.has("draft")&&!query.has("new")&&location.hash!=="#draft"){
+    else if(!query.has("personal")&&!query.has("example")&&!query.has("draft")&&!query.has("new")&&location.hash!=="#draft"){
       document.documentElement.hidden=true;
       location.replace("/workspace"+location.hash);
     }
   }`;
-  const script=[pickerScript(),samples,navigation,read("demo-completion.mjs"),read("demo-home.mjs")].join("\n");
+  const script=[demoPicker(pickerScript()),samples,navigation,read("demo-completion.mjs"),read("demo-personal-data.mjs"),
+    read("demo-personal-editor.mjs"),read("demo-home.mjs")].join("\n");
   const html=galleryPage({script,styles:pickerStyles()+theme+read("demo-completion.css"),portfolio:true,samples:plans,
-    prepareGallery:demoGallery,prepareEditor:page=>demoEditor(page,branded).replace("<head>",()=>"<head><script>"+landing+"</script>")});
+    prepareGallery:demoGallery,prepareEditor:page=>demoEditor(page,branded,true).replace("<head>",()=>"<head><script>"+landing+"</script>")});
   const source=html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
   if(!source||!html.includes('id="baseline">null</script>')||!html.includes('id="exampleData"'))
     throw Error("Expected the standalone sample gallery.");

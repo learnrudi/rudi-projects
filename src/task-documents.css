@@ -69,7 +69,7 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
 .taskDocChoices {margin:8px 0;max-height:44dvh;overflow:auto;overscroll-behavior:contain}
 .taskDocChoices label {cursor:pointer;line-height:1.4;overflow-wrap:anywhere;padding:9px 6px;font-weight:550}
 .taskDocChoices label:has(:checked) {background:var(--active-wash)}
-.taskDocChoices input {flex:none;margin:0;accent-color:var(--action);width:16px;height:16px}
+.taskDocChoices input[type=checkbox] {flex:none;margin:0;accent-color:var(--action);width:16px;height:16px}
 .taskDocChoices p {font-size:13px;color:var(--sub);line-height:1.5}
 .taskDocBody .editActions {border-top:1px solid var(--line);padding:12px 0 0}
 .taskDocBody button:disabled {opacity:.5;cursor:default}
@@ -120,3 +120,12 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   #panel.taskReview .panelbody {padding:14px 14px 8px}
   #panel.taskReview :is(.taskNotes,.discussion) textarea {font-size:16px}
 }
+
+.taskSources {grid-column:1/-1;min-width:0;padding:8px 0;border-top:1px solid var(--line)}
+.taskSources .assignmentList {padding-block:4px;overflow-wrap:anywhere}
+.taskSources .sourceFile {background:var(--wash);color:var(--ink)}
+.taskDocChoices .sourceGroup {font-size:12px;font-weight:650;color:var(--sub);margin:12px 6px 4px}
+.taskDocBody p.taskDocHint {margin:0;line-height:1.45}
+.taskDocBody .clearSources {order:-1;margin-right:auto;padding-inline:4px}
+.taskDocBody .editActions:has(.clearSources) {flex-wrap:wrap;gap:6px}
+.taskDocChoices .libraryDetail {white-space:normal;overflow-wrap:anywhere}

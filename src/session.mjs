@@ -12,7 +12,7 @@ function saveShared(snapshot){
   storageMessage("Saving shared plan…");
   pending=pending.then(async()=>{
     if(failed)return;
-    const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot,supportsTaskLinks:true,supportsConnections:true})});
+    const res=await fetch(location.pathname,{...sameOriginPost,headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,plan:snapshot,supportsTaskLinks:true,supportsConnections:true,supportsTaskSources:true})});
     if(res.status===409&&(await res.json().catch(()=>null))?.reason==="reviewTeam"){
       failed=true;
       storageMessage("Matching profile found. Save a copy, then reuse the profile from Workspace Team.",true);

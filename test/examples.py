@@ -123,7 +123,7 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
         assert find("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth"), width
         if width <= 390:
             row = find(".job").first
-            assert row.locator(".sourceCell").is_hidden()
+            assert row.locator(".sourceCell").is_visible()
             assert row.locator(".compactRange").is_visible()
             snap("tasks"+str(width))
             find("#viewOptions").click()
@@ -142,12 +142,16 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
             assert find(".taskFilters").is_visible()
             details.uncheck()
             find(".sheetTitle button").click()
-            assert row.locator(".sourceCell").is_hidden()
+            assert row.locator(".sourceCell").is_visible()
     page.set_viewport_size({"width": 1320, "height": 816})
     find('[data-task="refund"] .name').click()
-    assert page.get_by_label("Data sources", exact=True).input_value() == "T-43, order 1843"
-    page.locator(".taskDetails > summary").click()
-    page.get_by_label("Data sources", exact=True).fill("Updated sample log")
+    panel = find("#panel")
+    expect(panel.locator(".taskSources")).to_contain_text("T-43, order 1843")
+    panel.get_by_label("Edit data sources").click()
+    entry = page.get_by_label("Existing source text")
+    expect(entry).to_have_value("T-43, order 1843")
+    entry.fill("Updated sample log")
+    find(".taskDocumentPicker .saveEdit").click()
     find("#panel .saveEdit").click()
     page.reload()
     find("#listTab").click()

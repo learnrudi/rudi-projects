@@ -5,7 +5,7 @@ import {createPlan,encodePlan} from '../src/plan.mjs';
 import {build} from './package.mjs';
 
 const team=[['Iris Chen','Program director'],['Miles Reed','Learning design'],['Ada Brooks','Partnerships'],['Sam Vega','Evaluation']].map(([name,role],i)=>({id:String(i+1),name,role,type:'human'}));
-const item=([group,name,start,end,owner,status='Planned',notes='',kind='work',needs=[]],i)=>({id:'t'+(i+1),group,name,start,end,assignee:team[owner].name,lead:team[owner].role,status,kind,notes,needs});
+const item=([group,name,start,end,owner,status='Planned',notes='',kind='work',needs=[]],i)=>({id:'t'+(i+1),group,name,start,end,assignee:team[owner].name,lead:"",status,kind,notes,needs});
 const s=['Program design','Recruitment','Live workshops','Showcase'];
 const tasks=[
 [0,'Interview instructors','01-04','01-08',0,'Done'],

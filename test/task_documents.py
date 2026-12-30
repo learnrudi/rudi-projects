@@ -66,7 +66,13 @@ def library_link_filters(page):
             toggle.click()
         expect(links).to_have_value("linked")
         assert find(".libraryFilters").evaluate("e=>e.scrollWidth<=e.clientWidth")
-        assert links.evaluate("e=>e.clientWidth>=150")
+        # Measure the actual selected label, paperclip and chevron across breakpoints.
+        assert links.evaluate("""e=>{
+            const css=getComputedStyle(e), ctx=document.createElement("canvas").getContext("2d")
+            ctx.font=css.font
+            const label=ctx.measureText(e.selectedOptions[0].textContent).width
+            return label+parseFloat(css.paddingLeft)+parseFloat(css.paddingRight)<=e.clientWidth+1
+        }"""), width
         if width <= 680:
             page.keyboard.press("Escape")
             expect(toggle).to_be_focused()
@@ -263,7 +269,7 @@ def direct_attachments(page):
     find("#libraryTab").click()
     page.get_by_label("Search library", exact=True).fill("Confirmed-result.txt")
     expect(find(".libraryTask")).to_have_count(1)
-    expect(find(".libraryTask")).to_contain_text("Define the human and agent handoff")
+    expect(find(".libraryTask")).to_have_attribute("title", "Define the human and agent handoff")
     assert not errors, errors
     print("PASS first paperclip, multi-link, cancel, undo, upload, preview, reload and Library backlink")
 
@@ -443,6 +449,7 @@ def exercise(page, destination):
     page.get_by_role("button", name="Grid view").click()
     expect(find(".libraryTask")).to_have_count(2)
     fit()
+    find(".taskPicker").click()
     find(".libraryTask").filter(has_text="Check release evidence").click()
     panel.get_by_role("button", name="Unlink #16").click()
     save.click()
@@ -450,9 +457,9 @@ def exercise(page, destination):
     expect(single.locator(".taskDocCount")).to_have_text("1")
     library.click()
     expect(find(".libraryTask")).to_have_count(1)
-    expect(find(".libraryTask")).to_contain_text("Package the standalone editor")
+    expect(find(".libraryTask")).to_have_attribute("title", "Package the standalone editor")
     search.fill("Reviewer notes")
-    expect(find(".libraryTask")).to_contain_text("Check release evidence")
+    expect(find(".libraryTask")).to_have_attribute("title", "Check release evidence")
     find(".cardOptions").click()
     find(".cardMenu:popover-open select").select_option("project")
     find(".cardOptions").click()
@@ -471,7 +478,7 @@ def exercise(page, destination):
     downloaded.value.save_as(destination)
     page.goto(destination.as_uri()+"#library")
     search.fill("Review summary")
-    expect(find(".libraryTask")).to_contain_text("Check release evidence")
+    expect(find(".libraryTask")).to_have_attribute("title", "Check release evidence")
     find(".libraryTask").click()
     expect(docs).to_have_count(5)
     preview()
@@ -528,19 +535,20 @@ def exercise(page, destination):
         for kind in [".parentTask", ".subtask"]:
             item = find(kind)
             expect(item.locator(".taskDocCount")).to_be_visible()
-            expect(item.locator(".roleLabel")).to_be_hidden()
+            expect(item.locator(".roleLabel")).to_have_count(0)
             expect(item.locator(".assigneeLabel")).to_be_visible()
             assert item.locator(".name").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         assert find("#chart").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     page.set_viewport_size(dict(width=1280, height=850))
     library.click()
     expect(find(".libraryTask")).to_have_count(2)
+    find(".taskPicker").click()
     find(".libraryTask").filter(has_text="New draft").click()
     page.once("dialog", lambda prompt: prompt.accept())
     panel.get_by_role("button", name="Delete task", exact=True).click()
     library.click()
     expect(find(".libraryTask")).to_have_count(1)
-    expect(find(".libraryTask")).to_contain_text("Check draft")
+    expect(find(".libraryTask")).to_have_attribute("title", "Check draft")
     # A role document always goes to the linked occurrence, even from a different week.
     page.goto(url+"?example=role#tasks")
     find("#addTask").click()
@@ -575,6 +583,7 @@ def exercise(page, destination):
     page.reload()
     search.fill("Weekly evidence")
     expect(find(".libraryTask")).to_have_count(2)
+    find(".taskPicker").click()
     find(".libraryTask").filter(has_text="2030").click()
     expect(name).to_have_value("Weekly review")
     expect(find("#weekStart")).to_have_value("2030-01-07")
@@ -595,6 +604,7 @@ def exercise(page, destination):
     page.reload()
     search.fill("Weekly evidence")
     expect(find(".libraryTask")).to_have_count(3)
+    find(".taskPicker").click()
     find(".libraryTask").filter(has_text="2031").click()
     expect(find("#weekStart")).to_have_value("2031-01-06")
     expect(docs).to_have_count(1)
@@ -629,6 +639,7 @@ def exercise(page, destination):
     search.fill("#17")
     expect(find(".libraryTask")).to_have_count(2)
     grid.click()
+    find(".taskPicker").click()
     find(".libraryTask").filter(has_text="Check release evidence").click()
     expect(panel.locator(".taskLinks a[href$='/pull/17']")).to_have_count(1)
     panel.locator(".cancel").click()
@@ -649,7 +660,7 @@ def exercise(page, destination):
     picker.get_by_role("checkbox", name="Package the standalone editor").uncheck()
     apply.click()
     expect(find(".libraryTask")).to_have_count(1)
-    expect(find(".libraryTask")).to_contain_text("Check release evidence")
+    expect(find(".libraryTask")).to_have_attribute("title", "Check release evidence")
     menu.click()
     assign.click()
     picker.locator("input:checked").uncheck()
@@ -662,7 +673,7 @@ def exercise(page, destination):
     expect(find(".libraryTask")).to_have_count(1)
     page.reload()
     search.fill("#17")
-    expect(find(".libraryTask")).to_contain_text("Check release evidence")
+    expect(find(".libraryTask")).to_have_attribute("title", "Check release evidence")
     page.set_viewport_size(dict(width=1280, height=850))
     # A document shared by two tasks must not expose the other task's list.
     find("#listTab").click()

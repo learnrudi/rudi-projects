@@ -13,7 +13,7 @@ def check_controls(page, tab, target, visible):
             return [el.id || el.getAttribute('aria-label'), height,
                 height - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth),
                 css.backgroundImage.includes("gradient"),
-                !!el.closest(".timeTools") && !el.closest("dialog"), parseFloat(css.fontSize)]
+                !!el.closest(".timeTools,#team .directoryTools,#team .directoryStatus,.deliveryChoices,.libraryChoices") && !el.closest("dialog"), parseFloat(css.fontSize)]
         })""")
     assert controls, tab
     for name, hit, box, arrow, inline, font in controls:

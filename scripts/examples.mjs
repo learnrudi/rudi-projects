@@ -46,7 +46,7 @@ function productLibrary(...files){
   return docs;
 }
 function work(group,id,name,member,start,end,status,notes,extra={}){
-  return {group,id,name,assignee:member.name,lead:member.role,start:day(start),end:day(end),
+  return {group,id,name,assignee:member.name,lead:"",start:day(start),end:day(end),
     status,notes,needs:[],kind:"work",...extra};
 }
 function output(id,name,member,due,status,criteria,notes){

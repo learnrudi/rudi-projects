@@ -55,13 +55,14 @@ function copyFor(source,task,date){
   const id=source.id.slice(0,65)+"-on-"+date;
   const copy={id,name:source.name,status:"Planned",cadence:source.cadence,notes:""};
   if(task)return {...copy,group:source.group,kind:source.kind,assignee:source.assignee,lead:source.lead,
+    ...(source.sourceLabels?{sourceLabels:{...source.sourceLabels}}:{}),
     ...(source.sources?{sources:source.sources}:{}),start:date,end:date,needs:[]};
   return {...copy,due:date,owner:source.owner,criteria:source.criteria,link:""};
 }
 
 // Old saved roles have a cadence on both the original and its dated copies.
 // Use the same stable IDs so a moved, edited or completed copy always wins.
-function seriesCopies(rows,task,from,through){
+function seriesCopies(rows,task,from,through,onCopy){
   const ids=new Set(rows.map(row=>row.id));
   const seeds=new Set(rows.filter(row=>row.cadence).map(row=>row.id.slice(0,65)));
   const extra=[];
@@ -76,6 +77,7 @@ function seriesCopies(rows,task,from,through){
       if(repeatDate(row.cadence,date,anchor)){
         const next=copyFor(row,task,date);
         if(!ids.has(next.id)){
+          onCopy?.(row.id,next.id);
           extra.push(next);
           ids.add(next.id);
         }
@@ -86,13 +88,29 @@ function seriesCopies(rows,task,from,through){
   return extra.length?[...rows,...extra]:rows;
 }
 
+// Copy the selected reference material, never other attachments such as last week's results.
+function recurringTasks(plan,rows,from,through){
+  const byTask=new Map(),added=[];
+  for(const link of plan.library?.taskLinks??[]){
+    if(!link.source)continue;
+    if(!byTask.has(link.taskId))byTask.set(link.taskId,[]);
+    byTask.get(link.taskId).push(link);
+  }
+  const tasks=seriesCopies(rows,true,from,through,(id,taskId)=>{
+    for(const link of byTask.get(id)??[])added.push({...link,taskId});
+  });
+  if(tasks===plan.tasks)return plan;
+  if(!added.length)return {...plan,tasks};
+  return {...plan,tasks,library:{...plan.library,taskLinks:plan.library.taskLinks.concat(added)}};
+}
+
 // Look up one week at a time. Browsing never appends unbounded future rows to storage.
 export function scheduledWeek(plan,week){
   if(plan.type!=="role"||!week)return plan;
   const end=addDays(week,6);
-  const tasks=seriesCopies(plan.tasks,true,week,end);
+  const next=recurringTasks(plan,plan.tasks,week,end);
   const deliverables=seriesCopies(plan.deliverables,false,week,end);
-  return tasks===plan.tasks&&deliverables===plan.deliverables?plan:{...plan,tasks,deliverables};
+  return deliverables===plan.deliverables?next:{...next,deliverables};
 }
 
 export function scheduleSeries(plan,key,id,cadence){
@@ -108,7 +126,8 @@ export function scheduleSeries(plan,key,id,cadence){
   if(!start||start<first||start>last)throw Error("Choose a date within the operation schedule.");
   const seeded=rows.map(row=>row===source?{...row,cadence,repeatFrom:start}:row);
   // Pre-fill the initial schedule for existing consumers. Later weeks use the same rule.
-  return {...plan,[key]:seriesCopies(seeded,task,start,bounds(plan)[1])};
+  if(task)return recurringTasks(plan,seeded,start,bounds(plan)[1]);
+  return {...plan,[key]:seriesCopies(seeded,false,start,bounds(plan)[1])};
 }
 
 export function weekStarts(plan,focus){

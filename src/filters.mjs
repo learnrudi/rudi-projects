@@ -1,14 +1,14 @@
 // A matching child keeps a dimmed parent for context. Filtered folds are
 // independent so clearing a filter restores the user's original tree.
-// The reviewed viewer maps approved roles only. Editors and portfolio adapters keep their own assignments.
-const rolesOnly=typeof reviewedPlan==="function";
 const workFilters={};
 const filteredBranches=new Set();
 const filteredSections=new Set();
 const closedSections=()=>isFiltered()?filteredSections:folded;
 const peopleFor=t=>(t.assignee||"").split(",").map(name=>name.trim()).filter(Boolean);
+// Read-only views can supply approved labels without inventing personal assignments.
+const scheduleOwners={filter:"assignee",all:"All assignees",values:peopleFor,display:t=>t.assignee||"Unassigned"};
 function resetWorkFilters(){
-  workFilters.Assignee.value=workFilters.Role.value=workFilters.Status.value="";
+  workFilters.Assignee.value=workFilters.Status.value="";
   if(workFilters.sections)workFilters.sections.value="";
   if(workFilters.documents)workFilters.documents.value="";
   if(workFilters.dependency)workFilters.dependency.value="";
@@ -37,8 +37,8 @@ function taskFilters(tools){
     tools.append(find);
     workFilters.quick=find;
   }
-  for(const key of ["Role","Assignee","Status"]){
-    workFilters[key]=timeSelect(group,"Filter by "+key.toLowerCase(),[]);
+  for(const [key,label] of [["Assignee",scheduleOwners.filter],["Status","status"]]){
+    workFilters[key]=timeSelect(group,"Filter by "+label,[]);
     workFilters[key].setAttribute("aria-controls","rows");
     workFilters[key].onchange=()=>applyFilters(true);
   }
@@ -50,8 +50,6 @@ function taskFilters(tools){
     menu.onchange=()=>applyFilters(true);
     workFilters.documents=menu;
   }
-  workFilters.Assignee.hidden=rolesOnly;
-  get("chart").classList.toggle("rolesOnly",rolesOnly);
   workFilters.clear=action(group,"Clear",()=>{
     resetWorkFilters();
     if(filterDates())workFilters.allDates();
@@ -131,15 +129,6 @@ function filterByPerson(name){
   selectSection(scheduleTab());
   applyFilters(true);
 }
-// A schedule role describes the work. Account permissions belong in Settings.
-function taskRoles(t){
-  if(t.lead)return [t.lead];
-  // The older Cloud roster uses an account level for role. Only the scoped
-  // team view supplies a job description.
-  if(!hosted||!current.teamPermissions)return [];
-  const roles=peopleFor(t).map(name=>plan.team.find(m=>m.name===name)?.role);
-  return [...new Set(roles.filter(Boolean))];
-}
 function populateFilters(){
   function options(menu,all,choices){
     const selected=menu.value;
@@ -149,17 +138,14 @@ function populateFilters(){
     if(choices.includes(selected))menu.value=selected;
   }
   const distinct=values=>[...new Set(values)].sort((a,b)=>a.localeCompare(b));
-  const people=distinct(tasks.flatMap(peopleFor));
+  const people=distinct(tasks.flatMap(scheduleOwners.values));
   const unassigned=workFilters.Assignee.value===" ";
-  options(workFilters.Assignee,"All assignees",people);
-  if(!rolesOnly&&tasks.some(t=>!peopleFor(t).length)){
+  options(workFilters.Assignee,scheduleOwners.all,people);
+  if((editing||hosted)&&tasks.some(t=>!peopleFor(t).length)){
     const empty=add(workFilters.Assignee,"option","","Unassigned");
     empty.value=" ";
     empty.selected=unassigned;
   }
-  const roles=distinct(tasks.flatMap(taskRoles));
-  options(workFilters.Role,"All roles",roles);
-  workFilters.Role.hidden=!roles.length;
   options(workFilters.Status,"All statuses",statuses);
   const menu=workFilters.documents;
   if(menu){
@@ -171,13 +157,13 @@ function filterDates(){
   return editing&&plan.type!=="role"&&timeView.mode&&timeView.mode!=="fit";
 }
 function isFiltered(){
-  return !!(filterDates()||workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Role.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
+  return !!(filterDates()||workFilters.sections?.value.trim()||workFilters.Assignee.value||workFilters.Status.value||workFilters.documents?.value||workFilters.dependency?.value);
 }
 function openBranches(){
   return isFiltered()?filteredBranches:expandedTasks;
 }
 function applyFilters(reset){
-  const person=workFilters.Assignee.value,role=workFilters.Role.value,state=workFilters.Status.value;
+  const person=workFilters.Assignee.value,state=workFilters.Status.value;
   const documents=workFilters.documents?.value;
   if(workFilters.quick)workFilters.quick.value=workFilters.sections.value;
   const query=workFilters.sections?.value.trim().toLowerCase();
@@ -189,10 +175,9 @@ function applyFilters(reset){
     if(filterDates()&&(t.end<timeChart.dataset.rangeStart||t.start>timeChart.dataset.rangeEnd))continue;
     if(activePhase&&t.group!==activePhase)continue;
     if(query&&![t.group,t.name].some(value=>value?.toLowerCase().includes(query)))continue;
-    const people=peopleFor(t);
+    const people=scheduleOwners.values(t);
     if(person===" "&&people.length)continue;
     if(person.trim()&&!people.includes(person))continue;
-    if(role&&!taskRoles(t).includes(role))continue;
     if(state&&state!==t.status)continue;
     if(documents&&taskDocumentCounts.has(t.id)!==(documents==="with"))continue;
     if(workFilters.dependency?.value&&!workFilters.matchesDependency(t,workFilters.dependency.value))continue;

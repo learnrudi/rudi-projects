@@ -108,23 +108,35 @@
 .calMode[aria-pressed=true],.calMode:hover,.calAdd:hover,.calNavigation button:enabled:hover {background:var(--active-wash);color:var(--action)}
 .calMeetings {gap:8px;cursor:pointer;padding-inline:0;font-weight:500}
 .calMeetings input {width:16px;height:16px;margin:0;accent-color:var(--action)}
-.calBody {display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,27%,375px);gap:20px;align-items:start}
+.calBody {min-width:0}
 .calGrid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .calWeekday {color:var(--sub);font-size:12px;font-weight:600;padding:8px 6px;text-align:center;background:var(--wash)}
-.calDay,.calBlank {min-width:0;background:var(--paper);min-height:clamp(87px,11vh,125px)}
-.calDay {padding:5px;display:flex;align-items:stretch;flex-direction:column;gap:3px;text-align:left;font-size:12px;line-height:1.3}
-.calBlank,.calDay:disabled {background:var(--page);color:var(--sub);cursor:default}
-.calDay:disabled .calNumber {opacity:.55}
-.calDay:enabled:hover,.calDay[aria-pressed=true] {background:var(--active-wash)}
-.calDay[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--action)}
-.calNumber {display:grid;place-items:center;width:23px;height:23px;font-weight:600;font-variant-numeric:tabular-nums}
-.calDay[aria-current=date] .calNumber {background:var(--action);color:white;border-radius:50%}
-.calSummary,.calMore {display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px}
-.calSummary {background:var(--wash);border-radius:3px;border-left:2px solid var(--sub)}
-.calSummary[data-kind=meeting] {color:var(--action);font-weight:600;background:var(--active-wash);border-color:var(--action)}
-.calSummary[data-kind=decision] {border-color:#8254cc}
+.calCell,.calBlank {min-width:0;background:var(--paper);min-height:clamp(90px,12vh,150px)}
+.calCell {position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:2px 5px 5px;font-size:12px;line-height:1.3}
+.calDay {display:flex;align-items:center;min-height:var(--control-compact);padding:0}
+.calBlank,.calCell:has(.calDay:disabled) {background:var(--page);color:var(--sub)}
+.calDay:disabled {opacity:.55;cursor:default}
+/* The date owns empty space. Task titles are separate, keyboard-accessible buttons. */
+.calDay:enabled::after {content:"";position:absolute;inset:0}
+.calCell:has(.calDay:enabled:hover),.calCell:has(.calDay[aria-pressed=true]) {background:var(--active-wash)}
+.calCell:has(.calDay:focus-visible) {box-shadow:inset 0 0 0 2px var(--action)}
+.calNumber {display:grid;place-items:center;width:24px;height:24px;font-weight:600;font-variant-numeric:tabular-nums;border-radius:50%}
+.calDay[aria-pressed=true] .calNumber {color:var(--action);box-shadow:inset 0 0 0 1px currentColor}
+.calDay[aria-current=date] .calNumber {background:var(--action);color:var(--brand-button,var(--paper))}
+.calSummary,.calMore {
+  position:relative;min-width:0;min-height:var(--control-compact);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;padding:3px 6px;text-align:left;font-size:12px;line-height:1.3
+}
+.calSummary {background:var(--wash);border-radius:4px}
+.calSummary[data-kind=meeting] {color:var(--action);font-weight:600;background:var(--active-wash)}
+.calSummary:hover,.calMore:hover {text-decoration:underline;color:var(--action)}
+.calSummary:focus-visible,.calMore:focus-visible {outline:2px solid var(--action);outline-offset:-2px}
 .calCount {display:none}
-.calMore {color:var(--sub);font-size:11px}
+.calMore {color:var(--action);font-weight:550}
+.calDayActions {display:flex;gap:6px;justify-content:flex-end}
+#panel .calBack {margin:0;min-height:var(--control);font-size:13px}
+.calDayList .calEntry {align-items:center}
+.calDayList .calGroup h3 {padding-top:6px}
 .calDetails {min-width:0}
 .calHeading {min-height:40px;padding:4px 0;border-bottom:1px solid var(--line)}
 .calGroup h3 {display:flex;gap:8px;align-items:center;margin:0;padding:12px 0 4px;color:var(--sub);font-size:13px;font-weight:550}
@@ -136,17 +148,11 @@
 .calOpen:hover strong {text-decoration:underline}
 .calKind {font-size:12px;font-weight:550;font-variant-numeric:tabular-nums}
 .calEmpty {font-size:14px;color:var(--sub);padding:18px 0}
-.calBody.agendaMode,.calBody.weekMode {grid-template-columns:minmax(0,1fr)}
-.agendaMode .calOpen,.weekMode .calOpen {grid-template-columns:minmax(148px,1fr) 2fr minmax(215px,1fr);align-items:center;gap:12px}
-.weekMode .calDay {min-height:125px}
-@media screen and (min-width:981px) {
-  .workCalendar .calGrid {position:sticky;top:0}
-  .workCalendar .weekMode .calGrid {position:static}
-}
+.agendaMode .calOpen {grid-template-columns:minmax(148px,1fr) 2fr minmax(215px,1fr);align-items:center;gap:12px}
+.weekMode .calCell {min-height:clamp(195px,43vh,530px)}
+.weekMode .calSummary {white-space:normal;overflow-wrap:anywhere;padding-block:8px}
 @media screen and (max-width:980px) {
-  .calBody {grid-template-columns:minmax(0,1fr);gap:12px}
-  .calDay,.calBlank {min-height:72px}
-  .weekMode .calDay {min-height:90px}
+  .calCell,.calBlank {min-height:80px}
   .calToolbar {gap:6px}
 }
 @media screen and (max-width:760px) {
@@ -158,14 +164,14 @@
   .calModes {gap:0}
   .calMode {padding-inline:8px}
   .calMeetings {font-size:12px;gap:5px}
-  .calDay,.calBlank,.weekMode .calDay {min-height:46px}
-  .calDay {align-items:center;justify-content:center;gap:0;padding:2px}
+  .calCell,.calBlank,.weekMode .calCell {min-height:clamp(54px,10vh,96px);padding:0}
+  .calDay {flex:1;display:grid;grid-template-rows:24px 16px;align-content:center;justify-items:center;gap:2px}
   .calWeekday {padding:5px 0}
   .calSummary,.calMore {display:none}
   .calCount {display:flex;align-items:center;gap:3px;font-size:11px;color:var(--sub)}
   .calCount::before {content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
   .calCount.hasMeeting {color:var(--action);font-weight:650}
-  .agendaMode .calOpen,.weekMode .calOpen {grid-template-columns:minmax(0,1fr);gap:3px}
+  .agendaMode .calOpen {grid-template-columns:minmax(0,1fr);gap:3px}
 }
 @media print {
   .calToolbar button,.calMeetings,.calAdd {display:none}

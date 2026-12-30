@@ -148,7 +148,7 @@ function connectionSettings(){
     for(const person of legacy)add(notes,"p","",person.name+" · "+person.connectors);
   }
   finish("Save connections",()=>commit(validatePlan({...plan,connections:{connectors:connectors.value,sources:sources.value}})),
-    "Use labels only. Never enter credentials. Data sources are suggestions for AI teammate context.");
+    "Use labels only. Never enter credentials. Choose these labels on tasks and in teammate profiles.");
 }
 function connectionSummary(parent){
   const group=add(parent,"section","connectionSummary");
@@ -161,4 +161,129 @@ function connectionSummary(parent){
     cell.setAttribute("aria-label",assignmentFields[key][0]);
     assignmentDisplay(cell,key,plan.connections[key]);
   }
+}
+
+// A selected label is part of the task. The rest of Settings stays private.
+// Keep Library names out of task text so a hidden tab cannot disclose them.
+const sourceKeys=["connectors","sources"];
+function taskSourceNames(task){
+  const names=sourceKeys.flatMap(key=>assignmentLabels(task.sourceLabels?.[key]));
+  if(task.sources)names.push(task.sources);
+  return names;
+}
+function sourceDocumentNames(){
+  const names=new Map();
+  if(!taskDocumentsVisible())return names;
+  const library=scopedPlan.library;
+  const titles=new Map(library?.items.map(doc=>[doc.id,doc.title]));
+  for(const {taskId,documentId,source} of library?.taskLinks??[]){
+    if(!source||!titles.has(documentId))continue;
+    if(!names.has(taskId))names.set(taskId,[]);
+    names.get(taskId).push(titles.get(documentId));
+  }
+  return names;
+}
+
+function taskSources(area,task,documents,editing){
+  let labels=task.sourceLabels,legacy=task.sources;
+  const owner=!previewSession;
+  const editable=editing&&(owner||documents?.writable);
+  const header=add(area,"div","taskDocHeading");
+  const title=add(header,"strong");
+  const choose=editable?action(header,"Choose",open,"taskDocAdd"):null;
+  if(choose)choose.setAttribute("aria-haspopup","dialog");
+  const list=add(area,"div","assignmentList");
+  function render(){
+    list.replaceChildren();
+    for(const key of sourceKeys)for(const name of assignmentLabels(labels?.[key])){
+      const badge=add(list,"span","assignmentBadge");
+      assignmentMark(badge,key,name);
+      badge.title=assignmentFields[key][0];
+    }
+    if(legacy)add(list,"span","assignmentBadge",legacy);
+    if(documents)for(const doc of documents.items()){
+      if(!documents.sources.has(doc.id))continue;
+      const badge=add(list,"span","assignmentBadge sourceFile");
+      controlIcon(badge,"paperclip");
+      add(badge,"span","",doc.title);
+      badge.title="Library";
+    }
+    const count=list.childElementCount;
+    area.hidden=!count&&!editable;
+    title.textContent="Data sources"+(count?" ("+count+")":"");
+    if(choose){
+      choose.textContent=count?"Edit":"+ Add";
+      choose.setAttribute("aria-label",count?"Edit data sources":"Add data sources");
+    }
+  }
+  function open(){
+    const before=plan;
+    const picker=documentPicker("Data sources");
+    const {body}=picker;
+    const initial=new Set(),rows=[];
+    let entry;
+    if(owner){
+      for(const key of sourceKeys){
+        const settings=new Set(assignmentLabels(plan.connections?.[key]));
+        const saved=assignmentLabels(labels?.[key]);
+        for(const name of new Set([...settings,...saved])){
+          const id=key+":"+name;
+          if(saved.includes(name))initial.add(id);
+          rows.push({id,key,name,group:assignmentFields[key][0],detail:settings.has(name)?"":"No longer in Settings"});
+        }
+      }
+      if(task.sources){
+        if(legacy)initial.add("legacy");
+        entry=add(body,"input","taskDocSearch existingSource");
+        entry.value=legacy??task.sources;
+        rows.unshift({id:"legacy",name:"Keep existing text",extra:task.sources,group:"Earlier source",field:entry});
+        entry.maxLength=600;
+        entry.setAttribute("aria-label","Existing source text");
+      }
+      add(body,"p","taskDocHint",plan.connections?
+        "Selected labels are visible on this task. They don’t grant account access.":
+        "Add connectors and data sources in Settings to choose them here.");
+    }
+    if(documents?.writable){
+      for(const doc of documents.items()){
+        const id="doc:"+doc.id;
+        if(documents.sources.has(doc.id))initial.add(id);
+        rows.push({id,name:doc.title,documentId:doc.id,group:"Library",
+          detail:[documentKind(doc),doc.folder||doc.section,doc.filename||doc.url].filter(Boolean).join(" · ")});
+      }
+      if(documents.items().length)add(body,"p","taskDocHint","Library sources link to this task. Clearing a source keeps the attachment.");
+    }
+    chooseLinks(picker,{rows,initial,clearable:true,placeholder:"Search sources",saveLabel:"Apply",
+      empty:{noMatches:"No matching sources.",none:"No sources available for this task."},
+      onChange:entry?(selected,confirm,update,hint)=>{
+        entry.hidden=!selected.has("legacy");
+        entry.oninput=update;
+        hint.textContent=selected.size+" selected";
+        if(!entry.hidden&&!entry.value.trim()){
+          confirm.disabled=true;
+          hint.textContent="Enter a source or uncheck Keep existing text.";
+        }else if(!entry.hidden&&entry.value.trim()!==legacy)confirm.disabled=false;
+      }:undefined,
+      save(selected){
+        if(before!==plan||!area.isConnected)throw Error("This task changed. Reopen it to choose sources.");
+        const chosen=rows.filter(row=>selected.has(row.id));
+        const next={};
+        if(owner)for(const key of sourceKeys){
+          const text=chosen.filter(row=>row.key===key).map(row=>row.name).join(" · ");
+          if(text.length>600)throw Error("Choose fewer "+assignmentFields[key][0].toLowerCase()+".");
+          if(text)next[key]=text;
+        }
+        if(documents?.writable)documents.setSources(chosen.filter(row=>row.documentId).map(row=>row.documentId));
+        if(owner){
+          labels=Object.keys(next).length?next:undefined;
+          legacy=selected.has("legacy")?entry.value.trim():undefined;
+        }
+        render();
+        area.dispatchEvent(new Event("input",{bubbles:true}));
+      }
+    });
+  }
+  area.closest("form")?.addEventListener("documentschanged",render);
+  render();
+  return {value:()=>({sourceLabels:labels,...(task.sources?{sources:legacy}:{})})};
 }

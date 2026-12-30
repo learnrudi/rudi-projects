@@ -17,6 +17,7 @@ for(const project of projects){
 }
 plan={type:"project",name:"Portfolio Gantt",...portfolioDates(),branding,sections,team:[],tasks:[]};
 
+Object.assign(scheduleOwners,{filter:"workstream",all:"All workstreams",values:t=>[t.workstream],display:t=>t.status});
 let dependencies=dependencyGraph(projects);
 
 function workstream(id,name,items){
@@ -24,7 +25,7 @@ function workstream(id,name,items){
   const status=states.includes("Blocked")?"Blocked":states.every(state=>state==="Done")?"Done":
     states.every(state=>state==="Planned")?"Planned":"In progress";
   const end=items.reduce((last,item)=>item.end>last?item.end:last,"");
-  const summary={id,name,kind:"work",lead:name,group:items[0].group,status,
+  const summary={id,name,kind:"work",workstream:name,group:items[0].group,status,
     start:items[0].start,end,assignee:"",needs:null};
   for(const item of items)item.parentId=id;
   summaries.set(summary,items);
@@ -35,12 +36,12 @@ function projectTasks(project,index,mode){
   const list=[];
   // Stable edges live outside the display IDs and the visible task list.
   const items=project.rows.map((item,i)=>({...item,id:"p"+index+"t"+i,group:sections[index],
-    lead:item.group,assignee:"",needs:null,dependency:dependencies[index][i]}))
+    workstream:item.group,assignee:"",needs:null,dependency:dependencies[index][i]}))
     .sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end));
   if(mode==="Milestones")return items.filter(item=>item.kind==="decision");
   if(mode==="All tasks")return items;
   for(const [i,name] of project.groups.entries()){
-    const members=items.filter(item=>item.lead===name);
+    const members=items.filter(item=>item.workstream===name);
     if(members.length)list.push(workstream("p"+index+"s"+i,name,members),...members);
   }
   return list;
@@ -71,7 +72,7 @@ function showTask(t,parent){
     field("Status","text",t.status);
   }else{
     taskIdentityFields(field,t);
-    field("Workstream","text",t.lead);
+    field("Workstream","text",t.workstream);
   }
   taskDateFields(field,t);
   if(!children){
@@ -96,18 +97,17 @@ function scheduleLabels(grouped){
   filter.setAttribute("aria-label","Filter by project");
   filter.options[0].textContent="All projects";
   filter.title=activePhase||"All projects";
-  workFilters.Assignee.hidden=true;
   dependencyFilters();
-  workFilters.Role.options[0].textContent="All workstreams";
-  workFilters.Role.setAttribute("aria-label","Filter by workstream");
-  document.querySelector(".axislead").firstElementChild.textContent=grouped?"Dates":"Workstream";
-  document.querySelector(".axislead").lastElementChild.textContent="Status";
+  const axis=document.querySelector(".axislead");
+  axis.replaceChildren();
+  add(axis,"span","",grouped?"Dates":"Workstream");
+  add(axis,"span","","Status");
   for(const t of tasks){
-    const {owner,lead,name}=rows.get(t.id);
-    if(grouped)lead.textContent=lead.title=rangeLabel(t);
-    owner.textContent=owner.title=t.status;
-    owner.classList.remove("muted");
-    name.setAttribute("aria-label",[t.name,grouped?"":t.lead,rangeLabel(t),t.status,dependencyLabel(t),"view details"].filter(Boolean).join(", "));
+    const {owner,name}=rows.get(t.id);
+    const label=add(owner.parentElement,"span","workstreamLabel",grouped?rangeLabel(t):t.workstream);
+    label.title=label.textContent;
+    owner.before(label);
+    name.setAttribute("aria-label",[t.name,grouped?"":t.workstream,rangeLabel(t),t.status,dependencyLabel(t),"view details"].filter(Boolean).join(", "));
   }
 }
 

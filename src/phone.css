@@ -144,7 +144,7 @@
   #chart.listing .job .statusCell {padding-right:6px}
   #chart.listing .job .name {min-height:24px}
   /* The status target extends down beside the assignment without growing the row.
-     Role and assignee buttons stay on top where a long name reaches it. */
+     The assignment button stays on top where a long name reaches it. */
   #chart.listing .job button.badge {padding-bottom:calc(var(--control-compact) - 24px);margin-bottom:calc(24px - var(--control-compact))}
   #chart.listing .job .lead button {position:relative}
   #chart.listing .job .compactRange {line-height:1.4;align-self:start}
@@ -215,7 +215,6 @@
   .scheduleSheet .phoneRowDetails input {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--action)}
   #chart.compactRows .fold .completion {display:flex}
   #chart.compactRows .fold :is(.completionPercent,progress),
-  #chart.compactRows .job .roleLabel {display:none}
   #chart.compactRows .taskLine+.taskLine {box-shadow:inset 0 1px var(--line)}
   #chart.compactRows .job .assigneeLabel::before {content:none}
   #chart.compactRows .job .lead .assigneeLabel {padding-inline:0}

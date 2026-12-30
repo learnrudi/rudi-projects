@@ -90,6 +90,18 @@ def check(browser,directory):
     edit_group("")
     groups.select_option(label="No group")
     assert names.all_inner_texts()==["Sam Lee"]
+    page.get_by_role("button",name="Clear filters").click()
+    page.locator('#team .member[data-name="Alex West"] button.memberHeading').click()
+    page.get_by_role("button",name="Edit profile").click()
+    page.locator("#panel").get_by_label("Role",exact=True).fill("Planning coordinator")
+    page.get_by_role("button",name="Save member").click()
+    page.reload()
+    roles.select_option(label="Planning coordinator")
+    assert names.all_inner_texts()==["Alex West"]
+    for tab in ("list","gantt"):
+        page.locator("#"+tab+"Tab").click()
+        assert page.locator(".job .assigneeLabel").inner_text()=="Alex West"
+        assert "Planning coordinator" not in page.locator("#chart").inner_text()
     assert not errors,errors
     print("PASS team table groups, read-only data, owner editing, filters, phone layout and reload")
 

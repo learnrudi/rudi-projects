@@ -118,7 +118,8 @@ function previewTask(t){
   reviewTask(t);
   add(content,"h3","","Notes");
   add(content,"p","reviewText taskNotes",t.notes||"No notes yet.");
-  taskResources(content,t,null,false);
+  const area=add(content,"section","taskSources");
+  taskSources(area,t,taskResources(content,t,null,false),false);
   add(content,"h3","","Comments ("+(t.comments?.length??0)+")");
   for(const entry of t.comments??[]){
     add(content,"small","",new Date(entry.at).toLocaleString());

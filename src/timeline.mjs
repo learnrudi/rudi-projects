@@ -20,10 +20,10 @@ function setView(isList) {
   get("chart").setAttribute("aria-label",isList?"Task list":"Gantt chart");
   get("ganttTab").setAttribute("aria-pressed",String(!isList));
   get("listTab").setAttribute("aria-pressed",String(isList));
-  if(editing||hosted)for(const {owner,lead,badge} of rows.values()){
+  if(editing||hosted)for(const {owner,badge} of rows.values()){
     const key=isList?"list":"gantt";
     const disabled=editing?tabLevel(key)!=="edit":current.tabs[isList?"tasks":"gantt"]!=="edit"||current.tabs.team==="hidden";
-    for(const button of editing?[owner,lead,badge]:[owner]){
+    for(const button of editing?[owner,badge]:[owner]){
       button.disabled=disabled;
       if(button.disabled)button.removeAttribute("aria-haspopup");
       else button.setAttribute("aria-haspopup","dialog");
@@ -42,24 +42,18 @@ function positionBar(parts,t) {
 }
 function updateRow(t) {
   const parts=rows.get(t.id);
-  const {row,lead,flag,owner,from,to,badge,statusMark}=parts;
+  const {row,flag,owner,from,to,badge,statusMark}=parts;
   parts.title.textContent=t.name;
   const issues=t.needs===null?[]:scheduleIssues(t);
   const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
-  const role=taskRoles(t).join(", ");
-  lead.textContent=role||(editing?"No role":"—");
-  lead.classList.toggle("muted",!role);
-  lead.title=lead.textContent;
-  if(editing)lead.setAttribute("aria-label","Role for "+t.name+" · "+lead.textContent);
   if(editing)badge.setAttribute("aria-label","Status for "+t.name+" · "+t.status);
   flag.hidden=!issueLabel;
   flag.title=issueLabel;
-  if(owner){
-    owner.textContent=t.assignee||"Unassigned";
+  owner.textContent=owner.title=scheduleOwners.display(t);
+  if(editing||hosted){
     owner.classList.toggle("muted",!t.assignee);
     owner.classList.toggle("agentName",peopleFor(t).some(name=>plan.team.some(m=>m.name===name&&m.type==="agent")));
-    owner.title=owner.textContent;
-    if(editing||hosted)owner.setAttribute("aria-label","Assignment for "+t.name+" · "+owner.textContent);
+    owner.setAttribute("aria-label","Assignment for "+t.name+" · "+owner.textContent);
   }
   parts.compactRange.textContent=cloudRange(t);
   from.textContent=shortDate(t.start);
@@ -68,7 +62,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.describe=(held="")=>parts.opener.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,role,owner?.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.opener.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,owner.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
   parts.describe();
   positionBar(parts,t);
 }
@@ -181,8 +175,7 @@ function renderTask(line,t) {
     return trigger;
   }
   const responsibility=add(row,"span","lead");
-  const lead=cell(responsibility,"roleLabel","lead",editing);
-  const owner=rolesOnly?null:cell(responsibility,"assigneeLabel","assignee",editing||hosted);
+  const owner=cell(responsibility,"assigneeLabel","assignee",editing||hosted);
   const lane=add(row,"span","track");
   lane.append(grid.cloneNode(true));
   const mark=item=>add(lane,"i","mark "+item.kind+(singleDay(item)?" symbol":""));
@@ -201,7 +194,7 @@ function renderTask(line,t) {
   const from=add(row,"span","listOnly fromCell");
   const to=add(row,"span","listOnly endCell");
   const badge=cell(add(row,"span","listOnly statusCell"),"badge","status",editing);
-  const parts={row,name,opener,contextLabel,title,lane,bar,when,lead,flag,owner,from,to,badge,statusMark,compactRange};
+  const parts={row,name,opener,contextLabel,title,lane,bar,when,flag,owner,from,to,badge,statusMark,compactRange};
   if(children){
     when.hidden=true;
     // Put points above spans. Each child uses the regular bar and clipping rules.

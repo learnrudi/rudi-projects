@@ -7,7 +7,6 @@
   #records:has(.deliveryFilters,.libraryFilters) {padding-top:0}
   #records .deliveryFilters input {min-width:0;flex:1 1 180px;padding-inline:4px}
   .deliveryChoices {display:contents}
-  #records .deliveryChoices select {max-width:18%;width:auto;flex:0 1 auto}
   .deliveryFilters .libraryFilterToggle {display:none}
   .deliveryFilters .viewAction {flex:none;min-width:var(--control);padding-inline:8px}
   .deliveryEvidence {display:grid;gap:4px;margin-block:6px 14px;overflow-wrap:anywhere}
@@ -18,22 +17,55 @@
   #schedule .sharedDates .workActions {gap:0;order:3;margin-left:0;flex:none}
   #schedule .sharedDates .workActions button {padding-inline:8px}
   #schedule .sharedDates .workActions button,#records .deliveryFilters .viewAction {
-    background:var(--action);color:var(--brand-button,var(--paper))
-  }
-  #schedule .sharedDates .workActions button:hover,#records .deliveryFilters .viewAction:hover {
-    background:color-mix(in srgb,var(--action),black 12%)
+    background:none;color:var(--brand-button,var(--paper))
   }
   #schedule .sharedDates #addSection {width:var(--control);min-width:var(--control);padding:0}
-  #schedule .sharedDates .workActions:not([hidden]) {border-radius:var(--control-radius);background:var(--action)}
   #schedule .sharedDates .workActions #addSection::before {content:"";height:16px;border-left:1px solid currentColor;opacity:.45}
   #createMenu {position:fixed;inset:auto;margin:0;background:var(--paper);color:var(--ink);
     border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px #332e211a;padding:5px}
   #createMenu button {display:block;width:100%;margin:0;min-height:var(--control);text-align:left;padding-inline:12px}
   #createMenu button:hover {background:var(--active-wash)}
   .sharedDates .quickSearch {display:none}
-  #schedule .sharedDates .taskLayouts {gap:0;background:var(--wash);border-radius:7px;box-shadow:inset 0 0 0 1px var(--line)}
-  #schedule .taskLayouts button {margin:0;min-width:48px;color:var(--sub);font-size:13px}
-  #schedule .taskLayouts button[aria-pressed=true] {color:var(--action);background:var(--paper);box-shadow:0 1px 3px #27220e22,inset 0 0 0 1px #196f6540}
+  /* Inset the painted controls, keeping the entire button available for taps. */
+  #schedule .sharedDates .taskLayouts,#records .libraryFilters .librarySwitch {
+    --inset:calc((var(--control) - 28px) / 2);
+    position:relative;isolation:isolate;gap:0;background:none;box-shadow:none
+  }
+  #schedule .sharedDates .taskLayouts::before,#records .libraryFilters .librarySwitch::before {
+    content:"";position:absolute;inset:var(--inset) 0;background:var(--wash);border-radius:6px;z-index:-1
+  }
+  #schedule .sharedDates .taskLayouts button,#records .libraryFilters .librarySwitch button {
+    position:relative;isolation:isolate;margin:0;min-width:var(--control);height:var(--control);
+    padding-inline:8px;font-size:12px;font-weight:550;color:var(--sub);box-shadow:none;background:none
+  }
+  #schedule .sharedDates .taskLayouts button[aria-pressed=true],
+  #records .libraryFilters .librarySwitch button[aria-pressed=true] {color:var(--action);background:none;box-shadow:none}
+  #schedule .sharedDates .taskLayouts button[aria-pressed=true]::before,
+  #records .libraryFilters .librarySwitch button[aria-pressed=true]::before {
+    content:"";position:absolute;inset:var(--inset) 0;z-index:-1;border:1px solid var(--line);
+    border-radius:6px;background:var(--paper)
+  }
+  #schedule .sharedDates .taskLayouts button:focus-visible,#records .libraryFilters .librarySwitch button:focus-visible {
+    outline:2px solid var(--action);outline-offset:-2px
+  }
+  #records .libraryFilters .libraryAdd,#records .deliveryFilters .viewAction,
+  #schedule .sharedDates .workActions:not([hidden]) {
+    --inset:calc((var(--control) - 28px) / 2);
+    background:none;position:relative;isolation:isolate
+  }
+  #records .libraryFilters .libraryAdd::before,#records .deliveryFilters .viewAction::before,
+  #schedule .sharedDates .workActions:not([hidden])::before {
+    content:"";position:absolute;inset:var(--inset) 0;z-index:-1;background:var(--action);border-radius:6px
+  }
+  #records .libraryFilters .libraryAdd:hover::before,#records .deliveryFilters .viewAction:hover::before,
+  #schedule .sharedDates .workActions:hover::before {background:color-mix(in srgb,var(--action),black 12%)}
+  #records :is(.libraryFilters,.deliveryFilters) input {font-size:13px}
+  #records .libraryFilters .libraryChoices>select,#records .deliveryChoices select {
+    field-sizing:content;width:auto;flex:0 1 auto;min-width:78px;max-width:20%
+  }
+  #records .libraryFilters .taskDocumentFilter {min-width:0;flex:0 1 auto}
+  #records .libraryFilters .taskDocumentFilter select {field-sizing:content;width:auto;max-width:100%}
+
   #schedule .sharedDates .boardTop {padding:0;gap:6px;flex-wrap:nowrap;flex:none}
   #schedule .boardTop .boardReviews {color:var(--action);white-space:nowrap;min-height:var(--control);margin:0}
   #schedule .sharedDates .boardNav button {font-size:20px;padding:0}
@@ -88,8 +120,6 @@
 }
 @media screen and (max-width:1050px) and (min-width:681px) {
   #records .libraryFilters .libraryChoices {display:contents}
-  #records .libraryFilters .libraryChoices>select {flex:1 1 100px;max-width:18%;min-width:76px}
-  #records .libraryFilters .taskDocumentFilter {min-width:152px}
   #records .libraryFilters :is(.libraryShare,.librarySwitch button) span {display:none}
   #records .libraryFilters .librarySwitch button {padding-inline:5px}
   #records .libraryFilters .libraryAdd {padding-inline:6px}
@@ -100,6 +130,8 @@
   #schedule .sharedDates .calToolbar {gap:4px}
   #schedule .sharedDates .calNavigation h2 {min-width:0;white-space:normal}
   #records .deliveryFilters small {display:none}
+  #schedule .sharedDates :is(.taskLayouts,.workActions:not([hidden])),
+  #records .libraryFilters :is(.librarySwitch,.libraryAdd),#records .deliveryFilters .viewAction {--inset:6px}
 }
 @media screen and (min-width:681px) and (any-pointer:coarse) {
   .page:has(.sharedDates) header:has(#workspaceTabs:not([hidden])) {--brand-h:44px;grid-template-rows:44px 44px}
@@ -118,7 +150,9 @@
   #records .deliveryFilters .libraryFilterToggle {display:grid;width:44px}
   #records .deliveryFilters .deliveryChoices {display:none}
   #records .deliveryFilters.showFilters .deliveryChoices {display:flex;order:3;gap:4px;flex:auto;width:100%;flex-wrap:wrap}
-  #records .deliveryChoices select {width:0;max-width:100%;flex:1 1 100px}
+  #records .deliveryChoices select,#records .libraryFilters .libraryChoices>select {width:0;max-width:100%;flex:1 1 100px}
+  #records .libraryFilters .taskDocumentFilter {flex-basis:100%}
+  #records .libraryFilters .taskDocumentFilter select {width:100%}
   #records .deliveryFilters .viewAction span {display:none}
   #records .deliveryFilters input {flex:1 1 0;width:0;font-size:16px}
   #schedule .sharedDates .periodNav {flex:1}
@@ -162,7 +196,8 @@
    Schedule views keep their full previous and next week controls. */
 @media screen and (max-width:940px) {
   header:has(#weekPicker) #workspaceTabs:not([hidden]) {margin-right:100px}
-  header #weekPicker {grid-area:2/1/3/-1;justify-self:end;align-self:center;padding:0;width:96px}
+  /* WebKit includes the invisible native menu text in the page width. */
+  header #weekPicker {grid-area:2/1/3/-1;justify-self:end;align-self:center;padding:0;width:96px;overflow:clip}
   header #weekPicker .weekStep {display:none}
   header #weekPicker,#schedule:has(.listing) .sharedDates>.weekPicker {
     display:grid;grid-template-columns:minmax(0,1fr)

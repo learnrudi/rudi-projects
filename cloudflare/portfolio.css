@@ -22,8 +22,13 @@
   header #workspaceTabs .projectPicker {display:flex;gap:3px;padding:0 4px}
   header #workspaceTabs .projectPicker::before {content:""}
 }
+/* Portfolio rows pair workstream or dates with status in the schedule column. */
+@media screen and (min-width:681px) {
+  #schedule #chart {--people:clamp(180px,21vw,270px)}
+  #chart :is(.axislead,.job .lead) {grid-template-columns:54% 46%}
+}
 @media screen and (max-width:680px) {
-  #chart .job :is(.roleLabel,.assigneeLabel)::before {content:none}
+  #chart .job .workstreamLabel {max-width:60%}
   #chart .job .assigneeLabel::before {content:"· "}
   .phaseHeading .openProject {padding-inline:6px}
 }

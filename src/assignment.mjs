@@ -1,9 +1,9 @@
 // One short-lived, keyboard-accessible picker shared by both schedule views.
-// Only the adapter knows whether a role is editable or a transfer is allowed.
+// The adapter determines which transfers are allowed.
 async function openAssignment(task,trigger,field){
   const popup=add(document.body,"dialog","assignmentPicker");
   const assigning=field==="assignee";
-  const label=assigning?"Assigned to":field==="lead"?"Role":"Status";
+  const label=assigning?"Assigned to":"Status";
   popup.setAttribute("aria-label",assigning?"Assign work":"Change "+label.toLowerCase());
   const heading=add(popup,"div","pickerHeading");
   add(heading,"strong","",label);
@@ -14,7 +14,7 @@ async function openAssignment(task,trigger,field){
   popup.oncancel=e=>{if(saving)e.preventDefault()};
   popup.onclose=()=>{
     popup.remove();
-    const target=assigning?"owner":field==="lead"?"lead":"badge";
+    const target=assigning?"owner":"badge";
     const part=rows.get(task.id)?.[target];
     (part?.getClientRects().length?part:workFilters.clear).focus({preventScroll:true});
   };
@@ -40,7 +40,6 @@ async function openAssignment(task,trigger,field){
     status.textContent="";
     let from=model.assigned[0]?.id??(editing?"":null);
     let selected=from;
-    let input;
     if(model.assigned.length>1){
       const label=add(popup,"label","pickerField","Replace");
       const select=add(label,"select");
@@ -51,17 +50,6 @@ async function openAssignment(task,trigger,field){
       };
     }
     const choices=add(popup,"div","pickerChoices");
-    if(field==="lead"){
-      input=add(popup,"input","customRole");
-      input.setAttribute("aria-label","Custom role");
-      input.placeholder="Enter a custom role";
-      input.maxLength=80;
-      input.oninput=()=>{
-        selected=input.value.trim()||from;
-        refresh();
-      };
-      input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)save.click()};
-    }
     const footer=add(popup,"div","pickerActions");
     action(footer,"Cancel",()=>popup.close(),"cancel");
     const save=action(footer,editing?"Apply":"Confirm handoff",async()=>{
@@ -94,7 +82,6 @@ async function openAssignment(task,trigger,field){
       }
       for(const m of options){
         const option=button(choices,"pickerChoice",m.name,()=>{
-          if(input)input.value="";
           selected=m.id;
           refresh();
         });

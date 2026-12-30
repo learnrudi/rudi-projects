@@ -127,3 +127,28 @@ test("a new series can begin after the initial timeline, while projects retain l
   assert.throws(()=>updateTask(createPlan("Build","2027-01"),late),/dates between/);
   assert.throws(()=>updateTask(createPlan("Reach","2027-01","campaign"),late),/dates between/);
 });
+
+test("recurring tasks copy selected inputs, leaving other attachments on their own occurrence",()=>{
+  const seed=role();
+  const labels={connectors:"Mail",sources:"Order log · Event log"};
+  seed.tasks[0].sourceLabels=labels;
+  seed.library={folders:[],items:["guide","results"].map(id=>({id,title:id,url:"https://example.org/"+id})),
+    taskLinks:[{taskId:"daily",documentId:"guide",source:true},{taskId:"daily",documentId:"results"}]};
+  const first=validatePlan(scheduleSeries(seed,"tasks","daily","weekly"));
+  const next=scheduledWeek(first,"2027-05-03");
+  const snapshot=encodePlan(next,"weekly");
+  assert.equal(JSON.parse(snapshot).version,8);
+  assert.deepEqual(decodePlan(snapshot).plan,next);
+  for(const row of next.tasks.slice(1)){
+    assert.deepEqual(row.sourceLabels,labels);
+    assert.deepEqual(next.library.taskLinks.filter(link=>link.taskId===row.id),
+      [{taskId:row.id,documentId:"guide",source:true}]);
+  }
+  assert.equal(scheduledWeek(next,"2027-05-03"),next);
+  assert.equal(seed.library.taskLinks.length,2);
+  assert.throws(()=>decodePlan(snapshot.replace('"version":8','"version":4')),/Task sources/);
+  for(const sourceLabels of [{secret:"x"},{sources:[]},null,{connectors:"x".repeat(601)}])
+    assert.throws(()=>validatePlan({...seed,tasks:[{...task,sourceLabels}]}));
+  seed.library.taskLinks[0].source="false";
+  assert.throws(()=>validatePlan(seed),/Invalid Library source/);
+});

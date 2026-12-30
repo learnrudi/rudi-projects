@@ -1,32 +1,22 @@
 // Personal belongs to this browser. It is never a demo plan or an online draft.
 function personalDashboard(){
   const key="rudi-demo:personal:v1";
-  const types=["task","project","routine"];
-  const examples=[
-    {id:"trip",kind:"project",name:"Italy trip"},
-    {id:"oil",kind:"task",name:"Schedule an oil change"},
-    {id:"flights",kind:"task",name:"Compare flights to Rome",project:"trip"},
-    {id:"walk",kind:"routine",name:"Take a 20-minute walk"},
-    {id:"books",kind:"task",name:"Return library books",done:"yes"}
-  ];
+  const examples=personalExamples();
   const today=()=>new Date().toDateString();
   const complete=item=>item.kind==="routine"?item.done===today():!!item.done;
+  const doneValue=(item,done)=>done?(item.kind==="routine"?today():"yes"):null;
+  const projectPath=group=>warning?"#projects/"+encodeURIComponent(group.id):personalPath(group.id)+"#gantt";
   const projects=()=>items.filter(item=>item.kind==="project");
-  let items=[],snapshot,undo,warning="",view,project;
+  let items=[],snapshot,undo,warning="",view,project,filter;
   const drafts=new Map();
   function load(){
-    let raw;
     try{
-      raw=localStorage.getItem(key);
-      const value=raw===null?examples:JSON.parse(raw);
-      if(!Array.isArray(value)||!value.every(item=>item&&types.includes(item.kind)&&
-        typeof item.name==="string"&&typeof item.id==="string")||
-        new Set(value.map(item=>item.id)).size!==value.length)throw Error();
-      items=value;
-      snapshot=raw;
-    }catch{
-      warning=raw==null?"Storage unavailable. Changes last only until you leave this page.":
-        "Saved tasks could not be opened. Changes here are temporary and won’t replace them.";
+      const state=personalRead();
+      items=state.items;
+      snapshot=state.raw;
+    }catch(error){
+      warning=error.name==="PersonalDataError"?"Saved tasks could not be opened. Changes here are temporary and won’t replace them.":
+        "Storage unavailable. Changes last only until you leave this page.";
     }
   }
   load();
@@ -35,21 +25,21 @@ function personalDashboard(){
   nav.setAttribute("aria-label","Personal");
   root.before(nav);
   const tabs=new Map();
-  for(const [id,label] of [["tasks","My tasks"],["projects","Projects"],["routines","Routines"]])
+  for(const [id,label] of [["overview","Overview"],["tasks","My tasks"],["projects","Projects"],["routines","Routines"]])
     tabs.set(id,link(nav,label,"#"+id));
-  const dialog=node(document.body,"dialog",undefined,"personalEditor");
+  const dialog=node(document.body,"dialog",undefined,"workspacePanel personalEditor");
   const alert=node(document.body,"div",undefined,"personalNotice");
   alert.setAttribute("role","status");
   root.after(alert);
   function save(next,description,restore=false){
     if(!warning){
       try{
-        if(localStorage.getItem(key)!==snapshot){
+        next=syncPersonalDashboard(next);
+        const raw=personalWrite(snapshot,next);
+        if(raw===null){
           alert.textContent="Personal tasks changed in another tab. Refresh before saving.";
           return false;
         }
-        const raw=JSON.stringify(next);
-        localStorage.setItem(key,raw);
         snapshot=raw;
       }catch{
         alert.textContent="Couldn’t save in this browser. Your previous tasks are unchanged.";
@@ -64,33 +54,42 @@ function personalDashboard(){
     return true;
   }
   function change(item,values,label){
-    return save(items.map(other=>other===item?{...item,...values}:other),label);
+    const moved=Object.hasOwn(values,"project")&&item.project!==values.project;
+    const prior=moved?movePersonalTask(item,values.project):item;
+    return save(items.map(other=>other===item?{...prior,...values}:other),label);
   }
   function remove(ids,label){
-    const next=items.filter(item=>!ids.has(item.id)).map(item=>ids.has(item.project)?{...item,project:null}:item);
+    const next=items.filter(item=>!ids.has(item.id)).map(item=>ids.has(item.project)?movePersonalTask(item,null):item);
     return save(next,label);
   }
   function edit(item){
     dialog.replaceChildren();
-    const heading=node(dialog,"h2","Edit "+item.kind);
-    heading.id="personalEditTitle";
-    dialog.setAttribute("aria-labelledby",heading.id);
+    const head=node(dialog,"div",undefined,"blockTop");
+    node(head,"span",item.kind==="project"?"Project details":item.kind==="routine"?"Routine details":"Task details");
+    button(head,"Close",()=>dialog.close());
+    node(dialog,"h2",item.name).id="personalEditTitle";
+    dialog.setAttribute("aria-labelledby","personalEditTitle");
     const form=node(dialog,"form");
-    const input=node(form,"input");
-    input.setAttribute("aria-label","Name");
+    const input=node(node(form,"label","Name"),"input");
     input.value=item.name;
     input.maxLength=160;
     input.required=true;
-    let group;
+    let group,status;
     if(item.kind==="task"){
-      group=node(form,"select");
-      group.setAttribute("aria-label","Project");
+      group=node(node(form,"label","Project"),"select");
       group.add(new Option("No project",""));
       for(const entry of projects())group.add(new Option(entry.name,entry.id));
       group.value=item.project||"";
     }
     if(item.kind==="project")node(form,"p","Removing this project keeps its tasks in My tasks.");
-    const actions=node(form,"div",undefined,"personalActions");
+    else{
+      status=node(node(form,"label",item.kind==="routine"?"Today’s status":"Status"),"select");
+      status.add(new Option("Open","open"));
+      status.add(new Option("Done","done"));
+      status.value=complete(item)?"done":"open";
+      status.disabled=items.some(row=>row.detail?.parentId===item.id);
+    }
+    const actions=node(form,"div",undefined,"editActions personalActions");
     button(actions,"Remove",()=>{
       if(remove(new Set([item.id]),"Removed"))dialog.close();
       else messageInDialog();
@@ -101,7 +100,10 @@ function personalDashboard(){
       event.preventDefault();
       const name=input.value.trim();
       if(!name)return input.focus();
-      if(change(item,{name,project:group?.value||null,custom:true},"Updated"))dialog.close();
+      const patch={name,custom:true};
+      if(group)patch.project=group.value||null;
+      if(status)patch.done=doneValue(item,status.value==="done");
+      if(change(item,patch,"Updated"))dialog.close();
       else messageInDialog();
     };
     function messageInDialog(){
@@ -112,10 +114,10 @@ function personalDashboard(){
     dialog.showModal();
     input.select();
   }
-  function composer(kind){
+  function composer(parent,kind){
     const title=kind==="task"?"Add task":"Add "+kind;
     const hint=project?"Add a task to this project":{task:"Add a personal task",project:"New project name",routine:"New daily routine"}[kind];
-    const form=node(root,"form",undefined,"personalAdd");
+    const form=node(parent,"form",undefined,"personalAdd");
     const input=node(form,"input");
     input.placeholder=hint;
     input.setAttribute("aria-label",hint);
@@ -125,7 +127,7 @@ function personalDashboard(){
     const scope=project?.id||kind;
     input.value=drafts.get(scope)||"";
     input.oninput=()=>drafts.set(scope,input.value);
-    const add=node(form,"button",title,"primary");
+    const add=node(form,"button",title,view==="overview"?"":"primary");
     add.type="submit";
     form.onsubmit=event=>{
       event.preventDefault();
@@ -134,78 +136,109 @@ function personalDashboard(){
       const item={id:crypto.randomUUID(),name,kind,project:project?.id};
       if(save([item,...items],kind==="task"?"Task added":kind==="project"?"Project added":"Daily routine added")){
         drafts.delete(scope);
+        if(filter==="done"){
+          history.replaceState(null,"","#"+view);
+          draw();
+        }
         const field=root.querySelector(".personalAdd input");
         field.value="";
         field.focus();
       }
     };
   }
-  function row(list,item){
-    const line=node(list,"li",undefined,"personalRow");
+  function row(list,item,preview=false){
+    const line=node(list,"div",undefined,"personalRow "+(preview?"workLine":"planGrid personalTasks"));
     const done=complete(item);
     const toggle=button(line,"",()=>{
-      const value=done?null:item.kind==="routine"?today():"yes";
-      if(change(item,{done:value},done?"Reopened":"Completed")){
-        document.getElementById(toggle.id)?.focus({preventScroll:true});
+      if(change(item,{done:doneValue(item,!done)},done?"Reopened":"Completed")){
+        const target=document.getElementById(toggle.id)??root.querySelector(".switchView [aria-current]");
+        target?.focus({preventScroll:true});
       }
     },"taskComplete");
+    const parent=items.some(other=>other.detail?.parentId===item.id);
+    toggle.disabled=parent;
     toggle.id="personal-"+item.id;
     toggle.setAttribute("role","checkbox");
     toggle.setAttribute("aria-checked",String(done));
-    toggle.title=(done?"Reopen ":"Complete ")+item.name;
+    toggle.title=parent?"Progress follows subtasks":(done?"Reopen ":"Complete ")+item.name;
     toggle.setAttribute("aria-label",toggle.title);
-    button(line,item.name,()=>edit(item),"personalName");
+    const name=button(line,"",()=>edit(item),"personalName");
+    name.setAttribute("aria-label",item.name);
     const group=projects().find(p=>p.id===item.project);
-    if(group&&!project)link(line,group.name,"#projects/"+encodeURIComponent(group.id),"personalSource");
-    if(item.kind==="routine")node(line,"span","Daily","personalSource");
-  }
-  function taskList(tasks){
-    const open=tasks.filter(item=>!complete(item));
-    const done=tasks.filter(complete);
-    if(!tasks.length){
-      node(root,"p",view==="routines"?"Daily routines appear in My tasks and start fresh each day.":"No tasks yet.","personalEmpty");
-      return;
+    const routine=item.kind==="routine";
+    if(preview)lineText(name,item.name,routine?"Daily":group?.name||"Personal");
+    else{
+      name.textContent=item.name;
+      if(group&&!project)link(line,group.name,projectPath(group),"personalSource");
+      else{
+        const source=node(line,"span",routine?"Daily":project?"Task":"—","personalSource");
+        if(!routine&&!project)source.dataset.ungrouped="";
+      }
     }
-    for(const [title,group] of [["Open",open],["Completed",done]]){
-      if(!group.length)continue;
-      const heading=node(root,"h2",title,"personalHeading");
-      node(heading,"span",group.length);
-      const list=node(root,"ul",undefined,"personalRows");
-      for(const item of group)row(list,item);
-    }
+    node(line,"span",done?"Done":item.detail?.status||"Open","workEnd");
+    if(!preview)node(line,"span","→","arrow").setAttribute("aria-hidden","true");
   }
-  function projectList(){
-    if(!projects().length)node(root,"p","Projects group related tasks. You can also add tasks directly in My tasks.","personalEmpty");
-    const list=node(root,"ul",undefined,"personalRows");
-    for(const group of projects()){
-      const line=node(list,"li",undefined,"personalRow");
-      link(line,group.name,"#projects/"+encodeURIComponent(group.id),"personalName");
-      const tasks=items.filter(item=>item.project===group.id);
-      node(line,"span",tasks.filter(complete).length+" of "+tasks.length+" done","personalSource");
-      button(line,"Edit",()=>edit(group),"personalEdit").setAttribute("aria-label","Edit "+group.name);
+  function projectRow(list,group,preview=false){
+    const tasks=items.filter(item=>item.project===group.id);
+    const done=tasks.filter(complete).length;
+    const line=preview?link(list,"",projectPath(group),"workLine teamProgress"):
+      node(list,"div",undefined,"planGrid planRow personalProjects");
+    if(preview)lineText(line,group.name,countLabel(tasks.length-done,"open task"));
+    else link(line,group.name,projectPath(group),"planName");
+    planProgress(line,{scheduleVisible:true,total:tasks.length,done});
+    if(!preview){
+      const actions=node(line,"div",undefined,"personalProjectLinks");
+      if(!warning)for(const label of ["Gantt","Tasks"]){
+        const jump=link(actions,label,personalPath(group.id)+"#"+label.toLowerCase());
+        jump.setAttribute("aria-label",label+" for "+group.name);
+      }
+      button(actions,"Edit",()=>edit(group),"personalEdit").setAttribute("aria-label","Edit "+group.name);
+      node(line,"span","→","arrow").setAttribute("aria-hidden","true");
     }
   }
   function draw(){
     const [tab,id]=location.hash.slice(1).split("/");
-    view=tabs.has(tab)?tab:"tasks";
+    view=tabs.has(tab)?tab:"overview";
     project=view==="projects"?projects().find(item=>encodeURIComponent(item.id)===id):null;
+    if(project&&!warning){
+      location.replace(projectPath(project));
+      return;
+    }
+    filter=view!=="projects"&&["open","done"].includes(id)?id:"";
     for(const [key,entry] of tabs){
       if(key===view)entry.setAttribute("aria-current","page");
       else entry.removeAttribute("aria-current");
     }
-    document.title=(project?.name||tabs.get(view).textContent)+" · Personal · RUDI Workspace";
+    const title=project?.name||tabs.get(view).textContent;
+    document.title=title+" · Personal · RUDI Workspace";
     root.replaceChildren();
-    node(root,"h1",project?.name||tabs.get(view).textContent,project?"":"tabTitle");
-    composer(project?"task":{tasks:"task",projects:"project",routines:"routine"}[view]);
-    if(view==="projects"&&!project)projectList();
-    else taskList(items.filter(t=>project?t.project===project.id:view==="routines"?t.kind==="routine":t.kind!=="project"));
-    const note=node(root,"div",undefined,"personalFoot");
+    node(root,"h1",title,project?"":"tabTitle");
+    const groups=projects();
+    const tasks=items.filter(item=>item.kind==="task");
+    const routines=items.filter(item=>item.kind==="routine");
+    const controls={complete,composer,row,projectRow,filter};
+    if(view==="overview")personalOverview({...controls,tasks,routines,groups});
+    else{
+      const entries=project?tasks.filter(t=>t.project===project.id):
+        view==="projects"?groups:view==="routines"?routines:items.filter(item=>item.kind!=="project");
+      personalCollection({...controls,view,project,entries});
+    }
+    const note=node(root,"div",undefined,"countNote personalFoot");
     node(note,"span",warning||"Saved only in this browser. Anyone using this profile can see these tasks.");
     const sampleIds=new Set(examples.map(item=>item.id));
     const unchanged=items.filter(item=>sampleIds.has(item.id)&&!item.custom);
     if(unchanged.length)button(note,"Clear examples",()=>remove(new Set(unchanged.map(t=>t.id)),"Examples cleared"));
   }
-  window.addEventListener("hashchange",()=>{alert.replaceChildren();draw()});
+  document.addEventListener("click",event=>{
+    const menu=root.querySelector(".createMenu[open]");
+    if(menu&&!menu.contains(event.target))menu.open=false;
+  });
+  window.addEventListener("hashchange",()=>{
+    dialog.close();
+    alert.replaceChildren();
+    draw();
+    window.scrollTo(0,0);
+  });
   window.addEventListener("storage",event=>{
     if((event.key===key||event.key===null)&&!warning){
       dialog.close();

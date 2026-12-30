@@ -77,6 +77,8 @@ def run(browser):
     for tab in ("list","gantt"):
         p=show(tab=None,width=390,supervised=["agent"])
         p.locator("#"+tab+"Tab").click()
+        assert not p.locator(".roleLabel").count()
+        assert not p.get_by_label("Filter by role").count()
         p.locator("[data-task=issue] .assigneeLabel").click()
         popup=p.get_by_role("dialog",name="Assign work")
         popup.locator(".pickerChoices").wait_for()
@@ -91,7 +93,7 @@ def run(browser):
         assert requests[-1]["via"]==("gantt" if tab=="gantt" else "tasks")
         assert requests[-1]["changes"]=={}
         p.close()
-    print("PASS inline role picker uses supervised targets and preserves other assignees")
+    print("PASS inline assignment picker uses supervised targets and preserves other assignees")
     for width in (1440,420,320):
         for tab in ("list","gantt"):
             p=show(tab=tab,width=width)

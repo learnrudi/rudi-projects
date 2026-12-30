@@ -1,8 +1,6 @@
-.roleMember {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 10px;line-height:1.5}
+.roleMember {display:grid;gap:2px;line-height:1.5}
 .roleMember strong {font-weight:600}
-.roleMember span,.roleMember small {color:var(--sub);font-weight:400}
-.roleMember span {text-align:right}
-.roleMember small {grid-column:1/-1;font-size:12px}
+.roleMember small {color:var(--sub);font-weight:400;font-size:12px}
 #overview .roleMember {padding-block:8px}
 #overview .roleMember+.roleMember {border-top:1px solid var(--line)}
 
@@ -60,22 +58,29 @@
 
 @media screen and (max-width:680px) {
   #chart.compactRows .job .repeatHint,
-  #chart.compactRows.listing.rolePlan .job .sourceCell {display:none}
+  #chart.compactRows.listing.showSources .job .sourceCell:not([aria-label]) {display:none}
+  #chart.compactRows.listing.showSources .job .sourceCell[aria-label] {
+    display:flex;grid-row:3;gap:4px;padding-bottom:7px
+  }
+  #chart.compactRows .sourceCell .sourceName {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 .listing .listOnly.sourceCell {display:none}
 #schedule:has(.rolePlan) :is(.timeOptions,.timeCustom,.periodNav) {display:none}
-#chart.listing.rolePlan .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
-#chart.listing.rolePlan .job .sourceCell {color:var(--sub)}
+#chart.listing.showSources .sourceCell {display:flex;overflow-wrap:anywhere;font-size:12px;padding-block:4px}
+#chart.listing.showSources .job .sourceCell {color:var(--sub);min-width:0;gap:5px;align-items:center}
+.sourceCell .sourceName {min-width:0;overflow-wrap:anywhere}
+.sourceCell .sourceMore {flex:none;white-space:nowrap;font:inherit;font-weight:600;color:var(--action)}
+@media (max-width:680px){.sourceCell .sourceMore {margin-left:6px}}
 @media (min-width:681px) {
-  #chart.listing.rolePlan .columns {
+  #chart.listing.showSources .columns {
     grid-template-columns:minmax(0,2fr) var(--people) minmax(0,1.2fr) repeat(2,minmax(62px,.78fr)) minmax(80px,.9fr)
   }
 }
 @media (max-width:680px) {
-  .listing.rolePlan .job {grid-template-columns:minmax(0,1fr) max-content max-content}
-  #chart.listing.rolePlan .axis .sourceCell {display:none}
-  #chart.listing.rolePlan .job .sourceCell {display:block;grid-column:1/-1;grid-row:4;padding:1px 0 3px var(--indent)}
-  #chart.listing.rolePlan .taskLine .job {padding-block:6px}
-  .listing.rolePlan .job .sourceCell::before {content:"Sources · ";font-weight:600;white-space:pre}
+  .listing.showSources .job {grid-template-columns:minmax(0,1fr) max-content max-content}
+  #chart.listing.showSources .axis .sourceCell {display:none}
+  #chart.listing.showSources .job .sourceCell {display:block;grid-column:1/-1;grid-row:4;padding:1px 0 3px var(--indent)}
+  #chart.listing.showSources .taskLine .job {padding-block:6px}
+  .listing.showSources .job .sourceCell::before {content:"Sources · ";font-weight:600;white-space:pre}
   #empty #startRole {margin:12px 0 0}
 }

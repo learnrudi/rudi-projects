@@ -98,7 +98,7 @@ function contributionTable(root){
   const picker=add(controls,"select");
   picker.setAttribute("aria-label","Group work by");
   const groupName=plan.type==="role"?"Responsibility":"Section";
-  for(const name of ["Assignee",groupName,"Role","People and AI teammates"])add(picker,"option","",name);
+  for(const name of ["Assignee",groupName,"People and AI teammates"])add(picker,"option","",name);
   picker.value=reportGroup;
   picker.onchange=()=>{
     reportGroup=picker.value;
@@ -111,7 +111,7 @@ function contributionTable(root){
 function groupRows(block,groupName){
   const groups=new Map();
   for(const t of tasks){
-    const key=reportGroup===groupName?t.group:reportGroup==="Role"?(t.lead||"No role"):
+    const key=reportGroup===groupName?t.group:
       reportGroup==="People and AI teammates"&&t.assignee?ownerType(t.assignee):t.assignee||"Unassigned";
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(t);

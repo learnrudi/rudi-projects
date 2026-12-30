@@ -23,7 +23,13 @@ function demoTabMenu(){
     }
     more.hidden=false;
     const hidden=[];
-    for(const tab of tabs.reverse()){
+    tabs.reverse();
+    if(strip.closest(".personalProject")){
+      // Keep both schedule views reachable beside Projects on narrow phones.
+      const priority=tab=>Number(["listTab","ganttTab"].includes(tab.id));
+      tabs.sort((a,b)=>priority(a)-priority(b));
+    }
+    for(const tab of tabs){
       if(strip.scrollWidth<=strip.clientWidth)break;
       if(tab.getAttribute("aria-pressed")==="true")continue;
       tab.classList.add("demoOverflow");
@@ -58,18 +64,18 @@ function demoTabMenu(){
   fit();
 }
 
-function demoHeader(){
+function demoHeader(personal=false){
   const logo=get("companyLogo");
   const home=document.createElement("a");
   home.className="demoHome";
-  home.href=demoLinks.home;
+  home.href=personal?"/workspace?personal":demoLinks.home;
   home.setAttribute("aria-label","RUDI Workspace overview");
   home.title="Workspace overview";
   home.onclick=event=>document.querySelector("#projectMenu .menuHome")?.onclick?.(event);
   logo.before(home);
   home.append(logo);
-  demoSpaceSwitch(document.querySelector("header .actions"),false,()=>editing&&!pristinePlan()?section:"");
-  demoPortfolioLink();
+  demoSpaceSwitch(document.querySelector("header .actions"),personal,()=>editing&&!pristinePlan()?section:"");
+  if(!personal)demoPortfolioLink();
 }
 
 function demoPortfolioLink(){

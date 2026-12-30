@@ -369,11 +369,11 @@ function taskFields(form,creating){
   return {details,fields};
 }
 
-function taskDraft(form,documents,links){
+function taskDraft(form,documents,links,sources){
   // Compare the editable values, not clicks, searches or disclosure state.
   const controls=[...form.querySelectorAll("input,select,textarea")].filter(el=>!el.closest(".prerequisites"));
   function snapshot(){
-    return JSON.stringify([links?.value(),controls.map(el=>el.type==="checkbox"?el.checked:el.value)]);
+    return JSON.stringify([links?.value(),sources.value(),controls.map(el=>el.type==="checkbox"?el.checked:el.value)]);
   }
   const initial=snapshot();
   return {
@@ -407,11 +407,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   if(item)item=base.tasks.find(value=>value.id===item.id);
   const t=item || {id:crypto.randomUUID(),name:"",assignee:owner,group,
     kind:"work",lead:"",notes:"",status:statuses[0],...(parent ? {parentId:parent.id,start:parent.start,end:parent.end} : suggestedDates(group)),needs:[],...seed};
-  if(!item&&!parent&&isFiltered()){
-    t.assignee=owner||workFilters.Assignee.value.trim();
-    const role=workFilters.Role.value;
-    if(role.length<=80)t.lead=role;
-  }
+  if(!item&&!parent&&isFiltered())t.assignee=owner||workFilters.Assignee.value.trim();
   const actionName=t.parentId?"Add subtask":seed?.kind==="meeting"?"Add meeting":seed?.kind==="decision"?"Add milestone":"Add task";
   const parentName=base.tasks.find(other=>other.id===t.parentId)?.name;
   const context=[parentName?"Subtask of "+parentName:t.group,t.status,rangeLabel(t)].filter(Boolean).join(" · ");
@@ -435,15 +431,9 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
     end.value=dates.end;
     syncDates();
   });
-  const person=field("Assigned to","text",t.assignee,{max:120,
+  const person=field("Assigned to","text",t.assignee,{max:120,wide:true,
     suggestions:[...plan.team.map(m=>m.name),...tasks.flatMap(v=>v.assignee.split(",").map(s=>s.trim()).filter(Boolean))]});
   person.placeholder="Names, comma-separated";
-  const lead=field("Role","text",t.lead,{max:80,suggestions:availableRoles()});
-  lead.placeholder="Optional";
-  const sources=plan.type==="role"?field("Data sources","text",t.sources??"",{
-    wide:true,max:600,suggestions:tasks.map(v=>v.sources).filter(Boolean)
-  }):null;
-  if(sources)sources.placeholder="e.g. Shared inbox, order records";
   const {start,end}=taskDateFields(field,t);
   function syncDates() {
     end.disabled=singleDay({kind:kind.value});
@@ -468,7 +458,11 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   // A textarea normalizes CRLF. Preserve imported text on unrelated edits.
   const initialNotes=notes.value;
   growNotes(notes);
+  const sourceArea=add(form,"section","taskSources");
+  // Keep optional sources reachable in Task details without expanding an empty row.
+  if(!showSourceColumn()&&!t.sources&&!t.sourceLabels&&!sourceDocumentNames().has(t.id))fields.append(sourceArea);
   const documents=taskResources(form,t,notes,tabLevel("library")==="edit");
+  const sources=taskSources(sourceArea,t,documents,true);
   const options=[];
   const keep=new Set([...tasks.map(other=>other.id),...t.needs]);
   const others=base.tasks.filter(v=>v.id!==t.id&&keep.has(v.id));
@@ -505,18 +499,18 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   const comment=mainField("Add a comment","textarea","",{max:2000,wide:true});
   thread.append(comment.parentElement);
   if(item)form.append(details);
-  reviewTask(t,taskDraft(form,documents,links));
+  reviewTask(t,taskDraft(form,documents,links,sources));
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
-    const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,lead:lead.value,kind:kind.value,
+    const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value===initialNotes?t.notes:notes.value,
       needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
-    if(sources)task.sources=sources.value;
+    Object.assign(task,sources.value());
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
-    const repeated=repeat?.value?validatePlan(scheduleSeries(savedPlan,"tasks",task.id,repeat.value)):savedPlan;
-    const next=documents?documents.apply(repeated):repeated;
+    const attached=documents?documents.apply(savedPlan):savedPlan;
+    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value)):attached;
     const check=canReadProjects()&&planHasPrerequisites(next);
     if(check||documents?.pending())return (async()=>{
       if(check)await checkPrerequisites(next);
@@ -613,7 +607,7 @@ function enableDragging(t,parts) {
 function renderEditorControls(pristine,phases){
   get("chart").classList.toggle("rolePlan",plan.type==="role");
   drawWeekPicker();
-  if(plan.type==="role")drawRoleSources();
+  drawTaskSources();
   get("empty").hidden=Boolean(phases.length);
   if(gallery)gallery.hidden=!pristine||shared;
   get("welcome").textContent=pristine?(gallery?"Where people and AI teammates get work done.":"What are you planning?"):"Add your first task";
@@ -757,22 +751,16 @@ async function exportPlan(){
   reportLinked(linked);
 }
 
-function availableRoles(){
-  const names=[...plan.team.map(m=>m.role),...tasks.map(t=>t.lead)];
-  return [...new Set(names.filter(name=>name&&name.length<=80))].sort((a,b)=>a.localeCompare(b));
-}
 function localOptions(task,field){
-  if(field==="lead"||field==="status"){
-    const role=field==="lead";
-    const progress=!role&&subtaskProgress(plan.tasks).get(task.id);
-    const choices=role?["",...availableRoles()]:statuses;
+  if(field==="status"){
+    const progress=subtaskProgress(plan.tasks).get(task.id);
     return {
-      assigned:[{id:task[field],name:task[field]||"No role"}],
-      options:()=>choices.filter(value=>value!==task[field]).map(value=>({
-        id:value,name:value||"No role",disabled:!!parentStatusError(progress,value)
+      assigned:[{id:task.status,name:task.status}],
+      options:()=>statuses.filter(value=>value!==task.status).map(value=>({
+        id:value,name:value,disabled:!!parentStatusError(progress,value)
       })),
       hint:progress?parentStatusHint(progress):"",
-      save:(_,value)=>applyEdit(task,{[field]:value})
+      save:(_,status)=>applyEdit(task,{status})
     };
   }
   const owners=peopleFor(task);
