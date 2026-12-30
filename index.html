@@ -876,17 +876,22 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
   display:inline-flex;align-items:center;justify-content:center;text-decoration:none
 }
 
-.brandEditor .brandLabel {grid-column:1/-1;font-size:12px;font-weight:600;margin-bottom:-5px}
 .brandEditor>.textAction {grid-column:1/-1;justify-self:start;margin:0;min-height:40px}
 .brandEditor .editActions {flex-wrap:wrap}
 .brandEditor .editActions .textAction {order:-1;margin:0 auto 0 0}
-.brandEditor input[type=color] {padding:3px 0;cursor:pointer}
-.brandEditor input[type=file] {height:auto;padding:6px 0}
-.brandSample {grid-column:1/-1;border-radius:6px;display:flex;align-items:center;gap:14px;min-height:58px;padding:9px 12px;overflow-wrap:anywhere}
+.brandEditor .brandColor {display:flex;align-items:center;gap:8px;font:13px var(--mono);border-bottom:1px solid var(--line)}
+.brandColor input[type=color] {cursor:pointer;width:var(--control);height:var(--control);padding:2px;border:0}
+.brandEditor input[type=file] {height:auto;padding:4px 0;overflow:hidden;text-overflow:ellipsis}
+.brandEditor input::file-selector-button {font:inherit;font-weight:600;min-height:var(--control);cursor:pointer;color:var(--action);background:var(--wash);border:0;border-radius:6px;padding:0 10px;margin-right:10px}
+.brandSample {grid-column:1/-1;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.brandBanner,.brandTabs {display:flex;align-items:center;gap:14px;padding:0 12px}
+.brandBanner {min-height:52px;font-size:15px}
+.brandBanner :is(strong,span),.brandName {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandBanner strong:not(:only-child),.brandName {max-width:38%}
 .brandSample img,.branded header .wordmark {width:68px;height:27px;object-fit:contain;object-position:left center;flex:none}
-.brandSample i {width:26px;height:6px;margin-left:auto;flex:none}
-.brandSample strong,.brandName {max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brandSample span {min-width:0}
+.brandTabs {min-height:42px;color:var(--sub)}
+.brandTabs strong {line-height:39px;border-bottom:3px solid;color:var(--ink)}
+.brandTabs span:last-child {margin-left:auto;font-size:12px;font-weight:600;padding:4px 8px;border-radius:5px}
 .brandName {font-weight:650}
 .branded {--brand-h:52px;--blue:var(--brand-link,#254fd4);--deep-teal:var(--brand-link,#17756d)}
 .branded header {position:relative;isolation:isolate;z-index:6}
@@ -1144,6 +1149,20 @@ a.primary,.previewControls a,.createActions>a:last-child,.createMenu summary {
 .tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}
 .tabVisibility .textAction:disabled {color:var(--sub);opacity:.65;text-decoration:none;cursor:default}
 @media (pointer:coarse) {.tabVisibility .textAction {min-height:44px}}
+.settingsLinks button {
+  display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;text-align:left;
+  border-bottom:1px solid var(--line);font-size:15px;gap:1px 12px;padding:10px 5px
+}
+.settingsLinks + .connectionSummary {border-top:0;margin-top:0}
+.settingsLinks button:hover {background:var(--wash)}
+.settingsLinks strong {font-weight:600;color:var(--action)}
+.settingsLinks small {grid-column:1;font-size:13px;color:var(--sub)}
+.panelhead .settingsBack {width:auto;color:var(--action);font:600 14px "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding-inline:4px;gap:9px}
+.settingsBack::before,.settingsLinks button::after {
+  content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(135deg);width:7px;height:7px
+}
+.settingsLinks button::after {grid-area:1/2/3/3;transform:rotate(-45deg);color:var(--sub);margin-right:5px}
+#panel .managerHelp {font-size:14px;margin:4px 0}
 .accessRow {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);gap:10px;font-size:14px;padding:7px 0}
 .accessRow small {display:block;color:var(--sub)}
 .accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}
@@ -3096,7 +3115,15 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
   .taskReview .taskDocHint {font-size:13px}
   .taskReview .editInfo:not(:empty) {margin:8px 0}
   .taskReview .editInfo.warning {color:#a23b2a}
-  #panel.taskReview .editActions {padding-block:10px;bottom:0}
+  /* Let short forms fill the drawer and longer forms scroll behind the actions. */
+  #panel.taskReview[open]:has(form.taskEditor) {display:flex;flex-direction:column}
+  #panel.taskReview:has(form.taskEditor) .panelbody {padding-bottom:0}
+  #panel.taskReview:has(form.taskEditor) :is(.panelbody,#content,form.taskEditor) {
+    display:flex;flex-direction:column;flex:1 0 auto
+  }
+  #panel.taskReview form.taskEditor > .editActions {
+    align-self:stretch;margin-top:auto;padding-block:10px max(10px,env(safe-area-inset-bottom))
+  }
 }
 @media screen and (max-width:480px){
   #panel.taskReview:not(.memberDrawer) {width:100vw}
@@ -9964,30 +9991,47 @@ function workspaceSettings(){
   const {form,field,finish}=editor();
   form.classList.add("brandEditor");
   const name=field("Workspace name","text",brand?.name??plan.name,{max:64,required:true,wide:true});
-  add(form,"div","brandLabel","Header preview");
   const sample=add(form,"div","brandSample");
+  sample.setAttribute("role","group");
+  sample.setAttribute("aria-label","Brand preview");
+  const banner=add(sample,"div","brandBanner");
+  const tabs=add(sample,"div","brandTabs");
+  add(tabs,"strong","","Overview");
+  add(tabs,"span","","Team");
+  const example=add(tabs,"span","","Header preview");
+  function colorField(label,value){
+    const input=field(label,"color",value);
+    const row=add(input.parentElement,"span","brandColor");
+    row.append(input);
+    const code=add(row,"span");
+    code.setAttribute("aria-hidden","true");
+    input.setAttribute("aria-label",label);
+    return input;
+  }
+  const header=colorField("Header color",brand?.header??"#17243a");
+  const accent=colorField("Accent color",brand?.accent??"#177f74");
   const file=field("Upload logo","file","",{wide:true});
   file.accept="image/png,image/jpeg,image/webp";
   let logo=brand?.logo??"",serial=0;
   const remove=action(form,"Remove logo",()=>{serial++;file.value="";logo="";preview();ready()});
-  const header=field("Header color","color",brand?.header??"#17243a");
-  const accent=field("Accent color","color",brand?.accent??"#177f74");
   function draft(){
     const foreground=header.value===brand?.header?brand.foreground:textOn(header.value);
     return {name:name.value,logo,header:header.value,foreground,accent:accent.value};
   }
   function preview(){
-    sample.replaceChildren();
-    sample.style.backgroundColor=header.value;
-    sample.style.color=draft().foreground;
+    banner.replaceChildren();
+    banner.style.backgroundColor=header.value;
+    banner.style.color=draft().foreground;
     if(logo){
-      const img=add(sample,"img");
+      const img=add(banner,"img");
       img.alt=name.value;
       img.src=logo;
-    }else add(sample,"strong","",name.value);
-    add(sample,"span","",plan.name);
-    const tab=add(sample,"i");
-    tab.style.backgroundColor=accent.value;
+    }else add(banner,"strong","",name.value);
+    if(logo||name.value!==plan.name)add(banner,"span","",plan.name);
+    for(const color of [header,accent])color.nextElementSibling.textContent=color.value.toUpperCase();
+    tabs.firstChild.style.borderColor=accent.value;
+    example.style.backgroundColor=accent.value;
+    example.style.color=textOn(accent.value);
     remove.hidden=!logo&&!file.value;
   }
   finish("Save branding",()=>commit(validatePlan({...plan,branding:draft()})));
@@ -10165,16 +10209,96 @@ let viewerPermissions=null;
 const accessLabel=member=>viewerPermissions?viewerPermissions.summary(member):
   previewSession?.hosted?"Team profile":projectRoles[member.access?.role]??"No profile";
 const accessHint="Team profiles are previews. They don’t change anyone’s sign-in or access to shared files.";
+function settingsDraft(form){
+  const controls=form.querySelectorAll("input,textarea,select,.assignmentBadge");
+  return JSON.stringify([
+    ...Array.from(controls,item=>[item.id,item.getAttribute("aria-label"),item.value,item.checked]),
+    form.querySelector("#finishHint")?.textContent,
+    form.querySelector(".brandSample img")?.src
+  ]);
+}
+
+// Only sections opened from Settings return there. Direct shortcuts stay independent.
+function settingsSection(event,open){
+  const trigger=event.currentTarget.getAttribute("aria-label");
+  const scroll=panel.scrollTop;
+  const stop=open();
+  const controller=new AbortController();
+  const {signal}=controller;
+  const form=content.querySelector("form");
+  const before=form&&settingsDraft(form);
+  if(form)taskReview={
+    dirty:()=>settingsDraft(form)!==before,busy:()=>form.hasAttribute("aria-busy"),
+    message:"Discard unsaved changes in "+get("detail-title").textContent+"?"
+  };
+  const head=get("eyebrow");
+  head.replaceChildren();
+  const back=action(head,overviewType()+" settings",()=>{if(leaveTask(true))returnToSettings()},"settingsBack");
+  back.setAttribute("aria-label","Back to "+overviewType().toLowerCase()+" settings");
+  back.focus({preventScroll:true});
+  function dispose(){
+    controller.abort();
+    stop?.();
+    if(history.state?.settingsSection)history.back();
+  }
+  function returnToSettings(){
+    dispose();
+    projectAccessSettings();
+    panel.scrollTop=scroll;
+    Array.from(content.querySelectorAll("button")).find(item=>item.getAttribute("aria-label")===trigger)?.focus({preventScroll:true});
+  }
+  form?.querySelector(".cancel")?.addEventListener("click",event=>{
+    event.stopImmediatePropagation();
+    back.click();
+  },{capture:true,signal});
+  // Repeated Escape can produce a non-cancelable native dialog close.
+  // Check now can also move focus to the body while its button is disabled.
+  window.addEventListener("keydown",event=>{
+    if(event.key!=="Escape"||event.defaultPrevented||event.isComposing||!panel.open||
+      (event.target!==document.body&&!panel.contains(event.target)))return;
+    event.preventDefault();
+    if(!event.repeat)back.click();
+  },{signal});
+  panel.addEventListener("cancel",event=>{
+    // The shared dialog handler has already checked for unsaved changes.
+    if(event.defaultPrevented)return;
+    event.preventDefault();
+    returnToSettings();
+  },{signal});
+  panel.addEventListener("close",()=>{
+    if(!panel.open||!back.isConnected)dispose();
+  },{signal});
+  // A same-document entry keeps browser Back inside the current initiative.
+  function remember(){
+    try{history.pushState({...history.state,settingsSection:true},"")}
+    catch{ /* The visible Back control also works in restricted file previews. */ }
+  }
+  remember();
+  window.addEventListener("popstate",()=>{
+    if(!panel.open||!back.isConnected)return;
+    if(leaveTask(true))returnToSettings();
+    else remember();
+  },{signal});
+}
+
 function projectAccessSettings(){
   const hint=viewerPermissions?"Choose Permissions to link a sign-in. Manage access by email shows all approved accounts.":accessHint;
-  showPanel(plan.name,overviewType()+" settings",hint,palette[0][0]);
-  const links=add(content,"div","controls");
-  action(links,"Dates & brief",()=>showProject());
-  action(links,"Customize tabs",customizeTabs);
-  action(links,"Branding",workspaceSettings);
-  action(links,"Task Manager",openManager);
-  connectionSummary(content);
+  showPanel(plan.name,overviewType()+" settings","",palette[0][0]);
+  const links=add(content,"div","settingsLinks");
+  function link(label,description,open){
+    const item=button(links,"",label,event=>settingsSection(event,open));
+    add(item,"strong","",label);
+    const detail=add(item,"small","",description);
+    detail.id="settingsHint"+links.childElementCount;
+    item.setAttribute("aria-describedby",detail.id);
+  }
+  link("Dates & brief","Schedule, objective and success measure",showProject);
+  link("Customize tabs","Work views, opening view and shared tabs",customizeTabs);
+  link("Branding","Name, logo and colors",workspaceSettings);
+  link("Task Manager","Read-only report of progress, blockers and handoffs",openManager);
+  connectionSummary(content,event=>settingsSection(event,connectionSettings));
   add(content,"h3","","Team access");
+  add(content,"p","helper",hint);
   const people=plan.team.filter(m=>m.type==="human");
   if(viewerPermissions)action(content,"Manage access by email",()=>viewerPermissions());
   if(!people.length&&!viewerPermissions)add(content,"p","helper","Add a person to configure project access.");
@@ -10589,11 +10713,11 @@ function connectionSettings(){
   finish("Save connections",()=>commit(validatePlan({...plan,connections:{connectors:connectors.value,sources:sources.value}})),
     "Use labels only. Never enter credentials. Choose these labels on tasks and in teammate profiles.");
 }
-function connectionSummary(parent){
+function connectionSummary(parent,open){
   const group=add(parent,"section","connectionSummary");
   const head=add(group,"div","assignmentHead");
   add(head,"h3","","Connectors and data sources");
-  action(head,plan.connections?"Edit":"Set up",connectionSettings).setAttribute("aria-label","Manage connectors and data sources");
+  action(head,plan.connections?"Edit":"Set up",open).setAttribute("aria-label","Manage connectors and data sources");
   if(!plan.connections){add(group,"p","helper","Add the services and data sources this initiative uses.");return}
   for(const key of ["connectors","sources"]){
     const cell=add(group,"div");
@@ -13250,6 +13374,9 @@ function openManager(){
   const canPoll=!!id||loopback||(!shared&&!!storeForPage&&!unsaved);
   const source=id?"Saved plan #"+id:loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
   showPanel(plan.name,"RUDI Task Manager","Read only · "+source,palette[0][0]);
+  add(content,"p","managerHelp","Review recorded progress, blockers and handoffs. Checks stop when you leave this report.");
+  if(cloudflareProject&&document.body.dataset.activity==="enabled"&&typeof openHistory==="function")
+    add(content,"p","managerHelp","For saved changes, open More → Activity log.");
   const controls=add(content,"div","managerControls");
   const refresh=action(controls,"Check now",check,"saveEdit");
   const cadence=add(controls,"select");
@@ -13297,12 +13424,14 @@ function openManager(){
     }finally{refresh.disabled=false}
   }
   cadence.onchange=schedule;
-  panel.addEventListener("close",()=>{
+  function stop(){
     clearTimeout(timer);
     controller.abort();
     output.replaceChildren();
-  },{once:true});
+  }
+  panel.addEventListener("close",stop,{once:true,signal:controller.signal});
   check();
+  return stop;
 }
 
 // Only the editor can use task reports, private assignments or editable deliverables.

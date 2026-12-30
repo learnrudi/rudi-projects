@@ -31,6 +31,22 @@ def fixture(kind):
     """, kind], cwd=root)
 
 
+def check_action_bar(panel):
+    # Keep every control reachable, even when the row wraps on narrow phones.
+    bar = panel.locator("form.taskEditor > .editActions")
+    expect(bar.locator(".saveEdit")).to_be_visible()
+    assert bar.evaluate("""bar => {
+        const rect = bar.getBoundingClientRect()
+        const panel = bar.closest('dialog').getBoundingClientRect()
+        return Math.abs(panel.bottom - rect.bottom) < 2 &&
+            [...bar.querySelectorAll('button:not([hidden])')].every(button => {
+                const b = button.getBoundingClientRect()
+                return b.left >= panel.left && b.right <= panel.right &&
+                    button.contains(document.elementFromPoint(b.left + b.width/2, b.top + b.height/2))
+            })
+    }""")
+
+
 def traverse(page):
     panel = page.locator("#panel")
     heading = panel.locator("#detail-title")
@@ -42,6 +58,7 @@ def traverse(page):
         page.locator('[data-task="a"]').press("Enter")
         expect(previous).to_be_disabled()
         expect(position).to_have_text("1 of 3")
+        check_action_bar(panel)
         page.keyboard.press("ArrowUp")
         expect(heading).to_have_text("Review proposal")
         following.click()
@@ -62,7 +79,12 @@ def traverse(page):
         assert not panel.locator(".taskDetails").evaluate("el=>el.open")
         notes = panel.get_by_label("Notes", exact=True)
         assert notes.evaluate("el=>el.scrollHeight<=el.clientHeight+2 && el.clientHeight>150")
-        panel.evaluate("el=>el.scrollTop=el.scrollHeight")
+        check_action_bar(panel)
+        panel.locator(".discussion summary").click()
+        for fraction in [0, .5, 1]:
+            panel.evaluate("(el, n) => el.scrollTop = (el.scrollHeight - el.clientHeight) * n", fraction)
+            check_action_bar(panel)
+        assert panel.locator(".taskDetails > summary").bounding_box()["y"] < panel.locator(".editActions").bounding_box()["y"]
         assert position.bounding_box()["y"] < 55
         assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth")
         previous.click()
@@ -139,6 +161,7 @@ def drafts(page):
     panel.locator(".discussion summary").click()
     comment = panel.get_by_label("Add a comment")
     comment.fill("Check the draft.")
+    check_action_bar(panel)
     comment.press("ArrowUp")
     expect(comment).to_be_focused()
     protect()

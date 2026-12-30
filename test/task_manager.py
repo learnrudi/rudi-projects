@@ -71,7 +71,7 @@ def browser_copy(browser):
         page.locator("#panel").get_by_role("button", name="Task Manager").click()
         expect(report).to_contain_text("Human owner")
         page.keyboard.press("Escape")
-        page.get_by_role("button", name="Project settings").click()
+        expect(page.get_by_role("dialog", name="Project settings")).to_be_visible()
         page.get_by_role("button", name="Preview as Brandon Z. Hoff").click()
         expect(page.get_by_role("button", name="Task Manager")).to_have_count(0)
         assert not errors, errors

@@ -18,30 +18,47 @@ function workspaceSettings(){
   const {form,field,finish}=editor();
   form.classList.add("brandEditor");
   const name=field("Workspace name","text",brand?.name??plan.name,{max:64,required:true,wide:true});
-  add(form,"div","brandLabel","Header preview");
   const sample=add(form,"div","brandSample");
+  sample.setAttribute("role","group");
+  sample.setAttribute("aria-label","Brand preview");
+  const banner=add(sample,"div","brandBanner");
+  const tabs=add(sample,"div","brandTabs");
+  add(tabs,"strong","","Overview");
+  add(tabs,"span","","Team");
+  const example=add(tabs,"span","","Header preview");
+  function colorField(label,value){
+    const input=field(label,"color",value);
+    const row=add(input.parentElement,"span","brandColor");
+    row.append(input);
+    const code=add(row,"span");
+    code.setAttribute("aria-hidden","true");
+    input.setAttribute("aria-label",label);
+    return input;
+  }
+  const header=colorField("Header color",brand?.header??"#17243a");
+  const accent=colorField("Accent color",brand?.accent??"#177f74");
   const file=field("Upload logo","file","",{wide:true});
   file.accept="image/png,image/jpeg,image/webp";
   let logo=brand?.logo??"",serial=0;
   const remove=action(form,"Remove logo",()=>{serial++;file.value="";logo="";preview();ready()});
-  const header=field("Header color","color",brand?.header??"#17243a");
-  const accent=field("Accent color","color",brand?.accent??"#177f74");
   function draft(){
     const foreground=header.value===brand?.header?brand.foreground:textOn(header.value);
     return {name:name.value,logo,header:header.value,foreground,accent:accent.value};
   }
   function preview(){
-    sample.replaceChildren();
-    sample.style.backgroundColor=header.value;
-    sample.style.color=draft().foreground;
+    banner.replaceChildren();
+    banner.style.backgroundColor=header.value;
+    banner.style.color=draft().foreground;
     if(logo){
-      const img=add(sample,"img");
+      const img=add(banner,"img");
       img.alt=name.value;
       img.src=logo;
-    }else add(sample,"strong","",name.value);
-    add(sample,"span","",plan.name);
-    const tab=add(sample,"i");
-    tab.style.backgroundColor=accent.value;
+    }else add(banner,"strong","",name.value);
+    if(logo||name.value!==plan.name)add(banner,"span","",plan.name);
+    for(const color of [header,accent])color.nextElementSibling.textContent=color.value.toUpperCase();
+    tabs.firstChild.style.borderColor=accent.value;
+    example.style.backgroundColor=accent.value;
+    example.style.color=textOn(accent.value);
     remove.hidden=!logo&&!file.value;
   }
   finish("Save branding",()=>commit(validatePlan({...plan,branding:draft()})));

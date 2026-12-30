@@ -96,6 +96,9 @@ function openManager(){
   const canPoll=!!id||loopback||(!shared&&!!storeForPage&&!unsaved);
   const source=id?"Saved plan #"+id:loopback?"Shared plan":canPoll?"Browser copy":"Open copy";
   showPanel(plan.name,"RUDI Task Manager","Read only · "+source,palette[0][0]);
+  add(content,"p","managerHelp","Review recorded progress, blockers and handoffs. Checks stop when you leave this report.");
+  if(cloudflareProject&&document.body.dataset.activity==="enabled"&&typeof openHistory==="function")
+    add(content,"p","managerHelp","For saved changes, open More → Activity log.");
   const controls=add(content,"div","managerControls");
   const refresh=action(controls,"Check now",check,"saveEdit");
   const cadence=add(controls,"select");
@@ -143,10 +146,12 @@ function openManager(){
     }finally{refresh.disabled=false}
   }
   cadence.onchange=schedule;
-  panel.addEventListener("close",()=>{
+  function stop(){
     clearTimeout(timer);
     controller.abort();
     output.replaceChildren();
-  },{once:true});
+  }
+  panel.addEventListener("close",stop,{once:true,signal:controller.signal});
   check();
+  return stop;
 }

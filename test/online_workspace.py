@@ -497,6 +497,7 @@ def exercise(browser,pipe,folder):
     home.keyboard.press("Escape")
     click(home,"Task Manager")
     home.locator(".managerStats").wait_for()
+    home.get_by_text("For saved changes, open More → Activity log.",exact=True).wait_for()
     manager="/projects/task-manager/"+home.locator("body").get_attribute("data-manager-id")
     def request(body=None):
         message=dict(path=manager,email="owner@example.org")

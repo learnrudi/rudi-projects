@@ -139,6 +139,20 @@
 .tabVisibility .textAction {margin:0;color:var(--action);min-height:var(--control)}
 .tabVisibility .textAction:disabled {color:var(--sub);opacity:.65;text-decoration:none;cursor:default}
 @media (pointer:coarse) {.tabVisibility .textAction {min-height:44px}}
+.settingsLinks button {
+  display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;text-align:left;
+  border-bottom:1px solid var(--line);font-size:15px;gap:1px 12px;padding:10px 5px
+}
+.settingsLinks + .connectionSummary {border-top:0;margin-top:0}
+.settingsLinks button:hover {background:var(--wash)}
+.settingsLinks strong {font-weight:600;color:var(--action)}
+.settingsLinks small {grid-column:1;font-size:13px;color:var(--sub)}
+.panelhead .settingsBack {width:auto;color:var(--action);font:600 14px "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding-inline:4px;gap:9px}
+.settingsBack::before,.settingsLinks button::after {
+  content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(135deg);width:7px;height:7px
+}
+.settingsLinks button::after {grid-area:1/2/3/3;transform:rotate(-45deg);color:var(--sub);margin-right:5px}
+#panel .managerHelp {font-size:14px;margin:4px 0}
 .accessRow {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);gap:10px;font-size:14px;padding:7px 0}
 .accessRow small {display:block;color:var(--sub)}
 .accessRow select {background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px;min-width:116px}

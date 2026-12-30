@@ -150,11 +150,11 @@ function connectionSettings(){
   finish("Save connections",()=>commit(validatePlan({...plan,connections:{connectors:connectors.value,sources:sources.value}})),
     "Use labels only. Never enter credentials. Choose these labels on tasks and in teammate profiles.");
 }
-function connectionSummary(parent){
+function connectionSummary(parent,open){
   const group=add(parent,"section","connectionSummary");
   const head=add(group,"div","assignmentHead");
   add(head,"h3","","Connectors and data sources");
-  action(head,plan.connections?"Edit":"Set up",connectionSettings).setAttribute("aria-label","Manage connectors and data sources");
+  action(head,plan.connections?"Edit":"Set up",open).setAttribute("aria-label","Manage connectors and data sources");
   if(!plan.connections){add(group,"p","helper","Add the services and data sources this initiative uses.");return}
   for(const key of ["connectors","sources"]){
     const cell=add(group,"div");
