@@ -6,7 +6,7 @@ from pathlib import Path
 from subprocess import Popen, PIPE
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
-from browser import launch_chrome
+from browser import launch_chrome, launch_webkit
 from tablet_header import check_tablet_header
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -614,7 +614,7 @@ def exercise(browser, pipe, layouts_only=False, site=None):
 with Popen(["node", "--eval", BRIDGE], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True) as bridge:
     try:
         with sync_playwright() as playwright:
-            webkit = playwright.webkit.launch()
+            webkit = launch_webkit(playwright)
             site = exercise(webkit, bridge, layouts_only=True)
             webkit.close()
             chrome = launch_chrome(playwright)

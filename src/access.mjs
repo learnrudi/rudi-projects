@@ -90,7 +90,7 @@ function projectAccessSettings(){
     item.setAttribute("aria-describedby",detail.id);
   }
   link("Dates & brief","Schedule, objective and success measure",showProject);
-  link("Customize tabs","Work views, opening view and shared tabs",customizeTabs);
+  link("Customize tabs","Show, reorder and choose the opening tab",customizeTabs);
   link("Branding","Name, logo and colors",workspaceSettings);
   link("Task Manager","Read-only report of progress, blockers and handoffs",openManager);
   connectionSummary(content,event=>settingsSection(event,connectionSettings));
@@ -158,7 +158,7 @@ get("accessSettings").onclick=projectAccessSettings;
 let previewSession=null;
 function tabLevel(key){
   if(!previewSession||previewSession.access.role==="owner")return "edit";
-  if(key==="list"&&taskLayout==="board"&&workViews().includes("board"))key="board";
+  if(key==="list"&&(taskLayout==="board"||!workViews().includes("list"))&&workViews().includes("board"))key="board";
   return grantedLevel(key);
 }
 function grantedLevel(key){

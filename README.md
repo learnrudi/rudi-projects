@@ -156,7 +156,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.45 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.47 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -591,11 +591,11 @@ In **Deliverables**, search or filter by status, owner and due date. Open the ti
 
 ## Customize a plan
 
-Choose **More → Customize tabs**. Campaigns and operations also offer **Customize tabs** on Overview.
-Overview and Team stay in place. Under **Shared tabs**, check the other views you
-want, use the arrows to order them, then choose **Save tabs**. If you
-hide the active tab the editor returns to Overview. Show it again to
-recover the same records.
+Open **Settings → Customize tabs** or use **More → Customize tabs**. Check the tabs to show and use the arrows to put them in order. Choose **Open first** from the visible tabs, then **Save tabs**. Leave at least one tab visible. Direct links open the requested view when available. Reloading a tab restores its current view.
+
+**This browser** covers Overview, Team, Gantt, Tasks and Calendar. Their visibility and placement, the opening tab and the List and Board choices under Tasks are personal to this browser for this plan. **Shared** tabs keep their visibility, names and relative order in the plan. Hiding a tab preserves its contents and leaves permissions unchanged.
+
+New projects, campaigns and operations in the editor include Deliverables, Library and Analytics. Projects also start with a Decisions list. **Dates & brief → Plan tools** can add Outreach (Prospects, Sequences and Pipeline) to all three. Projects and campaigns can use Outreach alone. Operations keep Deliverables. Earlier campaigns may already use Outreach. Available tabs depend on the tools, saved lists and access.
 
 Choose **Add tab** and give it a unique name to start a list for this plan.
 Use **Add item** for a title and notes, select an item's title to edit it,

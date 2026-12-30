@@ -737,7 +737,7 @@ def check_company_editor(page,slug):
     expect(find("#chart")).to_be_visible()
     find("#moreActions summary").click()
     find("#customizeTabs").click()
-    find(".workViews").get_by_label("Calendar",exact=True).check()
+    find(".workViews").get_by_label("Show Calendar",exact=True).check()
     find("#panel .saveEdit").click()
     find("#calendarTab").click()
     expect(find(".calGrid")).to_be_visible()

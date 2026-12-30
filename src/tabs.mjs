@@ -23,88 +23,65 @@ function restoreLayouts(){
   if(previewSession)return;
   try{
     const saved=JSON.parse(localStorage.getItem(layoutKey));
-    // An explicit Calendar link can open a temporary view. Saved choices take precedence.
     if(!Array.isArray(saved?.show)){
       if(location.hash==="#calendar")layoutPrefs={...defaultLayouts,show:Object.keys(workLayouts)};
       return;
     }
     const show=Object.keys(workLayouts).filter(key=>saved.show.includes(key));
-    if(show.length)layoutPrefs={show,first:show.includes(saved.first)?saved.first:"overview"};
+    // Older layouts always included Overview and Team and required a work view.
+    if(!show.length&&!Array.isArray(saved.slots))return;
+    layoutPrefs={show,first:saved.first,hidden:Array.isArray(saved.hidden)?saved.hidden:[],slots:saved.slots};
     const sources=Object.fromEntries(planTypes.filter(type=>typeof saved.sources?.[type]==="boolean").map(type=>[type,saved.sources[type]]));
     if(Object.keys(sources).length)layoutPrefs.sources=sources;
   }catch{ /* A private browser or an old preference can start with the defaults. */ }
+  const allowed=viewKeys();
+  if(!allowed.includes(layoutTab(layoutPrefs.first))||layoutPrefs.first==="board"&&!workViews().includes("board"))
+    layoutPrefs.first=allowed[0];
   taskLayout=layoutPrefs.first==="board"||!workViews().includes("list")?"board":"list";
   if(section==="overview")section=layoutTab(layoutPrefs.first);
 }
-function workViewControls(form){
-  const group=add(form,"fieldset","workViews");
-  add(group,"legend","","My work views");
-  add(group,"p","","For this initiative in this browser. List and Board appear under Tasks.");
-  const row=add(group,"div","workViewChoices");
-  const checks=new Map();
-  const columns=add(group,"div","workViewChoices taskColumnChoices");
-  const sourceLabel=add(columns,"label");
-  const sources=add(sourceLabel,"input");
-  sources.type="checkbox";
-  sources.checked=showSourceColumn();
-  add(sourceLabel,"span","","Show Data sources in the task list");
-  const label=add(group,"label","openingView","Open first");
-  const menu=timeSelect(label,"Open first",Object.entries({overview:"Overview",...workLayouts}));
-  const selected=()=>[...checks].filter(([,check])=>check.checked).map(([key])=>key);
-  function refresh(){
-    const show=selected();
-    for(const option of menu.options)option.disabled=option.value!=="overview"&&!show.includes(option.value);
-    if(menu.selectedOptions[0]?.disabled)menu.value=show[0]??"overview";
-  }
-  for(const [key,name] of Object.entries(workLayouts)){
-    const label=add(row,"label");
-    const check=add(label,"input");
-    check.type="checkbox";
-    check.checked=layoutPrefs.show.includes(key);
-    check.onchange=refresh;
-    add(label,"span","",name);
-    checks.set(key,check);
-  }
-  action(row,"Gantt only",()=>{
-    for(const [key,check] of checks)check.checked=key==="gantt";
-    menu.value="gantt";
-    refresh();
-  });
-  menu.value=layoutPrefs.first;
-  refresh();
-  return ()=>{
-    const show=selected();
-    if(!show.length)throw Error("Choose at least one work view.");
-    const next={...layoutPrefs,show,first:menu.value};
-    if(sources.checked!==showSourceColumn())next.sources={...layoutPrefs.sources,[plan.type]:sources.checked};
-    if(JSON.stringify(next)===JSON.stringify(layoutPrefs))return false;
-    try{localStorage.setItem(layoutKey,JSON.stringify(next))}
-    catch{notice("Browser storage unavailable. These choices apply until you reload.")}
-    layoutPrefs=next;
-    taskLayout=next.first==="board"||!show.includes("list")?"board":"list";
-    if(next.first!=="overview"||!viewKeys().includes(section))section=layoutTab(next.first);
-    return true;
-  };
-}
 
-function viewKeys(){
+// Keep the shared sequence authoritative. A null slot takes the next shared
+// tab, even if someone else changed the plan since this browser last opened it.
+function layoutTabs(){
+  const sharedTabs=optionalTabs();
   const shown=workViews().map(layoutTab);
-  const core=[...coreViews,"calendar"].filter(key=>!isScheduleTab(key)||shown.includes(key));
-  return [...core,...optionalTabs().filter(tab=>tab.visible).map(tab=>tab.id)].filter(key=>key==="list"?shown.includes("list"):tabLevel(key)!=="hidden");
+  const core=[...coreViews,"calendar"].filter(key=>tabLevel(key)!=="hidden");
+  const prefs=previewSession?{}:layoutPrefs;
+  const tabs=core.map(id=>({id,local:true,visible:isScheduleTab(id)?shown.includes(id):!prefs.hidden?.includes(id)}));
+  const result=[];
+  let cursor=0;
+  if(Array.isArray(prefs.slots)){
+    for(const id of prefs.slots){
+      if(id===null){
+        if(cursor<sharedTabs.length)result.push(sharedTabs[cursor++]);
+      }else{
+        const index=tabs.findIndex(tab=>tab.id===id);
+        if(index!==-1)result.push(...tabs.splice(index,1));
+      }
+    }
+  }
+  result.push(...tabs,...sharedTabs.slice(cursor));
+  // A tool can be disabled or the last visible list removed on another device.
+  if(!previewSession&&!result.some(tab=>tab.visible))result.find(tab=>tab.id==="overview").visible=true;
+  return result;
+}
+function viewKeys(){
+  return layoutTabs().filter(tab=>tab.visible&&tabLevel(tab.id)!=="hidden").map(tab=>tab.id);
 }
 function arrangeTabs(){
-  get("listTab").textContent=workViews().includes("board")&&!workViews().includes("list")?"Board":"Tasks";
+  get("listTab").textContent=previewSession&&workViews().includes("board")&&!workViews().includes("list")?"Board":"Tasks";
   const nav=get("workspaceTabs");
   if(!get("calendarTab")&&viewKeys().includes("calendar")){
     const calendar=action(nav,"Calendar",()=>selectSection("calendar"),"");
     calendar.id="calendarTab";
     calendar.setAttribute("aria-controls","chart");
-    get("listTab").after(calendar);
   }
   for(const control of nav.querySelectorAll("[data-custom]"))control.remove();
-  for(const tab of optionalTabs()){
+  for(const tab of layoutTabs()){
     if(!tab.items){
-      nav.append(get(tab.id+"Tab"));
+      const control=get(tab.id+"Tab");
+      if(control)nav.append(control);
       continue;
     }
     const control=action(nav,tab.name,()=>selectSection(tab.id),"customTab");
@@ -114,57 +91,135 @@ function arrangeTabs(){
   }
 }
 
-function tabOption(row,tab){
+function tabTitle(tab){
+  if(tab.items)return tab.name.trim()||"New tab";
+  return tab.id==="calendar"?"Calendar":get(tab.id+"Tab").textContent;
+}
+function workViewControls(form,draft){
+  const group=add(form,"fieldset","workViews");
+  add(group,"legend","","My work views");
+  const label=add(group,"label","openingView","Open first");
+  const menu=timeSelect(label,"Open first",[]);
+  const options=add(group,"div","tabOptions");
+  columnHead(options,"tabGrid",[["","Show"],["","Tab name"],["","Order"]]);
+  const list=add(options,"div");
+  const columns=add(group,"div","workViewChoices taskColumnChoices");
+  const sourceLabel=add(columns,"label");
+  const sources=add(sourceLabel,"input");
+  sources.type="checkbox";
+  sources.checked=showSourceColumn();
+  add(sourceLabel,"span","","Show Data sources in the task list");
+  const modes=new Set(["list","board"].filter(key=>workViews().includes(key)));
+  function refresh(first=menu.value){
+    menu.replaceChildren();
+    for(const tab of draft){
+      if(!tab.visible)continue;
+      if(tab.id!=="list")add(menu,"option","",tabTitle(tab)).value=tab.id;
+      else for(const key of ["list","board"]){
+        if(modes.has(key))add(menu,"option","",key==="list"?"Tasks · List":"Tasks · Board").value=key;
+      }
+    }
+    menu.value=first;
+    if(menu.selectedIndex<0)menu.selectedIndex=0;
+    menu.disabled=!menu.length;
+  }
+  function save(){
+    if(!menu.value)throw Error("Keep at least one tab visible.");
+    const visible=id=>draft.some(tab=>tab.id===id&&tab.visible);
+    const show=Object.keys(workLayouts).filter(key=>visible(layoutTab(key))&&(layoutTab(key)!=="list"||modes.has(key)));
+    const hidden=["overview","team"].filter(id=>!visible(id));
+    const slots=draft.map(tab=>tab.local?tab.id:null);
+    const next={...layoutPrefs,show,hidden,slots,first:menu.value};
+    if(sources.checked!==showSourceColumn())next.sources={...layoutPrefs.sources,[plan.type]:sources.checked};
+    if(JSON.stringify(next)===JSON.stringify(layoutPrefs))return;
+    try{localStorage.setItem(layoutKey,JSON.stringify(next))}
+    catch{notice("Browser storage unavailable. These choices apply until you reload.")}
+    if(next.first!==layoutPrefs.first||!visible(section))section=layoutTab(next.first);
+    layoutPrefs=next;
+    taskLayout=next.first==="board"||!show.includes("list")?"board":"list";
+  }
+  refresh(layoutPrefs.first);
+  return {list,columns,modes,refresh,save};
+}
+
+function taskModeChoices(row,tab,check,{modes,refresh}){
+  const choices=add(row,"div","workViewChoices taskModes");
+  const checks=new Map();
+  for(const [key,name] of [["list","List"],["board","Board"]]){
+    const label=add(choices,"label");
+    const mode=add(label,"input");
+    mode.type="checkbox";
+    checks.set(key,mode);
+    mode.checked=modes.has(key);
+    mode.onchange=()=>{
+      if(mode.checked)modes.add(key);
+      else modes.delete(key);
+      check.checked=tab.visible=modes.size>0;
+      refresh();
+    };
+    add(label,"span","",name);
+  }
+  check.onchange=()=>{
+    tab.visible=check.checked;
+    for(const [key,mode] of checks){
+      mode.checked=tab.visible;
+      if(tab.visible)modes.add(key);
+      else modes.delete(key);
+    }
+    refresh();
+  };
+}
+function tabOption(row,tab,controls){
   const check=add(row,"input");
   check.type="checkbox";
   check.checked=tab.visible;
-  check.onchange=()=>{tab.visible=check.checked};
+  check.id="show-"+tab.id;
+  check.onchange=()=>{tab.visible=check.checked;controls.refresh()};
+  const cell=add(row,"div","tabCaption");
+  check.setAttribute("aria-label","Show "+tabTitle(tab));
   if(!tab.items){
-    const label=get(tab.id+"Tab").textContent;
-    check.setAttribute("aria-label","Show "+label);
-    const text=add(row,"label","tabLabel",label);
-    text.htmlFor=check.id="show-"+tab.id;
-    return;
+    add(cell,"label","tabLabel",tabTitle(tab)).htmlFor=check.id;
+    if(tab.id==="list")taskModeChoices(cell,tab,check,controls);
+  }else{
+    const input=add(cell,"input","tabName");
+    input.type="text";
+    input.setAttribute("aria-label","Tab name");
+    input.placeholder="Tab name";
+    input.maxLength=32;
+    input.required=true;
+    input.value=tab.name;
+    input.oninput=()=>{
+      tab.name=input.value;
+      check.setAttribute("aria-label","Show "+tabTitle(tab));
+      for(const control of row.querySelectorAll("[data-move]")){
+        control.setAttribute("aria-label","Move "+tabTitle(tab)+" "+control.dataset.move);
+      }
+      controls.refresh();
+    };
   }
-  const input=add(row,"input","tabName");
-  input.type="text";
-  input.setAttribute("aria-label","Tab name");
-  input.placeholder="Tab name";
-  input.maxLength=32;
-  input.required=true;
-  input.value=tab.name;
-  input.oninput=()=>{
-    tab.name=input.value;
-    check.setAttribute("aria-label","Show "+(tab.name||"new tab"));
-    for(const control of row.querySelectorAll("[data-move]")){
-      control.setAttribute("aria-label","Move "+tab.name+" "+control.dataset.move);
-    }
-  };
-  input.oninput();
+  add(cell,"small","",tab.local?"This browser":"Shared");
 }
 
 function customizeTabs(){
-  showPanel(plan.name,"Customize tabs","Overview and Team stay available.",palette[0][0]);
-  const draft=optionalTabs().map(tab=>({...tab}));
+  showPanel(plan.name,"Customize tabs","Open first applies in this browser. Shared changes affect everyone with access.",palette[0][0]);
+  const draft=layoutTabs().map(tab=>({...tab}));
+  const sharedDraft=()=>draft.filter(tab=>!tab.local);
+  const original=JSON.stringify(sharedDraft());
   const {form,finish}=editor();
-  const saveViews=workViewControls(form);
-  const original=JSON.stringify(draft);
-  const options=add(form,"div","tabOptions");
-  add(options,"h3","","Shared tabs");
-  columnHead(options,"tabGrid",[["","Show"],["","Tab name"],["","Order"]]);
-  const list=add(options,"div");
+  const controls=workViewControls(form,draft);
+  const {list,columns,modes,refresh}=controls;
   function draw(){
     list.replaceChildren();
     draft.forEach((tab,index)=>{
       const row=add(list,"div","tabOption tabGrid");
-      tabOption(row,tab);
-      const name=tab.name??get(tab.id+"Tab").textContent;
+      tabOption(row,tab,controls);
       for(const [direction,step,icon] of [["up",-1,"↑"],["down",1,"↓"]]){
         const to=index+step;
-        const move=button(row,"tabMove","Move "+name+" "+direction,()=>{
+        const move=button(row,"tabMove","Move "+tabTitle(tab)+" "+direction,()=>{
           [draft[index],draft[to]]=[draft[to],draft[index]];
           draw();
-          list.children[to].querySelector("input").focus();
+          const target=list.children[to].querySelector('[data-move="'+direction+'"]');
+          (target.disabled?list.children[to].querySelector("input"):target).focus();
         });
         move.dataset.move=direction;
         move.textContent=icon;
@@ -177,20 +232,29 @@ function customizeTabs(){
         },"tabRemove");
       }
     });
+    refresh();
   }
   draw();
-  action(form,"Add tab",()=>{
+  action(columns,"Gantt only",()=>{
+    for(const tab of draft)if(isScheduleTab(tab.id))tab.visible=tab.id==="gantt";
+    modes.clear();
+    draw();
+    refresh("gantt");
+  });
+  const create=action(columns.parentNode,"Add tab",()=>{
     const pos=draft.findLastIndex(tab=>tab.visible)+1;
     draft.splice(pos,0,{id:"custom-"+crypto.randomUUID(),name:"",visible:true,items:[]});
     draw();
     list.children[pos].querySelector(".tabName").focus();
   },"textAction tabAdd");
+  columns.before(create);
   finish("Save tabs",()=>{
-    const next=JSON.stringify(draft)!==original&&validatePlan({...plan,tabs:[...draft,...(plan.tabs??[]).filter(dormant)]});
-    const changed=saveViews();
+    const tabs=sharedDraft();
+    const next=JSON.stringify(tabs)!==original&&validatePlan({...plan,tabs:[...tabs,...(plan.tabs??[]).filter(dormant)]});
+    controls.save();
     if(next)commit(next);
-    else if(changed)render();
-  },"Hiding a shared tab keeps its records. Shared changes apply to this "+initiativeName(plan.type)+".");
+    else render();
+  },"Hiding a tab keeps its contents.");
 }
 
 function saveTabItems(tab,items){

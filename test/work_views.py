@@ -64,7 +64,7 @@ def check_board(page):
     expect(find(".boardCard")).to_have_count(4)
     find("#moreActions summary").click()
     find("#customizeTabs").click()
-    find(".workViews").get_by_label("Calendar", exact=True).check()
+    find(".workViews").get_by_label("Show Calendar", exact=True).check()
     find(".openingView select").select_option("calendar")
     find("#panel .saveEdit").click()
     expect(find(".calGrid")).to_be_visible()
