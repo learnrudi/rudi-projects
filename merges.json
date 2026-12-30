@@ -981,6 +981,12 @@
       "title": "Verify and resume versioned Workspace D1 upgrades",
       "merged_at": "2026-12-30T19:00:29Z",
       "merge_commit_sha": "7d4bb8d55a0a82ea337a8c11f154f950182e3bd9"
+    },
+    {
+      "number": 166,
+      "title": "Guard supervised D1 upgrades and rehearse Workspace failure monitoring",
+      "merged_at": "2026-12-30T20:03:20Z",
+      "merge_commit_sha": "b81d22d38aa5ff18c75db405b24a171cfa08791f"
     }
   ]
 }
