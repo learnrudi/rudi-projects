@@ -52,7 +52,19 @@ async function fileStatus(path,uid){
   return stat;
 }
 
-async function readFile(path,status,limit){
+async function syncReceiptMarker(file,path,rootIdentity){
+  // The marker may have been visible when the writer was interrupted. Flush
+  // the same verified descriptor and its registered parent before acceptance.
+  const dir=await open(dirname(path),constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);
+  try{
+    if(!sameIdentity(identity(await dir.stat({bigint:true})),rootIdentity))
+      throw new CustodyFileError("Recovery custody root differs from registration");
+    await file.sync();
+    await dir.sync();
+  }finally{await dir.close()}
+}
+
+async function readFile(path,status,limit,markerRoot){
   if(status.size<1n||status.size>BigInt(limit))throw new CustodyFileError("Unexpected recovery custody file size");
   const file=await open(path,noFollow);
   try{
@@ -64,6 +76,7 @@ async function readFile(path,status,limit){
       if(!bytesRead)throw new CustodyFileError("Recovery custody file changed");
       offset+=bytesRead;
     }
+    if(markerRoot)await syncReceiptMarker(file,path,markerRoot);
     if(!sameFile(status,await file.stat({bigint:true})))throw new CustodyFileError("Recovery custody file changed");
     return bytes;
   }finally{await file.close()}
@@ -106,7 +119,7 @@ export async function verifyCustodyWorkingDirectory({root,rootIdentity,ownerUid}
     throw new CustodyFileError("Recovery custody root differs from registration");
 }
 
-export async function readOptionalCustodyFile(path,ownerUid){
+export async function readOptionalCustodyFile(path,ownerUid,markerRoot){
   const uid=BigInt(ownerUid);
   let state;
   try{state=await inspect(path)}
@@ -115,7 +128,7 @@ export async function readOptionalCustodyFile(path,ownerUid){
     throw error;
   }
   if(!sameFile(state,await fileStatus(path,uid)))throw new CustodyFileError("Recovery custody file changed");
-  const bytes=await readFile(path,state,jsonLimit);
+  const bytes=await readFile(path,state,jsonLimit,markerRoot);
   if(!sameFile(state,await fileStatus(path,uid)))throw new CustodyFileError("Recovery custody file changed");
   return bytes;
 }

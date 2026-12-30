@@ -64,7 +64,7 @@ export async function verifySource(context,custody,version){
 
 // permissions() rejects unknown tables. Fingerprint every legacy row, including
 // inactive grants and audit rows. Never relax ordinary recovery at version one.
-export async function legacyFingerprint({query,owner}){
+export async function legacyFingerprint({query,owner,slugs}){
   const {tables}=await permissions(query);
   const pilotOwner=await query("SELECT 1 FROM projects p JOIN members m ON m.project=p.slug "+
     "WHERE p.slug=? AND p.client='rudi' AND p.active=1 AND m.role='owner' AND m.enabled=1 AND m.email=?",
@@ -75,6 +75,13 @@ export async function legacyFingerprint({query,owner}){
     if(relationshipTables.includes(name))continue;
     if(!/^[a-z_]+$/.test(name))throw Error("Unexpected application table");
     const rows=await query("SELECT * FROM "+name);
+    if(name==="projects"){
+      // Match the release inventory. Online-only plans are independently
+      // created, but their rows still contribute to the legacy fingerprint.
+      const actual=rows.filter(row=>row.client===pilot.client).map(row=>row.slug).sort();
+      if(actual.length!==slugs.length||actual.some((slug,i)=>slug!==slugs[i]))
+        throw Error("Registered projects differ from the database");
+    }
     hashes.push([name,rows.map(row=>evidenceHash(row)).sort()]);
   }
   return signature(hashes);

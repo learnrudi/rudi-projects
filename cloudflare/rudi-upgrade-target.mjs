@@ -56,5 +56,6 @@ export async function rudiUpgradeTarget(operator,readRegistration=registered){
     return {account,worker:pilot.worker,database:db,store:{...store,managed:false,domains:[]},bindings:live.bindings};
   }
   await inspect();
-  return {registration,inspect,deployment,owner:email};
+  const slugs=[pilot.slug,...launch.projects.map(project=>project.slug)].sort();
+  return {registration,inspect,deployment,owner:email,slugs};
 }

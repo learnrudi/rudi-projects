@@ -31,7 +31,9 @@ evidence to the release machine to work around a permissions failure.
    journal. Verify one full-traffic version, its exact tag, bindings, D1 UUID,
    private bucket creation time and absence of public endpoints. A pending
    registration, unpinned release or changed target stops the run. Every
-   registered project must be seeded and live. A change to the launch journal
+   registered project must be seeded and live. The project list and pilot must
+   match the RUDI database entries, excluding independently created online
+   projects. A change to the launch journal
    invalidates the deployment fingerprint and requires a new review.
 2. Acquire an independent exclusive maintenance hold that survives the
    operator process. Account for every web, MCP, scheduled and direct writer

@@ -39,7 +39,7 @@ async function custodyFiles(t,point,bytes,digest){
   return {registration,expected,approval};
 }
 
-async function simulation(t){
+async function simulation(t,additionalClient){
   let peerBefore,peer;
   t.after(async()=>{if(peerBefore)assert.deepEqual(await peer.inventory(),peerBefore)});
   const {base,one}=fleet(t);
@@ -53,6 +53,8 @@ async function simulation(t){
   query("UPDATE projects SET document=json_set(document,'$.library',json(?))",
     [JSON.stringify({items:[item],folders:[]})]);
   base.db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+  if(additionalClient)query("INSERT INTO projects(slug,client,revision,document,active) "+
+    "SELECT 'extra-workspace',?,revision,json_remove(document,'$.library'),active FROM projects WHERE slug=?",[additionalClient,pilot.slug]);
   const state={...base.data.resources,db:registration.uuid,releaseVersion:base.version};
   const deployment={version:base.version,tag:state.workerTag,bindings:store.resolve(pilot.worker).bindings};
   const root="/workers/scripts/"+pilot.worker;
@@ -245,12 +247,33 @@ test("the entire launch must be ready and pinned across inspections and approval
   project.seeded=true;
   x.config.bindings=open;
   await assert.rejects(op.apply(proof,x.approve(proof)),/receipt changed/);
-  const changed=await x.open();
-  assert.notEqual((await changed.preview()).deployment,target.deployment);
-  await assert.rejects(changed.apply(proof,x.approve(proof)),/Review current/);
+  const changed=await rudiUpgradeTarget(x.config.operator,x.config.readRegistration);
+  assert.notEqual(changed.deployment,target.deployment);
+  const mismatched=await x.open();
+  await assert.rejects(mismatched.preview(),/Registered projects differ/);
+  await assert.rejects(mismatched.apply(proof,x.approve(proof)),/Registered projects differ/);
+  assert.equal(x.records.size,0);
+  launch.projects.pop();
+  launch.previousEditor={version:"new",workerTag:"different"};
+  const fresh=await x.open();
+  await assert.rejects(fresh.apply(proof,x.approve(proof)),/Review current/);
+  launch.projects.push(project);
   launch.projects.push({...project});
   await assert.rejects(x.open(),/not pinned/);
   assert.equal(x.version(),0);
+});
+
+test("a checkpoint cannot substitute for a matching registered project inventory",async t=>{
+  const x=await simulation(t,"rudi");
+  await assert.rejects((await x.open()).preview(),/Registered projects differ/);
+  const {launch}=await x.config.readRegistration();
+  launch.projects.push({slug:"extra-workspace",live:true,seeded:true});
+  assert.equal((await (await x.open()).preview()).version,0);
+});
+
+test("independent online projects are outside the launch list",async t=>{
+  const x=await simulation(t,"rudi-online");
+  assert.equal((await (await x.open()).preview()).version,0);
 });
 
 for(const version of [0,1]){

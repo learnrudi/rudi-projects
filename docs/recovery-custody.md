@@ -84,7 +84,9 @@ key. The verified receipt must identify the matching origin, version-two
 migration ledger and post-upgrade checkpoint. The store writes each phase
 at most once and flushes it and the directory before writing a matching
 `.durable` marker. Preserve the file and marker together. A phase is absent
-only if both are absent. A missing or mismatched marker stops the upgrade,
+only if both are absent. Before accepting a visible marker on read, the
+operator flushes its verified file descriptor and registered parent directory
+again. A failed flush or a missing or mismatched marker stops the upgrade,
 even when the JSON appears complete. A changed, ambiguous
 or unreadable phase raises a redacted error. If a write is interrupted,
 preserve the reserved file and hold migration for review. The operator

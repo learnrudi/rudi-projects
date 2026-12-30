@@ -32,7 +32,7 @@ export async function openRudiUpgrade({operator,readRegistration,bindings,mainte
       typeof maintenance.consume!=="function"||typeof receipts?.read!=="function"||
       typeof receipts.retain!=="function"||typeof bindings!=="function")
     throw Error("Missing supervised upgrade provider");
-  const {registration,inspect,deployment,owner}=await rudiUpgradeTarget(operator,readRegistration);
+  const {registration,inspect,deployment,owner,slugs}=await rudiUpgradeTarget(operator,readRegistration);
   const checked=structuredClone(custody);
   const checkpoint=checked.approval.point.hash;
   const lease=await requireDrain(key=>maintenance.check(key),deployment,checkpoint);
@@ -61,7 +61,7 @@ export async function openRudiUpgrade({operator,readRegistration,bindings,mainte
     if(result.success===false||!Array.isArray(result.results))throw Error("Unverified primary read");
     return result.results;
   };
-  const context={query,owner,registration,FILES};
+  const context={query,owner,slugs,registration,FILES};
   const epoch=await servingEpoch(FILES);
   const resolve=async worker=>{
     if(worker!==registration.worker)throw Error("Unexpected upgrade destination");

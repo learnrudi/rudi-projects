@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {randomUUID} from "node:crypto";
-import {chmod,link,mkdir,mkdtemp,readFile,realpath,readdir,rename,rm,stat,symlink,writeFile} from "node:fs/promises";
+import {chmod,link,mkdir,mkdtemp,open,readFile,realpath,readdir,rename,rm,stat,symlink,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import test from "node:test";
@@ -80,8 +80,8 @@ test("key, phase, credential and exact proof shape are enforced before any write
   await assert.rejects(store.retain(key,"origin",origin),blocked);
 });
 
-for(const failure of ["file","directory"]){
-  test("completed bytes without a successful "+failure+" sync cannot authorize a restart",async t=>{
+for(const failure of ["file","directory"])for(const phase of ["payload","marker"]){
+  test("restart after interrupted "+phase+" "+failure+" sync requires durable evidence",async t=>{
     const {root,registration,key,origin,originFile}=await fixture(t);
     // Inject the fault in a disposable writer process only.
     const hook=`
@@ -89,9 +89,10 @@ for(const failure of ["file","directory"]){
       const handle=await open(".","r");
       const prototype=Object.getPrototypeOf(handle),sync=prototype.sync;
       await handle.close();
+      let calls=0;
       prototype.sync=async function(){
         const type=(await this.stat()).isDirectory()?"directory":"file";
-        if(type===${JSON.stringify(failure)})throw Error("simulated sync loss");
+        if(type===${JSON.stringify(failure)}&&++calls===${phase==="payload"?1:2})throw Error("simulated sync loss");
         return sync.call(this);
       };
     `;
@@ -101,9 +102,27 @@ for(const failure of ["file","directory"]){
     });
     assert.equal(result.status,1);
     assert.deepEqual(JSON.parse(await readFile(originFile,"utf8")).value,origin);
-    assert.deepEqual(await readdir(root),[key+".origin.json"]);
     const reopened=await openMigrationReceipts(registration);
-    await assert.rejects(reopened.read(key,"origin"),blocked);
+    if(phase==="payload"){
+      assert.deepEqual(await readdir(root),[key+".origin.json"]);
+      await assert.rejects(reopened.read(key,"origin"),blocked);
+    }else{
+      const handle=await open(root,"r"),prototype=Object.getPrototypeOf(handle);
+      await handle.close();
+      const sync=prototype.sync;
+      let attempted=false;
+      const stub=t.mock.method(prototype,"sync",async function(){
+        if(((await this.stat()).isDirectory()?"directory":"file")===failure){
+          attempted=true;
+          throw Error("sync still unavailable");
+        }
+        return sync.call(this);
+      });
+      try{await assert.rejects(reopened.read(key,"origin"),blocked)}
+      finally{stub.mock.restore()}
+      assert.ok(attempted);
+      assert.deepEqual(await reopened.read(key,"origin"),origin);
+    }
     await assert.rejects(reopened.retain(key,"origin",origin),blocked);
   });
 }

@@ -89,7 +89,7 @@ async function readReceipt(registration,key,phase){
   await checkedRoot(registration);
   const path=join(registration.root,filename);
   const bytes=await readOptionalCustodyFile(path,registration.ownerUid);
-  const marker=await readOptionalCustodyFile(path+".durable",registration.ownerUid);
+  const marker=await readOptionalCustodyFile(path+".durable",registration.ownerUid,registration.rootIdentity);
   await checkedRoot(registration);
   if(bytes===null&&marker===null)return null;
   if(!bytes||!marker)throw ioFailure();
