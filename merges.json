@@ -993,6 +993,12 @@
       "title": "Connect stored incidents to simulated delivery and prepare a signed staging drill",
       "merged_at": "2026-12-30T20:30:51Z",
       "merge_commit_sha": "70d490ae09e53301e3fb70bdf26b89141333c52d"
+    },
+    {
+      "number": 168,
+      "title": "Prepare a reproducible synthetic Workspace security review baseline",
+      "merged_at": "2026-12-30T20:38:02Z",
+      "merge_commit_sha": "7f3bf16bcfcf1a2cbe8d34b2a8f61baf477d8c4a"
     }
   ]
 }
