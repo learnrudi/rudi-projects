@@ -1,10 +1,17 @@
-import {createD1SchemaHistory} from "./schema-history.mjs";
+import {createD1SchemaHistory,versionedSteps} from "./schema-history.mjs";
 import {relationshipMigrationPlan} from "./relationships-migrations.mjs";
 
 // Append future shared D1 versions here. Version zero is an untracked legacy
 // store. Only explicit operator upgrades can add durable history.
 const plan=[...relationshipMigrationPlan];
-const history=createD1SchemaHistory(plan,["relationship_"]);
+const namespaces=Object.freeze(["relationship_"]);
+const history=createD1SchemaHistory(plan,namespaces);
+export const managedD1Object=name=>namespaces.some(prefix=>name.toLowerCase().startsWith(prefix));
+
+export async function pendingD1Versions(){
+  const steps=await versionedSteps(plan);
+  return steps.map(({id,name,schema,checksum})=>({id,name,checksum,objects:schema.length,outcome:"pending"}));
+}
 
 export const relationshipSchemaVersion=relationshipMigrationPlan.length;
 

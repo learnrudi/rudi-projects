@@ -143,6 +143,11 @@ is retained for compatibility and is outside the current Cloudflare deployment.
 
 ## Hosted workspace setup
 
+[Versioned D1 upgrades](d1-migrations.md) use one ordered history per
+organization database. The release preview, setup receipts and paired
+recovery checks compare the same migration definitions. Only a separately
+reviewed operator action can advance the history.
+
 The assistant drafts a structured proposal. `cloudflare/remote-mcp/destinations.mjs`
 resolves an authorized organization to a pinned Worker environment.
 `workforce.mjs` uses the portfolio owner scope, directory triggers, shared plan

@@ -37,7 +37,8 @@ export function rehearsalStore(deployment,organization){
   const alias=deployment.data.resources.db;
   const created=deployment.data.resources.bucketCreated;
   const uuid=crypto.randomUUID();
-  const registration={account:"account",client,worker,organization,uuid,database,bucket,created};
+  // The release fixture intentionally predates the original tab layout pair.
+  const registration={account:"account",client,worker,organization,uuid,database,bucket,created,preLayout:true};
   const objects=new Map(),DB=sqliteAdapter(db);
   const FILES={async get(key){
     const bytes=objects.get(key);

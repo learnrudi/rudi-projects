@@ -7,9 +7,9 @@ import {validId} from "./workspace-clients.mjs";
 export const relationshipTables=["relationship_settings","relationship_migrations",
   "relationship_records","relationship_events","relationship_receipts"];
 
-async function partition(run,names,client){
+async function partition(run,names,client,unseeded){
   const partitions=await run("SELECT DISTINCT client FROM projects");
-  if(!partitions.length)throw Error("Missing project partition");
+  if(!partitions.length&&!(unseeded&&names.has("client_workspace_identity")))throw Error("Missing project partition");
   if(names.has("client_workspace_identity")){
     const rows=await run("SELECT singleton,organization,client FROM client_workspace_identity LIMIT 2");
     const row=rows[0];
@@ -23,7 +23,13 @@ async function partition(run,names,client){
   return {organization:"rudi",client:"rudi"};
 }
 
-export async function workspaceSchemaEvidence(run,tables,client){
+export function d1Receipt(owner,state){
+  if(!state.version)return;
+  return {owner:signature(owner),version:state.version,
+    applied:state.applied.map(({id,checksum,appliedAt,outcome})=>({id,checksum,appliedAt,outcome}))};
+}
+
+export async function workspaceSchemaEvidence(run,tables,client,unseeded=false){
   const names=new Set(tables.map(row=>row.name));
   const present=[...names].filter(n=>n.toLowerCase().startsWith("relationship_"));
   // A stray trigger or view can predate the first table. Never treat that
@@ -35,7 +41,7 @@ export async function workspaceSchemaEvidence(run,tables,client){
   const other=objects.filter(row=>row.type!=="table"||row.name!=="client_workspace_identity");
   if(!present.length&&other.length)throw Error("Unrecognized Relationships schema");
   if(!present.length&&!identity)return {};
-  const owner=await partition(run,names,client);
+  const owner=await partition(run,names,client,unseeded);
   if(!present.length)return {boundary:signature(owner)};
   if(present.length!==relationshipTables.length||present.some(n=>!relationshipTables.includes(n)))
     throw Error("Incomplete or unknown Relationships schema");
@@ -45,9 +51,7 @@ export async function workspaceSchemaEvidence(run,tables,client){
   // readable, tenant-free version receipt for onboarding and promotion.
   const applied=state.applied.map(({outcome,...step})=>step);
   const boundary=signature([owner,applied,state.enabled,state.opportunities]);
-  const ledger={owner:signature(owner),version:state.version,
-    applied:state.applied.map(({id,checksum,appliedAt,outcome})=>({id,checksum,appliedAt,outcome}))};
-  return {boundary,ledger};
+  return {boundary,ledger:d1Receipt(owner,state)};
 }
 
 // A missing history is valid for a legacy install only. Never silently treat
@@ -64,7 +68,9 @@ export function verifyD1History(state,ledger){
 
 export async function onboardingSchema(run,state,client){
   const tables=await run("SELECT name FROM sqlite_schema WHERE type='table'");
-  const evidence=await workspaceSchemaEvidence(run,tables,client);
+  // Only an already pinned customer ledger can precede its first project.
+  const unseeded=!!state.onboardingD1&&!state.live&&!state.seeded&&!state.releaseD1;
+  const evidence=await workspaceSchemaEvidence(run,tables,client,unseeded);
   verifyD1History(state,evidence.ledger);
   return evidence;
 }

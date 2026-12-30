@@ -11,6 +11,7 @@ import {checkWorker,metadata,verifyGate} from "./deploy.mjs";
 import {exclusive,journal,registeredClients} from "./journal.mjs";
 import {deployedWorker,ensureStorage,initialize,inspect,query} from "./provision.mjs";
 import {accessSnapshot,checkSnapshot} from "./release-access.mjs";
+import {pendingD1Versions} from "./schema-upgrades.mjs";
 import {verifyD1History} from "./relationships-inventory.mjs";
 import {promote,requireVersion,stageVersion} from "./release-version.mjs";
 import {registeredTarget} from "./request.mjs";
@@ -200,6 +201,13 @@ export async function rollout(operator,{apply=false,clients,store,anchor,verify,
     entries.push(await prepareEntry(entry,source));
   }
   if(!baseOnly)for(const site of reviewed)entries.push(await prepareReviewed(operator,site,access.issuer,request));
+  // No automatic database upgrades on a release or its read-only preview.
+  const versions=await pendingD1Versions();
+  for(const {target,before} of entries){
+    const installed=before?.ledger?.version??0;
+    const pending=versions.slice(installed).map(step=>step.id);
+    console.log(target.worker,"D1 version",installed,"pending",pending.join(",")||"none");
+  }
   if(apply&&entries[0].change)await approve(operator,source);
   const results=[];
   for(const entry of entries){

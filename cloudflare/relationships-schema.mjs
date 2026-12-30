@@ -4,7 +4,7 @@ function relationshipSteps(steps){
   return steps.filter(step=>step.id<=relationshipSchemaVersion).map(({outcome,...step})=>step);
 }
 
-function relationshipStatus(state){
+export function relationshipStatus(state){
   const ready=state.version>=relationshipSchemaVersion;
   const reason=ready?(state.enabled?"ready":"disabled"):state.reason;
   const {enabled,opportunities}=state;

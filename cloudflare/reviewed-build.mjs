@@ -67,7 +67,8 @@ export function loadReviewed(expected,portals=[]){
       const next={build:changes.build??prior.build,workerTag:changes.workerTag,deployed:changes.releaseVersion,
         previous:previous??prior.previous,revision:previous?revision:prior.revision,when:new Date().toISOString()};
       const temp=path+".publish.tmp";
-      writeFileSync(temp,JSON.stringify({...receipt,standardRelease:next},null,2),{mode:0o600,flag:"wx"});
+      writeFileSync(temp,JSON.stringify({...receipt,standardRelease:next,
+        ...(changes.releaseD1?{releaseD1:changes.releaseD1}:{})},null,2),{mode:0o600,flag:"wx"});
       renameSync(temp,path);
     }
     return {target,pdf,source,defaults,receipt,prior,save,build:digest(source)};

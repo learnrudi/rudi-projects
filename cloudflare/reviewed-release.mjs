@@ -1,3 +1,4 @@
+import {onboardingSchema} from "./relationships-inventory.mjs";
 import {unpackGrant} from "./initiative-policy.mjs";
 import {viewerAreas,portalTabs} from "./portal-profile.mjs";
 import {verifyWebOwner} from "./web-owner-policy.mjs";
@@ -121,7 +122,9 @@ export async function reviewedSnapshot(run,{target,receipt,defaults,initial,conf
   }
   const reviewed=signature([plans.find(p=>p.slug===target.slug),members.find(m=>m.project===target.slug),
     ids.find(i=>i.project===target.slug),viewers,access,links,approvals,...extra]);
-  return {hash:signature(state),reviewed,viewers:viewers.length,
+  const {boundary,ledger}=await onboardingSchema(run,receipt,target.client);
+  if(boundary)state.push(boundary);
+  return {hash:signature(state),reviewed,viewers:viewers.length,...(ledger?{ledger}:{}),
     configured:viewers.filter(v=>v.tabs!==null).length};
 }
 
@@ -200,7 +203,9 @@ export async function prepareReviewed(operator,site,issuer,request){
   console.log(target.worker,build===prior.build?"current":"update");
   const profiles=await reviewedProfiles(entry);
   console.log(target.worker,"workspace_profiles",profiles);
-  return {...entry,profiles,change:build!==prior.build||profiles==="missing",reviewed:true};
+  const ledger=entry.before.ledger;
+  const save=(changes,previous)=>site.save(ledger?{...changes,releaseD1:ledger}:changes,previous);
+  return {...entry,save,profiles,change:build!==prior.build||profiles==="missing",reviewed:true};
 }
 
 export async function applyReviewed(entry){
