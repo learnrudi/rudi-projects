@@ -885,6 +885,12 @@
       "title": "Show the role summary in ArchWell’s operation brief and move the invoice walkthrough into tasks",
       "merged_at": "2026-12-30T01:55:47Z",
       "merge_commit_sha": "911ccfbacab04bdd75200bf11b87537b39a7af7c"
+    },
+    {
+      "number": 149,
+      "title": "Restore Work/Personal and task checkboxes in public demo builds",
+      "merged_at": "2026-12-30T02:06:27Z",
+      "merge_commit_sha": "d713fc72da3c9f2b1117d8e175d78b7025fc07d7"
     }
   ]
 }
