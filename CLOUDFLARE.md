@@ -31,12 +31,15 @@ This command includes the dashboard, editor, portfolio, error page, headers
 and **every** company in `assets/company-demos/catalog.json`. Never deploy
 the five-file Pages build to this host. A static upload replaces the entire site.
 
-The catalog pins each public HTML digest. Each release keeps its own synthetic
-sample data and uses a shared, compressed editor identified by its hash.
-Packaging reinserts the pinned PDF asset and calculates each page's script
-policy and search exclusion rules. The build stops on changed, missing,
-unregistered or conflicting files. An editor or PDF upgrade that changes
-an approved page requires a new review. Search exclusion is not access control.
+The catalog pins the SHA-256 of each packed company payload, including
+edition IDs, independently of its presentation. Every branded build renders
+all entries with the current shared editor, public completion controls and PDF
+viewer. The company picker keeps the original URL and browser draft key.
+Company pages also retain timed meetings in version 7 snapshots. If a shared
+model change would discard a field, or an adapter no longer matches, the
+build stops before generating a site. Do not reset editions for design changes.
+Each route gets a new script policy and search exclusion rules. Search
+exclusion is not access control.
 
 ### Publish a new company demo
 
@@ -49,18 +52,20 @@ node scripts/package-demo.mjs "$site" --workspace-host --company "$slug" "$revie
 
 This builds the complete branded site and automatically registers the
 approved page in `assets/company-demos/`. Repeating the same input with a
-fresh output directory leaves the catalog unchanged. A different page for
-an existing path stops the build. Never import a private workspace, customer
+fresh output directory leaves the catalog unchanged. Changed content for an
+existing path stops the build. Never import a private workspace, customer
 export or arbitrary HTML. The separate Pages build rejects company inputs.
 
-Include the resulting catalog, sample JSON and any new editor archive in
-the same PR. Once merged, build the site from accepted main using the normal
+Include the resulting catalog and sample JSON in the same PR. Only the reviewed
+data is imported. The supplied HTML and scripts are never deployed. Once merged,
+build the site from accepted main using the normal
 `--workspace-host` command above. The source HTML is no longer required.
 Packaging makes no network calls. Only deploy the reviewed build from main.
 Do not copy extra pages into the output directory or upload them separately.
 
 For an approved replacement, compare the existing and revised page, preserve
-the other releases and update the reviewed digest alongside its source data.
+the other releases and update the reviewed content digest alongside its source data.
+Test existing drafts, meetings and company navigation on each design release.
 
 Before an approved deployment, compare the current live company list with
 the catalog, check the RUDI account, domain, routes, DNS and prior version,

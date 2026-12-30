@@ -1,12 +1,10 @@
 [
   {
     "slug": "blavity",
-    "editor": "ca2ddc0f59e815442ae7808f551f3d908c09f983fd575136ac978d7ef3eb23f2",
-    "sha256": "b8b2f69eeb21315f14743c364fbacf2f760779cfd8ee432005839400c6d38549"
+    "contentSha256": "115d026b472ab1c3ee8f8dcd476f193654e8c6456506eaacfb6b1bb2334cb7e5"
   },
   {
     "slug": "archwell",
-    "editor": "ca2ddc0f59e815442ae7808f551f3d908c09f983fd575136ac978d7ef3eb23f2",
-    "sha256": "707f0e9c7e35d629375249d1398f6d2eacaf3ebe12ea3fcc8b4526b3f9b117c3"
+    "contentSha256": "7aaaaf354a48d77fb551a17118a95733be02549044226ab71883928b61fa569b"
   }
 ]

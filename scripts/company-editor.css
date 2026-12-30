@@ -1,0 +1,21 @@
+header .actions select.companyPicker {width:124px;margin-right:6px;color:var(--brand-foreground,#19191f);font-weight:550;--select-size:13px}
+header .actions select.companyPicker option {color:#19191f;background-color:#fff}
+@media(max-width:680px){
+  header .actions select.companyPicker {width:100px;margin-right:0;--select-size:13px}
+  .branded header .identity {flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+  .branded header .identity .brandName {max-width:100%;font-size:12px;line-height:17px}
+  .branded header .identity .project {max-width:100%;padding-left:0}
+  .branded header .identity .project::before {display:none}
+  .branded header .identity button#projectSettings {min-height:26px;max-width:100%}
+  .branded header .identity .project h1 {max-width:100%}
+}
+
+#chart.listing .job :is(.fromCell,.endCell):has(.taskClock) {flex-direction:column;align-items:start;justify-content:center}
+.calTime,.taskClock {display:block;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.meetingZone:not([hidden]) {grid-column:1/-1;display:flex;align-items:end;gap:12px}
+.meetingZone .editField {min-width:0;flex:1}
+.meetingZone .textAction {align-self:end;min-height:var(--select-target);white-space:nowrap}
+@media (any-pointer:coarse),(max-width:930px) {
+  #panel .taskEditor input[type=time] {min-height:44px}
+}
+.meetingZone .textAction:disabled {opacity:.5;cursor:default}

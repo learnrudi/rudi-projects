@@ -1,13 +1,12 @@
-// Keep reviewed company releases independent of the editor used by the generic gallery.
+// Only reviewed plan data is persistent. Render every company with this release's editor.
 import {createHash} from "node:crypto";
 import {closeSync,lstatSync,openSync,readFileSync,readdirSync,renameSync,unlinkSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
-import {gzipSync,gunzipSync} from "node:zlib";
-import {pdfAsset,pdfPolicy} from "../src/pdf-assets.mjs";
+import {companyEditor,plansTag,verifySamples} from "./company-editor.mjs";
+import {pdfPolicy} from "../src/pdf-assets.mjs";
 
 export const companyFolder=fileURLToPath(new URL("../assets/company-demos/",import.meta.url));
-const plansTag='<script type="application/json" id="companyPlans">';
 const pdfTag='<script id="pdfAsset" type="application/octet-stream">';
 const sha=(s,format="hex")=>createHash("sha256").update(s).digest(format);
 const validHash=h=>typeof h==="string"&&/^[a-f0-9]{64}$/.test(h);
@@ -28,9 +27,9 @@ function catalog(folder){
   const rows=JSON.parse(read(folder,"catalog.json"));
   if(!Array.isArray(rows)||rows.length>90)throw Error("Invalid company catalog");
   const names=new Set();
-  for(const {slug,editor,sha256} of rows){
+  for(const {slug,contentSha256} of rows){
     checkSlug(slug);
-    if(names.has(slug)||!validHash(editor)||!validHash(sha256))throw Error("Invalid company release for "+slug);
+    if(names.has(slug)||!validHash(contentSha256))throw Error("Invalid company release for "+slug);
     names.add(slug);
   }
   return rows;
@@ -59,20 +58,16 @@ function assemble(generic,folder,rows,pending=new Map()){
   const load=name=>pending.get(name)??read(folder,name);
   if(!rows.length)throw Error("Refusing an empty company catalog");
   const expected=new Set(["catalog.json"]);
-  const editors=new Map();
-  for(const {slug,editor,sha256} of rows){
-    const archive=editor+".html.gz",name=slug+".html";
+  const shell=companyEditor();
+  for(const {slug,contentSha256} of rows){
+    const name=slug+".html";
     if(Object.hasOwn(files,name))throw Error("Demo path collision for "+slug);
-    expected.add(archive);
     expected.add(slug+".json");
-    if(!editors.has(editor)){
-      const shell=gunzipSync(load(archive),{maxOutputLength:8_000_000}).toString("utf8");
-      if(sha(shell)!==editor)throw Error("Changed company editor");
-      editors.set(editor,shell.replace(pdfTag,()=>pdfTag+pdfAsset));
-    }
-    const plans=packPlans(JSON.parse(load(slug+".json")));
-    const html=editors.get(editor).replace(plansTag,()=>plansTag+plans);
-    if(sha(html)!==sha256)throw Error("Release mismatch for /"+slug);
+    const samples=JSON.parse(load(slug+".json"));
+    const plans=packPlans(samples);
+    if(sha(plans)!==contentSha256)throw Error("Release mismatch for /"+slug);
+    verifySamples(samples);
+    const html=shell.replace(plansTag,()=>plansTag+plans);
     files[name]=html;
     files._headers+=headers(slug,html);
   }
@@ -84,23 +79,22 @@ function assemble(generic,folder,rows,pending=new Map()){
 function prepare(slug,html,approved,rows,retry){
   checkSlug(slug);
   if(!validHash(approved)||sha(html)!==approved)throw Error("Reviewed page hash required");
+  headers(slug,html);
+  const parts=html.split(plansTag);
+  const payload=parts[1]?.split("</script>")[0];
+  if(parts.length!==2||!payload||!html.includes(pdfTag))throw Error("Unrecognized public demo");
+  const plans=JSON.parse(payload).map(({snapshot,...entry})=>({...entry,snapshot:JSON.parse(snapshot)}));
+  if(packPlans(plans)!==payload)throw Error("Expected a generated demo release");
+  verifySamples(plans);
+  const contentSha256=sha(payload);
   const previous=rows.find(row=>row.slug===slug);
   if(previous){
-    if(retry&&previous.sha256===approved)return;
+    if(retry&&previous.contentSha256===contentSha256)return;
     throw Error("Company already registered: /"+slug);
   }
   if(rows.length>=90)throw Error("Company catalog full");
-  headers(slug,html);
-  const payload=html.split(plansTag)[1]?.split("</script>")[0];
-  if(!payload||!html.includes(pdfTag+pdfAsset+"</script>"))throw Error("Unrecognized public demo");
-  const plans=JSON.parse(payload).map(({snapshot,...entry})=>({...entry,snapshot:JSON.parse(snapshot)}));
-  if(packPlans(plans)!==payload||!plans.every(({snapshot:s})=>/^demo-[a-f0-9]{32}$/.test(s.edition)&&s.plan.branding.name.endsWith(" · Demo")))
-    throw Error("Expected a generated demo release");
-  const shell=html.replace(plansTag+payload,plansTag).replace(pdfTag+pdfAsset,pdfTag);
-  const editor=sha(shell);
   const pending=new Map([[slug+".json",JSON.stringify(plans,null,2)+"\n"]]);
-  if(!rows.some(row=>row.editor===editor))pending.set(editor+".html.gz",gzipSync(shell,{level:9}));
-  return {rows:[...rows,{slug,editor,sha256:approved}],pending};
+  return {rows:[...rows,{slug,contentSha256}],pending};
 }
 
 // Serialize writers and replace the catalog last. Never remove another writer's files.
