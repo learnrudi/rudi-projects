@@ -51,7 +51,11 @@ def exercise(browser, folder, url, width):
         expect(open_notes(current, "gantt")).to_have_value(text)
         stale_notes.fill("Unaccepted competing edit")
         save(stale, url, 409)
-        expect(stale.locator("#storageNote")).to_contain_text("changed or disconnected")
+        warning = stale.locator("#storageNote")
+        expect(warning).to_contain_text("The shared plan changed.")
+        expect(warning).to_contain_text("Save a copy before reloading.")
+        expect(stale.get_by_role("button", name="Retry save")).to_have_count(0)
+        expect(open_notes(stale, "gantt")).to_have_value("Unaccepted competing edit")
         expected = deepcopy(before)
         expected["plan"]["tasks"][0]["notes"] = text
         assert json.loads(record.read_text()) == expected
