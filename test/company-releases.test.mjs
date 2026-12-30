@@ -3,6 +3,9 @@ import {createHash} from "node:crypto";
 import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {gunzipSync} from "node:zlib";
+import {pdfAsset} from "../src/pdf-assets.mjs";
+import {plansTag,verifySamples} from "../scripts/company-editor.mjs";
 import test from "node:test";
 import {demoFiles} from "../scripts/package-demo.mjs";
 import {retainDemo,withCompanyDemos} from "../scripts/retain-demo.mjs";
@@ -18,10 +21,16 @@ test("a fresh branded rebuild carries every approved company and its own script 
   assert.equal(changed["workspace.html"],"A changed dashboard");
   assert.equal(Object.keys(branded).length,Object.keys(pages).length+catalog.length);
   assert.ok(!pages._headers.includes("\n/"));
-  for(const {slug,sha256} of catalog){
+  for(const {slug,contentSha256} of catalog){
     const file=slug+".html",html=branded[file];
     assert.equal(pages[file],undefined);
-    assert.equal(sha(html),sha256);
+    const payload=html.split(plansTag)[1].split("</script>")[0];
+    assert.equal(sha(payload),contentSha256);
+    const actual=JSON.parse(payload).map(item=>({...item,snapshot:JSON.parse(item.snapshot)}));
+    assert.deepEqual(actual,JSON.parse(readFileSync(new URL("../assets/company-demos/"+slug+".json",import.meta.url))));
+    for(const feature of ["function reviewTask(","function drawWorkCalendar(","function renderTaskCompletion(","function boardVisible("]){
+      assert.ok(branded["index.html"].includes(feature)&&html.includes(feature),feature);
+    }
     assert.ok(changed[file]===html);
     const rules=branded._headers.split("\n/"+slug+"\n");
     assert.equal(rules.length,2);
@@ -50,7 +59,7 @@ test("a release can add a reviewed page but fails closed on missing or modified 
   assert.throws(()=>retainDemo("studio",html,hash,dir),/already registered/);
   const other=branded["blavity.html"];
   retainDemo("conference",other,sha(other),dir);
-  assert.equal(readdirSync(dir).filter(name=>name.endsWith(".gz")).length,1);
+  assert.equal(readdirSync(dir).filter(name=>name.endsWith(".gz")).length,0);
   assert.ok(withCompanyDemos(base,dir)["studio.html"]===html);
   assert.throws(()=>withCompanyDemos({...base,"studio.html":"collision"},dir),/collision/);
   const rows=JSON.parse(readFileSync(index));
@@ -62,4 +71,32 @@ test("a release can add a reviewed page but fails closed on missing or modified 
   assert.throws(()=>withCompanyDemos(base,dir),/mismatch/);
   rmSync(file);
   assert.throws(()=>withCompanyDemos(base,dir),/ENOENT/);
+});
+
+test("a previously reviewed editor is replaced while all plan bytes and editions survive",t=>{
+  const dir=mkdtempSync(join(tmpdir(),"old-company-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"catalog.json"),"[]");
+  const archived=gunzipSync(readFileSync(new URL("fixtures/company-editor-v7.html.gz",import.meta.url))).toString()
+    .replace('id="pdfAsset" type="application/octet-stream">',value=>value+pdfAsset);
+  for(const {slug} of catalog){
+    const current=branded[slug+".html"];
+    const payload=current.split(plansTag)[1].split("</script>")[0];
+    const old=archived.replace(plansTag,()=>plansTag+payload);
+    assert.ok(!old.includes("function reviewTask("));
+    retainDemo(slug,old,sha(old),dir);
+    const rebuilt=withCompanyDemos(base,dir)[slug+".html"];
+    assert.ok(rebuilt===current&&rebuilt!==old);
+    assert.equal(sha(rebuilt.split(plansTag)[1].split("</script>")[0]),sha(payload));
+  }
+});
+
+test("reject a lossy model change or invalid meeting instead of silently rewriting company data",()=>{
+  const samples=JSON.parse(readFileSync(new URL("../assets/company-demos/archwell.json",import.meta.url)));
+  const meeting=samples[0].snapshot.plan.tasks.find(t=>t.startTime);
+  meeting.futureField="keep";
+  assert.throws(()=>verifySamples(samples),/preserve/);
+  delete meeting.futureField;
+  meeting.endTime=meeting.startTime;
+  assert.throws(()=>verifySamples(samples),/later/);
 });

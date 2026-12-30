@@ -572,6 +572,60 @@ def check_isolation(browser,files,first):
         assert first.get_by_label("Stage for Robin Ellis").input_value()==("Qualified" if confirm else "Do not contact")
     print("PASS separate anonymous sessions, three examples, reset and cancel")
 
+def check_company_editor(page,slug):
+    find=page.locator
+    page.locator("#listTab").click()
+    if slug=="archwell":
+        find("#weekStart").select_option("")
+    first=find(".taskTitle:visible").first
+    first.click()
+    expect(find(".taskNotes textarea")).to_be_visible()
+    expect(find(".taskDetails")).not_to_have_attribute("open","")
+    expect(page.get_by_role("button",name="Add link",exact=True)).to_be_visible()
+    page.get_by_role("button",name="Next task",exact=True).click()
+    page.get_by_role("button",name="Previous task",exact=True).click()
+    expect(page.get_by_role("button",name="Previous task",exact=True)).to_be_disabled()
+    page.keyboard.press("Escape")
+    meeting,start,zone=("Review open invoice exceptions","10:00","America/Chicago") if slug=="archwell" else ("Editorial kickoff","09:00","America/New_York")
+    def open_meeting():
+        find(".taskTitle:visible").filter(has_text=meeting).first.click()
+        find(".taskDetails > summary").click()
+        expect(page.get_by_label("Start time",exact=True)).to_have_value(start)
+        expect(find(".meetingZone select")).to_have_value(zone)
+    open_meeting()
+    notes=find(".taskNotes textarea")
+    draft=notes.input_value()+" Local review."
+    notes.fill(draft)
+    find("#panel .saveEdit").click()
+    page.reload()
+    find("#listTab").click()
+    if slug=="archwell":
+        find("#weekStart").select_option("")
+    open_meeting()
+    expect(notes).to_have_value(draft)
+    page.keyboard.press("Escape")
+    find('[data-layout="board"]').click()
+    find(".boardTitle").first.click()
+    expect(find(".taskNotes textarea")).to_be_visible()
+    page.keyboard.press("Escape")
+    find("#ganttTab").click()
+    expect(find("#chart")).to_be_visible()
+    find("#moreActions summary").click()
+    find("#customizeTabs").click()
+    find(".workViews").get_by_label("Calendar",exact=True).check()
+    find("#panel .saveEdit").click()
+    find("#calendarTab").click()
+    expect(find(".calGrid")).to_be_visible()
+    find("#viewOptions").click()
+    find('.scheduleSheet [data-control="agenda"]').click()
+    page.keyboard.press("Escape")
+    timed=find(".calOpen").filter(has_text=meeting).first
+    label="10:00 AM – 10:30 AM · Chicago" if slug=="archwell" else "9:00 AM – 9:45 AM · New York"
+    expect(timed.locator(".calKind")).to_have_text(label)
+    timed.click()
+    expect(notes).to_have_value(draft)
+    page.keyboard.press("Escape")
+
 def check_company_releases(browser, folder):
     run(["node","scripts/package-demo.mjs",folder,"--workspace-host"],cwd=root,check=True)
     host="https://demo.workspace.learnrudi.com"
@@ -584,7 +638,7 @@ def check_company_releases(browser, folder):
         page=browser.new_page(viewport={"width":390,"height":820},has_touch=True)
         page.on("pageerror",lambda err:errors.append(str(err)))
         def serve(route):
-            if route.request.method!="GET" or route.request.url!=url:
+            if route.request.method!="GET" or route.request.url.split("?")[0]!=url:
                 errors.append("Unexpected company request")
                 return route.abort()
             route.fulfill(path=folder/(slug+".html"),headers=headers,content_type="text/html; charset=utf-8")
@@ -593,13 +647,19 @@ def check_company_releases(browser, folder):
         expect(page.locator("#title")).to_have_text(title)
         page.reload()
         expect(page.locator("#title")).to_have_text(title)
+        check_company_editor(page,slug)
         if slug=="archwell":
             page.locator("#libraryTab").click()
             expect(page.locator('a[href="https://careers.archwellhealth.com/job/nashville/finance-accounts-payable-coordinator/46631/104985559360"]').first).to_be_visible()
             page.get_by_role("button",name="Preview Accounts Payable Coordinator · Role summary").click()
             expect(page.locator(".previewText")).to_contain_text("NetSuite")
         else:
-            expect(page.get_by_label("Demo initiative")).to_have_value("project")
+            picker=page.get_by_label("Demo initiative")
+            expect(picker).to_have_value("project")
+            for kind,name in [("campaign","Conference sponsorships"),("operation","Editorial desk"),("project",title)]:
+                picker.select_option(kind)
+                expect(page.locator("#title")).to_have_text(name)
+                expect(picker).to_have_value(kind)
         page.close()
     print("PASS branded company pages, reload, source posting and role summary")
 

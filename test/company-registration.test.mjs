@@ -5,9 +5,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import test from "node:test";
 import {demoFiles,packageDemo} from "../scripts/package-demo.mjs";
+import {plansTag} from "../scripts/company-editor.mjs";
 import {companyRelease} from "../scripts/retain-demo.mjs";
 
 const hash=body=>createHash("sha256").update(body).digest("hex");
+const content=html=>hash(html.split(plansTag)[1].split("</script>")[0]);
 const original=demoFiles({branded:true});
 const page=original["archwell.html"].replaceAll("ArchWell Health · Demo","Sample Studio · Demo")
   .replace(/demo-[a-f0-9]{32}/,"demo-"+"b".repeat(32));
@@ -30,14 +32,18 @@ test("one company build registers the reviewed page for a fresh host build witho
   assert.equal(packageDemo([site,...options],folder),"sample-studio");
   assert.deepEqual(catalog().slice(0,-1),prior);
   assert.equal(catalog().at(-1).slug,"sample-studio");
-  assert.equal(catalog().at(-1).sha256,hash(page));
+  assert.equal(catalog().at(-1).contentSha256,content(page));
   assert.equal(hash(readFileSync(join(site,"sample-studio.html"))),hash(page));
-  for(const {slug,sha256} of prior)assert.equal(hash(readFileSync(join(site,slug+".html"))),sha256);
+  for(const {slug} of prior)assert.equal(hash(readFileSync(join(site,slug+".html"))),hash(original[slug+".html"]));
   const headers=readFileSync(join(site,"_headers"),"utf8");
   assert.ok(headers.startsWith(original._headers+"/sample-studio\n"));
   assert.match(headers.split("/sample-studio\n")[1],/Content-Security-Policy: .*connect-src 'none'.*\n  X-Robots-Tag: noindex/);
   const retained=fingerprint(folder);
   assert.equal(packageDemo([join(root,"retry"),...options],folder),undefined);
+  const older=page.replace("<head>","<head><!-- prior design -->");
+  writeFileSync(source,older);
+  assert.equal(packageDemo([join(root,"retry-old"),...options.slice(0,-1),hash(older)],folder),undefined);
+  assert.deepEqual(fingerprint(join(root,"retry-old")),fingerprint(site));
   assert.deepEqual(fingerprint(folder),retained);
   rmSync(source);
   const rebuilt=join(root,"rebuilt");
