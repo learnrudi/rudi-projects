@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {fixture,owner} from "../workspace-fixture.mjs";
 import {holdKey,readyKey} from "../recovery-gate.mjs";
+import {clientIdentitySQL} from "../remote-mcp/outreach-schema.mjs";
 import {relationshipUpgrade} from "../relationships-operator.mjs";
 
 async function setup(t){
@@ -57,6 +58,9 @@ test("operator stops before installation on foreign client data, lost registrati
   approved.organization=crypto.randomUUID();
   await assert.rejects(run(),/Unregistered/);
   await db.prepare("CREATE TABLE client_workspace_identity (singleton INTEGER PRIMARY KEY, client TEXT, organization TEXT)").run();
+  await assert.rejects(run(),/Unverified Workspace schema/);
+  await db.prepare("DROP TABLE client_workspace_identity").run();
+  await db.prepare(clientIdentitySQL).run();
   await db.prepare("INSERT INTO client_workspace_identity VALUES(1,'synthetic',?)").bind(crypto.randomUUID()).run();
   await assert.rejects(run(),/mismatch/);
   await db.prepare("UPDATE client_workspace_identity SET organization=?").bind(approved.organization).run();

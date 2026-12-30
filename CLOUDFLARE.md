@@ -373,6 +373,11 @@ For local verification run `node --test cloudflare/checks/library-shares.mjs clo
 
 ## Publish a hosted release
 
+The preview reports installed and pending D1 versions for each verified
+target. For interrupted or unrecognized history, follow the
+[versioned upgrade procedure](docs/d1-migrations.md) before continuing.
+Publication does not run the versioned upgrade operator.
+
 One approved publication updates RUDI first and then every standard organization registered by the launcher. All projects in an organization use its Worker. Git merges, local builds, public gallery releases and project creation leave the deployed versions alone.
 
 1. Run the release checks from the release checkout with Node 24 and the locked dependencies. The Cloudflare tests use local storage and a simulated account. The browser checks intercept the workspace requests.

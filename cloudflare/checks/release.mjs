@@ -55,7 +55,11 @@ test("registered releases pin per-store D1 history and refuse a return to an unt
   await run();
   const prior=base.data.resources.releaseSchema,count=writes.length;
   await upgradeD1Schema(sqliteAdapter(base.db),"rudi");
+  console.log.mock.resetCalls();
   const [preview,peer]=await run(false);
+  const versions=console.log.mock.calls.map(call=>call.arguments).filter(args=>args[1]==="D1 version");
+  assert.deepEqual(versions.find(args=>args[0]===base.target.worker),[base.target.worker,"D1 version",2,"pending","none"]);
+  assert.deepEqual(versions.find(args=>args[0]===one.target.worker),[one.target.worker,"D1 version",0,"pending","1,2"]);
   assert.equal(preview.ledger.version,2);
   assert.deepEqual(preview.ledger.applied.map(r=>r.outcome),["applied","applied"]);
   assert.equal(peer.ledger,undefined);
@@ -529,6 +533,9 @@ test("a reviewed portal accepts only recorded private projects with the original
   insert("reviewed");
   assert.deepEqual(await onboardingSchema(run,site.receipt,client),{});
   const before=await reviewedSnapshot(run,site,email);
+  site.receipt.releaseD1={version:2};
+  await assert.rejects(reviewedSnapshot(run,site,email),/Installed D1 history/);
+  delete site.receipt.releaseD1;
   insert("private");
   await assert.rejects(reviewedSnapshot(run,site,email));
   site.receipt.privateProjects=["private"];

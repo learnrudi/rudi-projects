@@ -84,6 +84,10 @@ verify a destination before connecting any real resource.
 
 ## Recovery and release
 
+Both operators use the [same D1 checks](d1-migrations.md#review-one-upgrade).
+A Relationships digest authorizes only its reviewed versions on an existing
+standard store. Preview again after any change of operator, baseline or scope.
+
 The shared registry in `cloudflare/schema-upgrades.mjs` uses the existing
 `relationship_migrations` table. A verified store with no installation is at
 version zero. A read reports applied and pending steps with their checksums.

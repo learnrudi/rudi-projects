@@ -36,6 +36,14 @@ assignments, scoped permission changes, Calendar and Board opening views,
 a Gantt-only Viewer, Contributor edits, stale changes and revocation. Run
 `python3 -B test/local_workspace.py` for the isolated staging previews.
 
+## D1 upgrade checks
+
+Follow the [migration rehearsal](d1-migrations.md#rehearse-locally). Verify
+one fresh store and two different installed versions. Stop between steps,
+review the new state, retry once, and check the other store, access grants,
+audit history and file bytes. Confirm a previous Worker can still save and
+that a restore across version boundaries is refused.
+
 ## Save recovery and diagnostics
 
 Run `python3 -B test/save_recovery.py` against the loopback Worker and

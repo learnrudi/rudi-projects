@@ -18,6 +18,7 @@ const tables={
   client_workspace_identity:`CREATE TABLE IF NOT EXISTS client_workspace_identity (
     singleton INTEGER PRIMARY KEY CHECK(singleton=1), client TEXT NOT NULL UNIQUE, organization TEXT NOT NULL UNIQUE)`
 };
+export const clientIdentitySQL=tables.client_workspace_identity;
 const normalize=sql=>sql.replace(" IF NOT EXISTS","").replace(/;$/,"").replace(/\s+/g," ").trim();
 
 export async function campaignSchema(run,{client,slug},apply=false){
