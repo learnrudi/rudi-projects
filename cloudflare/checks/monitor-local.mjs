@@ -250,6 +250,10 @@ test("offline CLI keeps source commands separate and captures the same pair with
   assert.equal(trusted.status,0);
   assert.equal(JSON.parse(trusted.stdout).accepted,1);
   assert.equal(run("maintain").status,0);
+  const delivery=run("rehearse"),replay=run("rehearse");
+  assert.equal(delivery.status,0);
+  assert.deepEqual(JSON.parse(delivery.stdout),{alerts:1,recoveries:1,duplicates:0,held:0});
+  assert.deepEqual(JSON.parse(replay.stdout),{alerts:0,recoveries:0,duplicates:2,held:0});
   const first=run("capture"),second=run("capture");
   assert.equal(first.status,0);
   assert.equal(second.stdout,first.stdout);
@@ -404,4 +408,39 @@ test("a slow 503 retains its original diagnostic and resets recovery at request 
   f.time=start+retentionMs;
   f.store.advance();
   assert.equal(f.inspect("SELECT count(*) AS total FROM monitor_events WHERE reference='"+ref(5)+"'")[0].total,0);
+});
+
+test("rehearsal receipts use private storage, concurrent claims and independent idle expiry",async t=>{
+  const f=fixture(t);
+  for(const id of [1,2,3])f.store.recordDiagnostic(diagnostic(epoch,id));
+  f.time=epoch+reorderMs;
+  const both=await Promise.all([f.store.rehearse(),f.store.rehearse()]);
+  assert.equal(both[0].alerts+both[1].alerts,1);
+  const path=join(f.directory,"rehearsal.sqlite");
+  assert.equal(lstatSync(path).mode&0o777,0o600);
+  chmodSync(path,0o644);
+  try{await assert.rejects(f.store.rehearse(),/private/)}
+  finally{chmodSync(path,0o600)}
+  f.time=epoch+retentionMs;
+  await f.store.maintainRehearsal();
+  const receipts=new DatabaseSync(path);
+  try{assert.equal(receipts.prepare("SELECT count(*) AS n FROM delivery_receipts").get().n,0)}
+  finally{receipts.close()}
+  assert.equal(f.capture().length,0);
+});
+
+test("a staging batch rolls back all four failures if the first probe cannot be saved",t=>{
+  const f=fixture(t,epoch+10);
+  const rows=[1,2,3,4].map(id=>diagnostic(epoch+id,id));
+  rows.push(healthy(epoch+5,5),healthy(epoch+6,6));
+  const db=new DatabaseSync(f.path);
+  try{
+    db.exec(`CREATE TRIGGER fail_probe BEFORE INSERT ON monitor_events WHEN NEW.event='workspace.probe'
+      BEGIN SELECT RAISE(ABORT,'Simulated failure'); END`);
+    assert.throws(()=>f.store.recordStagingBatch(rows),/Simulated failure/);
+  }finally{db.close()}
+  f.restart();
+  f.time=epoch+reorderMs+10;
+  assert.deepEqual(f.capture(),[]);
+  assert.deepEqual(f.inspect("SELECT reference FROM monitor_events"),[]);
 });

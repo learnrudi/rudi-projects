@@ -1,6 +1,7 @@
 // Keep these labels compatible with diagnostics.mjs and the incident drill.
 const services=new Set(["workspace","portal","owner-mcp","read-mcp"]);
 const routes=new Set(["save","plan","workflow","file","workspace-api","mcp","other"]);
+export const monitorRoute=(service,route)=>services.has(service)&&routes.has(route);
 const kinds=new Set([
   "type","syntax","range","unexpected","unavailable",
   "conflict","size","access","validation","rejected",
@@ -33,7 +34,7 @@ export function normalize(input,event){
   const allowed=event===failure?failureFields:fields;
   if(!Object.keys(input).every(key=>allowed.has(key)))return;
   const {service,route,release,time,status,reference,kind,durationMs}=input;
-  if(!services.has(service)||!routes.has(route)||!opaqueHex(release,20)||!opaqueHex(reference,32))return;
+  if(!monitorRoute(service,route)||!opaqueHex(release,20)||!opaqueHex(reference,32))return;
   if(!Number.isSafeInteger(time)||time<0||!validStatus(event,status)||!validDetails(kind,durationMs))return;
   const completed=event===failure?time+(durationMs??0):time;
   if(!Number.isSafeInteger(completed))return;

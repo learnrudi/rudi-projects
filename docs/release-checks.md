@@ -57,7 +57,10 @@ on the approved target separately from local simulation.
 
 Run the [local monitoring integration](monitoring-readiness.md) with the four
 compiled Workers. Verify the captured alert and recovery for each service,
-including a slow request, a restart and expiry. Record hosted delivery and
+including a slow request, a restart and expiry. Run the [signed capture
+rehearsal](staging-alert-drill.md) locally. Verify a no-mail package, an
+atomic six-event import, simulated delivery, replay suppression and rollback.
+Record hosted delivery and
 private retention separately after approval.
 
 ## Hosted web builds

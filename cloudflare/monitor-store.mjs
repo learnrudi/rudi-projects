@@ -1,3 +1,4 @@
+import {incidentDelivery} from "./incident-delivery.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {closeSync,lstatSync,mkdirSync,openSync} from "node:fs";
@@ -70,12 +71,12 @@ function privateAncestors(directory){
   rejectAllowingAcl(parents);
 }
 
-function privateDatabase(directory){
+function privateDatabase(directory,name="monitor.sqlite"){
   privateAncestors(directory);
   try{mkdirSync(directory,{mode:0o700})}catch(error){if(error.code!=="EEXIST")throw error}
   privatePath(directory,stat=>stat.isDirectory(),0o700);
   rejectAllowingAcl([directory]);
-  const path=join(directory,"monitor.sqlite");
+  const path=join(directory,name);
   try{closeSync(openSync(path,"wx",0o600))}catch(error){if(error.code!=="EEXIST")throw error}
   privatePath(path,stat=>stat.isFile()&&stat.nlink===1,0o600);
   rejectAllowingAcl([path]);
@@ -181,20 +182,34 @@ function advance(q,deployment,now){
 
 function observer(db,q,deployment,clock){
   const sync=(now=clock())=>advance(q,deployment,now);
+  function insert(row,now,cutoff){
+    if(row.completed>now)return "future";
+    if(row.completed<=cutoff)return "late";
+    const {event,service,route,release,time,completed,status,reference,kind,durationMs}=row;
+    const inserted=q.storeEvent.run(event,reference,service,route,release,time,completed,status,kind,durationMs);
+    return inserted.changes?"accepted":"duplicate";
+  }
   const record=(input,source)=>{
-    const event=normalize(input,source);
-    if(!event)return "invalid";
+    const row=normalize(input,source);
+    if(!row)return "invalid";
     return atomic(db,()=>{
       const now=clock();
-      const cutoff=sync(now);
-      if(event.completed>now)return "future";
-      if(event.completed<=cutoff)return "late";
-      const {service,route,release,time,completed,status,reference,kind,durationMs}=event;
-      const inserted=q.storeEvent.run(source,reference,service,route,release,time,completed,status,kind,durationMs);
-      return inserted.changes?"accepted":"duplicate";
+      return insert(row,now,sync(now));
     });
   };
   return {
+    // A signed drill is one indivisible observation. Never leave a partial
+    // outage if the process stops between the four failures and two probes.
+    recordStagingBatch(rows){
+      if(!Array.isArray(rows)||rows.length!==6)throw Error("Invalid drill batch.");
+      atomic(db,()=>{
+        const now=clock(),cutoff=sync(now);
+        for(const [index,input] of rows.entries()){
+          const row=normalize(input,index<4?failure:probe);
+          if(!row||insert(row,now,cutoff)!=="accepted")throw Error("Hold staging batch.");
+        }
+      });
+    },
     recordDiagnostic:input=>record(input,failure),
     recordVerifiedProbe:input=>record(input,probe),
     advance:()=>atomic(db,sync),
@@ -221,9 +236,36 @@ export function openMonitor(directory,deployment,clock=Date.now){
   const db=privateDatabase(directory);
   try{
     setup(db,deployment);
-    return observer(db,queries(db),deployment,clock);
+    const store=observer(db,queries(db),deployment,clock);
+    return {...store,
+      rehearse:()=>rehearse(directory,deployment,clock,store.readCapture()),
+      maintainRehearsal(){
+        if(lstatSync(join(directory,"rehearsal.sqlite"),{throwIfNoEntry:false}))
+          return rehearse(directory,deployment,clock,[]);
+      },
+    };
   }catch(error){
     db.close();
     throw error;
   }
+}
+
+// Only synthetic acknowledgments can enter this separate rehearsal ledger.
+// No input record, option or environment variable selects a provider.
+async function rehearse(directory,deployment,clock,captures){
+  const db=privateDatabase(directory,"rehearsal.sqlite");
+  try{
+    const counts={alerts:0,recoveries:0,duplicates:0,held:0};
+    const receipts=incidentDelivery(db,{deployment,clock,
+      submit:async message=>({messageId:"simulated-"+message.key})});
+    receipts.maintain();
+    for(const capture of captures){
+      const result=await receipts.deliver(capture);
+      if(result==="duplicate")counts.duplicates++;
+      else if(result!=="accepted")counts.held++;
+      else if(capture.event==="alert")counts.alerts++;
+      else counts.recoveries++;
+    }
+    return counts;
+  }finally{db.close()}
 }

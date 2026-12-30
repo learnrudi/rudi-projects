@@ -2,8 +2,8 @@ import {once} from "node:events";
 import {openMonitor} from "./monitor-store.mjs";
 
 const maxLineBytes=1024;
-const commands=new Set(["diagnostics","verified-probes","capture","maintain"]);
-const usage="Usage: node cloudflare/monitor-local.mjs PRIVATE_DIR DEPLOYMENT_ID diagnostics|verified-probes|capture|maintain";
+const commands=new Set(["diagnostics","verified-probes","capture","rehearse","maintain"]);
+const usage="Usage: node cloudflare/monitor-local.mjs PRIVATE_DIR DEPLOYMENT_ID diagnostics|verified-probes|capture|rehearse|maintain";
 
 async function* lines(input){
   const buffer=Buffer.alloc(maxLineBytes);
@@ -52,6 +52,12 @@ async function run([directory,deployment,command,...extra]){
   }
   const store=openMonitor(directory,deployment);
   try{
+    if(command==="rehearse"){
+      const counts=await store.rehearse();
+      await output(counts);
+      if(counts.held)process.exitCode=1;
+      return;
+    }
     if(command==="capture"){
       for(const item of store.readCapture())await output(item);
       return;
@@ -59,6 +65,7 @@ async function run([directory,deployment,command,...extra]){
     if(command==="diagnostics")await ingest(store.recordDiagnostic);
     if(command==="verified-probes")await ingest(store.recordVerifiedProbe);
     store.advance();
+    if(command==="maintain")await store.maintainRehearsal();
   }finally{
     store.close();
   }
