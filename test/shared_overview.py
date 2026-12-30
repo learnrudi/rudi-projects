@@ -68,14 +68,15 @@ def check(browser):
             page.locator("#"+tab+"Tab").click()
             chart=page.locator("#chart")
             assert "Unassigned" not in chart.inner_text()
-            assert not chart.locator('[aria-label*="Unassigned"],.assigneeLabel:visible').count()
-            assert chart.locator(".roleLabel").first.inner_text()=="Project team"
+            assert not chart.locator('[aria-label*="Unassigned"],.roleLabel').count()
+            assert chart.locator(".assigneeLabel").first.inner_text()=="Project team"
             if width>680:
-                assert chart.locator(".axislead").inner_text().strip()=="Role"
+                assert chart.locator(".axislead").inner_text().strip()=="Team"
             else:
                 page.locator("#viewOptions").click()
             assert page.get_by_label("Filter by assignee").is_hidden()
-            assert page.get_by_label("Filter by role").is_visible()
+            assert not page.get_by_label("Filter by role").count()
+            assert page.get_by_label("Filter by team",exact=True).is_visible()
             if width<=680:
                 page.keyboard.press("Escape")
         page.locator("#overviewTab").click()

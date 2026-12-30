@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.41 Owner Worker exposes 54 tools, including 34 reads or previews and 20 writes. Check the selected organization for the permitted subset.
+The 0.9.42 Owner Worker exposes 54 tools, including 34 reads or previews and 20 writes. Check the selected organization for the permitted subset.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call
@@ -245,6 +245,12 @@ retry. On conflict, reread and reconcile before preparing another change.
 | `tasks_document` | Supply `operation` as `link` or `unlink` with the exact `documentId` and `taskId`. Both must belong to this initiative. Repeating the same association is safe. Unlink leaves the item in the Library. |
 | `deliverables_save` | `{"deliverable":{"name":"Review","status":"In review","due":"2027-04-10"}}`. Patch by `deliverable.id`. Other fields are `owner`, `criteria`, `notes` and `link`. Choose an existing Team member. |
 | `initiatives_link` | Supply `link.title`, `link.url` and optional `link.description`. Patch by `link.id`. For `operation: "move"` supply only the ID in `link` and a zero-based `position`. For `remove` supply only the ID in `link`. Verify the order with `initiatives_read` and `includeLinks: true`. |
+
+For task context on a writable RUDI initiative, supply the exact `taskId` to `tasks_list`.
+The optional `sourceLabels` object contains selected Settings labels. Read `documents_list` with
+the same task ID and check `sourceTaskIds` on each result to distinguish selected
+sources from other attachments. This requires both schedule and Library access.
+Check provider access independently before retrieving anything.
 
 Read `documents_list` with `recordId`, `taskId` or `query` across title, type,
 folder and section. The metadata omits URLs, filenames, digests and file data.

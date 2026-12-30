@@ -110,3 +110,37 @@ test("only owners can change setup and old editors cannot silently discard conne
   assert.equal((await send(path,owner,{revision:latest.edition,plan:latest.plan,supportsConnections:true})).status,200);
   assert.equal((await read()).version,4);
 });
+
+test("task sources share only selected labels and protect Library links across editor versions",async t=>{
+  const {read,send,path,grant,tabs,write}=await setup(t);
+  const {plan,edition}=await read();
+  const labels={connectors:"Mail",sources:"Order log"};
+  plan.connections={connectors:"Mail · Private service",sources:"Order log · Other"};
+  plan.tasks[0].sourceLabels=labels;
+  plan.library.taskLinks[0].source=true;
+  assert.equal((await send(path,owner,{revision:edition,plan,supportsTaskSources:true})).status,200);
+  const saved=await read();
+  assert.equal(saved.version,8);
+  assert.equal(saved.plan.library.taskLinks[0].source,true);
+  assert.equal((await write(owner,saved)).status,409);
+  const email="schedule@example.org";
+  await grant(email,"contributor");
+  await tabs(email,["tasks"]);
+  const partial=await read(email);
+  assert.deepEqual(partial.plan.tasks[0].sourceLabels,labels);
+  assert.equal(partial.plan.connections,undefined);
+  assert.equal(partial.plan.library,undefined);
+  partial.plan.tasks[0].sourceLabels.connectors="Other";
+  assert.equal((await write(email,partial)).status,403);
+  delete partial.plan.tasks[0].sourceLabels;
+  partial.plan.tasks[0].notes="Revised";
+  assert.equal((await write(email,partial)).status,200);
+  const again=await read();
+  assert.equal(again.plan.tasks[0].notes,"Revised");
+  assert.deepEqual(again.plan.tasks[0].sourceLabels,labels);
+  assert.equal(again.plan.library.taskLinks[0].source,true);
+  delete again.plan.tasks[0].sourceLabels;
+  delete again.plan.library.taskLinks[0].source;
+  assert.equal((await send(path,owner,{revision:again.edition,plan:again.plan,supportsTaskSources:true})).status,200);
+  assert.equal((await read()).version,5);
+});

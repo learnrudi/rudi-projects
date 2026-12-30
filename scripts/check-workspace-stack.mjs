@@ -23,13 +23,17 @@ for(const name of ["src/tool-reference.mjs","src/workspace-documents.mjs","src/c
   assert.ok(index.inventory.files.some(f=>f.path===name),"Missing from the catalog inventory: "+name);
 }
 for(const name of ["mcp","initiative-actions","workspace","workspace-documents","owner-directory","team-table","tool-reference","task-manager","plan","workspace-tree","workflows","request-files","request-project","claude-attachment","file-preview","workflow-tools","workflow-panel","operation-work","surface","records","shell",
-  "task-board","work-calendar","delivery-review","access","filters","tabs","role","session","cloud-calendar","view","task-documents","library-layout","prerequisite-picker","overview"]){
+  "task-board","work-calendar","delivery-review","member-badges","weekly","serve","access","assignment","insights","timeline","filters","tabs","role","session","cloud-calendar","view","task-documents","library-layout","prerequisite-picker","overview"]){
   const file="src/"+name+".mjs";
   const source=name==="shell"?read(root,file).replace("../assets/rudi-wordmark.svg","./rudi-wordmark.svg"):read(root,file);
   assert.ok(source===read(stack,file),"Different implementations in "+file);
 }
 assert.equal(read(root,"src/workflow.css"),read(stack,"src/workflow.css"));
-for(const file of ["select.css","editor-toolbar.css","work-views.css","workspace.css","phone.css","template.html"]){
+for(const file of ["portfolio.mjs","portfolio.css"]){
+  assert.equal(read(root,"cloudflare/"+file),read(stack,"src/portfolio/"+file));
+}
+assert.equal(read(root,"scripts/examples.mjs").replaceAll('"../src/','"./'),read(stack,"src/examples.mjs"));
+for(const file of ["viewer.js","layout.css","role.css","task-documents.css","select.css","editor-toolbar.css","work-views.css","workspace.css","phone.css","template.html"]){
   assert.equal(read(root,"src/"+file),read(stack,"src/"+file));
 }
 assert.ok(read(root,"scripts/projects.mjs").replaceAll('"../src/','"./')===read(stack,"src/projects.mjs"),"Different CLI entry points");

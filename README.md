@@ -120,7 +120,9 @@ process. Start a run for each request. In **View runs**, check the results,
 retry blocked work or review a decision. A connected host such as Claude
 can run the same steps through MCP. The [workflow guide](SHARING.md#run-a-workflow-in-an-operation)
 includes an address example, staffing checks and recovery instructions.
-Local workflows require file format 6. Hosted workflows stay in their original
+Local workflows use file format 6, or 8 when a task has selected sources.
+Use an editor and plan finder that support format 8 before sharing those local files.
+Hosted workflows stay in their original
 workspace and are excluded from plan exports.
 
 ### Follow a request across Workspace
@@ -154,7 +156,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.42 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.43 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -248,7 +250,11 @@ only during authorized work. A profile grants no access or execution.
 
 ## Explore the examples
 
-In the public demo, select **Personal** to try personal tasks, projects and daily routines. They stay in this browser profile, where anyone using the profile can see them. They are excluded from Work and **Save online**. Select **Work** to return to the previous view. In an editable sample’s **Tasks** list, check a task to complete it or uncheck it to restore its previous status. Select the title to open the task sidebar.
+In [Personal](https://demo.workspace.learnrudi.com/workspace?personal), type a title under **My tasks** on the Overview and press Enter or **Add task**. Projects and routines are optional. Use **+ New** to start a task, project or daily routine. **My tasks** lists all tasks and routines, including completed ones. Daily routines reopen the next day. Personal entries stay in this browser profile, where anyone using it can see them. They are excluded from Work and **Save online**.
+
+Open [Personal projects](https://demo.workspace.learnrudi.com/workspace?personal#projects) and select a project name or **Gantt** for its timeline. Select **Tasks** for the same project’s task list. Both views use the Work editor and share dates, sections, notes and completion with the browser copy. A new project starts with a Tasks section. For older project tasks without dates, the chart starts them on the current day. Drag a bar or edit its dates in Task details. Standalone tasks stay in My tasks until you choose a project.
+
+Select **Work** to return to the previous view. In an editable sample’s **Tasks** list, check a task to complete it or uncheck it to restore its previous status. Select the title to open the task sidebar.
 
 [Try the public demo](https://demo.workspace.learnrudi.com/) without signing in. The homepage and [Workspace Overview](https://demo.workspace.learnrudi.com/workspace) show the same sample organization. Switch to **My work** to see assigned tasks and supervised AI teammates. Change the sample profiles under **Settings**. Choose **Portfolio** to browse Projects, Campaigns and Operations, **Team** to open a profile or **+ New** to start a browser draft. New drafts appear in the current tab’s Portfolio. Keep the draft URL or export a copy before closing the tab.
 
@@ -341,19 +347,19 @@ In the brief, **Domain** describes the work and **Plan tools** controls the avai
 
 For a social campaign created through the CLI or MCP, pass `"type":"campaign","domain":"Marketing","capabilities":["deliverables"]`. The `create` and `brief` commands accept `deliverables`, `outreach` or both in the array. New campaigns start with Deliverables. Older campaign files without explicit capabilities keep outreach. Open files that use these new fields in the updated editor.
 
-Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. Analytics groups work by assignee, role, section or people and agents. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
+Deliverables supports search, status and owner filters, and inline status changes. Open a completed task to record its completion date and review outcome. In Analytics, group work by assignee, section or responsibility. You can also compare people and AI teammates. Its completion chart uses planned finishes where actual dates are missing. The error rate counts reviewed completions only and excludes automatically completed parent tasks.
 
 On a project Overview, select the completion percentage to see task counts by status. Select a count to filter the schedule. **Up next** shows available work and handoffs. Blockers and deliverables awaiting review appear first under **Needs attention**. Select any row to open the item, or select a workstream to open its schedule.
 
-Open **Project brief** for the objective, exact dates, scope and success measure. **Resources** holds project links and a shortcut to project documents. Select **Edit brief** or the project title to change the dates. The default finish follows the starting month and covers three calendar months. Choosing **Project finish** saves a fixed date (the optional `endDate` in a brief). Select **Use three months** to return to the default. All scheduled tasks and milestones must fit. A finish that would leave one out is refused and nothing changes. Deliverable due dates are separate and can fall outside the range. Use **Fit project**, a preset, or a custom window to change the visible dates without moving work. When a bar in view depends on work outside the dates on screen, or that work depends on it, its row shows a count such as **1 linked ›**. The arrow points earlier or later. Hover for the names and dates. Filter by section, assignee, role and status in either schedule view. Matching subtasks keep their parent for context. Select **Clear** to restore the original tree.
+Open **Project brief** for the objective, exact dates, scope and success measure. **Resources** holds project links and a shortcut to project documents. Select **Edit brief** or the project title to change the dates. The default finish follows the starting month and covers three calendar months. Choosing **Project finish** saves a fixed date (the optional `endDate` in a brief). Select **Use three months** to return to the default. All scheduled tasks and milestones must fit. A finish that would leave one out is refused and nothing changes. Deliverable due dates are separate and can fall outside the range. Use **Fit project**, a preset, or a custom window to change the visible dates without moving work. When a bar in view depends on work outside the dates on screen, or that work depends on it, its row shows a count such as **1 linked ›**. The arrow points earlier or later. Hover for the names and dates. Filter by section, assignee and status in either schedule view. Matching subtasks keep their parent for context. Select **Clear** to restore the original tree.
 
-Select a task title for details. **Role** changes the job on that task. Pick a role, enter a custom one or choose **No role**. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent shows **In progress** when some subtasks are done and **Done** when all are done. Use **Apply** to save each change. Neither assignments nor roles grant account permissions or run an agent.
+Select a task title for details. **Assigned to** changes the human or agent (◇) doing the work. Choose **Unassigned** to leave it open. When replacing one of several people, everyone else stays assigned. **Status** in Tasks changes progress. A parent shows **In progress** when some subtasks are done and **Done** when all are done. Use **Apply** to save each change. Edit a person’s or AI teammate’s **Role** on **Team**. Assignments and roles never grant account permissions or run an agent.
 
-When the window narrows or you use a touchscreen, open **View options** beside the dates or task count to search, filter work or expand and collapse sections. On phones, the same panel includes range and scale controls and **Show detailed rows** for roles, repeat schedules and sources. In an operation’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
+When the window narrows or you use a touchscreen, open **View options** beside the dates or task count to search, filter work or expand and collapse sections. On phones, the same panel includes range and scale controls and **Show detailed rows** for repeat schedules and longer source names. In an operation’s Gantt view, change weeks above the chart. When space is tight, open the week menu and choose **Go to date**. Swipe the tab row to reach more views. In **Library**, select a file title to preview it. Use the row chevron for filing and edit actions.
 
 Each section in Gantt and Tasks shows how many tasks are done, even when collapsed. The count includes subtasks, follows the selected week in an operation and stays the same when you filter rows. A check appears when every task in a nonempty section is done.
 
-The filter bar only changes the rows in view. **All statuses** removes the status filter. Rows marked **Parent** show where a matching subtask belongs. The role filter uses the work item's role and excludes account permissions.
+The filter bar only changes the rows in view. **All statuses** removes the status filter. Rows marked **Parent** show where a matching subtask belongs.
 
 In **Team**, open a person and choose **Permissions**. Use **Hide all** and select the few tabs they need, or **Show all** to make every available tab visible. Newly visible tabs start at View. Existing Edit choices stay in place. Save to apply the changes. In a portable editor, **Save profile** changes only the preview. A host with individual access controls saves permissions separately for the signed-in account.
 
@@ -437,6 +443,14 @@ See [Shared editing](SHARING.md) for private workspace selection, scoped CLI com
 
 The [managed editor guide](MANAGED-TASKS.md) documents an earlier RUDI Cloud adapter. The current hosted product uses [Cloudflare Workers, Access, D1 and R2](CLOUDFLARE.md). Local CLI and MCP commands work on the configured plan folder.
 
+## Task data sources
+
+Open a task and choose **Data sources → + Add**. Select any mix of the initiative’s Settings labels and Library items, or choose **Clear all**. Choose **Apply** and save the task. Selected labels are visible to people who can see the task. They grant no provider access. A selected Library item also appears in Links or Documents for people with Library access. Clearing its source designation keeps the attachment. Unlinking it removes both relationships.
+
+Operations show the column by default. In any initiative, use **More → Customize tabs → My work views → Show Data sources in the task list**. When the column is hidden, add the first source under **Task details**. Compact phone rows show a single line when a source is selected.
+
+An authorized agent can read the selected connector and data source labels in the task’s `sourceLabels` and check `sourceTaskIds` on Library results filtered by task ID. The labels stay on the task if Settings later changes. Library references follow the item by ID.
+
 ## Workspace branding and Library
 
 In **Tasks** and **Gantt**, a paperclip beside a task name shows how many Library files and links are attached to that task. Select the paperclip to see the linked documents, preview a file or open a link. Select the title to open the full task. Subtasks have their own counts.
@@ -453,7 +467,7 @@ In **Library**, use the paperclip filter to choose **Linked to tasks**, **Not li
 
 In **Library**, open a file or link’s three-dot menu and choose **Assign to tasks**. Search by task, section or assignee. Current assignments appear first. Check or uncheck tasks, then choose **Save changes**. Clearing every checkbox leaves the item in the Library.
 
-Open linked files in the task drawer. In Library List or Grid view, choose a related task to open it. Both tabs must be visible to see the relationship and both must be editable to change it. A document can belong to several tasks. Unlinking or deleting a task keeps the document in the Library. Removing the document clears all its task links. New GitHub merge imports link each pull request to its corresponding task.
+Open linked files in the task drawer. In Library List or Grid view, select the task count beside a document. A single task opens directly. For several tasks, choose one from the list. Operations show the date of each occurrence. Both tabs must be visible to see the relationship and both must be editable to change it. A document can belong to several tasks. Unlinking or deleting a task keeps the document in the Library. Removing the document clears all its task links. New GitHub merge imports link each pull request to its corresponding task.
 
 Task links require format 4, or format 5 when initiative connection labels are present. Update all editors, hosted workspaces and CLI installations to 0.9.16 or later before linking documents. Existing files have no inferred links. Connection labels require 0.9.19 or later even after the last document is unlinked.
 
@@ -565,7 +579,7 @@ Private editable copies include links. Reviewed schedule exports omit them. Upda
 
 **Tasks** offers **List** and **Board**. Search or filter once, then switch views to review the same work. Open a card for the task sidebar. To change status, drag a card or choose a status on the card. Check outstanding requirements and record milestone outcomes in the task. The arrow beside **+ Task** offers sections, milestones and meetings.
 
-**More → Customize tabs → My work views** lets you enable **Calendar** and choose a starting view for this initiative in this browser. Month and Week use the full calendar width. Select a date or **+ more** to open that day’s sidebar. Select a task title directly to see its details. Use **Back to day** to return to the list or **Escape** to return to the grid. Editors can add tasks and meetings on the selected date. Agenda keeps the full list. Select **Meetings only** to narrow the results. On phones, open **View options** for these controls. Tasks and Calendar share access. Choose **All dates** to clear a date restriction. Gantt also offers **Auto zoom** and **Fit to screen**.
+The public examples include **Calendar** by default. **More → Customize tabs → My work views** lets you enable **Calendar** and choose a starting view for this initiative in this browser. Month and Week use the full calendar width. Select a date or **+ more** to open that day’s sidebar. Select a task title directly to see its details. Use **Back to day** to return to the list or **Escape** to return to the grid. Editors can add tasks and meetings on the selected date. Agenda keeps the full list. Select **Meetings only** to narrow the results. On phones, open **View options** for these controls. Tasks and Calendar share access. Choose **All dates** to clear a date restriction. Gantt also offers **Auto zoom** and **Fit to screen**.
 
 In **Deliverables**, search or filter by status, owner and due date. Open the title to review the output and acceptance criteria. An exact output URL can connect a visible Library link and its tasks, or a link in task Notes. Related file previews require Library access. Editors can choose a Library link and use **Accept deliverable** to save an acceptance.
 

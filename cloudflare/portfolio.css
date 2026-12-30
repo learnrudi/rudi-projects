@@ -24,7 +24,12 @@
 }
 /* Portfolio rows pair workstream or dates with status in the schedule column. */
 @media screen and (min-width:681px) {
-  #schedule #chart {--people:clamp(180px,21vw,270px)}
+  /* Keep the same start of the date axis when switching between an initiative and Portfolio. */
+  #schedule #chart {
+    --summary-width:clamp(164px,20vw,230px);
+    --axis:calc(var(--task-col) + var(--people) - var(--summary-width)) var(--summary-width) minmax(0,1fr)
+  }
+  #chart .job .workstreamLabel {overflow-wrap:anywhere}
   #chart :is(.axislead,.job .lead) {grid-template-columns:54% 46%}
 }
 @media screen and (max-width:680px) {

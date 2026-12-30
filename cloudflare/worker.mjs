@@ -86,6 +86,14 @@ async function save(request,env,actor,project,tabs){
     // Merge only the writable schedule into the complete plan, preserving hidden records.
     const full=JSON.parse(project.document);
     if(full.library)full.library=retainTaskLinks(full.library,edited);
+    // Only the owner can choose from private Settings. An older contributor
+    // editor may omit a selection, but cannot erase or replace it.
+    const labels=new Map(full.tasks.map(task=>[task.id,task.sourceLabels]));
+    for(const task of edited){
+      const original=labels.get(task.id);
+      if(task.sourceLabels&&JSON.stringify(task.sourceLabels)!==JSON.stringify(original))return reply(403);
+      if(original)task.sourceLabels=original;
+    }
     const tasks=keepPrerequisites(full.tasks,edited,false);
     if(!tasks)return reply(403);
     try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch{return reply(400)}

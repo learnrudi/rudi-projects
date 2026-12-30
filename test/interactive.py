@@ -70,7 +70,7 @@ def check(page, pilot, roadmap):
     assert page.locator(".contextOnly .parentContext").is_visible()
     assert page.locator(".contextOnly .assigneeLabel").is_hidden()
     page.locator("#filter").select_option(label="Recruitment")
-    page.get_by_label("Filter by role").select_option(label="Research assistant")
+    assert not page.get_by_label("Filter by role").count()
     page.get_by_label("Filter by status").select_option(label="Done")
     assert page.locator("#noMatches").is_visible()
     page.get_by_label("Filter by status").select_option(label="In progress")
@@ -225,7 +225,7 @@ def check(page, pilot, roadmap):
     for width in (1340, 838, 390, 320):
         page.set_viewport_size({"width": width, "height": 760})
         if width==390:
-            assert first.locator(".roleLabel").is_hidden()
+            assert not first.locator(".roleLabel").count()
             page.locator("#viewOptions").click()
             page.get_by_label("Show detailed rows").check()
             page.locator(".sheetTitle button").click()
@@ -234,20 +234,19 @@ def check(page, pilot, roadmap):
             if width>=681:
                 assert page.locator(".axislead").is_visible()
                 assert first.locator(".lead").bounding_box()["x"]>=first.locator(".name").bounding_box()["width"]
-            role=first.locator(".roleLabel")
             person=first.locator(".assigneeLabel")
+            assert first.locator(".lead > *").count()==1
+            assert "Program director" not in first.inner_text()
+            assert "Program director" not in first.locator("button.name,button.taskTitle").get_attribute("aria-label")
             if width<=680:
-                for field,label in [(role,"Role"),(person,"Assigned to")]:
-                    assert label in field.evaluate("e=>getComputedStyle(e,'::before').content")
-            a,b=role.bounding_box(),person.bounding_box()
-            assert a["x"]+a["width"]<=b["x"]+1 and abs(a["y"]-b["y"])<2
-            role.click()
-            roles=page.get_by_role("dialog",name="Change role")
-            assert roles.is_visible() and "Learning design" in roles.inner_text()
-            assert "Iris Chen" not in roles.inner_text() and "Project owner" not in roles.inner_text()
-            page.keyboard.press("Escape")
+                assert "Assigned to" in person.evaluate("e=>getComputedStyle(e,'::before').content")
+            else:
+                assert page.locator(".axislead").inner_text()=="Assigned to"
             first.locator(".name").click()
             assert panel.locator(".taskEditor").is_visible()
+            panel.locator(".taskDetails > summary").click()
+            assert not panel.get_by_label("Role",exact=True).count()
+            assert panel.get_by_label("Assigned to",exact=True).input_value()=="Iris Chen"
             page.keyboard.press("Escape")
             first.locator(".assigneeLabel").click()
             picker=page.get_by_role("dialog",name="Assign work")
@@ -265,22 +264,20 @@ def check(page, pilot, roadmap):
     first.locator(".assigneeLabel").press("Enter")
     picker.get_by_role("button",name="Scout",exact=True).click()
     picker.get_by_role("button",name="Apply").click()
-    assert first.locator(".roleLabel").inner_text()=="Program director"
     assert first.locator(".badge").inner_text()=="Done"
     page.locator("#viewOptions").click()
-    role_menu=page.get_by_label("Filter by role")
-    assert "Contributor" not in role_menu.inner_text() and "Project owner" not in role_menu.inner_text()
-    role_menu.select_option(label="Research assistant")
-    assert not first.is_visible(), "A member profile must not override the task role"
+    assert not page.get_by_label("Filter by role").count()
+    menu=page.get_by_label("Filter by assignee")
+    menu.select_option(label="Iris Chen")
+    assert not first.is_visible()
+    menu.select_option(label="Scout")
+    assert first.is_visible()
     page.locator(".taskFilters button").click()
     page.locator(".sheetTitle button").click()
-    first.locator(".roleLabel").click()
-    roles.get_by_label("Custom role").fill("Research lead")
-    roles.get_by_role("button",name="Apply").click()
     assert first.locator(".assigneeLabel").inner_text()=="Scout"
     first.locator(".badge").click()
     state=page.get_by_role("dialog",name="Change status")
-    assert "Scout" not in state.inner_text() and "Research lead" not in state.inner_text()
+    assert "Scout" not in state.inner_text() and "Program director" not in state.inner_text()
     state.get_by_role("button",name="Blocked",exact=True).click()
     state.get_by_role("button",name="Apply").click()
     assert first.locator(".badge").inner_text()=="Blocked"
@@ -295,18 +292,19 @@ def check(page, pilot, roadmap):
     page.locator('[data-task="t2"] .badge').click()
     assert state.get_by_role("button",name="Planned",exact=True).is_disabled()
     page.keyboard.press("Escape")
-    print("PASS independent role, assignee and status changes, filters and parent completion")
+    print("PASS independent assignee and status changes, filters and parent completion")
     page.reload()
     page.locator("#ganttTab").click()
-    assert first.locator(".roleLabel").inner_text()=="Research lead"
+    assert not first.locator(".roleLabel").count()
     assert first.locator(".agentName").inner_text()=="Scout"
     assert first.locator(".badge").text_content()=="Blocked"
     first.locator(".assigneeLabel").click()
     picker.get_by_role("button",name="Unassigned",exact=True).click()
     picker.get_by_role("button",name="Apply").click()
-    assert first.locator(".roleLabel").inner_text()=="Research lead"
+    assert not first.locator(".roleLabel").count()
     assert first.locator(".assigneeLabel").inner_text()=="Unassigned"
     page.locator("#teamTab").click()
+    assert "Program director" in page.locator("#team").inner_text()
     for label,count in [("Agent",1),("Human",4),("",5)]:
         page.get_by_label("Filter by team type").select_option(label)
         assert page.locator("#team .member:visible").count()==count
@@ -317,7 +315,7 @@ def check(page, pilot, roadmap):
             assert page.locator("#panel .memberFacts").get_by_text("Miles Reed",exact=True).is_visible()
             page.keyboard.press("Escape")
             assert page.locator("#team .member:visible progress").is_visible()
-    print("PASS agent assignment, role-only work, roster filtering and supervision")
+    print("PASS agent assignment, Team roles, roster filtering and supervision")
     page.locator("#libraryTab").click()
     page.get_by_label("Options for Cohort brief").click()
     page.get_by_label("File Cohort brief under").select_option(label="Recruitment")

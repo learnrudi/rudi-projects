@@ -11,7 +11,7 @@ test("the public project snapshot separates merged work, supervised agents and t
   assert.deepEqual(humans.map(m=>[m.name,m.access.role]),[["Brandon Z. Hoff","owner"]]);
   const agents=plan.team.filter(m=>m.type==="agent");
   assert.ok(agents.length>0&&agents.every(a=>a.supervisor===humans[0].name&&!a.access));
-  assert.ok(plan.tasks.every(t=>plan.team.some(m=>m.name===t.assignee&&m.role===t.lead)));
+  assert.ok(plan.tasks.every(t=>!t.lead&&plan.team.some(m=>m.name===t.assignee&&m.role)));
   const merged=plan.tasks.filter(t=>t.id.startsWith("pr-"));
   assert.equal(merged.length,17);
   const docs=plan.library.items.filter(item=>item.type==="Pull request");

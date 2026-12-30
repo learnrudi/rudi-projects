@@ -172,11 +172,15 @@ redaction and preserved file digests. Use no production records or runs.
 Record the accepted commit for each repository and the exact installed versions
 on each authorized machine separately. Check `rudi-workspace --help initiatives create`, `rudi-workspace --help documents`
 and the host’s MCP tool list after installation. Confirm the current plan finder
-recognizes formats 1 through 6 and that it rejects unknown formats. Confirm the
+recognizes formats 1 through 6 and 8 and that it rejects unknown and demo-only formats. Confirm the
 four operator skills and any host-specific wrappers separately. For a host
 finder limited to formats 1–5, review the [format 6 compatibility patch](../tools/plan-finder-format-6.patch)
 against that host's `locate.py` before installation. Verify a synthetic
 Operation with workflows and runs, an incompatible type and an unknown version.
+For a finder supporting format 6, review the [task sources patch](../tools/plan-finder-format-8.patch)
+before installing a writer that saves format 8. Test Settings-only and
+Library-only selections, workflows with selections, empty selections and
+rejection of formats 7 and 9. Keep unmodified finders away from format 8 files.
 Retain all existing ownership and folder checks. Keep the
 original-workspace check, legacy aliases and private routing rules intact.
 

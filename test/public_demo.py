@@ -685,6 +685,7 @@ def check_isolation(browser,files,first):
 
 def check_company_editor(page,slug):
     find=page.locator
+    expect(find("#calendarTab")).to_be_visible()
     page.locator("#listTab").click()
     if slug=="archwell":
         find("#weekStart").select_option("")

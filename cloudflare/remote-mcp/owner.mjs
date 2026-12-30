@@ -19,7 +19,7 @@ import {contentReads,contentWrites,extendedReads} from "./owner-content.mjs";
 import {inboxFields} from "./owner-team.mjs";
 
 // The Owner Worker ships independently of the installed Workspace stack.
-const ownerVersion="0.9.41";
+const ownerVersion="0.9.42";
 const host="https://workspace-mcp.learnrudi.com";
 const aliases={projects_list:"initiatives_list",projects_read:"initiatives_read",projects_team:"teams_list",
   projects_tasks:"tasks_list",projects_report:"initiatives_report",projects_documents:"documents_list"};
@@ -75,7 +75,7 @@ function createServer(route,writer){
     }
     if(key==="projects_tasks"){
       const commentOffset=z.int().min(0).max(1000000).optional().describe("Earlier comments, from nextCommentOffset on an exact owner task.");
-      register("tasks_list",description+" Writable RUDI tasks include dependencies and readiness. Pass taskId for notes and the latest five comments.",
+      register("tasks_list",description+" Writable RUDI tasks include dependencies and readiness. Pass taskId for notes, selected sourceLabels and the latest five comments. Check documents_list with taskId for permitted Library sources. Labels grant no access.",
         {...selector,...fields,id,commentOffset},true,args=>route(key,args));
       continue;
     }
