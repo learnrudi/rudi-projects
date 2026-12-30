@@ -35,7 +35,6 @@ function settingsSection(event,open){
   function dispose(){
     controller.abort();
     stop?.();
-    if(history.state?.settingsSection)history.back();
   }
   function returnToSettings(){
     dispose();
@@ -64,9 +63,11 @@ function settingsSection(event,open){
   panel.addEventListener("close",()=>{
     if(!panel.open||!back.isConnected)dispose();
   },{signal});
-  // A same-document entry keeps browser Back inside the current initiative.
+  // Reuse one same-document entry. A history traversal during dialog close
+  // can abort an immediate reload or undo a newly saved tab selection.
   function remember(){
-    try{history.pushState({...history.state,settingsSection:true},"")}
+    if(history.state?.settingsReturn)return;
+    try{history.pushState({...history.state,settingsReturn:true},"")}
     catch{ /* The visible Back control also works in restricted file previews. */ }
   }
   remember();
