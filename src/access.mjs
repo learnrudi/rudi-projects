@@ -90,7 +90,7 @@ function projectAccessSettings(){
     item.setAttribute("aria-describedby",detail.id);
   }
   link("Dates & brief","Schedule, objective and success measure",showProject);
-  link("Customize tabs","Work views, opening view and shared tabs",customizeTabs);
+  link("Customize tabs","Show, reorder and choose the opening tab",customizeTabs);
   link("Branding","Name, logo and colors",workspaceSettings);
   link("Task Manager","Read-only report of progress, blockers and handoffs",openManager);
   connectionSummary(content,event=>settingsSection(event,connectionSettings));

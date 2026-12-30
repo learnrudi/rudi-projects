@@ -26,6 +26,11 @@ the Branding preview and direct shortcuts. Reload immediately after saving
 and verify the saved change. Repeated visits should reuse one history entry. Verify that the Activity log hint
 appears only for hosted owners with the log enabled.
 
+Run `python3 -B test/tabs.py` for all three initiative types. Verify that
+Overview and Team can move or hide, Open first follows visible tabs, an empty
+navigation is rejected and personal choices leave shared records intact.
+Check fresh opens, direct links, unavailable storage and restricted previews.
+
 ## Hosted web builds
 
 Follow [localhost, automatic staging and production approval](web-staging.md).
