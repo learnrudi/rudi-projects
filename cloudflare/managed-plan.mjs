@@ -1,5 +1,5 @@
-import {hasWorkView,visibleDocument} from "./permissions.mjs";
-import {keepPrerequisites} from "../src/prerequisites.mjs";
+import {hasWorkView} from "./permissions.mjs";
+import {alignMemberSections,memberDocument,mergeMemberTasks} from "./member-tasks.mjs";
 import {retainTaskLinks} from "../src/plan.mjs";
 import {decompose} from "./storage.mjs";
 
@@ -8,13 +8,14 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // Merge into the server copy, retaining private workflow, access and source data.
 export async function managedPlan(project,tabs,next,online=false){
   const plan=JSON.parse(project.document);
-  const visible=JSON.parse(visibleDocument(project.document,tabs));
+  const visible=JSON.parse(memberDocument(project.document,tabs));
   const input=JSON.parse(next.document);
   const allowed=new Set();
   if(tabs.includes("overview"))for(const key of ["name","month","endDate","objective","strategy","target","links"])allowed.add(key);
   if(tabs.includes("team"))allowed.add("team");
   if(tabs.includes("library"))allowed.add("library");
   if(hasWorkView(tabs)){
+    alignMemberSections(plan,visible,input);
     allowed.add("tasks");
     allowed.add("sections");
   }
@@ -22,13 +23,8 @@ export async function managedPlan(project,tabs,next,online=false){
     if(same(input[key],visible[key]))continue;
     if(!allowed.has(key))return;
     if(key==="tasks"){
-      const tasks=keepPrerequisites(plan.tasks,input.tasks,false);
+      const tasks=mergeMemberTasks(plan.tasks,input.tasks);
       if(!tasks)return;
-      const sources=new Map(plan.tasks.map(t=>[t.id,t.sourceLabels]));
-      for(const task of tasks){
-        if(task.sourceLabels&&!same(task.sourceLabels,sources.get(task.id)))return;
-        if(sources.get(task.id))task.sourceLabels=sources.get(task.id);
-      }
       plan.tasks=tasks;
       continue;
     }
@@ -41,9 +37,13 @@ export async function managedPlan(project,tabs,next,online=false){
         existing.access=person.access;
       }
     }
-    if(key==="library"&&!hasWorkView(tabs)&&plan.library?.taskLinks){
-      if(!input.library)return;
-      input.library.taskLinks=plan.library.taskLinks;
+    if(key==="library"&&plan.library?.taskLinks){
+      const shared=new Set(visible.tasks.map(t=>t.id));
+      const hidden=plan.library.taskLinks.filter(link=>!shared.has(link.taskId));
+      if(hidden.length){
+        if(!input.library)return;
+        input.library.taskLinks=[...input.library.taskLinks??[],...hidden];
+      }
     }
     if(input[key]===undefined)delete plan[key];
     else plan[key]=input[key];

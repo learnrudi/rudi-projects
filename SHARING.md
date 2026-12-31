@@ -132,6 +132,13 @@ or use the native RUDI Owner `tasks_list` with `retired: true` or an exact
 current revision and verify the saved history. A priority or retirement record
 uses file format 10. Upgrade all participating readers and writers before use.
 
+On the web, only the initiative owner can retire or restore a task. Open
+the task and choose **Retire task**. To restore it, choose **Show retired**
+in the status filter and open the task. Other members and tab previews
+see active tasks only. When a task returns, its retirement history stays
+private. Editors can still change priority where they can edit tasks.
+If an older editor reports a conflict, reopen the latest plan before editing.
+
 ### Sections and subtasks
 
 Use RUDI Workspace 0.6.0 or later for every writer before using hierarchy.

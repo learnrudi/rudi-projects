@@ -166,3 +166,20 @@ An unexpected active version, occupied name, changed access policy or
 receipt mismatch requires investigation before any further change. Never
 restore a database, remove a bucket, change an Access grant or modify a
 portal to roll this back.
+
+### Moving the monitored web app from 0.9.51 to 0.9.52
+
+Keep the minute trigger running. Verify the last healthy check and the
+existing delivery receipt. For this transition only, plan and approve
+`capture-retained` before promotion. It checks the old live module pair,
+version and bindings against the retained release and both publisher records.
+The clean main and staging checks still apply to the new build. Confirm
+capture mode without a mail binding. Promote using the ordinary publisher,
+then use `capture` and the two fresh checks above before `deliver` with
+`resumeVerifiedPair: true`. Verify two more scheduled checks. No new exercise.
+
+If promotion stops with the previous web version still active, verify the
+publisher records first. Use `capture-retained` again if needed, then
+`deliver-retained` with the same confirmation fields and two-check rules.
+Both actions require an intact schedule and the original verified pair.
+Stop on any mismatch. Neither action changes web traffic or starts a trigger.

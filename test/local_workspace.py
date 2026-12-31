@@ -32,7 +32,8 @@ def review_saved_file(page, origin, kind):
     page.get_by_role("button", name="Save private copy").click()
     link = page.get_by_role("link", name="Open project")
     expect(link).to_be_visible()
-    page.goto(origin+link.get_attribute("href")+"#task-brief")
+    url = origin+link.get_attribute("href")
+    page.goto(url+"#task-brief")
     panel = page.locator("#panel")
     expect(panel.locator(".taskPosition")).to_have_text("1 of 2")
     panel.get_by_role("button", name="Preview Outline").click()
@@ -61,6 +62,42 @@ def review_saved_file(page, origin, kind):
     panel.get_by_role("button", name="Back to project settings").click()
     expect(panel.get_by_role("button", name="Task Manager")).to_be_focused()
     assert not requests, requests
+    review_retirement(page, url)
+
+
+def review_retirement(page, url):
+    panel = page.locator("#panel")
+    page.goto(url+"#task-brief")
+    page.reload()
+    panel.get_by_role("button", name="Retire task", exact=True).click()
+    panel.get_by_label("Reason", exact=True).fill("Private reason")
+    panel.get_by_label("Retired by", exact=True).fill("Sample owner")
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url == url) as saved:
+        panel.locator(".saveEdit").click()
+    assert saved.value.ok
+    page.goto(url+"/preview/1")
+    expect(page.locator(".boardTitle")).to_have_count(1)
+    expect(page.locator('option[value="retired"]')).to_have_count(0)
+    assert "Private reason" not in page.content()
+    page.goto(url+"#tasks")
+    page.locator("#listTab").click()
+    menu = page.get_by_role("combobox", name="Filter by status", include_hidden=True)
+    if not menu.is_visible():
+        page.locator("#viewOptions").click()
+    menu.select_option("retired")
+    panel.get_by_role("button", name="brief", exact=True).click()
+    expect(panel).to_contain_text("Private reason")
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url == url) as saved:
+        panel.get_by_role("button", name="Restore task", exact=True).click()
+    assert saved.value.ok
+    page.goto(url+"/preview/3#task-brief")
+    expect(panel).to_contain_text("brief")
+    expect(panel.get_by_role("button", name="Retire task")).to_have_count(0)
+    expect(panel.get_by_text("Retirement history", exact=True)).to_have_count(0)
+    assert "Private reason" not in page.content()
+    page.goto(url+"#task-brief")
+    panel.get_by_text("Retirement history", exact=True).click()
+    expect(panel).to_contain_text("Private reason")
 
 
 try:

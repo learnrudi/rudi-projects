@@ -46,6 +46,8 @@ function drawTaskSources(){
 let chosenWeek;
 let scopedPlan;
 
+let allowTaskCopy;
+
 // Follow local Mondays without changing a week the user explicitly selected.
 let followingWeek=monday(localDay());
 let rolloverTimer;
@@ -78,7 +80,7 @@ function selectWeek(value){
 
 // Materialize only the week being edited. A preview, timer or week change never saves a plan.
 function editableWeek(){
-  return scheduledWeek(plan,chosenWeek);
+  return scheduledWeek(plan,chosenWeek,allowTaskCopy);
 }
 function editorWindow(){
   if(plan.type!=="role"){
@@ -92,7 +94,7 @@ function editorWindow(){
     const dates=activeTasks(plan.tasks).map(t=>t.start).concat(plan.deliverables.map(d=>d.due)).filter(d=>d&&d>=first).sort();
     chosenWeek=monday(today>=first?today:dates[0]||first);
   }
-  scopedPlan=roleWindow(plan,chosenWeek);
+  scopedPlan=roleWindow(plan,chosenWeek,allowTaskCopy);
   scopedPlan={...scopedPlan,tasks:activeTasks(scopedPlan.tasks)};
   return scopedPlan;
 }
