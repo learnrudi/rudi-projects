@@ -11,7 +11,7 @@ export const prior="825cdbd4-76a3-4dcd-87f7-e1fbbc213492";
 export const previousBuild="86d608b128075668e1564df3f9e24d1ab72404f8274244bac1a0209b29db7a52";
 export const reviewedBuild="f3f2b01e9393f84083afd8f29fa2a9079d304f9115c25d900a52a0ee72dc4f6d";
 
-export async function releaseOwner({operator,target,bindings,recheck,mode,additions=[],prepare,restore,baseline={id:prior,digest:previousBuild}},probe=discovery){
+export async function releaseOwner({operator,target,bindings,recheck,mode,additions=[],prepare,restore,recovery,baseline={id:prior,digest:previousBuild}},probe=discovery){
   if(target.worker!=="rudi-workspace-mcp-owner"||target.host!=="workspace-mcp.learnrudi.com")
     throw Error("Unexpected owner destination.");
   const {api}=operator,root="/workers/scripts/"+target.worker;
@@ -30,6 +30,10 @@ export async function releaseOwner({operator,target,bindings,recheck,mode,additi
   };
   const entry={operator,target,root,config,previousConfig,previous:before,state:{workerTag:live.tag},
     build:reviewedBuild,save:({releaseVersion,build})=>console.log("Verified owner release.",{releaseVersion,build})};
+  if(recovery){
+    entry.beforeRollback=recovery.beforeRollback;
+    entry.afterRollback=()=>verify(before,live.tag,previousConfig);
+  }
   if(live.id!==before){
     await verify(live.id,live.tag,config);
     if(!Buffer.from(await api(root,{binary:true})).includes(Buffer.from(source)))throw Error("Unexpected owner source.");
@@ -42,6 +46,7 @@ export async function releaseOwner({operator,target,bindings,recheck,mode,additi
     verifyBindings(retained.resources.bindings,previousConfig.bindings);
     await requireVersion(entry,live.id);
     if(restore)await restore();
+    if(recovery)await recovery.beforeRollback();
     await requireVersion(entry,live.id);
     await api(root+"/deployments",{method:"POST",body:{strategy:"percentage",versions:[{version_id:before,percentage:100}]}});
     await verify(before,retained.resources.script.etag,previousConfig);
@@ -53,9 +58,10 @@ export async function releaseOwner({operator,target,bindings,recheck,mode,additi
   if(mode==="--verify-mcp-owner")throw Error("Candidate is not active.");
   if(mode!=="--update-mcp-owner")return;
   if(prepare)await prepare();
-  const version=await stageVersion(entry,source);
+  const upload=recovery?null:await stageVersion(entry,source);
   // A new upload changes the scripts catalog even before promotion. Recheck
   // the actual traffic target, policy, bindings and hostname after upload.
   await verify(before,live.tag,previousConfig);
+  const version=recovery?await recovery.resume(config):upload;
   await promote(entry,source,version,tag=>verify(version,tag,config));
 }
