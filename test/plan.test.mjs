@@ -123,3 +123,51 @@ test("same browser restores edits only for this path and copy and refuses to ove
   assert.equal(stale.save(empty),false);
   assert.equal(app.planStore(()=>{throw Error()},"a","x").save(empty),false);
 });
+
+test("retirement keeps evidence, dependencies, assignments and links through restore",()=>{
+  const first={...item,notes:"Keep the brief",priority:"High",status:"In progress",
+    comments:[{at:"2028-01-01T12:00:00.000Z",text:"Original review"}]};
+  const plan=app.validatePlan({...empty,tasks:[first,{...item,id:"new"}],
+    library:{items:[{id:"source",title:"Reference",url:"https://example.org/"}],folders:[],taskLinks:[{taskId:first.id,documentId:"source"}]}});
+  const input={retireReason:"Combined work",retiredBy:"Rae",replacementId:"new"};
+  for(const bad of [{retireReason:" "},{retiredBy:""},{replacementId:"gone"},{replacementId:item.id}])
+    assert.throws(()=>app.changeRetirement(plan,item.id,{...input,...bad}));
+  const retired=app.changeRetirement(plan,item.id,input);
+  const raw=app.encodePlan(retired,"spring");
+  assert.equal(JSON.parse(raw).version,10);
+  assert.throws(()=>app.decodePlan(JSON.stringify({...JSON.parse(raw),version:1})),/planning/);
+  const saved=app.decodePlan(raw).plan;
+  assert.equal(saved.tasks[0].retired.replacementId,"new");
+  assert.deepEqual(app.memberTasks(saved,"Rae").map(t=>t.id),["new"]);
+  assert.equal(app.analytics(saved).tasks["In progress"],0);
+  assert.throws(()=>app.updateTask(saved,{...first,notes:"replace"}),/Restore/);
+  assert.throws(()=>app.removeTask(saved,"new"),/Restore/);
+  assert.throws(()=>app.removeTask(saved,item.id),/Restore/);
+  assert.throws(()=>app.changeRetirement(saved,item.id,input));
+  assert.throws(()=>app.changeRetirement(saved,"new",{restore:true}));
+  const restored=app.changeRetirement(saved,item.id,{restore:true});
+  const {retirementHistory,...original}=restored.tasks[0];
+  assert.deepEqual(original,plan.tasks[0]);
+  assert.deepEqual(restored.library,plan.library);
+  assert.equal(retirementHistory[0].reason,input.retireReason);
+  assert.equal(retirementHistory[0].by,"Rae");
+  assert.ok(retirementHistory[0].restoredAt);
+  assert.deepEqual(app.decodePlan(app.encodePlan(restored,"spring")).plan,restored);
+});
+
+test("retired subtasks leave rollups, blockers and sibling links intact",()=>{
+  const child={...item,id:"open",parentId:item.id};
+  const plan=app.validatePlan({...empty,tasks:[item,child,{...child,id:"closed",status:"Done"},{...item,id:"other",needs:["open"]}]});
+  const input={retireReason:"Scope change",retiredBy:"Rae"};
+  const retire=(p,id)=>app.changeRetirement(p,id,input);
+  assert.throws(()=>retire(plan,item.id),/subtasks/);
+  assert.throws(()=>retire(plan,"open"),/dependent/);
+  const next=retire(app.updateTask(plan,{...plan.tasks[3],needs:[]}),"open");
+  assert.equal(next.tasks[0].status,"Done");
+  assert.throws(()=>app.updateTask(next,plan.tasks[3]),/retired/);
+  const restored=app.changeRetirement(next,"open",{restore:true});
+  assert.equal(restored.tasks[0].status,"In progress");
+  const all=retire(retire(next,"closed"),item.id);
+  assert.throws(()=>app.changeRetirement(all,"open",{restore:true}),/parent/);
+  assert.equal(app.dropsSavedFields(all,{plan:empty}),true);
+});

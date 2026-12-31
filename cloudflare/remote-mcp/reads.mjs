@@ -1,9 +1,10 @@
+import {activeTasks} from "../../src/display.mjs";
 import {availableTabs,effectiveTabs,hasSchedule} from "../permissions.mjs";
 import {overviewFields} from "../workspace-summary.mjs";
 
 const pick=(row,fields)=>Object.fromEntries(fields.filter(k=>typeof row[k]==="string").map(k=>[k,row[k]]));
 const titleFields=["name","month","endDate"];
-const taskFields=["id","name","status","start","end","kind","parentId","group"];
+const taskFields=["id","name","status","start","end","kind","parentId","group","priority"];
 const memberFields=["name","type","role","teamGroup","supervisor","skills","responsibilities"];
 
 // The caller supplies a row selected by verified email, partition, active plan and
@@ -17,11 +18,13 @@ export function projectView(row){
   const schedule=hasSchedule(tabs),team=tabs.includes("team"),library=tabs.includes("library");
   const summary={id:row.id,type,...pick(plan,titleFields),role:row.role};
   const overview=tabs.includes("overview")?pick(plan,["objective","strategy","target"]):{};
-  const tasks=schedule?(plan.tasks??[]).map(t=>pick(t,team?[...taskFields,"assignee"]:taskFields)):[];
+  const visible=t=>pick(t,team?[...taskFields,"assignee"]:taskFields);
+  const tasks=schedule?activeTasks(plan.tasks??[]).map(visible):[];
+  const retired=schedule&&row.role==="owner"?(plan.tasks??[]).filter(t=>t.retired).map(t=>({...visible(t),retired:true})):[];
   const people=team?(plan.team??[]).map(t=>pick(t,memberFields)):[];
   // Match the dashboard's explicit sign-in mapping. Display names alone grant nothing.
   const view=overviewFields({...row,scheduled:JSON.stringify(tasks)},people,tabs,schedule);
-  return {summary,overview,schedule,team,library,people,tasks:view.tasks,linked:!!view.me,
+  return {summary,overview,schedule,team,library,people,tasks:view.tasks,retired,linked:!!view.me,
     documents:library?plan.library:undefined};
 }
 
@@ -59,8 +62,11 @@ export function readProject(view,name,args){
   if(name==="projects_documents"&&library&&(!args.taskId||schedule))return page(libraryItems(view,args),args);
   if(!schedule)return;
   if(name==="projects_report")return report(tasks);
-  if(name==="projects_tasks")return page(tasks.filter(t=>(!args.status||args.status===t.status)&&
-    (!args.taskId||t.id===args.taskId)&&matches(t.name,args.query)),args);
+  if(name==="projects_tasks"){
+    const rows=args.retired?view.retired:args.taskId?[...tasks,...view.retired]:tasks;
+    return page(rows.filter(t=>(!args.status||args.status===t.status)&&
+      (!args.taskId||t.id===args.taskId)&&matches(t.name,args.query)),args);
+  }
   if(name==="workspace_my_work"&&team){
     if(!linked)return {linked:false};
     return {linked:true,...page(tasks.filter(t=>t.mine&&(!args.kind||args.kind===t.mine)),args)};

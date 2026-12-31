@@ -23,6 +23,13 @@ export function bounds({month,endDate}) {
     throw Error("Choose a valid finish on or after the starting month.");
   return [start,endDate];
 }
+export const taskPriorities=["Urgent","High","Normal","Low"];
+export function byPriority(a,b){
+  return taskPriorities.indexOf(a.priority??"Normal")-taskPriorities.indexOf(b.priority??"Normal");
+}
+export function activeTasks(tasks){
+  return tasks.filter(t=>!t.retired).sort(byPriority);
+}
 export const statuses = ["Planned","In progress","Blocked","Done"];
 export const kinds = new Map([["work","Task"],["decision","Milestone"],["estimate","Estimate"],["meeting","Meeting"]]);
 export function singleDay(task) {
@@ -43,10 +50,10 @@ export function contrast(a,b) {
 }
 // The first open item whose dependencies are done. `held` adds what these rows cannot show.
 export function nextOpenTask(tasks,all=tasks,held=()=>false){
-  const done=new Set(all.filter(t=>t.status==="Done").map(t=>t.id));
-  return tasks.filter(t=>!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>done.has(id))&&!held(t))
-    .sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const done=new Set(all.filter(t=>!t.retired&&t.status==="Done").map(t=>t.id));
+  return tasks.filter(t=>!t.retired&&!["Done","Blocked"].includes(t.status)&&t.needs.every(id=>done.has(id))&&!held(t))
+    .sort((a,b)=>byPriority(a,b)||a.start.localeCompare(b.start))[0];
 }
 export function memberTasks(plan,name){
-  return plan.tasks.filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
+  return activeTasks(plan.tasks).filter(t=>t.assignee.split(",").map(x=>x.trim()).includes(name));
 }

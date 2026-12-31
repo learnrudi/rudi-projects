@@ -19,7 +19,7 @@ function changedTasks(before,after,read){
   // Keep all unknown fields and hidden records. Only the supplied task and
   // model-calculated status changes of its parent can change on a task edit.
   const old=new Map(before.tasks.map(t=>[t.id,t]));
-  const advancing=after.tasks.filter(t=>t.status!==old.get(t.id)?.status&&["Done","In progress"].includes(t.status));
+  const advancing=after.tasks.filter(t=>!t.retired&&t.status!==old.get(t.id)?.status&&["Done","In progress"].includes(t.status));
   if(!advancing.length)return;
   const reports=new Map(taskReport(after,new Date(),read).tasks.map(t=>[t.id,t]));
   for(const t of advancing){
@@ -57,6 +57,12 @@ export function patchTask(plan,input,read){
     if(taskId===previous.id&&input.comments)result.comments=input.comments;
     for(const key of ["name","start","end","assignee","notes","group","status","needs","kind","lead","sources","parentId"]){
       if((taskId===previous.id&&key in input)||key==="group"||key==="status"){
+        if(key in current)result[key]=current[key];
+        else delete result[key];
+      }
+    }
+    if(previous.id===taskId){
+      for(const key of ["priority","retired","retirementHistory"]){
         if(key in current)result[key]=current[key];
         else delete result[key];
       }

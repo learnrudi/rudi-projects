@@ -38,7 +38,7 @@ export async function hostedPrerequisites(db,email,row,sourceId){
   const checkedAt=new Date().toISOString();
   function read(ref){
     const source=plans.get(slugOf(ref)),task=source?.tasks.get(ref.task);
-    if(task)return {projectName:source.plan.name,name:task.name,kind:task.kind,status:task.status,
+    if(task&&!task.retired)return {projectName:source.plan.name,name:task.name,kind:task.kind,status:task.status,
       owner:task.assignee,start:task.start,due:task.end,revision:source.revision,checkedAt};
   }
   function publicRef(ref){
@@ -87,7 +87,7 @@ async function checkPath(root,start,graph,plans,load){
 
 export function changePrerequisite(row,{taskId,operation="add",prerequisite},refs){
   const plan=JSON.parse(row.document),task=plan.tasks.find(t=>t.id===taskId);
-  if(!task)return unavailable;
+  if(!task||task.retired)return unavailable;
   const saved=task.prerequisites??[];
   let next;
   if(operation==="remove-unavailable"){
@@ -97,7 +97,7 @@ export function changePrerequisite(row,{taskId,operation="add",prerequisite},ref
   }else{
     if(!prerequisite||!refs.source)return unavailable;
     const [slug,source]=refs.source;
-    if(!source.tasks.has(prerequisite.task))return unavailable;
+    if(!source.tasks.has(prerequisite.task)||operation==="add"&&source.tasks.get(prerequisite.task).retired)return unavailable;
     const matches=ref=>slugOf(ref)===slug&&ref.task===prerequisite.task;
     next=saved.filter(ref=>!matches(ref));
     if(operation==="add")next=saved.some(matches)?saved:
@@ -123,7 +123,7 @@ export async function prerequisiteReport(db,email,{id,taskId}){
     "t.value->>'$.name' AS name,t.value->>'$.status' AS status,t.value->>'$.start' AS start,"+
     "t.value->>'$.end' AS end,r.value->>'$.task' AS prerequisite"+
     " FROM (SELECT i.plan_uuid AS id,p.document"+scope+") i,json_each(i.document,'$.tasks') t,json_each(t.value,'$.prerequisites') r"+
-    " WHERE r.value->>'$.workspace'=? AND r.value->>'$.project'=? AND (? IS NULL OR r.value->>'$.task'=?)")
+    " WHERE t.value->>'$.retired' IS NULL AND r.value->>'$.workspace'=? AND r.value->>'$.project'=? AND (? IS NULL OR r.value->>'$.task'=?)")
     .bind(email,hostedSpace,row.slug.slice(2),taskId??null,taskId??null).all();
   return {id,revision:row.revision,checkedAt:report.checkedAt,tasks,dependents};
 }

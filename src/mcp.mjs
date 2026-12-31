@@ -1,7 +1,7 @@
 import {workflowTools} from "./workflow-tools.mjs";
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
-import {planTypes,statuses,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
+import {planTypes,statuses,taskPriorities,kinds,recordFields,stages,deliveryStates} from "./plan.mjs";
 import {planHasPrerequisites} from "./prerequisites.mjs";
 
 const {version}=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
@@ -9,7 +9,8 @@ const str={type:"string"};
 const object=(properties,required=[])=>({type:"object",properties,required,additionalProperties:false});
 const member=object({name:str,type:{enum:["agent","human"],type:"string"},role:str,responsibilities:str,teamGroup:str,skills:str,context:str,
   permissions:str,supervisor:str,connectors:str},["name"]);
-const task=object({id:str,name:str,group:str,parentId:str,assignee:str,lead:str,sources:str,review:{type:"string",enum:["","correct","error"]},completedOn:str,notes:str,status:{type:"string",enum:statuses},
+const task=object({id:str,priority:{type:"string",enum:taskPriorities},retireReason:str,retiredBy:str,replacementId:str,restore:{type:"boolean"},
+  name:str,group:str,parentId:str,assignee:str,lead:str,sources:str,review:{type:"string",enum:["","correct","error"]},completedOn:str,notes:str,status:{type:"string",enum:statuses},
   kind:{type:"string",enum:[...kinds.keys()]},start:str,end:str,needs:{type:"array",items:str}});
 const brief={connections:object({connectors:str,sources:str}),name:str,month:str,endDate:str,objective:str,strategy:str,target:str,domain:str,
   capabilities:{type:"array",items:{type:"string",enum:["deliverables","outreach"]}}};
@@ -51,7 +52,7 @@ const legacy=[
       position:{type:"integer",minimum:0}},["id","revision","link"]),
   tool("member","Add a human or AI teammate with optional responsibilities and teamGroup. Use previous to patch by name. Join skills and context with · surrounded by spaces. Preserve legacy connectors as notes. Supervisors must be human. No access granted.",{...change,member,previous:str},["id","revision","member"]),
   tool("section","Create an empty section by name or supply previous to rename it with its tasks.",{...change,name:str,previous:str},["id","revision","name"]),
-  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. Supply needs to replace local dependency IDs, [] to clear, or omit to preserve. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
+  tool("task","Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows active subtasks. Set priority without changing dates. To retire separately, send id, retireReason, retiredBy and optional replacementId. Restore with id and restore true. Supply needs to replace local dependency IDs, [] to clear, or omit to preserve. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.",{...change,task},["id","revision","task"]),
   tool("prerequisite","Make a task wait for a task or milestone in another project. Give the dependent plan's id, revision and taskId, and the prerequisite's project ID and task ID from list and read. Operations: add (default), remove, or remove-unavailable to clear every link on the task that can't be read. Needs edit rights here and read access there. The other project is not changed. Repeating a change is safe. Use task.needs inside one project.",
     {...change,taskId:str,prerequisite:object({project:str,task:str}),operation:{type:"string",enum:["add","remove","remove-unavailable"]}},["id","revision","taskId"]),
   tool("prerequisites","Read what tasks wait for in other projects: status, owner, due date, source revision, read time and state (Complete, Waiting, Blocked, Overdue or Unavailable). Unavailable means it could not be verified, so the task stays on hold. Also lists tasks in readable projects that depend on this one. Optional taskId.",{id:str,taskId:str}),
@@ -113,6 +114,8 @@ export function execute(run,command,args){
         if(!Object.hasOwn(schema.properties,k))throw Error("Unknown field "+k);
         check(schema.properties[k],v);
       }
+    }else if(schema.type==="boolean"){
+      if(typeof value!=="boolean")throw Error("Invalid field value.");
     }else if(schema.type==="integer"){
       if(!Number.isSafeInteger(value)||value<schema.minimum||value>(schema.maximum??Number.MAX_SAFE_INTEGER))throw Error("Invalid page bounds.");
     }else if(schema.type==="array"){

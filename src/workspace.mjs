@@ -232,7 +232,7 @@ function openWorkspace(directory,locations,selected,layout){
       }
       const found=sources.get(project);
       const item=found?.plan&&found.workspace===workspace&&found.plan.tasks.find(t=>t.id===task);
-      if(!item)return;
+      if(!item||item.retired)return;
       const {name,kind,status,assignee,start,end}=item;
       return {projectName:found.plan.name,name,kind,status,owner:assignee,start,due:end,revision:found.revision,checkedAt:found.checkedAt};
     };
@@ -275,7 +275,7 @@ function openWorkspace(directory,locations,selected,layout){
       if(row.error||row.id===id)continue;
       let other=null;
       try{other=projects("source",{id:row.id}).plan}catch{ /* Left out, like any project that can't be read. */ }
-      for(const {id:key,name,status,start,end,prerequisites:saved=[]} of other?.tasks??[])
+      for(const {id:key,name,status,start,end,prerequisites:saved=[]} of other?.tasks?.filter(t=>!t.retired)??[])
         for(const ref of saved)if(ref.workspace===here&&ref.project===id&&chosen(ref.task))
           dependents.push({project:row.id,projectName:other.name,id:key,name,status,start,end,prerequisite:ref.task});
     }
@@ -287,7 +287,7 @@ function openWorkspace(directory,locations,selected,layout){
     if(valid(project)&&project!==id)try{found=projects("source",{id:project})}catch{ /* Reported as not found. */ }
     if(!found?.plan)throw new PrerequisiteError("That project can't be read. Choose it again or check your access.");
     return {workspace:projects("identify",{id:project}),project,projectName:found.plan.name,revision:found.revision,
-      tasks:found.plan.tasks.map(({id:key,name,group,kind,status,assignee,start,end})=>({id:key,name,group,kind,status,owner:assignee,start,due:end}))};
+      tasks:found.plan.tasks.filter(t=>!t.retired).map(({id:key,name,group,kind,status,assignee,start,end})=>({id:key,name,group,kind,status,owner:assignee,start,due:end}))};
   }
   function assigned(plan,name){
     const tasks=memberTasks(plan,name);
@@ -315,7 +315,7 @@ function openWorkspace(directory,locations,selected,layout){
     if(project===id)throw new PrerequisiteError(target===taskId?"A task can't depend on itself.":"Use needs for a task in the same project.");
     let found;
     try{found=projects("source",{id:project})}catch{throw new PrerequisiteError(notFound)}
-    if(!found.plan?.tasks.some(t=>t.id===target))throw new PrerequisiteError(notFound);
+    if(!found.plan?.tasks.some(t=>t.id===target&&!t.retired))throw new PrerequisiteError(notFound);
     const ref={workspace:projects("identify",{id:project}),project,task:target};
     return saved.some(item=>prerequisiteKey(item)===prerequisiteKey(ref))?plan:save({prerequisites:[...saved,ref]});
   }
@@ -460,7 +460,7 @@ function openWorkspace(directory,locations,selected,layout){
         if(args.revision!==current.revision)throw Error("Plan changed. Read again before saving.");
         before=current.plan;
         if(action==="replace"&&dropsSavedFields(before,args))
-          throw Error("This plan has linked documents, initiative connections or task sources. Reopen it with an updated editor.");
+          throw Error("This plan has linked documents, initiative connections, task sources or task planning data. Reopen it with an updated editor.");
         if(flow){
           const {next,...reply}=localFlows(before,action,args);
           plan=next;

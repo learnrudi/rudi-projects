@@ -412,7 +412,7 @@ function assignDocument(library,doc){
   const links=week.library?.taskLinks??[];
   const initial=new Set(links.filter(link=>link.documentId===doc.id).map(link=>link.taskId));
   const byId=new Map(tasks.map(task=>[task.id,task]));
-  const rows=tasks.map(task=>{
+  const rows=tasks.filter(task=>!task.retired).map(task=>{
     const parent=byId.get(task.parentId);
     const place=parent?task.group+" › "+parent.name:task.group;
     const detail=[place,task.assignee,rangeLabel(task)].filter(Boolean).join(" · ");
@@ -424,7 +424,7 @@ function assignDocument(library,doc){
     save(selected){
       if(plan.library!==library||tabLevel("library")!=="edit"||!editableScheduleTab())
         throw Error("This Library has changed. Reopen the document and try again.");
-      const next=links.filter(link=>link.documentId!==doc.id||selected.has(link.taskId));
+      const next=links.filter(link=>link.documentId!==doc.id||byId.get(link.taskId)?.retired||selected.has(link.taskId));
       for(const taskId of selected)if(!initial.has(taskId))next.push({taskId,documentId:doc.id});
       // Only persist generated occurrences whose link actually changed.
       const extra=tasks.slice(plan.tasks.length).filter(task=>selected.has(task.id)!==initial.has(task.id));

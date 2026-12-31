@@ -137,3 +137,56 @@ test("workforce setup normalizes milestone aliases and accepts estimates without
   const {items}=await b.read("tasks_list",{...scope,id});
   assert.deepEqual(items.map(t=>t.kind),["decision","decision","estimate","meeting"]);
 });
+
+test("owner retirement, priority, preview, history, readiness and restore agree across clients",async t=>{
+  const {project,a,b}=await setup(t);
+  const p=await project("Plan changes");
+  const first=(await p.save(task("Standard"))).taskId;
+  const id=(await p.save(task("Higher",{notes:"Saved",assignee:"Ari"}))).taskId;
+  await p.save({id,priority:"Urgent"});
+  await p.save({id,comment:"Keep this"});
+  assert.equal((await p.read("tasks_list")).items[0].id,id);
+  assert.equal((await p.detail(id)).start,"2027-04-03");
+  const input={id,retireReason:"Combined",retiredBy:"Ari",replacementId:first};
+  const change=await p.args({task:input});
+  const preview=await a.read("tasks_save",{...change,preview:true});
+  assert.deepEqual(preview.dependencies,{retired:true,ready:false});
+  assert.equal((await p.brief()).revision,change.revision);
+  await a.read("tasks_save",change);
+  assert.equal((await b.read("tasks_save",change)).duplicate,true);
+  const saved=await p.detail(id);
+  assert.equal(saved.retirement.reason,"Combined");
+  assert.equal(saved.retirement.replacementId,first);
+  assert.equal(saved.ready,false);
+  assert.equal(saved.comments[0].text,"Keep this");
+  assert.equal(saved.notes,"Saved");
+  assert.equal((await p.read("tasks_list")).total,1);
+  assert.equal((await p.read("tasks_list",{retired:true})).items[0].id,id);
+  assert.equal((await p.read("teams_inbox",{name:"Ari"})).total,0);
+  for(const detail of [true,false])assert.equal((await p.read("initiatives_report",{detail})).total,1);
+  await p.reject("tasks_save",{task:{id,status:"Done"}});
+  await p.reject("tasks_save",{task:{id:first,needs:[id]}});
+  await p.save({id,restore:true});
+  const restored=await p.detail(id);
+  assert.equal(restored.priority,"Urgent");
+  assert.equal(restored.retirementHistory[0].reason,"Combined");
+  assert.ok(restored.retirementHistory[0].restoredAt);
+  assert.equal(restored.status,"Planned");
+  assert.equal((await p.read("teams_inbox",{name:"Ari"})).total,1);
+});
+
+test("a retired prerequisite holds other projects until restored or explicitly replaced",async t=>{
+  const {project}=await setup(t);
+  const source=await project("Design"),target=await project("Delivery");
+  const id=(await source.save(task("Handoff",{status:"Done"}))).taskId;
+  const taskId=(await target.save(task("Deliver"))).taskId;
+  await target.write("tasks_prerequisite",{taskId,prerequisite:{project:source.id,task:id}});
+  assert.equal((await target.detail(taskId)).ready,true);
+  await source.save({id,retireReason:"Rechecking",retiredBy:"Ari"});
+  const held=await target.detail(taskId);
+  assert.equal(held.ready,false);
+  assert.equal(held.prerequisites[0].state,"Unavailable");
+  await target.reject("tasks_save",{task:{id:taskId,status:"Done"}});
+  await source.save({id,restore:true});
+  assert.equal((await target.detail(taskId)).ready,true);
+});

@@ -6,6 +6,8 @@ const dayKey=()=>{
 const fmtDate=day=>day?new Date(day+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"No date";
 const activeWork=t=>t.status!=="Done";
 const byDate=(a,b)=>(a.end||"~").localeCompare(b.end||"~");
+const priorityOrder=["Urgent","High","Normal","Low"];
+const byWorkPriority=(a,b)=>priorityOrder.indexOf(a.priority??"Normal")-priorityOrder.indexOf(b.priority??"Normal")||byDate(a,b);
 const workHref=t=>t.href+"#task-"+encodeURIComponent(t.id);
 const assigneeText=t=>t.assignee===undefined?"":(" · "+(t.assignee||"Unassigned"));
 const profileHref=m=>m.href+(m.planRevision?"#team/"+m.index+"/"+encodeURIComponent(m.planRevision):"#team");
@@ -45,8 +47,8 @@ function workView(plans,mine,today=dayKey()){
   const schedule=visible.flatMap(p=>p.tasks);
   // Personal priorities use direct assignments. Supervised tasks keep their own list.
   const tasks=mine?schedule.filter(t=>t.mine==="direct"):schedule;
-  const supervised=mine?schedule.filter(t=>t.mine==="supervised"&&activeWork(t)).sort(byDate):[];
-  return {agents,visible,tasks,open:tasks.filter(activeWork).sort(byDate),supervised,
+  const supervised=mine?schedule.filter(t=>t.mine==="supervised"&&activeWork(t)).sort(byWorkPriority):[];
+  return {agents,visible,tasks,open:tasks.filter(activeWork).sort(byWorkPriority),supervised,
     humans:people.filter(m=>m.type==="human"),today};
 }
 function lineText(row,name,detail){
@@ -56,7 +58,7 @@ function lineText(row,name,detail){
 }
 function workLine(parent,t,tag,state,date){
   const a=link(parent,"",workHref(t),"workLine");
-  lineText(a,t.name,t.initiative+(date?"":assigneeText(t)));
+  lineText(a,t.name,(t.priority?t.priority+" priority · ":"")+t.initiative+(date?"":assigneeText(t)));
   const end=node(a,"span",undefined,"workEnd");
   node(end,"span",tag,"state "+state);
   if(date)node(end,"span",date);

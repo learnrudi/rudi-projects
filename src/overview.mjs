@@ -93,7 +93,7 @@ function projectAttention(grid,work,outputs,schedule){
   if(editing)overviewManager(block);
   const items=attentionItems(work,outputs);
   const order=["Blocked","In review","Decision","Active","Ready","Waiting"];
-  items.sort((a,b)=>order.indexOf(a.label)-order.indexOf(b.label)||(a.date||"~").localeCompare(b.date||"~"));
+  items.sort((a,b)=>order.indexOf(a.label)-order.indexOf(b.label)||byPriority(a,b)||(a.date||"~").localeCompare(b.date||"~"));
   if(items.some(item=>item.label==="Blocked"||item.label==="In review"))block.querySelector("h3").textContent="Needs attention";
   if(!items.length){
     if(editing&&schedule&&!work.length&&!previewSession){

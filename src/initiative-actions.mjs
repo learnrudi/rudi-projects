@@ -1,5 +1,5 @@
 export {localFlows} from "./workflows.mjs";
-import {createPlan,validatePlan,withCapabilities,updateTask} from "./plan.mjs";
+import {createPlan,validatePlan,withCapabilities,updateTask,changeRetirement} from "./plan.mjs";
 
 // Set defaults only at creation. Missing capabilities on saved campaigns mean legacy outreach.
 export function newPlan(args){
@@ -24,6 +24,14 @@ export function editBrief(plan,args){
 export function saveTask(plan,input){
   const old=plan.tasks.find(t=>t.id===input.id);
   if(input.id!==undefined&&!old)throw Error("Unknown task ID.");
+  if("retired" in input||"retirementHistory" in input)throw Error("Use retireReason or restore.");
+  const lifecycle=["retireReason","retiredBy","replacementId","restore"];
+  if(lifecycle.some(key=>key in input)){
+    if(Object.keys(input).some(key=>key!=="id"&&!lifecycle.includes(key)))throw Error("Retire or restore separately from other edits.");
+    const next=changeRetirement(plan,input.id,input);
+    if(input.restore)checkNewWaits(plan,next);
+    return next;
+  }
   const task={id:crypto.randomUUID(),group:"Planning",status:"Planned",kind:"work",assignee:"",lead:"",notes:"",needs:[],end:input.start,...old,...input};
   if(input.parentId && input.group===undefined){
     const parent=plan.tasks.find(t=>t.id===input.parentId);
@@ -40,12 +48,13 @@ export function saveTask(plan,input){
 export function waitingIndex(plan){
   const tasks=new Map(plan.tasks.map(t=>[t.id,t])),index=new Map();
   for(const task of plan.tasks){
+    if(task.retired)continue;
     const parent=tasks.get(task.parentId);
     const local=new Set([...task.needs,...(parent?.needs??[])]);
     local.delete(task.id);
     index.set(task.id,{local,refs:[...(task.prerequisites??[]),...(parent?.prerequisites??[])]});
   }
-  for(const task of plan.tasks)index.get(task.parentId)?.local.add(task.id);
+  for(const task of plan.tasks)if(!task.retired)index.get(task.parentId)?.local.add(task.id);
   return index;
 }
 

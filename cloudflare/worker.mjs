@@ -26,7 +26,7 @@ import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction,guestSummary} from "./workspace.mjs";
 import {relationshipCapabilities} from "./relationships.mjs";
 import {organizationAccess,guestGrant} from "./workspace-accounts.mjs";
-import {dropsSavedFields,encodePlan,retainTaskLinks} from "../src/plan.mjs";
+import {dropsSavedFields,encodePlan,retainTaskLinks,hasTaskPlanning} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {invalidPlan,savedPlan,decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
 
@@ -70,6 +70,7 @@ async function save(request,env,actor,project,tabs){
     if(!input)return reply(413);
     if(input.revision!==project.revision)return reply(409);
     const saved=JSON.parse(project.document);
+    if(input.supportsTaskPlanning!==true&&hasTaskPlanning(saved)&&hasSchedule(tabs))return reply(409);
     if(project.role==="owner"&&dropsSavedFields(saved,input))return reply(409);
     const campaign=env.PROJECT_ROLES==="v1"&&env.CLIENT!=="rudi"&&saved.type==="campaign";
     const expectedType=env.CLIENT==="rudi-online"||campaign?saved.type:"project";

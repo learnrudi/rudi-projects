@@ -59,6 +59,11 @@ The editor copies selected Settings labels into each task’s sourceLabels.
 It marks a Library source on the existing task link, so a hidden Library
 reveals neither its document IDs nor its titles. These references use file
 format 8. Versions 7 and 9 are reserved for demo meeting times.
+Format 10 retains task priority, retirement metadata and restored history.
+The company demo uses 11 when it also needs meeting times. Retirement
+preserves the original status on the task. The editor, reports, progress
+queries and inboxes exclude retired rows. A retired cross-project source
+cannot satisfy a prerequisite.
 A team group organizes profiles within one initiative. A business unit groups
 initiatives in a hosted organization.
 

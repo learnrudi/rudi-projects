@@ -3,7 +3,7 @@ import {visibleDocument} from "./permissions.mjs";
 import {available,selected} from "./portal-permissions.mjs";
 import {savedGrant} from "./portal-grant-fields.mjs";
 import {managedPlan} from "./managed-plan.mjs";
-import {encodePlan} from "../src/plan.mjs";
+import {encodePlan,hasTaskPlanning} from "../src/plan.mjs";
 import {recordSave} from "./activity.mjs";
 import {hydrate,decompose,maxBody,storeFiles} from "./storage.mjs";
 import {reviewedData} from "./portal-view.mjs";
@@ -119,6 +119,7 @@ export async function delegatedPage(request,env,actor,config,profile,record,gran
   }
   if(manage)return delegate(request,env,actor,config,record,grant,input,guard);
   if(input.revision!==record.revision)return {status:409};
+  if(grant.role==="manager"&&input.supportsTaskPlanning!==true&&hasTaskPlanning(JSON.parse(record.document)))return {status:409};
   let next;
   try{
     if(grant.role==="contributor")next=await contribution(record,grant,profile,input);
