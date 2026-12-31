@@ -1065,6 +1065,12 @@
       "title": "Verify retained Owner v25 and guard promotion and rollback for 0.9.54",
       "merged_at": "2026-12-31T20:03:12Z",
       "merge_commit_sha": "72f96f0a1d83af04c208be3818f47b09e885f838"
+    },
+    {
+      "number": 183,
+      "title": "Verify retained Workspace monitoring for the 0.9.54 web transition",
+      "merged_at": "2026-12-31T21:11:39Z",
+      "merge_commit_sha": "5969d9849ca05f4fc769f54e3a0e979a70382de1"
     }
   ]
 }
