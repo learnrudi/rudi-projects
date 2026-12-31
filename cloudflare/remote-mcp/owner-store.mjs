@@ -4,7 +4,7 @@ import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
 import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
 import {businessUnits,prepareUnit} from "./owner-units.mjs";
-import {currentVersion,guardVersion,versionAccessGuard} from "./owner-versions.mjs";
+import {accountGuard,currentVersion,guardVersion,versionScope} from "./owner-versions.mjs";
 import {readPortfolio} from "./portfolio.mjs";
 import {statusEvent} from "../initiative-status.mjs";
 import {proofGuard} from "./owner-identity.mjs";
@@ -65,7 +65,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     if(outreach&&(!rudi||source!=="Workspace MCP"))return unavailable;
     const create=name==="initiatives_create";
     const metadata=rudi&&metadataOnly(name,changes);
-    const access=metadata?portfolioOwner:scope;
+    const ownerWrite=rudi&&source==="Workspace MCP";
+    const access=(metadata?portfolioOwner:scope)+(ownerWrite?accountGuard:"");
     const one=columns+"p.document"+access;
     const key=(source==="Workspace MCP"?"mcp:":"directory:")+await hash([email,requestId]);
     const fingerprint=await hash(pinned?[name,changes,expectedVersion]:[name,changes]);
@@ -77,9 +78,9 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       // A receipt cannot outlive the current tab and capability grants.
       if(outreach&&!allowedOutreach(JSON.parse(row.document),name))return unavailable;
       // An exact retry can outlive its version, never the owner's current access.
-      const replay=pinned?access+versionAccessGuard+proof.sql:access;
+      const replay=access+(pinned?versionScope:"")+(ownerWrite?proof.sql:"");
       const event=await primary().prepare("SELECT details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+replay+")")
-        .bind(row.slug,key,email,...(pinned?proof.values:[])).first();
+        .bind(row.slug,key,email,...(ownerWrite?proof.values:[])).first();
       if(!event)return;
       const details=JSON.parse(event.details);
       if(details.fingerprint!==fingerprint)return conflict;

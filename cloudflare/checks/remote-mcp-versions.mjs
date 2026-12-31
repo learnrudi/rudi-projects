@@ -7,6 +7,23 @@ import {upgradeD1Schema} from "../schema-upgrades.mjs";
 
 const request=()=>({requestId:crypto.randomUUID()});
 
+test("unversioned Owner receipts also require current account access",async t=>{
+  const {db,client}=await identityFixture(t,true);
+  const {read,call}=await client();
+  const {id,revision}=await read("initiatives_create",{organization:"rudi",...request(),name:"Garden",
+    type:"project",month:"2027-04",supervisor:"Ari"});
+  const change={organization:"rudi",id,revision,...request(),task:{name:"Plant",start:"2027-04-01"}};
+  const saved=await read("tasks_save",change);
+  const enable=value=>db.prepare("UPDATE organization_accounts SET enabled=? WHERE organization='rudi' AND email=?")
+    .bind(value,owner).run();
+  await enable(0);
+  const denied=await call("tasks_save",change);
+  assert.ok(denied.isError);
+  assert.ok(!JSON.stringify(denied).includes(saved.taskId));
+  await enable(1);
+  assert.equal((await read("tasks_save",change)).appliedRevision,saved.revision);
+});
+
 for(const type of ["project","campaign","operation"]){
   test(type+" Owner MCP stays on Current and detects both stale revisions and new checkpoints",checkCurrent);
 
