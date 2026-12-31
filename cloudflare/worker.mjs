@@ -15,7 +15,7 @@ import {managePlan} from "./manager.mjs";
 import {codexProgress} from "./codex-progress.mjs";
 import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
-import {checkpointStatements} from "./version-checkpoints.mjs";
+import {checkpointBatch,noCheckpoint} from "./version-checkpoints.mjs";
 import {versionMenu} from "./version-reader.mjs";
 import {versionRequest} from "./initiative-versions.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
@@ -134,18 +134,18 @@ async function save(request,env,actor,project,tabs){
   }
   // The membership and revision must still match after the R2 writes.
   const revision=crypto.randomUUID();
+  const audit=hosted(env);
+  const versions=audit&&env.CLIENT==="rudi-online"&&(!env.ORGANIZATION||env.ORGANIZATION==="rudi")?
+    await checkpointBatch(env.DB,env.WORKSPACE_OWNER,project,next.document,revision,"Editor"):noCheckpoint;
   const update=env.DB.prepare(`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
     WHERE slug=? AND client=? AND active=1 AND revision=? AND EXISTS
     (SELECT 1 FROM members m LEFT JOIN project_tab_access a ON a.project=m.project AND a.email=m.email
-      WHERE m.project=projects.slug AND m.email=? AND m.role=? AND m.enabled=1 AND coalesce(a.revision,0)=?) RETURNING revision`)
+      WHERE m.project=projects.slug AND m.email=? AND m.role=? AND m.enabled=1 AND coalesce(a.revision,0)=?)${versions.sql} RETURNING revision`)
     .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,
-      project.revision,actor.email,project.membership,project.grantRevision);
-  const audit=hosted(env);
-  const versions=audit&&env.CLIENT==="rudi-online"&&(!env.ORGANIZATION||env.ORGANIZATION==="rudi")?
-    await checkpointStatements(env.DB,env.WORKSPACE_OWNER,project,next.document,revision,"Editor"):[];
+      project.revision,actor.email,project.membership,project.grantRevision,...versions.values);
   const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision,intake?.guards,
-      [...(intake?intakeBindings(env.DB,actor.email,project.slug,revision,intake.bindings):[]),...versions]):await update.first();
+      [...(intake?intakeBindings(env.DB,actor.email,project.slug,revision,intake.bindings):[]),...versions.statements]):await update.first();
   if(result?.revision!==revision)return reply(409);
   const response=reply(200,JSON.stringify({revision}),"application/json");
   return project.role==="owner"?savedPlan(response,next.document):response;

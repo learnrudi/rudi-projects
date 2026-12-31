@@ -367,6 +367,38 @@ test("private copies are retry-safe and omit team assignments, sharing and sourc
   assert.deepEqual(await read(),live);
 });
 
+test("filed web plans stay outside private history until explicitly unfiled",async t=>{
+  const {db,open,query}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  const {slug,edit,read,plan}=await open("project",4);
+  await db.prepare("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)").bind(owner).run();
+  await db.prepare("INSERT INTO workspace_client_plans VALUES(?,?,'fixture',1)").bind(owner,slug).run();
+  plan.objective="Filed work";
+  assert.equal((await edit("initial",plan)).status,200);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,0);
+  await db.prepare("UPDATE workspace_client_plans SET client_id=NULL WHERE project=?").bind(slug).run();
+  plan.objective="New objective";
+  assert.equal((await edit((await read()).revision,plan)).status,200);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,2);
+});
+
+test("losing checkpoint access during a web save rolls back every change",async t=>{
+  const {db,open,query}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  const {edit,read,plan}=await open("project",2);
+  const initial=await read();
+  plan.objective="A larger garden";
+  await db.prepare(`CREATE TRIGGER suspend_owner AFTER UPDATE OF document ON projects
+    BEGIN UPDATE organization_accounts SET enabled=0 WHERE organization='rudi'; END`).run();
+  assert.equal((await edit(initial.revision,plan)).ok,false);
+  assert.deepEqual(await read(),initial);
+  assert.equal((await query("SELECT * FROM plan_activity")).length,0);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,0);
+  await db.prepare("DROP TRIGGER suspend_owner").run();
+  assert.equal((await edit(initial.revision,plan)).status,200);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,2);
+});
+
 test("a structural save captures the previous scope once, with no partial or duplicate checkpoints",async t=>{
   const {db,open,query}=await setup(t);
   await upgradeD1Schema(db,"rudi");

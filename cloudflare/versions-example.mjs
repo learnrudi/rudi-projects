@@ -3,7 +3,7 @@
 import {createPlan,validatePlan} from "../src/plan.mjs";
 import {upgradeD1Schema} from "./schema-upgrades.mjs";
 import {proposeMilestone} from "./version-proposals.mjs";
-import {checkpointStatements} from "./version-checkpoints.mjs";
+import {checkpointBatch} from "./version-checkpoints.mjs";
 import {versionRequest} from "./initiative-versions.mjs";
 import {sampleOwner} from "./sandbox.mjs";
 
@@ -51,10 +51,11 @@ export async function seedVersions(db){
   plan.target="40 registrations and a waitlist for the next workshop";
   plan.tasks.push(task("waitlist","Review the waitlist","Workshops","21",["evening"]));
   const revision=crypto.randomUUID(),document=JSON.stringify(validatePlan(plan));
+  const versions=await checkpointBatch(db,actor.email,prior,document,revision,"Workspace MCP");
   await db.batch([
-    db.prepare("UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=? WHERE slug=? AND revision=?")
-      .bind(document,revision,actor.sub,new Date().toISOString(),slug,prior.revision),
-    ...await checkpointStatements(db,actor.email,prior,document,revision,"Workspace MCP")
+    db.prepare("UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=? WHERE slug=? AND revision=?"+versions.sql)
+      .bind(document,revision,actor.sub,new Date().toISOString(),slug,prior.revision,...versions.values),
+    ...versions.statements
   ]);
   const proposed=await proposeMilestone(db,actor,{slug},{revision,expectedVersion:3,label:"Open a waitlist",
     reason:"Both sessions are filling up. The waitlist gives us a way to plan a third workshop."},

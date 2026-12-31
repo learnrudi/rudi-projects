@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {identityFixture} from "../identity-fixture.mjs";
+import {ownerStore} from "../remote-mcp/owner-store.mjs";
 import {owner} from "../mcp-fixture.mjs";
 import {versionRequest} from "../initiative-versions.mjs";
 import {upgradeD1Schema} from "../schema-upgrades.mjs";
@@ -92,6 +93,43 @@ for(const type of ["project","campaign","operation"]){
     assert.equal((await brief()).versionContext,undefined);
   }
 }
+
+test("unversioned Owner edits cannot outlive access between preview and the write batch",async t=>{
+  const {db,client}=await identityFixture(t,true);
+  const {read}=await client();
+  await upgradeD1Schema(db,"rudi");
+  const {id,revision}=await read("initiatives_create",{organization:"rudi",...request(),name:"Garden",
+    type:"project",month:"2027-04",supervisor:"Ari"});
+  const args={id,revision,...request(),objective:"Plant more trees"};
+  const snapshot=()=>db.prepare(`SELECT revision,document,
+    (SELECT count(*) FROM plan_activity WHERE project=p.slug) receipts,
+    (SELECT count(*) FROM initiative_version_records WHERE project=p.slug) versions
+    FROM projects p JOIN plan_ids i ON i.project=p.slug WHERE i.plan_uuid=?`).bind(id).first();
+  const initial=await snapshot();
+  let writing=false,suspended=false;
+  const DB={withSession:()=>({
+    prepare(sql){
+      if(sql.startsWith("UPDATE projects SET"))writing=true;
+      return db.prepare(sql);
+    },
+    async batch(statements){
+      if(writing&&!suspended){
+        suspended=true;
+        await db.prepare("UPDATE organization_accounts SET enabled=0 WHERE organization='rudi' AND email=?").bind(owner).run();
+      }
+      return db.batch(statements);
+    }
+  })};
+  const store=ownerStore({DB},{email:owner,sub:"test"});
+  assert.ok((await store.write("initiatives_update",{...args,preview:true})).checkpoint);
+  const result=await store.write("initiatives_update",args);
+  assert.equal(suspended,true);
+  assert.deepEqual(await snapshot(),initial);
+  assert.ok(result.error);
+  await db.prepare("UPDATE organization_accounts SET enabled=1 WHERE organization='rudi' AND email=?").bind(owner).run();
+  assert.ok((await store.write("initiatives_update",args)).revision);
+  assert.equal((await snapshot()).versions,2);
+});
 
 test("one owner-approved change set creates one version and a retry cannot duplicate it",async t=>{
   const {db,client,route}=await identityFixture(t,true);

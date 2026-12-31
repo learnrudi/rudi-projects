@@ -1,5 +1,5 @@
 import {proposeMilestone} from "../version-proposals.mjs";
-import {checkpointStatements,structuralChange} from "../version-checkpoints.mjs";
+import {checkpointBatch,noCheckpoint,structuralChange} from "../version-checkpoints.mjs";
 import {checkSpecialist} from "./specialist-search.mjs";
 import {prepareRename} from "./agent-rename.mjs";
 import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
@@ -183,12 +183,13 @@ export function ownerStore(env,actor,source="Workspace MCP"){
           WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=l.member))`:"";
       // Metadata actions must never replace the plan, even with a reserialized copy.
       const content=metadata?"":"document=?,";
+      const versions=!metadata&&rudi&&source==="Workspace MCP"?
+        await checkpointBatch(db,email,row,document,revision,"Workspace MCP"):noCheckpoint;
       statements.push(db.prepare(`UPDATE projects SET ${content}revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+(pinned?guardVersion:"")+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
-        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...(pinned?[expectedVersion]:[]),args.id,...proof.values,...unit.values));
+        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+(pinned?guardVersion:"")+" AND i.plan_uuid=?)"+proof.sql+unit.sql+versions.sql)
+        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...(pinned?[expectedVersion]:[]),args.id,...proof.values,...unit.values,...versions.values));
+      statements.push(...versions.statements);
     }
-    if(!create&&!metadata&&rudi&&source==="Workspace MCP")
-      statements.push(...await checkpointStatements(db,email,row,document,revision,"Workspace MCP"));
     if(rename)statements.push(change.after(revision));
     if(intake)statements.push(...intakeBindings(db,email,slug??row.slug,revision,intake.bindings));
     if(unit.statement)statements.push(unit.statement(db,slug??row.slug,revision));

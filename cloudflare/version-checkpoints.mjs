@@ -58,16 +58,24 @@ export function readCheckpoint(snapshot){
   return {snapshot:saved,before};
 }
 
+export const noCheckpoint={sql:"",values:[],statements:[]};
+const filed=`EXISTS (SELECT 1 FROM workspace_client_plans c
+  WHERE c.project=projects.slug AND c.client_id IS NOT NULL)`;
+
 // These statements run AFTER the guarded update, in its same atomic batch.
 // A losing writer's fresh revision never matches. Compute the next number
 // inside SQLite so a simultaneous manual checkpoint cannot be overwritten.
-export async function checkpointStatements(db,owner,project,document,revision,source){
+export async function checkpointBatch(db,owner,project,document,revision,source){
   const before=JSON.parse(project.document),after=JSON.parse(document);
   const change=structuralChange(before,after);
-  if(!change||!owner)return [];
+  if(!change||!owner)return noCheckpoint;
   const schema=await readD1SchemaStatus(db,"rudi","rudi-online");
-  if(["missing","pending"].includes(schema.reason)&&schema.version<3)return [];
+  if(["missing","pending"].includes(schema.reason)&&schema.version<3)return noCheckpoint;
   if(!schema.ready||schema.version<3)throw Error("Cannot verify version history for a structural edit.");
+  // Filed plans have their own access rules. Never let a filing change turn
+  // an eligible private edit into an unversioned one inside the batch.
+  if(source==="Editor"&&await db.prepare("SELECT 1 FROM projects WHERE slug=? AND "+filed).bind(project.slug).first())
+    return {...noCheckpoint,sql:" AND "+filed};
   const old=versionSnapshot(before),next=versionSnapshot(after);
   const keys=[project.slug,owner,revision];
   const where=versionAccess+" AND revision=?";
@@ -76,15 +84,19 @@ export async function checkpointStatements(db,owner,project,document,revision,so
     SELECT slug,1,?,'Original plan','Before the first structural change.',edited_by,edited_at,?
       FROM projects WHERE ${where} AND ${latest}=0`)
     .bind(project.revision,JSON.stringify(old),...keys);
+  // The new revision belongs only to the winning writer. Its snapshot is
+  // mandatory. Losing access inside a trigger must abort via NOT NULL,
+  // even if the UPDATE had already passed its access check.
   const current=db.prepare(`INSERT INTO initiative_version_records
     (project,number,revision,label,reason,actor,saved_at,snapshot)
-    SELECT slug,${latest}+1,revision,?,?,edited_by,edited_at,?
-      FROM projects WHERE ${where}`)
-    .bind(change.label,change.reason,JSON.stringify({...next,prior:priorFields(old,next)}),...keys);
+    SELECT slug,${latest}+1,CASE WHEN ${versionAccess} THEN revision END,?,?,edited_by,edited_at,?
+      FROM projects WHERE slug=? AND revision=?`)
+    .bind(project.slug,owner,change.label,change.reason,JSON.stringify({...next,prior:priorFields(old,next)}),
+      project.slug,revision);
   const activity=db.prepare(`INSERT INTO plan_activity(project,event_key,revision,saved_at,details)
     SELECT slug,'version:'||${latest},revision,edited_at,
       json_object('kind','version','number',${latest},'automatic',1,'source',?)
       FROM projects WHERE ${where}`)
     .bind(source,...keys);
-  return [start,current,activity];
+  return {sql:" AND ("+versionAccess+")",values:[project.slug,owner],statements:[start,current,activity]};
 }
