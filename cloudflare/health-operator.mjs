@@ -62,7 +62,10 @@ export async function command(action,apply,readApproval){
     const description={action,worker,bucket,sha,baseVersion:base.releaseVersion,version:state.version??null,
       mode:state.mode??null,scheduled:!!state.scheduled,release:modules.release,
       base:hash(modules.base),producer:hash(modules.producer),monitor:hash(modules.monitor),bootstrap:hash(modules.bootstrap)};
-    if(retained)description.staged=stage.build;
+    if(retained){
+      description.staged=stage.build;
+      description.retained=modules.retained;
+    }
     if(action==="recover"){
       requireHealth(!base.webMonitor&&base.live&&base.workspaceActive&&base.releaseVersion);
       // Tie a separately reviewed recovery to this precise provider history.

@@ -1,6 +1,7 @@
 // RUDI release operator only. The ordinary publisher owns the web Worker.
 // These mutations are confined to the dedicated collector and its bucket.
 import {privateWorker,interrupted} from "./health-recovery.mjs";
+import {confirmRetainedWeb} from "./health-retained.mjs";
 import {verifyWebModules} from "./monitored-release.mjs";
 import {randomUUID} from "node:crypto";
 import {isDeepStrictEqual as same} from "node:util";
@@ -124,11 +125,13 @@ async function webProof(api,base,modules){
   const extra=live.bindings.filter(b=>b.name.startsWith("HEALTH_"));
   verifyHealthBindings(extra,[{type:"service",name:"HEALTH_SINK",service:worker,entrypoint:"Diagnostics"},
     {type:"version_metadata",name:"HEALTH_VERSION"}]);
-  const bytes=Buffer.from(await api("/workers/scripts/"+web.worker,{binary:true}));
   requireHealth(base.webMonitor?.base===hash(modules.base)&&base.webMonitor.producer===hash(modules.producer)&&
     base.webMonitor.release===modules.release);
-  verifyWebModules(bytes,modules.base,modules.producer);
-  requireHealth((await deployedVersion(api,web))===live.id);
+  if(modules.retained)await confirmRetainedWeb(api,base,modules);
+  else{
+    verifyWebModules(await api("/workers/scripts/"+web.worker,{binary:true}),modules.base,modules.producer);
+    requireHealth((await deployedVersion(api,web))===live.id);
+  }
   return live.id;
 }
 
@@ -161,7 +164,12 @@ export async function evidence(api,state,now){
     held:c?.held?.length??null,pair:await pair(api,state)};
 }
 
-async function publishCollector(api,record,upload,source,patch){
+async function publishCollector({operator:{api},record,base,modules},upload,source,patch){
+  const checkWeb=async()=>{
+    if(!patch.sourceVersion)return;
+    if(modules.retained)await confirmRetainedWeb(api,base,modules);
+    else requireHealth(await deployedVersion(api,web)===patch.sourceVersion);
+  };
   const {state,save}=record;
   const previous=state.version;
   await sameVersion(api,previous);
@@ -173,13 +181,13 @@ async function publishCollector(api,record,upload,source,patch){
   const switchTo=version_id=>api(path+"/deployments",{method:"POST",
     body:{strategy:"percentage",versions:[{version_id,percentage:100}]}});
   await sameVersion(api,previous);
-  if(patch.sourceVersion)requireHealth(await deployedVersion(api,web)===patch.sourceVersion);
+  await checkWeb();
   try{
     await switchTo(id);
     const current=await verifyCode(api,id,upload.config,source);
     requireHealth(same(await scheduleOf(api),state.scheduled?[cadence]:[]));
     await privateBucket(api,state);
-    if(patch.sourceVersion)requireHealth(await deployedVersion(api,web)===patch.sourceVersion);
+    await checkWeb();
     save({...patch,...current,previous});
   }catch{
     const active=await deployedVersion(api,dest);
@@ -237,7 +245,7 @@ async function configure(context,mode,now){
     }
   }
   const upload=collectorPackage(modules,proof,request,now);
-  await publishCollector(api,record,upload,modules.monitor,patch);
+  await publishCollector(context,upload,modules.monitor,patch);
 }
 
 export async function operate(context,action,now=Date.now()){
@@ -264,7 +272,7 @@ export async function operate(context,action,now=Date.now()){
     save({scheduled:true});
   }else if(action==="disarm"){
     requireHealth(!state.scheduled);
-    await publishCollector(api,record,bootstrapBody(modules),modules.bootstrap,
+    await publishCollector(context,bootstrapBody(modules),modules.bootstrap,
       {mode:"bootstrap",release:null,sourceVersion:null});
   }else{
     requireHealth(["capture","exercise","deliver"].includes(action));
