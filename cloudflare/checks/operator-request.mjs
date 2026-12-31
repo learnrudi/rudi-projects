@@ -62,3 +62,27 @@ test("a timeout cannot repeat a deployment, database call or policy change",asyn
     assert.equal(attempts,1);
   }
 });
+
+test("only Worker code reads receive the upload deadline through body consumption",async t=>{
+  const deadlines=[];
+  t.mock.method(AbortSignal,"timeout",ms=>{
+    deadlines.push(ms);
+    return new AbortController().signal;
+  });
+  const root="https://api.cloudflare.com/client/v4/accounts/fixture/workers/";
+  const download=root+"scripts/web",modules=root+"workers/id/versions/version?include=modules";
+  const respond=async()=>new Response("module");
+  const opt={method:"GET",redirect:"error"};
+  for(const url of [download,modules,download+"/versions",download+"/deployments",modules.split("?")[0],
+    download.replace("api.cloudflare.com","other.example"),root+"scripts/web?view=metadata"]){
+    const response=await operatorRequest(url,opt,respond);
+    assert.equal(await response.text(),"module");
+  }
+  await operatorRequest(download,{...opt,method:"POST"},respond);
+  await operatorRequest(download,{redirect:"manual"},respond);
+  assert.deepEqual(deadlines,[180000,180000,30000,30000,30000,30000,30000,30000,30000]);
+  let reads=0;
+  await assert.rejects(operatorRequest(download,opt,async()=>{reads++;throw failure()}),
+    {name:"TimeoutError",message:"Worker download timed out after 180 seconds"});
+  assert.equal(reads,2);
+});
