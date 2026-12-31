@@ -7,6 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from demo_assets import demo_script
 from portfolio_controls import choose_type
 
 root=Path(__file__).resolve().parents[1]
@@ -21,13 +22,15 @@ def open_demo(browser, files, width, touch=True, path="/"):
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console",lambda msg:errors.append(msg.text[:160]) if msg.type=="error" else None)
     def route(request):
+        if demo_script(request,origin,None if online else files):
+            return
         url=request.request.url
         if request.request.method!="GET" or url.split("?")[0] not in (origin+"/",origin+"/workspace",origin+"/portfolio"):
             errors.append("Unexpected request to "+urlsplit(url).path)
             return request.abort()
         if online:
             return request.continue_()
-        headers=dict(line.strip().split(": ",1) for line in (files/"_headers").read_text().splitlines()[1:])
+        headers=dict(line.strip().split(": ",1) for line in (files/"_headers").read_text().split("\n/",1)[0].splitlines()[1:])
         file=(urlsplit(url).path.strip("/") or "index")+".html"
         request.fulfill(path=files/file,headers=headers,content_type="text/html; charset=utf-8")
     page.route("**/*",route)
@@ -808,6 +811,8 @@ def check_company_releases(browser, folder):
         page=browser.new_page(viewport={"width":390,"height":820},has_touch=True)
         page.on("pageerror",lambda err:errors.append(str(err)))
         def serve(route):
+            if demo_script(route,host,folder):
+                return
             if route.request.method!="GET" or route.request.url.split("?")[0]!=url:
                 errors.append("Unexpected company request")
                 return route.abort()
@@ -838,9 +843,8 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
     files=Path(temp)/"site"
     if not online:
         run(["node","scripts/package-demo.mjs",files],cwd=root,check=True)
-        assert sorted(f.name for f in files.iterdir())==["404.html","_headers","index.html","portfolio.html","workspace.html"]
-        for name in ("index.html","portfolio.html"):
-            assert "Cedar Bay Supply" in (files/name).read_text()
+        assert sorted(f.name for f in files.iterdir() if f.suffix!=".js")==["404.html","_headers","index.html","portfolio.html","workspace.html"]
+        assert sum("Cedar Bay Supply" in file.read_text() for file in files.glob("demo-*.js"))>=2
     browser=launch_chrome(pw)
     if not online:
         check_company_releases(browser,Path(temp)/"branded")
