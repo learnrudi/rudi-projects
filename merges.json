@@ -1071,6 +1071,12 @@
       "title": "Verify retained Workspace monitoring for the 0.9.54 web transition",
       "merged_at": "2026-12-31T21:11:39Z",
       "merge_commit_sha": "5969d9849ca05f4fc769f54e3a0e979a70382de1"
+    },
+    {
+      "number": 184,
+      "title": "Guide owners through initiative retirement and restore",
+      "merged_at": "2026-12-31T21:20:45Z",
+      "merge_commit_sha": "dd273099fbdca2c9fd4cf0ec10485037bf412ce1"
     }
   ]
 }
