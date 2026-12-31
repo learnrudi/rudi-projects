@@ -220,6 +220,10 @@ See [task priority and retirement](../SHARING.md#task-priority-and-retirement-in
 Default reads cover active tasks. Use `tasks_list` with `retired: true`
 for history and an exact `taskId` for the reason and replacement. The
 existing scope, revision and request ID checks apply to restore as well.
+Shared Library documents stay visible when a linked task is retired.
+For nonowners, `documents_list` and `projects_documents` show only links to
+visible tasks. Filtering by a retired task ID returns no matches when
+schedule access is granted. Initiative owners retain the original links.
 
 ### Private edits
 

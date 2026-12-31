@@ -60,9 +60,21 @@ function copyFor(source,task,date){
   return {...copy,due:date,owner:source.owner,criteria:source.criteria,link:""};
 }
 
+// Bind page-only exceptions to visible rows once, before a local reorder.
+// A row with no offsets is a saved occurrence that cannot start a new series.
+export function readSeriesLimits(plan,encoded){
+  if(!encoded)return;
+  const start=Date.parse(plan.month+"-01");
+  const limits=new Map(JSON.parse(encoded).map(([i,...days])=>[plan.tasks[i].id,new Set(days)]));
+  return (row,date)=>{
+    const days=limits.get(row.id);
+    return !days||days.size>0&&!days.has((Date.parse(date)-start)/DAY);
+  };
+}
+
 // Old saved roles have a cadence on both the original and its dated copies.
 // Use the same stable IDs so a moved, edited or completed copy always wins.
-function seriesCopies(rows,task,from,through,onCopy){
+function seriesCopies(rows,task,from,through,onCopy,allowCopy){
   const ids=new Set(rows.map(row=>row.id));
   const seeds=new Set(rows.filter(row=>row.cadence).map(row=>row.id.slice(0,65)));
   const extra=[];
@@ -76,7 +88,7 @@ function seriesCopies(rows,task,from,through,onCopy){
     for(let date=start;date<=through;date=addDays(date,1)){
       if(repeatDate(row.cadence,date,anchor)){
         const next=copyFor(row,task,date);
-        if(!ids.has(next.id)){
+        if(!ids.has(next.id)&&(!allowCopy||allowCopy(row,date))){
           onCopy?.(row.id,next.id);
           extra.push(next);
           ids.add(next.id);
@@ -89,7 +101,7 @@ function seriesCopies(rows,task,from,through,onCopy){
 }
 
 // Copy the selected reference material, never other attachments such as last week's results.
-function recurringTasks(plan,rows,from,through){
+function recurringTasks(plan,rows,from,through,allowCopy){
   const byTask=new Map(),added=[];
   for(const link of plan.library?.taskLinks??[]){
     if(!link.source)continue;
@@ -98,22 +110,22 @@ function recurringTasks(plan,rows,from,through){
   }
   const tasks=seriesCopies(rows,true,from,through,(id,taskId)=>{
     for(const link of byTask.get(id)??[])added.push({...link,taskId});
-  });
+  },allowCopy);
   if(tasks===plan.tasks)return plan;
   if(!added.length)return {...plan,tasks};
   return {...plan,tasks,library:{...plan.library,taskLinks:plan.library.taskLinks.concat(added)}};
 }
 
 // Look up one week at a time. Browsing never appends unbounded future rows to storage.
-export function scheduledWeek(plan,week){
+export function scheduledWeek(plan,week,allowCopy){
   if(plan.type!=="role"||!week)return plan;
   const end=addDays(week,6);
-  const next=recurringTasks(plan,plan.tasks,week,end);
+  const next=recurringTasks(plan,plan.tasks,week,end,allowCopy);
   const deliverables=seriesCopies(plan.deliverables,false,week,end);
   return deliverables===plan.deliverables?next:{...next,deliverables};
 }
 
-export function scheduleSeries(plan,key,id,cadence){
+export function scheduleSeries(plan,key,id,cadence,allowCopy){
   if(!cadence)return plan;
   if(plan.type!=="role"||!cadences.has(cadence)||!["tasks","deliverables"].includes(key))
     throw Error("Choose a valid operation schedule.");
@@ -126,7 +138,7 @@ export function scheduleSeries(plan,key,id,cadence){
   if(!start||start<first||start>last)throw Error("Choose a date within the operation schedule.");
   const seeded=rows.map(row=>row===source?{...row,cadence,repeatFrom:start}:row);
   // Pre-fill the initial schedule for existing consumers. Later weeks use the same rule.
-  if(task)return recurringTasks(plan,seeded,start,bounds(plan)[1]);
+  if(task)return recurringTasks(plan,seeded,start,bounds(plan)[1],allowCopy);
   return {...plan,[key]:seriesCopies(seeded,false,start,bounds(plan)[1])};
 }
 
@@ -139,9 +151,9 @@ export function weekStarts(plan,focus){
   return weeks;
 }
 
-export function roleWindow(plan,week){
+export function roleWindow(plan,week,allowCopy){
   if(plan.type!=="role"||!week)return plan;
-  plan=scheduledWeek(plan,week);
+  plan=scheduledWeek(plan,week,allowCopy);
   const last=addDays(week,6);
   const pending=item=>!item.cadence||item.status!=="Planned";
   // A late completion belongs to one week. Older views retain its last open status.

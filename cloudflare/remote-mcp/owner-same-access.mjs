@@ -8,7 +8,7 @@ const baseline={
   id:"1a56af6a-cd94-482e-b8c8-1b43dacb55ce",
   digest:"f3abf82d6f7120f5eab8ad164def521b74bc625b5ef534e9f8505b6134a60c6a"
 };
-const candidate="686023b0c601464627d790d2779ef4b59308ff7ecefe8aba9c1375bca9210d47";
+const candidate="f3f2b01e9393f84083afd8f29fa2a9079d304f9115c25d900a52a0ee72dc4f6d";
 const fingerprint="a3207286979ba940fecfbf8727ba28a3b41805e3def5fcbcfd405ec91ccea55c";
 
 function check(ok){

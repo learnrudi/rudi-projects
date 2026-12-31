@@ -15,8 +15,8 @@ const retained={
 const check=ok=>{if(!ok)throw Error("Retained web transition unavailable")};
 
 export async function retainedWeb(api,base,state,modules,recipient){
-  check(hash(modules.base)==="9529cdf1f90fcb7d8ab916890aee928ab03b214794423e662bbf8be5dcabd8ae"&&
-    hash(modules.producer)==="664fe8c760140dc7e831a06bb513504721fe5ec64c0fd18c22d91c90afffdbdf"&&
+  check(hash(modules.base)==="667e4251418dd764915147841d277f5788a2986542089088305b3c0311462154"&&
+    hash(modules.producer)==="925fbbab10bb844fed93ad1f924a0776f8ba5766895f9e277340e12be84a371e"&&
     hash(modules.monitor)==="c175e2ea5d853c043d0d62e76bf004636281f33a1c2984d10df3a2612b3b64c6");
   check(state.scheduled===true&&["deliver","capture"].includes(state.mode)&&
     typeof recipient==="string"&&/^[a-f0-9]{32}$/.test(state.exerciseId)&&
