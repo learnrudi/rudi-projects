@@ -11,7 +11,7 @@ import {primaryCheckout} from "./portal-home.mjs";
 import {hash,mainHead} from "./stage-candidate.mjs";
 import {receipt} from "./stage-state.mjs";
 import {healthModules} from "./health-package.mjs";
-import {worker,bucket,operate,requireHealth} from "./health-controls.mjs";
+import {worker,bucket,operate,requireHealth,recoveryProof} from "./health-controls.mjs";
 
 function local(operator){
   const dir=join(homedir(),".rudi","workspace-health-web"),file=join(dir,"receipt.json");
@@ -34,7 +34,7 @@ function local(operator){
   }};
 }
 
-const actions=["bootstrap","capture","start","exercise","deliver","stop","disarm"];
+const actions=["bootstrap","recover","capture","start","exercise","deliver","stop","disarm"];
 export async function command(action,apply,readApproval){
   requireHealth(action==="status"&&!apply||actions.includes(action));
   requireHealth(primaryCheckout().href===new URL("../",import.meta.url).href);
@@ -58,6 +58,12 @@ export async function command(action,apply,readApproval){
     const description={action,worker,bucket,sha,baseVersion:base.releaseVersion,version:state.version??null,
       mode:state.mode??null,scheduled:!!state.scheduled,release:modules.release,
       base:hash(modules.base),producer:hash(modules.producer),monitor:hash(modules.monitor),bootstrap:hash(modules.bootstrap)};
+    if(action==="recover"){
+      requireHealth(!base.webMonitor&&base.live&&base.workspaceActive&&base.releaseVersion);
+      // Tie a separately reviewed recovery to this precise provider history.
+      const proof=await recoveryProof({operator,record,modules,base});
+      description.recovery=proof.recovery;
+    }
     const pin=hash(JSON.stringify([description,state,recipient??null]));
     if(!apply)return {...description,pin};
     const approval=readApproval();

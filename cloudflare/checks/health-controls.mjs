@@ -76,7 +76,13 @@ async function fixture(t){
     }
     if(path==="/workers/domains")return [];
     if(path===root+"/subdomain")return {enabled:false,previews_enabled:false};
-    if(path===root+"/settings")return versions.get(provider.live)?.config??missing();
+    if(path===root+"/settings"){
+      if(!versions.has(provider.live))return missing();
+      return {bindings:versions.get(provider.live).config.bindings,tail_consumers:[],logpush:false};
+    }
+    if(path==="/workers/workers/"+worker)return {name:worker,subdomain:{enabled:false,previews_enabled:false},
+      logpush:false,tail_consumers:[],observability:{enabled:false,logs:{enabled:false,destinations:[]},
+        traces:{enabled:false,destinations:[]}}};
     if(path===root+"/schedules"){
       if(body)provider.schedules=body;
       return {schedules:provider.schedules};

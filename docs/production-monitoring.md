@@ -112,6 +112,30 @@ input channel for the responder address. A pin alone grants no authority.
    Recheck status after two scheduled observations. Record only sanitized
    evidence and keep any unresolved claims with the responder.
 
+## Interrupted first setup
+
+If the bucket receipt was saved and the inert receiver was uploaded but
+verification stopped, **do not repeat bootstrap**. Record the original
+attempt and privately reconcile its timestamps and identifiers against
+the operator, bucket, deployment and version history. The combined
+script settings response may omit observability. Check the Worker resource
+for explicit disabled logging, tracing, sinks, tails and Logpush. Missing
+or contradictory effective controls stop recovery.
+
+Only for an independently verified interrupted first upload, review
+`node cloudflare/health-operator.mjs recover` from the accepted primary
+checkout. Check the original partial receipt, private empty bucket, exact
+expiry rule, sole unbound version, deployment at full traffic, exact inert
+module and empty schedules, domains, routes and service references.
+Compare the returned `recovery` fingerprint with the previously verified
+attempt. Require an exact match and separate recovery authorization.
+Supply the reviewed `recovery` and `reconcileOnly: true` with the usual
+action, approval and pin to `recover --apply`. This action writes only
+the local bootstrap receipt after a second matching read. It cannot
+provision, attach the web module, schedule a check or send mail.
+Verify the receiver is still idle with `status`, then continue at
+the base attachment step. Never hand-edit a receipt.
+
 ## Retention, later releases and rollback
 
 The collector uses the private `health/v1/<deployment>/` prefix. It removes
