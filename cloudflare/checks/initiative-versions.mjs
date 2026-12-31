@@ -112,7 +112,10 @@ test("all initiative types compare saved and current scope, preview and restore 
     assert.equal((await edit("initial",plan)).status,200);
     const current=await read(),revision=current.revision;
     assert.equal((await post({...save,head:1})).status,409);
-    assert.equal((await post({...save,head:1,revision,label:"Orchard"})).status,200);
+    const journal=await (await post({action:"list",revision})).json();
+    assert.equal(journal.head,2);
+    assert.equal(journal.menu.rows[0].automatic,true);
+    assert.equal(journal.menu.rows[0].named,false);
     const args={revision,head:2,from:1};
     for(const to of [0,2]){
       const {changes}=await (await post({...args,action:"compare",to})).json();
@@ -151,7 +154,7 @@ test("a competing edit invalidates review and receipt failures leave no partial 
   plan.objective="Revised objective";
   assert.equal((await edit("initial",plan)).status,200);
   const review=async()=>{
-    const input={action:"preview",revision:(await read()).revision,head:1,from:1};
+    const input={action:"preview",revision:(await read()).revision,head:2,from:1};
     const response=await post(input);
     assert.equal(response.status,200);
     return {...input,action:"restore",reason:"Recover the original goal",review:(await response.json()).review};
@@ -166,7 +169,7 @@ test("a competing edit invalidates review and receipt failures leave no partial 
   const events=await query("SELECT * FROM plan_activity");
   assert.equal((await post(fresh)).ok,false);
   assert.deepEqual(await read(),current);
-  assert.equal((await query("SELECT number FROM initiative_version_records")).length,1);
+  assert.equal((await query("SELECT number FROM initiative_version_records")).length,2);
   assert.deepEqual(await query("SELECT * FROM plan_activity"),events);
   await db.prepare("DROP TRIGGER fail_log").run();
   await db.prepare("UPDATE organization_accounts SET enabled=0").run();
@@ -233,7 +236,7 @@ test("history uses an isolated viewer document and rechecks owner access on each
     assert.equal(past.objective,"Build a community garden");
     assert.deepEqual(past.team,[]);
     if(decisions)assert.equal(past.tabs.find(t=>t.id==="custom-decisions").items[0].notes,"Green room");
-    assert.equal((await history(2)).status,404);
+    assert.equal((await history(3)).status,404);
     assert.equal((await history(1,"")).status,401);
     assert.equal((await history(1,"guest@example.org")).status,403);
     assert.equal((await history(1,owner,{revision:current.revision,plan})).status,405);
@@ -270,7 +273,7 @@ test("the sidebar keeps one current plan, guards concurrent renames and can reco
   const menu=async()=>(await (await post({action:"list",revision:(await read()).revision})).json()).menu;
   assert.equal((await menu()).rows[0].number,0);
   assert.equal((await post(save)).status,200);
-  plan.objective="Change the garden location";
+  plan.tasks[0].notes="Check the new garden location";
   assert.equal((await edit("initial",plan)).status,200);
   assert.deepEqual((await menu()).rows.map(r=>r.current),[true,false]);
   const live=await read();
@@ -362,4 +365,89 @@ test("private copies are retry-safe and omit team assignments, sharing and sourc
   assert.equal((await query("SELECT * FROM initiative_version_records")).length,1);
   assert.equal((await query("SELECT * FROM projects WHERE client='rudi-online'")).length,2);
   assert.deepEqual(await read(),live);
+});
+
+test("filed web plans stay outside private history until explicitly unfiled",async t=>{
+  const {db,open,query}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  const {slug,edit,read,plan}=await open("project",4);
+  await db.prepare("INSERT INTO workspace_clients VALUES('fixture',?,'Test','test',1)").bind(owner).run();
+  await db.prepare("INSERT INTO workspace_client_plans VALUES(?,?,'fixture',1)").bind(owner,slug).run();
+  plan.objective="Filed work";
+  assert.equal((await edit("initial",plan)).status,200);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,0);
+  await db.prepare("UPDATE workspace_client_plans SET client_id=NULL WHERE project=?").bind(slug).run();
+  plan.objective="New objective";
+  assert.equal((await edit((await read()).revision,plan)).status,200);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,2);
+});
+
+test("losing checkpoint access during a web save rolls back every change",async t=>{
+  const {db,open,query}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  const {edit,read,plan}=await open("project",2);
+  const initial=await read();
+  plan.objective="A larger garden";
+  await db.prepare(`CREATE TRIGGER suspend_owner AFTER UPDATE OF document ON projects
+    BEGIN UPDATE organization_accounts SET enabled=0 WHERE organization='rudi'; END`).run();
+  assert.equal((await edit(initial.revision,plan)).ok,false);
+  assert.deepEqual(await read(),initial);
+  assert.equal((await query("SELECT * FROM plan_activity")).length,0);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,0);
+  await db.prepare("DROP TRIGGER suspend_owner").run();
+  assert.equal((await edit(initial.revision,plan)).status,200);
+  assert.equal((await query("SELECT * FROM initiative_version_records")).length,2);
+});
+
+test("a structural save captures the previous scope once, with no partial or duplicate checkpoints",async t=>{
+  const {db,open,query}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  const {plan,read,post,edit}=await open("project",1);
+  const list=async()=>(await (await post({action:"list",revision:(await read()).revision})).json()).menu;
+  const submit=async()=>edit((await read()).revision,plan);
+  plan.tasks[0].notes="New note";
+  plan.tasks[0].status="Done";
+  plan.tasks[1].end="2027-02-07";
+  plan.sections=["Planning"];
+  assert.equal((await submit()).status,200);
+  assert.equal((await list()).head,0);
+  plan.sections.push("Aftercare","Maintenance");
+  plan.strategy="Try two sites";
+  plan.target="Two community gardens";
+  const base=await read();
+  const attempts=await Promise.all([edit(base.revision,plan),edit(base.revision,plan)]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+  const start=await list();
+  assert.deepEqual(start.rows.map(r=>[r.number,r.current]),[[2,true],[1,false]]);
+  const view=async(from,menu)=>(await (await post({action:"view",head:menu.head,revision:menu.stamp,from})).json());
+  const original=await view(1,start);
+  assert.deepEqual(original.snapshot.sections,["Planning"]);
+  assert.equal(original.snapshot.tasks[0].notes,"New note");
+  assert.equal(original.snapshot.tasks[0].status,"Done");
+  const edited=await view(2,start);
+  assert.equal(edited.snapshot.brief.strategy,plan.strategy);
+  assert.ok(edited.changes.some(c=>c.area==="Sections"));
+  plan.tasks[1].notes="A later note";
+  assert.equal((await submit()).status,200);
+  assert.equal((await list()).head,2);
+  plan.sections=["Maintenance","Planning"];
+  plan.tasks[1].notes="Changed in this save";
+  assert.equal((await submit()).status,200);
+  const third=await list();
+  assert.equal(third.head,3);
+  const info=await view(3,third);
+  assert.equal(info.changes.find(c=>c.id==="soil").values[0].before,"A later note");
+  plan.sections.reverse();
+  assert.equal((await submit()).status,200);
+  assert.equal((await list()).head,4);
+  const last=await read();
+  await db.prepare("CREATE TRIGGER forbid_snapshot BEFORE INSERT ON initiative_version_records BEGIN SELECT RAISE(ABORT,'fixture'); END").run();
+  plan.objective="This fails";
+  assert.equal((await submit()).ok,false);
+  assert.deepEqual(await read(),last);
+  await db.prepare("DROP TRIGGER forbid_snapshot").run();
+  await db.prepare("CREATE TRIGGER stop_receipt BEFORE INSERT ON plan_activity WHEN NEW.event_key GLOB 'version:*' BEGIN SELECT RAISE(ABORT,'fixture'); END").run();
+  assert.equal((await submit()).ok,false);
+  assert.deepEqual(await read(),last);
+  assert.equal((await query("SELECT number FROM initiative_version_records")).length,4);
 });

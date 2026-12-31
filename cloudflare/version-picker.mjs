@@ -22,17 +22,18 @@ function installVersionHistory(initial){
   const drawer=add(document.body,"aside","versionHistory");
   drawer.id="versionHistory";
   drawer.hidden=true;
+  drawer.tabIndex=-1;
   drawer.setAttribute("aria-label","Version history");
   const top=add(drawer,"div","historyTop");
   add(top,"h2","","Version history");
-  const close=button(top,"historyIcon","Close version history",exitHistory);
-  close.textContent="×";
+  const close=previewButton(top,"close","Close version history",exitHistory,"historyIcon");
   const filter=add(drawer,"select","historyFilter");
   filter.setAttribute("aria-label","Filter versions");
   filter.add(new Option("All versions","all"));
   filter.add(new Option("Named versions","named"));
   const status=add(drawer,"div","historyStatus");
   status.setAttribute("role","status");
+  const suggestionBox=add(drawer,"div","historySuggestion");
   const list=add(drawer,"div","historyList");
   const footer=add(drawer,"div","historyFooter");
   const popup=add(drawer,"div","historyMenu");
@@ -47,7 +48,7 @@ function installVersionHistory(initial){
   }).observe(get("storageNote"),{childList:true});
   const current=row=>number?row.number===number:row.current;
   const visible=()=>menu.rows;
-  const summary=row=>"V"+row.number+(row.named?" · "+row.label:"");
+  const summary=row=>"V"+row.number+(row.named||row.automatic?" · "+row.label:"");
   const controls={run,request,navigate,visible,summary,refresh,number};
   const versionActions=historyActions(controls);
   filter.onchange=renderHistory;
@@ -69,8 +70,8 @@ function installVersionHistory(initial){
     const preview=add(banner,"strong");
     const selected=menu.rows.find(current);
     preview.textContent=summary(selected);
-    if(!selected.current)action(banner,"Restore this version",()=>versionActions.restore(selected),"saveEdit");
-    else action(banner,"Open current version",exitHistory);
+    if(!selected.current)action(banner,"Restore this version",()=>versionActions.restore(selected),"viewAction");
+    else action(banner,"Open current version",exitHistory,"viewAction");
     storageMessage("Read only · Agents work on the current version");
     document.title="V"+number+" · "+plan.name+" · RUDI Workspace";
   }
@@ -82,19 +83,23 @@ function installVersionHistory(initial){
   function fit(){
     document.querySelector(".page").inert=!drawer.hidden&&compact.matches;
   }
-  function toggle(){
-    if(drawer.hidden)openHistory();
+  function toggle(event){
+    if(drawer.hidden)openHistory(event);
     else exitHistory();
   }
-  function openHistory(){
+  function openHistory(event){
     more.open=false;
     drawer.hidden=false;
     document.body.classList.add("historyOpen");
     clock.setAttribute("aria-expanded","true");
     fit();
-    close.focus({preventScroll:true});
+    // Navigation loads a fresh document. Enter the region without highlighting
+    // Close on every version change. Keyboard open still lands on a control.
+    const target=event?.detail===0?close:drawer;
+    target.focus({preventScroll:true});
     if(number)renderHistory();
     else {
+      suggestionBox.replaceChildren();
       list.replaceChildren();
       footer.replaceChildren();
       run(refresh);
@@ -186,6 +191,13 @@ function installVersionHistory(initial){
     hideActions();
     list.replaceChildren();
     footer.replaceChildren();
+    suggestionBox.replaceChildren();
+    if(!number&&menu.suggestion){
+      const item=menu.suggestion;
+      add(suggestionBox,"span","historySuggestionTitle","Agent suggestion · V"+item.number);
+      add(suggestionBox,"strong","",item.label);
+      action(suggestionBox,"Review suggestion",()=>versionActions.reviewSuggestion(item));
+    }
     let month,active;
     for(const row of visible()){
       if(filter.value==="named"&&!row.named)continue;
@@ -203,10 +215,10 @@ function installVersionHistory(initial){
       add(line,"strong","",date?date.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Latest changes");
       if(row.number)add(line,"span","historyNumber",id);
       if(row.current)add(entry,"span","historyCurrent","Current version");
-      if(row.named)add(entry,"span","historyName",row.label);
-      add(entry,"span","historyActor",row.mine?"You":"Workspace");
+      if(row.named||row.automatic)add(entry,"span","historyName",row.label);
+      add(entry,"span","historyActor",row.agent?"Agent · Automatic":row.automatic?"Automatic":row.mine?"You":"Workspace");
       const dots=button(item,"historyIcon","More actions for "+id,()=>showActions(dots,row));
-      dots.textContent="⋮";
+      controlIcon(dots,"more");
       dots.setAttribute("aria-expanded","false");
     }
     if(!list.children.length)add(list,"p","","No named versions yet. Choose All versions to name one.");

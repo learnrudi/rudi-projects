@@ -1,3 +1,4 @@
+import {readD1SchemaStatus} from "./schema-upgrades.mjs";
 import {checksum} from "./storage.mjs";
 
 // Immutable snapshots keep their original names. Only the authorized owner
@@ -17,10 +18,18 @@ export const versionName=`coalesce((SELECT a.details->>'$.label' FROM plan_activ
 export const trashThrough=alias=>`coalesce((SELECT a.details->>'$.number' FROM plan_activity a
   WHERE a.project=${alias}.slug AND a.event_key GLOB 'version-meta:trash:*' ORDER BY a.id DESC LIMIT 1),0)`;
 export const header=`SELECT revision,edited_at,edited_by,${latest} AS head,${metadata} AS meta,${trashThrough("projects")} AS trash,
+  (SELECT a.details FROM plan_activity a WHERE a.project=projects.slug AND a.revision=projects.revision
+    AND a.id=${metadata} AND a.event_key GLOB 'version-meta:suggest:*') AS suggestion,
   (SELECT revision FROM initiative_version_records WHERE project=projects.slug ORDER BY number DESC LIMIT 1) AS checkpoint`;
-export const catalog=`SELECT v.reason,v.number,${versionName} AS label,v.saved_at,v.revision,v.actor=? AS mine,
+export const versionReason=`coalesce((SELECT a.details->>'$.reason' FROM plan_activity a
+  WHERE a.project=v.project AND a.event_key GLOB 'version-meta:name:*'
+    AND a.details->>'$.number'=v.number AND a.details->>'$.reason' IS NOT NULL
+  ORDER BY a.id DESC LIMIT 1),v.reason)`;
+export const catalog=`SELECT ${versionReason} AS reason,v.number,${versionName} AS label,v.saved_at,v.revision,v.actor=? AS mine,
   EXISTS(SELECT 1 FROM plan_activity a WHERE a.project=v.project AND a.event_key GLOB 'version-meta:name:*'
     AND a.details->>'$.number'=v.number) AS renamed,
+  (SELECT a.details->>'$.source' FROM plan_activity a WHERE a.project=v.project
+    AND a.event_key='version:'||v.number) AS source,
   (SELECT a.details->>'$.restore' FROM plan_activity a WHERE a.project=v.project
     AND a.event_key='version:'||v.number) AS restored
   FROM initiative_version_records v WHERE v.project IN (SELECT slug FROM projects WHERE ${versionAccess})
@@ -34,9 +43,11 @@ export async function versionTicket(slug,row){
 }
 
 export async function menuData(slug,actor,row,records){
-  const rows=records.filter(v=>v.number>row.trash).map(({number,label,saved_at,revision,mine,renamed,restored,reason})=>({
+  const rows=records.filter(v=>v.number>row.trash).map(({number,label,saved_at,revision,mine,renamed,restored,reason,source})=>({
     number,label,saved_at,mine:!!mine,current:revision===row.revision&&row.head===number,
-    named:!!renamed||!restored&&reason!=="Automatic checkpoint before a reviewed restore."
+    automatic:!!source||number===1&&reason==="Before the first structural change.",
+    agent:source==="Workspace MCP",
+    named:!!renamed||!source&&!restored&&reason!=="Before the first structural change."&&reason!=="Automatic checkpoint before a reviewed restore."
   }));
   const live={number:0,current:true,saved_at:row.edited_at,mine:row.edited_by===actor.sub};
   if(!rows[0]?.current)rows.unshift(live);
@@ -56,4 +67,9 @@ export async function editCatalog(ctx,input){
     SELECT slug,?,revision,?,? FROM projects WHERE ${guarded} RETURNING id`)
     .bind(event,time,details,slug,actor.email,revision,head,meta).first();
   return {status:row?200:409,data:{number}};
+}
+
+export async function versionsInstalled(db){
+  const state=await readD1SchemaStatus(db,"rudi","rudi-online");
+  return state.ready&&state.version>=3;
 }

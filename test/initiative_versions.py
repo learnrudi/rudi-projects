@@ -44,10 +44,32 @@ def inspect_example(browser, origin, width, height):
             assert page.locator(".historyPreview").bounding_box()["y"] < height / 2
 
     frame("current")
+    clock = page.locator(".versionHistoryButton")
+    touch = width < 1200
+    hit, icon = (44, 18) if touch else (28, 16)
+    for element, size in [(clock, hit), (clock.locator("svg"), icon)]:
+        rect = element.bounding_box()
+        assert rect["width"] == rect["height"] == size, (width, rect)
     drawer = history(page)
+    close = drawer.get_by_role("button", name="Close version history")
+    expect(drawer).to_be_focused()
+    expect(close).not_to_be_focused()
+    assert close.bounding_box()["width"] == hit
     expect(drawer.locator(".historyEntry")).to_have_count(3)
+    for row in drawer.locator(".historyRow").all():
+        expect(row).to_have_css("box-shadow", "none")
+        expect(row).to_have_css("border-inline-start-width", "0px")
+        expect(row).to_have_css("border-inline-end-width", "0px")
     expect(page.locator(".versionPicker")).to_have_count(0)
     frame("history")
+    expect(drawer.locator(".historySuggestion")).to_contain_text("Open a waitlist")
+    click(drawer, "Review suggestion")
+    suggestion = page.locator("#panel")
+    expect(suggestion.get_by_label("Version name")).to_have_value("Open a waitlist")
+    expect(suggestion.get_by_label("Reason", exact=True)).to_have_value("Both sessions are filling up. The waitlist gives us a way to plan a third workshop.")
+    frame("suggestion")
+    click(suggestion, "Cancel")
+    expect(drawer.locator(".historySuggestion")).to_be_visible()
     click(drawer, "More actions for V1")
     frame("menu")
     page.keyboard.press("Escape")
@@ -56,7 +78,17 @@ def inspect_example(browser, origin, width, height):
         click(drawer, "View V1")
     expect(page.locator("#overviewTab")).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".historyPreview")).to_contain_text("One Saturday workshop")
-    assert page.locator(".versionHistory").is_visible() == (width >= 1000)
+    assert drawer.is_visible() == (width >= 1000)
+    if width >= 1000:
+        expect(drawer).to_be_focused()
+        expect(drawer).to_have_css("outline-style", "none")
+        expect(close).to_have_css("outline-style", "none")
+        assert drawer.bounding_box()["width"] <= 304
+        if not touch:
+            assert page.locator(".historyPreview").bounding_box()["height"] <= 40
+            page.keyboard.press("Tab")
+            expect(close).to_be_focused()
+            expect(close).to_have_css("outline-style", "solid")
     frame("overview")
     page.locator("#ganttTab").click()
     frame("gantt")
@@ -93,6 +125,17 @@ def inspect_example(browser, origin, width, height):
         click(history(page), "View V3")
     expect(page.locator(".historyPreview")).to_have_count(0)
     assert page.url.split("#")[0] == base
+    if not touch:
+        expect(drawer.locator(".historyEntry").first).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(clock).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(drawer.locator(".historyEntry").first).to_be_visible()
+        expect(close).to_be_focused()
+        expect(close).to_have_css("outline-style", "solid")
+        page.keyboard.press("Escape")
+        expect(drawer).to_be_hidden()
+        expect(clock).to_be_focused()
     assert not errors, errors
     page.close()
     print("PASS historical tabs", width, height, flush=True)
@@ -145,7 +188,8 @@ def journey(browser, origin, kind, width, height):
     assert saved.value.ok
     history(page)
     expect(drawer.locator(".historyEntry")).to_have_count(2)
-    name_version("current version", "Community expansion")
+    expect(drawer.locator("[aria-current=true]")).to_contain_text("Updated objective")
+    name_version("V2", "Community expansion")
     name_version("V1", "Garden launch")
     expect(drawer.locator(".historyEntry")).to_have_count(2)
     menu_action(page, "V1", "Compare versions")
@@ -216,14 +260,58 @@ def journey(browser, origin, kind, width, height):
         page.keyboard.press("Escape")
         history(page)
         menu_action(page, "V2", "Restore this version")
-        with page.expect_navigation():
+        # Restoring from the current page updates the hash before it reloads.
+        # In WebKit a same-document navigation can fire before the new plan loads.
+        with page.expect_event("load"):
             click(panel, "Restore")
         expect(panel).to_be_hidden()
         expect(history(page).locator("[aria-current=true]")).to_contain_text("V4")
         assert "Work with neighbors" in page.locator("#baseline").text_content()
+    if kind == "campaign":
+        click(drawer, "Close version history")
+        page.locator("#listTab").click()
+        page.locator("#addSection").click()
+        click(page.locator("#createMenu"), "Add section")
+        panel.get_by_label("Section name").fill("Follow-up")
+        with page.expect_response(lambda r: r.url == base and r.request.method == "POST") as saved_section:
+            click(panel, "Add section")
+        assert saved_section.value.ok
+        expect(history(page).locator("[aria-current=true]")).to_contain_text("V5")
+        expect(drawer).to_contain_text("Added Follow-up")
+        menu_action(page, "V5", "View saved details")
+        expect(panel).to_contain_text("What changed in this save")
+        expect(panel).to_contain_text("Follow-up")
     assert not errors, errors
     page.close()
     print("PASS", kind, width, height, flush=True)
+
+
+def review_milestone(browser, origin, approve):
+    page = browser.new_page(viewport={"width": 390 if approve else 1280, "height": 860})
+    page.goto(origin + "/workspace/plans/w-" + "1" * 64 + "#versions")
+    drawer = history(page)
+    click(drawer, "Review suggestion")
+    dialog = page.locator("#panel")
+    if approve:
+        dialog.get_by_label("Version name").fill("Registration milestone")
+        dialog.get_by_label("Reason", exact=True).fill("Review completed")
+        click(dialog, "Approve")
+    else:
+        click(dialog, "Decline")
+    expect(dialog).to_be_hidden()
+    expect(drawer.locator(".historySuggestion")).to_be_hidden()
+    page.reload()
+    history(page)
+    expect(drawer.locator(".historyEntry")).to_have_count(3)
+    expect(drawer.locator(".historySuggestion")).to_be_hidden()
+    if approve:
+        expect(drawer.locator("[aria-current=true]")).to_contain_text("Registration milestone")
+        menu_action(page, "V3", "View saved details")
+        expect(dialog).to_contain_text("Review completed")
+    else:
+        expect(drawer.locator("[aria-current=true]")).to_contain_text("Updated success measure")
+    page.close()
+    print("PASS owner decision", "approve" if approve else "decline", flush=True)
 
 
 if __name__ == "__main__":
@@ -240,6 +328,16 @@ if __name__ == "__main__":
                 webkit = launch_webkit(runtime)
                 journey(webkit, origin, "project", 768, 1024)
                 journey(webkit, origin, "role", 1180, 820)
+                review_milestone(webkit, origin, True)
                 webkit.close()
+                with Popen(["node", "cloudflare/local.mjs", "--versions"], cwd=ROOT,
+                           env={**os.environ, "PORT": "0"}, stdout=PIPE, text=True) as second:
+                    try:
+                        address = second.stdout.readline().strip().split()[-1].replace("localhost", "127.0.0.1")
+                        chrome = launch_chrome(runtime)
+                        review_milestone(chrome, address, False)
+                        chrome.close()
+                    finally:
+                        second.terminate()
         finally:
             server.terminate()

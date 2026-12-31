@@ -30,6 +30,7 @@ export const managementFields=new Map([
   ["deliverables_list",keys],
   ["deliverables_save",fields=>({fields:keys(fields),deliverable:nested(fields,"deliverable")})],
   ["initiatives_section",keys],
+  ["initiatives_propose_version",keys],
   ["initiatives_report",keys],
   ["tasks_list",keys],
   ["tasks_prerequisites",keys],

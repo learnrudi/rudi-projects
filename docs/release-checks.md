@@ -278,7 +278,10 @@ Run `node --test cloudflare/checks/initiative-versions.mjs cloudflare/checks/rem
 Operations. Check the history icon and sidebar, one current row, named filtering,
 a routine edit, saved-to-saved switching, subtasks and dependencies. Verify private
 copies, reversible Trash, a comparison, cancellation and a confirmed restore
-without redundant checkpoints. Check direct links after permission loss. Verify historical
+without redundant checkpoints. Verify automatic baselines, grouped section
+edits, direct section saves, quiet routine edits and a failed snapshot or
+receipt. Exercise proposal preview, approval with edits, decline, stale
+review and duplicate retries. Check direct links after permission loss. Verify historical
 pages contain only saved scope and cannot write. Confirm the independent Owner
 Worker reports the live revision and latest version, rejects stale guarded
 writes and accepts an exact retry once. Preserve retired work and current

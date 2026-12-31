@@ -158,11 +158,40 @@ function historyActions({run,request,navigate,visible,summary,refresh,number}){
   }
   function details(row){
     run(async()=>{
-      const {snapshot,reason}=await request("view",{from:row.number});
+      const {snapshot,reason,changes}=await request("view",{from:row.number});
       const root=dialog("Saved details",summary(row));
       add(root,"p","versionText",reason);
+      if(changes){
+        const details=add(root,"details","versionChange");
+        add(details,"summary","","What changed in this save");
+        versionChanges(details,changes);
+      }
       versionDetails(root,snapshot);
     });
   }
-  return {restore,trash,recover,compare,details,name:row=>promptName(row,false),copy:row=>promptName(row,true)};
+  function reviewSuggestion(item){
+    const title=item.rename?"Name V"+item.number+"?":"Create V"+item.number+"?";
+    const root=dialog(title,item.rename?
+      "An agent suggested a name for the current version. The saved plan stays the same.":
+      "An agent suggested saving the current plan as a milestone. Review the name and reason before you approve.");
+    const {form,field}=editor(root);
+    const name=field("Version name","text",item.label,{required:true,max:100,wide:true});
+    const reason=field("Reason","textarea",item.reason,{required:true,max:600,wide:true});
+    const actions=add(form,"div","editActions");
+    async function decide(approve){
+      const changes=approve?{label:name.value.trim(),reason:reason.value.replace(/[\r\n\t]+/g," ").trim()}:{};
+      await request(approve?"approve":"decline",{proposalId:item.id,...changes});
+      panel.close();
+      await refresh();
+      notice(approve?"Saved V"+item.number:"Suggestion declined.");
+    }
+    action(actions,"Decline",()=>run(()=>decide(false)),"cancel");
+    action(actions,"Cancel",()=>panel.close(),"cancel");
+    add(actions,"button","saveEdit","Approve").type="submit";
+    form.onsubmit=event=>{
+      event.preventDefault();
+      run(()=>decide(true));
+    };
+  }
+  return {restore,trash,recover,compare,details,reviewSuggestion,name:row=>promptName(row,false),copy:row=>promptName(row,true)};
 }
