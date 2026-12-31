@@ -1,6 +1,7 @@
 import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {directoryAction,directoryFields,teamChoices} from "./workspace-directory.mjs";
 import {personalProfile,groupSignins} from "./workspace-profile.mjs";
+import {retirementAction} from "./initiative-retirement.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setInitiativeStatus} from "./initiative-status.mjs";
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
 import {unitAction,unitQueries} from "./workspace-units.mjs";
@@ -182,6 +183,7 @@ export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
   if(["directoryAssign","directoryEdit","directoryTitle","directoryChoice"].includes(input?.action))
     return directoryOwner(env,actor)&&env.TASK_MANAGER==="1"?directoryAction(env,actor,input):denied();
+  if(["reviewRetirement","retireInitiative"].includes(input?.action))return retirementAction(env,actor,input);
   if(input?.action==="setInitiativeStatus")return setInitiativeStatus(env,actor,input);
   if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();

@@ -102,7 +102,11 @@ export async function maintain(operator,policy,mode){
   }
   if(checkRelease&&!await directorySchema(run))
     throw Error("Check the RUDI directory migration first.");
-  if(writerMaintenance)return sameAccessOwner({operator,target,bindings,mode,recheck});
+  if(mode==="--resume-maintenance-owner"&&!writerMaintenance)throw Error("Expected an enrolled Owner writer.");
+  if(writerMaintenance){
+    const resumeId=mode==="--resume-maintenance-owner"?readFileSync(0,"utf8").trim():undefined;
+    return sameAccessOwner({operator,target,bindings,mode,recheck,resumeId});
+  }
   if(!mode.endsWith("-callback-owner"))return release(mode.replace("-maintenance-","-mcp-"));
   await release("--plan-mcp-owner");
   return callback({api,app:state.app,inspect,apply:mode==="--apply-callback-owner"});

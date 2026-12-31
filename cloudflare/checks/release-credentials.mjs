@@ -7,6 +7,7 @@ import {serviceActions,serviceMode} from "../release-credentials.mjs";
 
 test("the macOS profile and the release wrapper agree on every non-interactive action",()=>{
   const profile=readFileSync(new URL("../ReleaseProfile.swift",import.meta.url),"utf8");
+  assert.ok(profile.includes('static let checkout = "RUDI/products/operator-tools/rudi-workspace-dev"'));
   assert.deepEqual(profile.match(/--[a-z-]+/g).sort(),[...serviceActions].sort());
   for(const action of serviceActions){
     assert.equal(serviceMode(action,true,true),action);

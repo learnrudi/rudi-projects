@@ -38,6 +38,22 @@ function activityItem(root,{saved_at,details,revision}){
     if(details.source&&details.taskId)add(row,"span","",[details.source,details.taskId,details.eventId].filter(Boolean).join(" · "));
     if(details.fields.length)add(row,"span","",details.fields.join(", "));
     for(const change of details.changes)add(row,"span","",change);
+    if(details.retirement){
+      const {successor,decisions}=details.retirement;
+      if(successor){
+        const online=/^w-[a-f0-9]{64}$/.test(successor.slug);
+        const target=add(row,"a","","Open successor");
+        const original=location.hostname==="workspace.learnrudi.com"?"https://rudi-projects.learnrudi.com":"";
+        target.href=(online?"/workspace/plans/":original+"/projects/")+encodeURIComponent(successor.slug);
+      }
+      if(decisions.length){
+        const receipt=add(row,"details","");
+        add(receipt,"summary","","Review task handoffs");
+        const names=new Map(plan.tasks.map(t=>[t.id,t.name]));
+        for(const {id,choice,target} of decisions)
+          add(receipt,"p","",(names.get(id)||id)+" · "+choice+(target?" → "+target:""));
+      }
+    }
   }
   add(row,"span","",new Date(saved_at).toLocaleString()+" · Revision "+revision.slice(0,8));
 }

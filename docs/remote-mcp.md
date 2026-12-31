@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.52 Owner Worker exposes 55 tools, including 35 reads or previews
+The 0.9.54 Owner Worker exposes 55 tools, including 35 reads or previews
 and 20 writes. Verify the selected organization's permitted tools and the
 loaded schemas before relying on the version.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
@@ -188,6 +188,13 @@ plan revision. Read the record again for the latest state. Run writes leave
 the plan revision alone. Pausing or archiving the Operation stops new writes.
 Only the owner linked to the human reviewer can accept or decline in Workspace.
 No guest, portal or report-only session can access the workflow tools.
+
+In a [separately enrolled workspace](architecture.md#customer-operations-in-the-browser),
+the workspace grant and active Operation ownership are both required.
+Retry the identical request only while its receipt is current. A changed
+plan revision, newer version of the saved record or changed workflow
+definition for a start returns a conflict. Read the history before taking
+further action. A human must use the dedicated browser view for decisions.
 
 ### Portfolio and lifecycle
 
@@ -747,7 +754,11 @@ Worker rollback. Never delete a profile, infer a match or restore a grant.
 ### Maintain an already paired owner Worker
 
 Use `node cloudflare/keychain.mjs` with `--inspect-maintenance-owner` for the
-active version and digest. Compare the retained pair in `owner-maintenance.mjs`
+active version and digest. For an enrolled portal writer, follow the
+[0.9.54 maintenance procedure](#customer-operations-release-boundary-for-0954).
+The following setup steps apply only to the earlier paired deployment.
+
+Compare the retained pair in `owner-maintenance.mjs`
 and the reviewed bundle digest in `owner-release.mjs`. Run
 `--plan-setup-owner` to check the seventeen additive setup objects, including the Workforce tables and withdrawal triggers, against the
 paired RUDI database. If missing, use `--migrate-setup-owner` with release
@@ -1162,26 +1173,56 @@ paths. Verify the saved result before disposing of temporary files.
 
 Only on explicit instruction, promote a completed request with `runs_update`,
 `action` set to `promote` and a new `projectName`. Supply the run ID, current
-run version, Operation ID, revision and a unique request ID. In hosted
-Workspace use **View run → Promote to Project**. This creates one private
-Project with its own schedule, evidence linked to the completed tasks and a
-follow-up task. Keep membership separate. Future edits stay independent.
+run version, Operation ID, revision and a unique request ID. In the full
+Workspace owner view, choose **View run → Promote to Project**. The dedicated
+Customer Operations browser does not offer promotion and rejects promotion
+requests. Promotion creates one private Project with its own schedule,
+evidence linked to the completed tasks and a follow-up task. Keep membership
+separate. Future edits stay independent.
 Local promotion uses the writable flat or categorized workspace and the
 portable Library's 2 MiB total file limit.
 
-### Same-access Owner maintenance for 0.9.52
+### Customer Operations release boundary for 0.9.54
 
-Freeze edits across all writers. Check the paired sign-ins, existing writer
-binding, previous version, retained bytes and full binding set with
-`--plan-maintenance-owner`. This transition preserves the enrolled portal
-and both storage pairs. It cannot add a writer. Recheck both web applications
-first. After separate approval, use `--update-maintenance-owner` and
-`--verify-maintenance-owner`. Verify the active Owner tool fields and the
-unchanged access scope before releasing the hold.
+This operator handles one transition from the enrolled 0.9.52 Owner (v25)
+to 0.9.54 (v26) and one return to v25. Both understand format 10. Never
+substitute v24 or rebuild the rollback copy. Keep customer activation
+disabled throughout. Returning to v25 removes the stricter customer retry
+and reviewer checks. A passing plan, digest or rehearsal grants no approval.
 
-If recovery is required before any new planning fields have been saved,
-`--rollback-maintenance-owner` can restore the pinned version with identical
-access. Verify the old release again. Never revert any writer to 0.9.51
-over priority, retirement or restoration data. Keep edits paused if the
-absence of those changes cannot be established. Check local reader and
-plan finder compatibility before exchanging format 10 files.
+1. Obtain independent review of this operator and the exact builds. Freeze
+   planning writes across all writers and prevent concurrent releases.
+   Verify the RUDI and Propel web builds, local readers and schema separately.
+   Run `node cloudflare/keychain.mjs --plan-maintenance-owner`. Check the
+   paired sign-ins, dedicated policy, existing writer, both storage pairs,
+   Worker identity and original deployment against the release evidence.
+   Expect v25 at 100% and all 12 non-build bindings unchanged.
+2. Compare the retained ID, ETag and digest in `owner-same-access.mjs` and
+   the candidate digest in `owner-release.mjs`. The operator checks each
+   version's module bytes and bindings by ID. The script catalog can still
+   serve v26 while v25 is live. It must match the newest upload.
+3. Only after separate release approval, use `--update-maintenance-owner`
+   with the same launcher. It uploads once from a clean v25 state and
+   rechecks both versions before switching traffic. After an interruption,
+   run the plan again. If v26 is active, verify it. If the plan identifies
+   an inactive v26 on the original deployment, have Release Review confirm
+   its ID and digest. Only with explicit approval, supply that single version
+   ID on standard input to `--resume-maintenance-owner`. Never retry an
+   uncertain write blindly. Resume makes no new upload.
+4. Run `--verify-maintenance-owner`. Verify 100% traffic, the loaded Owner
+   tool fields and unchanged access before considering any release of the
+   write hold. Keep customer enrollment and activation separately gated.
+5. Immediately before each traffic change the operator checks the full
+   deployment chain again. Automatic rollback requires a matching promotion
+   receipt from this attempt. If that response is lost, stop and have Release
+   Review inspect the deployment history. Never resume a traffic change as
+   though only the upload had been interrupted. For an approved manual return, use
+   `--rollback-maintenance-owner`. Run the plan again and confirm the v25
+   return deployment, retained bytes, bindings and sign-in. Both recovery
+   paths must verify the original deployment, promotion and return after the
+   last sign-in check. Keep storage intact.
+   Never replay a database snapshot or promote again after a return.
+
+On changed uploads, split traffic, unexpected deployment history or an
+unconfirmed recovery, keep writes paused. Inspect the actual versions and
+traffic with Release Review before any further action.

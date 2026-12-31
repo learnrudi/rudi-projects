@@ -5,6 +5,7 @@ import {sampleRoster} from "./sample-permissions.mjs";
 import {stageDiagnostic,stageTick} from "./stage-health.mjs";
 import {observed} from "./diagnostics.mjs";
 import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
+import {operationBrowser} from "./operation-browser.mjs";
 import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {sandbox,isolated,sampleAction} from "./sandbox.mjs";
@@ -62,6 +63,20 @@ async function changeBody(request){
   const body=await request.arrayBuffer();
   if(body.byteLength!==size)return;
   return JSON.parse(new TextDecoder().decode(body));
+}
+
+async function workflow(request,env,actor,slug,operationOnly=false){
+  const length=Number(request.headers.get("content-length"));
+  if(length>1450000)return reply(413);
+  let input;
+  try{input=await changeBody(request)}catch{return reply(400)}
+  if(!input?.args||typeof input.name!=="string")return reply(400);
+  if(length>32768&&(input.name!=="runs_update"||input.args.action!=="submit"||
+      typeof input.args.file?.base64!=="string"||length-input.args.file.base64.length>32768))return reply(413);
+  if(operationOnly&&(Object.keys(input).length!==2||input.args.action==="promote"||
+      !["operations_work","workflows_list","workflows_save","runs_list","runs_read","runs_start","runs_update"].includes(input.name)))return reply(403);
+  const data=await operationRequest(env,actor,input.name,input.args,slug);
+  return reply(data.error?409:200,JSON.stringify(data),"application/json");
 }
 
 async function save(request,env,actor,project,tabs){
@@ -278,15 +293,7 @@ async function serve(request,env){
   const flow=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/workflows$/.exec(url.pathname);
   if(flow){
     if(!portfolioOwner||request.method!=="POST")return reply(403);
-    const length=Number(request.headers.get("content-length"));
-    if(length>1450000)return reply(413);
-    let input;
-    try{input=await changeBody(request)}catch{return reply(400)}
-    if(!input?.args||typeof input.name!=="string")return reply(400);
-    if(length>32768&&(input.name!=="runs_update"||input.args.action!=="submit"||
-        typeof input.args.file?.base64!=="string"||length-input.args.file.base64.length>32768))return reply(413);
-    const data=await operationRequest(env,actor,input.name,input.args,flow[1]);
-    return reply(data.error?409:200,JSON.stringify(data),"application/json");
+    return workflow(request,env,actor,flow[1]);
   }
   if(url.pathname==="/workspace/portfolio"){
     if(request.method!=="GET")return reply(405);
@@ -466,17 +473,19 @@ function page(plan,project,grant,options,choices){
   return new Response(html,{headers:{...security,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":policy}});
 }
 
-const fetchWorkspace=observed("workspace",(request,env)=>isolated(env)?
+const fetchWorkspace=observed("workspace",(request,env)=>env.CUSTOMER_OPERATIONS!==undefined?
+  operationBrowser(request,env,{identify,reply,page,workflow}):isolated(env)?
   sandbox(request,env,serve):whileAvailable(env,()=>serve(request,env)),
   reference=>reply(503,"Project temporarily unavailable. Reference "+reference+"."));
 
 export default {
   scheduled(event,env,ctx){
+    if(env.CUSTOMER_OPERATIONS!==undefined)return;
     if(isolated(env))return stageTick(event,env,workspace);
     return whileAvailable(env,()=>scheduled(event,env,ctx));
   },
   async fetch(request,env,ctx){
-    if(!isolated(env))return fetchWorkspace(request,env,ctx);
+    if(env.CUSTOMER_OPERATIONS!==undefined||!isolated(env))return fetchWorkspace(request,env,ctx);
     const started=Date.now();
     const response=await fetchWorkspace(request,env,ctx);
     stageDiagnostic(request,env,ctx,response,started);

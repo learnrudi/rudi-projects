@@ -11,7 +11,7 @@ const remote=["--inspect-outreach-owner","--plan-outreach-owner","--prepare-outr
   "--verify-outreach-owner","--rollback-outreach-owner","--plan-setup-owner","--migrate-setup-owner",
   "--plan-session-owner","--apply-session-owner","--diagnose-session-owner",
   "--plan-writer-owner","--update-writer-owner","--verify-writer-owner","--rollback-writer-owner",
-  "--plan-directory-owner","--migrate-directory-owner","--inspect-maintenance-owner","--plan-maintenance-owner","--update-maintenance-owner",
+  "--plan-directory-owner","--migrate-directory-owner","--inspect-maintenance-owner","--plan-maintenance-owner","--update-maintenance-owner","--resume-maintenance-owner",
   "--verify-maintenance-owner","--rollback-maintenance-owner","--plan-callback-owner","--apply-callback-owner",
   "--plan-reader-owner","--update-reader-owner","--verify-reader-owner","--rollback-reader-owner",
   "--plan-identity-owner","--update-identity-owner","--verify-identity-owner","--rollback-identity-owner",

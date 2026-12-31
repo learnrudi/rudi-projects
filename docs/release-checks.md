@@ -182,12 +182,35 @@ a competing claim, interrupted work, human review, replay, revoked membership
 and R2 recovery. Confirm that a Project, Campaign and report-only MCP session
 cannot start a run. Recheck the connected client tool inventory after release.
 
+For the [dedicated Operations view](architecture.md#customer-operations-in-the-browser),
+run `node --test cloudflare/checks/customer-operations.mjs` and
+`python3 -B test/customer_operations.py`. Verify the two synthetic stores
+with overlapping IDs, browser and Owner MCP retries, human decisions,
+revocation during a write, recovery holds and phone and desktop reopening.
+Check explicit enrollment and Access audiences separately before any
+customer activation. When reviewing an integration with activity tracking,
+run the customer suite with the activity schema and real Owner tools present.
+Check that the same sign-in can log and preview an outcome only in RUDI,
+including when the customer uses the same initiative ID and revision.
+Verify both customer stores remain isolated after a grant is withdrawn.
+
 Run `node --test cloudflare/checks/remote-mcp-workforce.mjs` and
 `python3 -B test/workforce_setup.py` for synthetic owner isolation, stale
 versions, interrupted transactions, scope changes, active runs, shared Team
 identities and reopening the receipt links in the web app. Repeat from
 Codex to Claude and in reverse on an approved, provisioned sample before
 claiming client adoption. SDK fixture names alone cannot verify installed hosts.
+
+### Check the 0.9.54 Owner recovery operator
+
+Run `node --test cloudflare/checks/owner-recovery.mjs cloudflare/checks/remote-mcp-release.mjs cloudflare/checks/retained-release.mjs`.
+These tests use the real candidate bundle, synthetic retained bytes and a
+simulated provider. Check fresh promotion, interrupted upload and explicit
+resume, automatic and manual recovery, drift during inspection and refusal
+to replay. Verify both modules by version even when the latest upload
+differs from the active version. Independently rehearse with the exact
+retained artifact before any [approved transition](remote-mcp.md#customer-operations-release-boundary-for-0954).
+Leave customer activation on hold.
 
 ### Verify the Owner tool fields
 

@@ -20,7 +20,7 @@ import {contentReads,contentWrites,extendedReads} from "./owner-content.mjs";
 import {inboxFields} from "./owner-team.mjs";
 
 // The Owner Worker ships independently of the installed Workspace stack.
-const ownerVersion="0.9.52";
+const ownerVersion="0.9.54";
 const host="https://workspace-mcp.learnrudi.com";
 const aliases={projects_list:"initiatives_list",projects_read:"initiatives_read",projects_team:"teams_list",
   projects_tasks:"tasks_list",projects_report:"initiatives_report",projects_documents:"documents_list"};
