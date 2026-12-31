@@ -146,7 +146,9 @@ test("unattended delivery checks each device and fails closed on revocation",asy
   assert.equal((await send({action:"receipt",eventId:event.eventId})).status,404);
   await db.prepare("UPDATE agent_devices SET id='machine'").run();
   await db.prepare("UPDATE agent_devices SET role='reviewer'").run();
-  const page={action:"review",id:scope.id,start:1,end:event.occurredAt+30};
+  // Review filters by server receipt time, even when delivery was delayed.
+  const end=Math.floor(Date.parse(accepted.received)/1000)+1;
+  const page={action:"review",id:scope.id,start:1,end};
   const data=await (await send(page)).json();
   assert.equal(data.items.at(-1).eventId,event.eventId);
   assert.ok(!JSON.stringify(data).includes(event.summary));

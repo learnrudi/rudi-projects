@@ -82,6 +82,7 @@ if(process.argv.includes("--switch")){
  await recordMembership(run,{email:owner,issuer:"https://example.cloudflareaccess.com"},
    {name:"Example Studio",host:new URL(portal.origin).hostname,slug:portal.slug,portfolio:1},true);
 }
+if(process.argv.includes("--signal-ready"))console.log("ready");
 for await (const line of createInterface({input:process.stdin})){
  const {path,email,body,origin,public:isPublic,upload,site}=JSON.parse(line);
  const audience=path.startsWith("/projects/")?"pilot":path.startsWith("/shared/")?"guests":"online";

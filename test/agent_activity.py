@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import sys
+from selectors import DefaultSelector, EVENT_READ
 from subprocess import PIPE, Popen
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
@@ -89,8 +90,13 @@ def exercise(browser, pipe, touch):
 with sync_playwright() as automation:
     for touch in (True, False):
         browser = launch_webkit(automation) if touch else launch_chrome(automation)
-        worker = Popen(["node", "cloudflare/workspace-bridge.mjs", "--activity"], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True)
+        worker = Popen(["node", "cloudflare/workspace-bridge.mjs", "--activity", "--signal-ready"], cwd=ROOT, stdin=PIPE, stdout=PIPE, text=True)
         try:
+            # Wait for synthetic storage setup outside the browser's navigation timeout.
+            with DefaultSelector() as ready:
+                ready.register(worker.stdout, EVENT_READ)
+                assert ready.select(timeout=60), "Activity fixture startup timed out"
+                assert worker.stdout.readline().strip() == "ready"
             exercise(browser, worker, touch)
         finally:
             browser.close()

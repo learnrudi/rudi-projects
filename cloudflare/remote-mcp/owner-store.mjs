@@ -23,6 +23,12 @@ import {inbox} from "./owner-team.mjs";
 import {outreachWrites,allowedOutreach} from "./outreach.mjs";
 import {contentWrites,contentReceipt} from "./owner-content.mjs";
 import {scope,portfolioOwner,metadataOnly} from "./owner-scope.mjs";
+// A first membership may enroll its owner. A suspended account or a
+// missing account with existing grants must never be re-enrolled here.
+const canEnroll=` AND coalesce(
+  (SELECT enabled FROM organization_accounts WHERE organization='rudi' AND email=?),
+  NOT EXISTS(SELECT 1 FROM members m JOIN projects p ON p.slug=m.project
+    WHERE m.email=? AND m.enabled=1 AND p.client IN ('rudi','rudi-online')))=1`;
 const columns="SELECT i.plan_uuid AS id,p.slug,p.revision,m.role,s.member AS linkedMember,";
 const encoder=new TextEncoder();
 const hash=value=>checksum(encoder.encode(JSON.stringify(value)));
@@ -117,6 +123,9 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       if(suggest)return {id:row.id,revision:row.revision,duplicate:true,proposed:true,proposalId:event.id,number:details.number};
       return {id:row.id,revision:row.revision,appliedRevision:event.applied,taskId:details.taskId,...contentReceipt(details),duplicate:true};
     };
+    const enrollment=create&&ownerWrite?{sql:canEnroll,values:[email,email]}:{sql:"",values:[]};
+    if(create&&ownerWrite&&!await primary().prepare("SELECT 1 WHERE 1"+enrollment.sql+proof.sql)
+      .bind(...enrollment.values,...proof.values).first())return unavailable;
     const row=await lookup();
     if(row){
       const prior=await receipt(row);
@@ -229,8 +238,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const statements=change.before??refs?.guards??intake?.guards??[];
     if(create){
       statements.push(db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
-        SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${proof.sql}${unit.sql} ON CONFLICT(slug) DO NOTHING`)
-          .bind(slug,revision,document,sub,stamp,...proof.values,...unit.values),
+        SELECT ?,'rudi-online',?,?,1,?,? WHERE 1${enrollment.sql}${proof.sql}${unit.sql} ON CONFLICT(slug) DO NOTHING`)
+          .bind(slug,revision,document,sub,stamp,...enrollment.values,...proof.values,...unit.values),
         db.prepare(`INSERT INTO members(project,email,role,enabled)
           SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND revision=? AND client='rudi-online'`)
           .bind(email,slug,revision),audit(db,slug,actor,"create",null));
