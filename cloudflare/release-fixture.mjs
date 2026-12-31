@@ -57,7 +57,7 @@ function deployment(t,target){
     get code(){return versions.get(this.version)?.code}};
 }
 
-export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async()=>{}}={}){
+export function fleet(t,{short=false,guests=false,legacyMail=false,multipart=false,approve=async()=>{}}={}){
   const first=clientTarget("one","sample",short?"one":undefined,short?"workspace":"projects");
   const clients=[pilot,first,clientTarget("two","sample",undefined,"projects")].map(target=>deployment(t,target));
   const [base,one,two]=clients;
@@ -114,7 +114,8 @@ export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async
       const id="v"+(++client.staged);
       const config=JSON.parse(body.get("metadata"));
       const code=await body.get("worker.mjs").text();
-      client.versions.set(id,{config,code});
+      const producer=await body.get("health-web.mjs")?.text();
+      client.versions.set(id,{config,code,producer});
       client.latest=id;
       client.candidate=config;
       return {id};
@@ -134,12 +135,19 @@ export function fleet(t,{short=false,guests=false,legacyMail=false,approve=async
       client.onSwitch?.();
       return {};
     }
-    if(binary)return Buffer.from(client.wrongCode&&client.latest===client.version?"wrong":client.code);
+    if(binary&&!multipart)return Buffer.from(client.wrongCode&&client.latest===client.version?"wrong":client.code);
+    if(binary){
+      const {producer}=client.versions.get(client.version);
+      const part=(name,data)=>'--mock\r\nContent-Disposition: form-data; name="'+name+'"\r\n\r\n'+data+'\r\n';
+      const data=part("worker.mjs",client.wrongCode&&client.latest===client.version?"wrong":client.code);
+      const wrapper=producer?part("health-web.mjs",client.wrongProducer?"wrong":producer):"";
+      return Buffer.from(data+wrapper+"--mock--\r\n");
+    }
     throw Error("Unexpected operation "+path);
   }
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
-  const run=(apply=true,source="synthetic worker",baseOnly=false,enableInvites=false)=>rollout({api,email,account:"account"},{
-    apply,source,anchor,baseOnly,enableInvites,approve,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
+  const run=(apply=true,source="synthetic worker",baseOnly=false,enableInvites=false,monitorRequest)=>rollout({api,email,account:"account"},{
+    apply,source,anchor,baseOnly,enableInvites,monitorRequest,approve,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
     request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
   });
   return {run,api,clients,one,two,base,anchor,writes,domains,guestApp,guestRule,sender,dns};

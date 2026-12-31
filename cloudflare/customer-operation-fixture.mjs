@@ -20,7 +20,7 @@ async function seed(db,route,id,revision){
   await db.prepare("INSERT INTO plan_ids(project,plan_uuid) VALUES(?,?)").bind(slug,id).run();
   for(const sql of [...manager,...statements("directory")])await db.prepare(sql).run();
   await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,owner).run();
-  await db.prepare("INSERT INTO workspace_owners VALUES(?,?,?,?,1,1,?)")
+  if(route.id)await db.prepare("INSERT INTO workspace_owners VALUES(?,?,?,?,1,1,?)")
     .bind(route.id,issuer,"user",owner,crypto.randomUUID()).run();
   await db.prepare("INSERT INTO project_signin_links VALUES(?,?,?,?)").bind(slug,owner,"Avery","verified").run();
 }
@@ -49,5 +49,15 @@ export async function customerOperations(t){
     const tick=async()=> (await f.mf.getWorker(binding)).scheduled({cron:"* * * * *"});
     stores.push({db,bucket,send,origin,organization,id,revision,tick});
   }
-  return {stores,client:()=>f.client(owner)};
+  // Use identical IDs, sign-in, slug and revision in the base and both customers.
+  async function base(activity){
+    const db=await f.mf.getD1Database("DB");
+    await seed(db,{name:"Base desk"},id,revision);
+    if(activity){
+      for(const sql of statements("agent-activity"))await db.prepare(sql).run();
+      await db.prepare("INSERT INTO agent_pilots VALUES(?,?,1)").bind(owner,slug).run();
+    }
+    return db;
+  }
+  return {stores,base,client:()=>f.client(owner)};
 }

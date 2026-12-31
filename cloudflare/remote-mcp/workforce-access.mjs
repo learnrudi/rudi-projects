@@ -12,7 +12,7 @@ async function limitWork(ctx,slug,member,{taskId,runId}){
   requireSetup(!taskId||!runId,"Choose one task or one run.");
   if(taskId){
     const task=await ctx.observe(`SELECT json_object('assignee',t.value->>'$.assignee','status',t.value->>'$.status') AS value
-      FROM projects p,json_each(p.document,'$.tasks') t WHERE p.slug=? AND t.value->>'$.id'=?`,slug,taskId);
+      FROM projects p,json_each(p.document,'$.tasks') t WHERE p.slug=? AND t.value->>'$.retired' IS NULL AND t.value->>'$.id'=?`,slug,taskId);
     requireSetup(task&&["Planned","In progress"].includes(task.status)&&task.assignee?.split(",").some(n=>n.trim()===member),
       "Choose open work assigned to this member.");
   }

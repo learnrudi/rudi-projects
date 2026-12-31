@@ -44,6 +44,7 @@ function updateRow(t) {
   const parts=rows.get(t.id);
   const {row,flag,owner,from,to,badge,statusMark}=parts;
   parts.title.textContent=t.name;
+  if(t.priority)add(parts.title,"small","repeatHint",t.priority+" priority");
   const issues=t.needs===null?[]:scheduleIssues(t);
   const issueLabel=issues.length?"Check dates against "+issues.map(item=>item.name).join(", "):"";
   if(editing)badge.setAttribute("aria-label","Status for "+t.name+" · "+t.status);
@@ -62,7 +63,7 @@ function updateRow(t) {
   statusMark.textContent=["","◐","⊘","✓"][statuses.indexOf(t.status)];
   statusMark.title=t.status;
   row.dataset.state=String(statuses.indexOf(t.status));
-  parts.describe=(held="")=>parts.opener.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,owner.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
+  parts.describe=(held="")=>parts.opener.setAttribute("aria-label",[t.parentId?"Subtask of "+tasks.find(p=>p.id===t.parentId).name:"",t.name,t.priority&&t.priority+" priority",owner.textContent,rangeLabel(t),t.status,issueLabel,held,editing?"edit task":"view details"].filter(Boolean).join(", "));
   parts.describe();
   positionBar(parts,t);
 }

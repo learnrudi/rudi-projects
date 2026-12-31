@@ -72,7 +72,7 @@ async function portalRequest(env,p,key,args,actor,authorize){
   if(!row)return denied;
   const result=projectResult(row,key,args);
   if(p.writer&&key==="projects_read"&&!result.error){
-    const plan=JSON.parse(row.document),tasks=plan.tasks;
+    const plan=JSON.parse(row.document),tasks=plan.tasks.filter(t=>!t.retired);
     result.status=initiativeStatus({total:tasks.length,done:tasks.filter(t=>t.status==="Done").length},row.lifecycle,plan.type);
     result.writable=true;
   }
@@ -138,9 +138,9 @@ export function organizationRouter(env,user,actor,extra=[]){
     // Keep the extended task contract on the native owner path. Portal and
     // separately enrolled stores retain their existing capability boundaries.
     if(organization&&organization!==base.id&&(
-      ["tasks_prerequisite","tasks_prerequisites","initiatives_section"].includes(key)||args.detail||
+      ["tasks_prerequisite","tasks_prerequisites","initiatives_section"].includes(key)||args.detail||args.retired||
       args.task&&(args.task.id!==undefined&&args.task.parentId!==undefined||
-        ["kind","lead","sources","completedOn","review"].some(k=>Object.hasOwn(args.task,k)))))return denied;
+        ["kind","lead","sources","completedOn","review","priority","retiredBy","retireReason","replacementId","restore"].some(k=>Object.hasOwn(args.task,k)))))return denied;
     const selected=extra.find(d=>d.info.id===organization);
     if(selected){
       const result=await selected.run((target,identity)=>authorized(target,identity,key,args,write));

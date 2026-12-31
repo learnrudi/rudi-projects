@@ -1,3 +1,4 @@
+import {activeTasks,byPriority} from "./display.mjs";
 import {prerequisiteStates,unmetPrerequisites} from "./prerequisites.mjs";
 
 // Only plan facts appropriate for a progress report cross this boundary.
@@ -10,7 +11,7 @@ export function taskReport(plan,now=new Date(),read,otherTasks=[]){
   const index=new Map(plan.tasks.map(t=>[t.id,t]));
   for(const task of otherTasks)if(!index.has(task.id))index.set(task.id,task);
   const counts={Done:0,"In progress":0,Blocked:0,Planned:0};
-  const tasks=plan.tasks.map(task=>{
+  const tasks=activeTasks(plan.tasks).map(task=>{
     const {id,name,status,assignee,kind,start,end,needs,parentId,comments}=task;
     counts[status]++;
     const parent=index.get(parentId);
@@ -21,7 +22,7 @@ export function taskReport(plan,now=new Date(),read,otherTasks=[]){
     if(parent?.status==="Blocked")dependencies.add(parentId);
     const waitingFor=[...dependencies].filter(key=>index.get(key).status!=="Done");
     const prerequisites=prerequisiteStates(task,parent,read,now);
-    return {id,name,status,assignee,kind,start,end,parentId,needs:[...needs],waitingFor,
+    return {id,name,status,assignee,kind,start,end,parentId,...(task.priority?{priority:task.priority}:{}),needs:[...needs],waitingFor,
       commentCount:comments?.length??0,ready:status==="Planned"&&!waitingFor.length&&!unmetPrerequisites(prerequisites),
       ...(prerequisites.length?{prerequisites}:{})};
   });
@@ -33,7 +34,7 @@ export function taskReport(plan,now=new Date(),read,otherTasks=[]){
     blockers:tasks.filter(t=>t.status==="Blocked").map(t=>t.id),
     decisions:unresolved.filter(t=>t.kind==="decision").map(t=>t.id),
     waiting:unresolved.filter(t=>t.waitingFor.length||unmetPrerequisites(t.prerequisites)).map(t=>t.id),
-    ready:unresolved.filter(t=>t.ready).sort((a,b)=>a.start.localeCompare(b.start)).map(t=>t.id),
+    ready:unresolved.filter(t=>t.ready).sort((a,b)=>byPriority(a,b)||a.start.localeCompare(b.start)).map(t=>t.id),
     unsupervised:team.filter(m=>m.type==="agent"&&!m.supervisor).map(m=>m.name),
     reviews:deliverables.filter(d=>d.status==="In review"||d.status==="Blocked").map(d=>d.id)
   };

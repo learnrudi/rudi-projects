@@ -63,6 +63,7 @@ function openPlan() {
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
     if(cloudflareProject&&role!=="owner"){
+      allowTaskCopy=readSeriesLimits(plan,document.body.dataset.seriesLimits);
       const visible=document.body.dataset.visibleTabs?.split(" ");
       previewSession={hosted:true,access:{role,visible}};
       const first=document.body.dataset.openFirst;
@@ -413,6 +414,7 @@ function growNotes(notes){
 }
 
 function showTask(item,owner="",group="",parent=null,seed=null) {
+  if(item?.retired)return retiredTask(item);
   if(item&&previewSession&&(!isScheduleTab(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
   const base=editableWeek();
@@ -434,7 +436,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   let datesEdited=!!seed;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
-    ...base.tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
+    ...base.tasks.filter(p=>!p.retired&&p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
   ]}) : null;
   const readPhase=parentChoice ? ()=>t.group : phaseField(field,t.group,phase=>{
     if (item || datesEdited) return;
@@ -466,6 +468,12 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   }
   const readResult=progress?()=>({}):completionFields(field,t,status);
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
+  const planning=add(form,"div","taskPlanning");
+  const priority=mainField("Priority","select",t.priority??"Normal",{choices:taskPriorities.map(p=>[p,p])},planning);
+  if(item&&canManageRetirement()){
+    const retire=action(planning,"Retire task",()=>retireTask(base,t));
+    retire.setAttribute("aria-haspopup","dialog");
+  }
   const notes=mainField("Notes","textarea",t.notes,{max:2000,wide:true});
   // A textarea normalizes CRLF. Preserve imported text on unrelated edits.
   const initialNotes=notes.value;
@@ -510,11 +518,12 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   }
   const comment=mainField("Add a comment","textarea","",{max:2000,wide:true});
   thread.append(comment.parentElement);
+  retirementHistory(form,t);
   if(item)form.append(details);
   reviewTask(t,taskDraft(form,documents,links,sources));
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
-    const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,kind:kind.value,
+    const task={...t,...readResult(),priority:priority.value,name:title.value,group:readPhase(),assignee:person.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value===initialNotes?t.notes:notes.value,
       needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
@@ -522,7 +531,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
     const attached=documents?documents.apply(savedPlan):savedPlan;
-    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value)):attached;
+    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value,allowTaskCopy)):attached;
     const check=canReadProjects()&&planHasPrerequisites(next);
     if(check||documents?.pending())return (async()=>{
       if(check)await checkPrerequisites(next);
@@ -545,18 +554,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
     }
   }
   if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
-    let asking=false;
-    const remove=action(form.querySelector(".editActions"),"Delete",async()=>{
-      if(asking||form.hasAttribute("aria-busy"))return;
-      asking=true;
-      const next=removeTask(base,t.id),limit=await undoLimit(next);
-      asking=false;
-      if(!panel.open||!form.isConnected||
-        !confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+limit))return;
-      commit(next);
-      panel.close();
-    },"deleteTask");
-    remove.setAttribute("aria-label","Delete task");
+    taskDeleteAction(form,base,t);
   }
   if(item && !t.parentId && t.kind==="work" && isScheduleTab(section)){
     const create=add(form.querySelector(".editActions"),"button","addSubtask","Add subtask");

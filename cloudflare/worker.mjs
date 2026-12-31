@@ -1,5 +1,6 @@
 import {assignable,attributes,presentation,previewLayout} from "./initiative-policy.mjs";
 import {managedPlan} from "./managed-plan.mjs";
+import {alignMemberSections,memberDocument,memberSeries,mergeMemberTasks} from "./member-tasks.mjs";
 import {sampleRoster} from "./sample-permissions.mjs";
 import {stageDiagnostic,stageTick} from "./stage-health.mjs";
 import {observed} from "./diagnostics.mjs";
@@ -9,7 +10,7 @@ import {operationRequest} from "./operation-store.mjs";
 import {whileAvailable} from "./recovery-gate.mjs";
 import {sandbox,isolated,sampleAction} from "./sandbox.mjs";
 import {createRemoteJWKSet,jwtVerify} from "jose";
-import {webTabs,effectiveTabs,hasSchedule,previewTabs,readPermissions,setPermissions,visibleDocument} from "./permissions.mjs";
+import {webTabs,effectiveTabs,hasSchedule,hasWorkView,previewTabs,readPermissions,setPermissions} from "./permissions.mjs";
 import {managePlan} from "./manager.mjs";
 import {codexProgress} from "./codex-progress.mjs";
 import {scheduled} from "./github.mjs";
@@ -27,7 +28,7 @@ import {workspaceProjects} from "./portal-schedules.mjs";
 import {workspaceAction,guestSummary} from "./workspace.mjs";
 import {relationshipCapabilities} from "./relationships.mjs";
 import {organizationAccess,guestGrant} from "./workspace-accounts.mjs";
-import {dropsSavedFields,encodePlan,retainTaskLinks} from "../src/plan.mjs";
+import {dropsSavedFields,encodePlan,retainTaskLinks,hasTaskPlanning} from "../src/plan.mjs";
 import {keepPrerequisites} from "../src/prerequisites.mjs";
 import {invalidPlan,savedPlan,decompose,maxBody,readSmallFiles,storeFiles} from "./storage.mjs";
 
@@ -85,7 +86,9 @@ async function save(request,env,actor,project,tabs){
     if(!input)return reply(413);
     if(input.revision!==project.revision)return reply(409);
     const saved=JSON.parse(project.document);
-    if(project.role==="owner"&&dropsSavedFields(saved,input))return reply(409);
+    if(project.role==="owner"){
+      if(dropsSavedFields(saved,input))return reply(409);
+    }else if(input.supportsTaskPlanning!==true&&hasWorkView(tabs)&&hasTaskPlanning(saved))return reply(409);
     const campaign=env.PROJECT_ROLES==="v1"&&env.CLIENT!=="rudi"&&saved.type==="campaign";
     const expectedType=env.CLIENT==="rudi-online"||campaign?saved.type:"project";
     const plan=project.role==="owner"?{...input.plan,tasks:keepPrerequisites(saved.tasks,input.plan.tasks,true)}:input.plan;
@@ -93,30 +96,21 @@ async function save(request,env,actor,project,tabs){
   }catch(error){return invalidPlan(error,reply)}
   if(project.role==="contributor"){
     // Compare the normalized stored records before allowing any object write.
-    const {tasks:edited,sections}=JSON.parse(next.document);
-    const protectedFields=document=>{
-      const value=JSON.parse(document);
-      delete value.tasks;
-      delete value.sections;
+    const input=JSON.parse(next.document);
+    const {tasks:edited,sections}=input;
+    const full=JSON.parse(project.document);
+    const visible=JSON.parse(memberDocument(project.document,tabs));
+    alignMemberSections(full,visible,input);
+    const protectedFields=({tasks,sections,...value})=>{
       if(value.library) value.library=retainTaskLinks(value.library,edited);
       return JSON.stringify(value);
     };
-    const fields=protectedFields(next.document);
-    if(fields!==protectedFields(visibleDocument(project.document,tabs))&&
-      (project.tabs!==null||fields!==protectedFields(project.document)))return reply(403);
+    const fields=protectedFields(input);
+    if(fields!==protectedFields(visible)&&(project.tabs!==null||fields!==protectedFields(full)))return reply(403);
     // Merge only the writable schedule into the complete plan, preserving hidden records.
-    const full=JSON.parse(project.document);
-    if(full.library)full.library=retainTaskLinks(full.library,edited);
-    // Only the owner can choose from private Settings. An older contributor
-    // editor may omit a selection, but cannot erase or replace it.
-    const labels=new Map(full.tasks.map(task=>[task.id,task.sourceLabels]));
-    for(const task of edited){
-      const original=labels.get(task.id);
-      if(task.sourceLabels&&JSON.stringify(task.sourceLabels)!==JSON.stringify(original))return reply(403);
-      if(original)task.sourceLabels=original;
-    }
-    const tasks=keepPrerequisites(full.tasks,edited,false);
+    const tasks=mergeMemberTasks(full.tasks,edited);
     if(!tasks)return reply(403);
+    if(full.library)full.library=retainTaskLinks(full.library,tasks);
     try{next=await decompose({...full,tasks,sections},project.slug,full.type,env.CLIENT==="rudi-online",true)}catch(error){return invalidPlan(error,reply)}
   }else{
     if(project.role==="manager"){
@@ -385,7 +379,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   }
   if(request.method==="POST")return save(request,env,actor,project,tabs);
   if(!files&&wantsRenderer(request))return renderer();
-  const visible=owner?project.document:visibleDocument(project.document,tabs);
+  const visible=owner?project.document:memberDocument(project.document,tabs);
   const file=files?.[2]&&JSON.parse(visible).library?.items.find(item=>item.id===files[2]&&item.filename);
   if(files?.[2]&&!file)return reply(404);
   const body=file&&await downloadBody(env.FILES,project.slug,file);
@@ -447,7 +441,7 @@ async function preview(request,env,project,allowed,access){
   const {tabs}=grant;
   if(!tabs.length)return reply(200,"Preview · All tabs hidden. This sign-in cannot open the plan.");
   if(wantsRenderer(request))return renderer();
-  const plan=JSON.parse(visibleDocument(project.document,tabs));
+  const plan=JSON.parse(memberDocument(project.document,tabs));
   return page(plan,{...project,role:"viewer"},grant,' data-preview="'+(access[3]?"Draft":"Saved")+'"');
 }
 
@@ -466,7 +460,7 @@ function safeData(data){
 function page(plan,project,grant,options,choices){
   const picker=choices?.projects.length>1&&choices.projects.some(p=>p.slug===project.slug)?
     '<script type="application/json" id="portalProjects">'+safeData(choices)+'</script>':"";
-  const scope=grant?attributes(grant,options.includes("data-preview=")):"";
+  const scope=grant?attributes(grant,options.includes("data-preview="))+memberSeries(project.document,plan):"";
   const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker).replace('data-project-host="cloudflare"',
     'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+options).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision,true)+'</script>');

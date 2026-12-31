@@ -169,7 +169,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.52 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.54 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -473,6 +473,28 @@ See [Shared editing](SHARING.md) for private workspace selection, scoped CLI com
 ## Historical integration
 
 The [managed editor guide](MANAGED-TASKS.md) documents an earlier RUDI Cloud adapter. The current hosted product uses [Cloudflare Workers, Access, D1 and R2](CLOUDFLARE.md). Local CLI and MCP commands work on the configured plan folder.
+
+## Task priority and retirement
+
+In an open task, choose **Priority** and save. **Urgent** comes first,
+followed by **High**, **Normal** (the default) and **Low**. Tasks keep their
+section, parent, dates and status. Ties keep their order in the task list.
+The Board orders each column by priority. A higher priority never clears a
+dependency or grants permission to start work.
+
+Choose **Retire task** when a change in scope makes the task unnecessary.
+Enter a reason and your display name. Optionally choose a replacement from
+this initiative. Review active subtasks and tasks that depend on it first.
+Move those subtasks or change the dependencies before retiring the task.
+The replacement link records where work went. It does not redirect dependencies.
+Other initiatives see a retired prerequisite as unavailable and stay on hold.
+
+Use **Filter by status → Show retired** to search history and choose **Restore task**.
+On compact screens, open **View options** first. Restoring brings back the
+original ID, assignment, dates, priority, comments and files. Retired tasks
+stay out of active counts and inboxes. Retiring a recurring original stops
+new dates. Existing occurrences remain separate. To defer a task, change its
+dates. Reserve **Delete** for a task created in error.
 
 ## Task data sources
 

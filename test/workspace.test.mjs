@@ -243,3 +243,37 @@ test("a stale registration cannot recreate a missing plan via create",t=>{
   assert.throws(()=>run("create",{id,name:"Removed",month:"2026-12"}),/direct/i);
   assert.deepEqual(workspace(dir,{})("list"),[]);
 });
+
+test("task priorities rank ready work without releasing holds and retirement is revision checked",t=>{
+  const root=mkdtempSync(join(tmpdir(),"work-priority-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const run=workspace(root,{}),id="scope";
+  let current=run("create",{id,name:"Launch",month:"2028-01",type:"project",supervisor:"Rae"});
+  const edit=(task,command="tasks_save")=>current=runTool(run,command,{id,revision:current.revision,task});
+  edit({name:"First",start:"2028-01-01"});
+  const first=current.plan.tasks[0].id;
+  edit({name:"Second",start:"2028-02-23",assignee:"Rae"});
+  const second=current.plan.tasks[1].id;
+  edit({name:"Held",start:"2028-02-01",priority:"Urgent",needs:[first]});
+  const report=()=>run("report",{id});
+  edit({id:second,priority:"High"});
+  assert.deepEqual(report().attention.ready,[second,first]);
+  assert.equal(report().attention.waiting.length,1);
+  assert.equal(current.plan.tasks[1].start,"2028-02-23");
+  assert.throws(()=>edit({id:second,priority:"Top"}));
+  assert.throws(()=>edit({id:second,retired:{}}));
+  const previous=current.revision;
+  const retire={id:second,retireReason:"Changed direction",retiredBy:"Rae"};
+  assert.throws(()=>edit({...retire,status:"Done"}));
+  edit(retire);
+  assert.equal(report().total,2);
+  assert.deepEqual(report().attention.ready,[first]);
+  assert.equal(run("inbox",{id,name:"Rae"}).tasks.length,0);
+  assert.ok(!JSON.stringify(report()).includes("Changed direction"));
+  assert.throws(()=>runTool(run,"tasks_save",{id,revision:previous,task:{id:second,restore:true}}),/changed/);
+  edit({id:second,restore:true},"projects_task");
+  assert.equal(report().total,3);
+  assert.equal(run("inbox",{id,name:"Rae"}).tasks[0].priority,"High");
+  edit({id:second,priority:"Normal"});
+  assert.deepEqual(report().attention.ready,[first,second]);
+});

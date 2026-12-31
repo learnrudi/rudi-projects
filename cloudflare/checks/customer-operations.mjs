@@ -1,4 +1,5 @@
 import test from "node:test";
+import {existsSync} from "node:fs";
 import assert from "node:assert/strict";
 import {operationBrowser} from "../operation-browser.mjs";
 import {destinations} from "../remote-mcp/destinations.mjs";
@@ -33,6 +34,54 @@ test("the Operations view serves only one enrolled owner and rejects other route
   await a.bucket.put(holdKey,crypto.randomUUID());
   assert.equal((await a.send(read)).status,503);
   assert.equal((await b.send(read)).status,200);
+});
+
+// Run the same boundary test before and after adding the RUDI-only activity schema.
+// A combined build must exercise the real tools, not pass on "unknown tool".
+test("one owner cannot use a customer Operation as a RUDI activity channel",async t=>{
+  const {stores:[a,b],base,client}=await customerOperations(t);
+  const activity=existsSync(new URL("../agent-activity.sql",import.meta.url));
+  const db=await base(activity);
+  const {sdk,read,call}=await client();
+  const tools=(await sdk.listTools()).tools;
+  for(const name of ["activity_list","log_activity"])
+    assert.equal(tools.some(tool=>tool.name===name),activity);
+  const rudi={organization:"rudi",id:a.id};
+  const event={source:"Codex",kind:"progress",outcomeId:"request-001",eventId:"evidence-001",
+    summary:"Private base evidence",occurredAt:Math.floor(Date.now()/1000)};
+  const task={revision:a.revision,requestId:"task-request",activityOutcome:event.outcomeId,
+    task:{name:"Follow up",start:"2027-01-04"}};
+  const snapshot=store=>store.prepare("SELECT document,revision FROM projects").first();
+  const original=await Promise.all([db,a.db,b.db].map(snapshot));
+  if(activity){
+    assert.equal((await read("log_activity",{...rudi,event})).duplicate,false);
+    assert.ok((await read("tasks_save",{...rudi,...task,preview:true})).preview);
+  }
+  await start(a,read,"Customer run");
+  assert.equal((await read("runs_list",rudi)).total,0);
+  assert.equal((await read("runs_list",target(a))).total,1);
+  for(const body of [undefined,{action:"accept",eventId:event.eventId}])
+    assert.equal((await a.send(body,{endpoint:"/workspace/agent-activity"})).status,404);
+  for(const name of ["activity_list","log_activity","tasks_save"])
+    await browser(a,name,{...rudi,event},403);
+  for(const revoked of [false,true]){
+    if(revoked)await a.db.prepare("UPDATE workspace_owners SET enabled=0").run();
+    if(activity){
+      assert.ok((await call("activity_list",target(a))).isError);
+      assert.ok((await call("log_activity",{...target(a),event})).isError);
+      const items=(await read("activity_list",rudi)).items;
+      assert.deepEqual(items.map(i=>i.event.summary),[event.summary]);
+    }
+    for(const preview of [true,false])
+      assert.ok((await call("tasks_save",{...target(a),...task,preview})).isError);
+  }
+  assert.ok((await call("runs_list",target(a))).isError);
+  assert.equal((await read("runs_list",target(b))).total,0);
+  assert.deepEqual(await Promise.all([db,a.db,b.db].map(snapshot)),original);
+  for(const store of [a,b]){
+    assert.equal((await store.bucket.list()).objects.length,0);
+    assert.equal(await store.db.prepare("SELECT count(*) FROM sqlite_schema WHERE name LIKE 'agent_%'").first("count(*)"),0);
+  }
 });
 
 const workflow={name:"Screening",trigger:"Request",inputLabel:"Reference",steps:[

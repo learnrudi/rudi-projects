@@ -12,6 +12,11 @@ within the active organization. Preserve legacy shortcut arguments and filters.
 
 In Codex, use the organization of the original working directory for every initiative lookup, including lists, status, search, files and edits. Check the local workspace instructions before discovery. On an unverified, mixed or different owner, stop and direct the user to open the owning workspace. Do not change directories, consult another organization’s tools or reuse its results. A client label on the current organization’s work leaves ownership unchanged.
 
+Use priority to rank eligible work while respecting dates, dependencies and
+human approvals. Retired tasks are history. Leave them out of active work and
+completion totals. Change priority, retire or restore only when authorized.
+Read back the exact task and preserve comments and linked evidence.
+
 For read-only initiative monitoring and reports use the built-in
 [RUDI Task Manager](.agents/skills/rudi-task-manager/SKILL.md) and
 `initiatives_report` (CLI `initiatives report`). Keep monitoring separate from editing.
@@ -402,9 +407,11 @@ paths. Verify the saved result before disposing of temporary files.
 
 Only on explicit instruction, promote a completed request with `runs_update`,
 `action` set to `promote` and a new `projectName`. Supply the run ID, current
-run version, Operation ID, revision and a unique request ID. In hosted
-Workspace use **View run → Promote to Project**. This creates one private
-Project with its own schedule, evidence linked to the completed tasks and a
-follow-up task. Keep membership separate. Future edits stay independent.
+run version, Operation ID, revision and a unique request ID. In the full
+Workspace owner view, choose **View run → Promote to Project**. The dedicated
+Customer Operations browser does not offer promotion and rejects promotion
+requests. Promotion creates one private Project with its own schedule,
+evidence linked to the completed tasks and a follow-up task. Keep membership
+separate. Future edits stay independent.
 Local promotion uses the writable flat or categorized workspace and the
 portable Library's 2 MiB total file limit.

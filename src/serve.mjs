@@ -147,7 +147,7 @@ export function serve(run,first,ready=console.log,options={}){
       if(!input)return fail(413);
       const {revision,plan}=input;
       if(revision===null&&linked)return fail(409);
-      const saved=run(revision===null?"initialize":"replace",{id,revision,plan,supportsTaskLinks:input.supportsTaskLinks===true,supportsConnections:input.supportsConnections===true,supportsTaskSources:input.supportsTaskSources===true});
+      const saved=run(revision===null?"initialize":"replace",{id,revision,plan,supportsTaskLinks:input.supportsTaskLinks===true,supportsConnections:input.supportsConnections===true,supportsTaskSources:input.supportsTaskSources===true,supportsTaskPlanning:input.supportsTaskPlanning===true});
       res.setHeader("Content-Type","application/json");
       res.end(JSON.stringify({revision:saved.revision}));
     }catch{req.method==="GET"&&linked?unavailable():fail(409)}

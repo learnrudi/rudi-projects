@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.51 Owner Worker exposes 55 tools, including 35 reads or previews
+The 0.9.54 Owner Worker exposes 55 tools, including 35 reads or previews
 and 20 writes. Verify the selected organization's permitted tools and the
 loaded schemas before relying on the version.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
@@ -222,6 +222,15 @@ with the UUID, fresh revision, unique requestId and only one edit field,
 `Automatic` to restore it. Preview and read back as for any other change.
 These choices leave tasks, file contents and permissions intact.
 Task filters and `tasks_save` still use the existing task statuses.
+The native RUDI Owner supports separate retirement and priority edits.
+See [task priority and retirement](../SHARING.md#task-priority-and-retirement-in-0952).
+Default reads cover active tasks. Use `tasks_list` with `retired: true`
+for history and an exact `taskId` for the reason and replacement. The
+existing scope, revision and request ID checks apply to restore as well.
+Shared Library documents stay visible when a linked task is retired.
+For nonowners, `documents_list` and `projects_documents` show only links to
+visible tasks. Filtering by a retired task ID returns no matches when
+schedule access is granted. Initiative owners retain the original links.
 
 ### Private edits
 
@@ -1160,9 +1169,37 @@ paths. Verify the saved result before disposing of temporary files.
 
 Only on explicit instruction, promote a completed request with `runs_update`,
 `action` set to `promote` and a new `projectName`. Supply the run ID, current
-run version, Operation ID, revision and a unique request ID. In hosted
-Workspace use **View run → Promote to Project**. This creates one private
-Project with its own schedule, evidence linked to the completed tasks and a
-follow-up task. Keep membership separate. Future edits stay independent.
+run version, Operation ID, revision and a unique request ID. In the full
+Workspace owner view, choose **View run → Promote to Project**. The dedicated
+Customer Operations browser does not offer promotion and rejects promotion
+requests. Promotion creates one private Project with its own schedule,
+evidence linked to the completed tasks and a follow-up task. Keep membership
+separate. Future edits stay independent.
 Local promotion uses the writable flat or categorized workspace and the
 portable Library's 2 MiB total file limit.
+
+### Customer Operations release boundary for 0.9.54
+
+Keep the Owner rollout on hold until Release Review verifies the retained
+0.9.52 version, source and bindings and rehearses upgrade and rollback
+with the current recovery checks. The 0.9.52 procedure below describes
+an earlier transition. Its rollback target predates task retirement.
+The candidate digest alone cannot authorize that transition or enroll
+any customer.
+
+### Same-access Owner maintenance for 0.9.52
+
+Freeze edits across all writers. Check the paired sign-ins, existing writer
+binding, previous version, retained bytes and full binding set with
+`--plan-maintenance-owner`. This transition preserves the enrolled portal
+and both storage pairs. It cannot add a writer. Recheck both web applications
+first. After separate approval, use `--update-maintenance-owner` and
+`--verify-maintenance-owner`. Verify the active Owner tool fields and the
+unchanged access scope before releasing the hold.
+
+If recovery is required before any new planning fields have been saved,
+`--rollback-maintenance-owner` can restore the pinned version with identical
+access. Verify the old release again. Never revert any writer to 0.9.51
+over priority, retirement or restoration data. Keep edits paused if the
+absence of those changes cannot be established. Check local reader and
+plan finder compatibility before exchanging format 10 files.

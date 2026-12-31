@@ -188,7 +188,11 @@ run `node --test cloudflare/checks/customer-operations.mjs` and
 with overlapping IDs, browser and Owner MCP retries, human decisions,
 revocation during a write, recovery holds and phone and desktop reopening.
 Check explicit enrollment and Access audiences separately before any
-customer activation.
+customer activation. When reviewing an integration with activity tracking,
+run the customer suite with the activity schema and real Owner tools present.
+Check that the same sign-in can log and preview an outcome only in RUDI,
+including when the customer uses the same initiative ID and revision.
+Verify both customer stores remain isolated after a grant is withdrawn.
 
 Run `node --test cloudflare/checks/remote-mcp-workforce.mjs` and
 `python3 -B test/workforce_setup.py` for synthetic owner isolation, stale
@@ -261,7 +265,7 @@ Run the portal, initiative and permissions Worker checks and the browser journey
 Record the accepted commit for each repository and the exact installed versions
 on each authorized machine separately. Check `rudi-workspace --help initiatives create`, `rudi-workspace --help documents`
 and the host’s MCP tool list after installation. Confirm the current plan finder
-recognizes formats 1 through 6 and 8 and that it rejects unknown and demo-only formats. Confirm the
+recognizes formats 1 through 6, 8 and 10 and that it rejects unknown and demo-only formats. Confirm the
 four operator skills and any host-specific wrappers separately. For a host
 finder limited to formats 1–5, review the [format 6 compatibility patch](../tools/plan-finder-format-6.patch)
 against that host's `locate.py` before installation. Verify a synthetic
@@ -270,6 +274,10 @@ For a finder supporting format 6, review the [task sources patch](../tools/plan-
 before installing a writer that saves format 8. Test Settings-only and
 Library-only selections, workflows with selections, empty selections and
 rejection of formats 7 and 9. Keep unmodified finders away from format 8 files.
+For a format 8 finder, review the [task planning patch](../tools/plan-finder-format-10.patch).
+Check priority, retired history, restore and workflow round trips. Verify
+that demo-only versions 7, 9 and 11 remain rejected. Use a synthetic plan
+with `test/task_review.py` and the Owner task parity checks before rollout.
 Retain all existing ownership and folder checks. Keep the
 original-workspace check, legacy aliases and private routing rules intact.
 

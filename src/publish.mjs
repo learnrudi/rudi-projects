@@ -51,7 +51,7 @@ export function projectView(snapshot,profile) {
   if (plan.type!=="project" || !Array.isArray(profile?.activities) || !profile.activities.length)
     throw Error("Choose a project and a reviewed list of activities.");
   const [first,last]=bounds(plan);
-  const byId=new Map(plan.tasks.map(t=>[t.id,t]));
+  const byId=new Map(plan.tasks.filter(t=>!t.retired).map(t=>[t.id,t]));
   const selected=new Set(profile.activities.map(t=>t.id));
   if (selected.size!==profile.activities.length) throw Error("Duplicate viewer entry.");
   const groups=[],rows=[],meetings=[];

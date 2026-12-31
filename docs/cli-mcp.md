@@ -1,6 +1,6 @@
 # RUDI Workspace CLI and MCP reference
 
-Generated from `src/mcp.mjs` for 0.9.52. Run `node src/tool-reference.mjs --write` to refresh.
+Generated from `src/mcp.mjs` for 0.9.54. Run `node src/tool-reference.mjs --write` to refresh.
 
 Run `rudi-workspace --help <command>` for the JSON schema. Pass one JSON object as an argument or on standard input. Use `--direct --dir <verified-folder>` for a verified flat folder. Add `--workspace-tree` for a categorized root or `--initiative-tree` for single-level initiative folders on each CLI or MCP invocation. The MCP tool takes the same object.
 
@@ -433,7 +433,7 @@ Read what tasks wait for in other projects: status, owner, due date, source revi
 
 ## task
 
-Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows all subtasks. Supply needs to replace local dependency IDs, [] to clear, or omit to preserve. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.
+Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assignee to exact human or AI names separated by commas to assign, reassign or share. An empty string clears assignments. Use group for section, parentId for a subtask or an empty parentId to detach. Parent completion follows active subtasks. Set priority without changing dates. To retire separately, send id, retireReason, retiredBy and optional replacementId. Restore with id and restore true. Supply needs to replace local dependency IDs, [] to clear, or omit to preserve. For operations, sources lists the data used. Done tasks can record completedOn and review (correct or error). No agent execution.
 
 | Field | Presence | Type or values |
 | --- | --- | --- |
@@ -441,6 +441,11 @@ Create work with name and YYYY-MM-DD start or patch by task.id. Set task.assigne
 | `revision` | required | string |
 | `task` | required | object |
 | `task.id` | optional | string |
+| `task.priority` | optional | `Urgent` or `High` or `Normal` or `Low` |
+| `task.retireReason` | optional | string |
+| `task.retiredBy` | optional | string |
+| `task.replacementId` | optional | string |
+| `task.restore` | optional | boolean |
 | `task.name` | optional | string |
 | `task.group` | optional | string |
 | `task.parentId` | optional | string |
