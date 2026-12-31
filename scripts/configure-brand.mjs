@@ -22,7 +22,7 @@ function validate(value){
     typeof name!=="string"||!/^RUDI [A-Z][a-zA-Z0-9 -]{1,32}$/.test(name)||name!==name.trim()||
     typeof tagline!=="string"||!/^[A-Za-z][A-Za-z0-9 ,.!?-]{4,109}$/.test(tagline)||tagline.includes(name)||
     typeof subdomain!=="string"||!/^[a-z][a-z0-9-]{0,46}[a-z0-9]$/.test(subdomain)||
-    ["www","mail","api","cdn","project-files","rudi-projects"].includes(subdomain)||subdomain.endsWith("-projects"))
+    ["www","mail","api","cdn","project-files","rudi-projects","rudi"].includes(subdomain)||subdomain.endsWith("-projects"))
     throw Error("Invalid product brand or workspace subdomain");
 }
 export function brandChanges(next){

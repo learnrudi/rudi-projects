@@ -19,6 +19,6 @@ test("brand changes update display text and trusted origins together without tou
 });
 test("brand settings reject foreign origins, reserved hosts and script markup",()=>{
   for(const invalid of [{name:"RUDI </script>"},{tagline:"<script>"},{subdomain:"attacker.example"},
-    {subdomain:"rudi-projects"},{subdomain:"project-files"},{subdomain:"-sample"},{origin:"http://localhost"}])
+    {subdomain:"rudi"},{subdomain:"rudi-projects"},{subdomain:"project-files"},{subdomain:"-sample"},{origin:"http://localhost"}])
     assert.throws(()=>brandChanges({...current,...invalid}),/Invalid product brand/);
 });

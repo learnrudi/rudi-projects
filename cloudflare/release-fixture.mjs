@@ -148,7 +148,12 @@ export function fleet(t,{short=false,guests=false,legacyMail=false,multipart=fal
   const anchor={state:structuredClone(base.data.resources),save:patch=>Object.assign(anchor.state,patch)};
   const run=(apply=true,source="synthetic worker",baseOnly=false,enableInvites=false,monitorRequest)=>rollout({api,email,account:"account"},{
     apply,source,anchor,baseOnly,enableInvites,monitorRequest,approve,verify:async()=>({access:base.access}),clients:clients.map(c=>c.target.client),store:id=>lookup(id).store,
-    request:async url=>Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(url).hostname+(new URL(url).pathname.startsWith("/shared/")?"?kid=shared":""),302)
+    request:async url=>{
+      const {hostname,pathname}=new URL(url);
+      const workspace=workApp.destinations?.some(d=>d.uri.split("/")[0]===hostname);
+      const audience=pathname.startsWith("/shared/")?"?kid=shared":workspace?"?kid="+workApp.aud:"";
+      return Response.redirect(issuer+"/cdn-cgi/access/login/"+hostname+audience,302);
+    }
   });
   return {run,api,clients,one,two,base,anchor,writes,domains,guestApp,guestRule,sender,dns};
 }

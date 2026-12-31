@@ -20,7 +20,7 @@ const remote=["--inspect-outreach-owner","--plan-outreach-owner","--prepare-outr
 const folders=["--plan-client-folders","--connect-client-folders"].includes(mode);
 const portal=["--plan-portfolio","--publish-portfolio","--plan-portal-project","--add-portal-project"].includes(mode);
 if(process.argv.length>3||!web&&!remote&&!portal&&!folders&&!["--plan-web-owner","--apply-web-owner","--plan-workspace-branding","--apply-workspace-branding","--verify","--access-inventory","--enable-release-service","--test-rudi","--launch","--serve","--check-design","--deploy-design",
-  "--setup-portal-guests","--setup-guest-access","--plan-base","--publish-base","--plan-workspace-membership","--register-workspace-membership","--plan-base-invites","--publish-base-invites","--plan-workspace-domain","--setup-workspace-domain","--setup-file-sharing","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
+  "--setup-portal-guests","--setup-guest-access","--plan-base","--publish-base","--plan-workspace-membership","--register-workspace-membership","--plan-base-invites","--publish-base-invites","--plan-rudi-workspace-domain","--setup-rudi-workspace-domain","--plan-workspace-domain","--setup-workspace-domain","--setup-file-sharing","--setup-workspace","--plan-release","--publish","--deploy-workspace","--deploy-activity"].includes(mode))
   throw Error("Unknown Projects action. Use --plan-release to check the release inventory.");
 if(mode.endsWith("-outreach-owner")){
   const {activeClient}=await import("./client-folders.mjs");

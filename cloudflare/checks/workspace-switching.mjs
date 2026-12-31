@@ -47,6 +47,7 @@ test("only verified independent editors for this owner and issuer qualify",()=>{
 
 test("registration is explicit, idempotent and cannot overwrite an existing membership",async t=>{
   const {register,list,run,send,view}=await setup(t);
+  await assert.rejects(register({...entry,host:"rudi.learnrudi.com"}),/Invalid workspace destination/);
   assert.equal(await register(entry,false),"planned");
   assert.equal((await list()).workspaces,undefined);
   assert.equal(await register(),"registered");
@@ -111,6 +112,7 @@ test("guests, staff, wrong audiences, stale issuers and corrupt destinations hav
   await run("UPDATE workspace_memberships SET issuer=? WHERE id=?",["https://other.cloudflareaccess.com",id]);
   assert.equal((await view(id)).status,403);
   for(const host of ["project-files.learnrudi.com","rudi-projects.learnrudi.com","studio.learnrudi.com.example.com",
+    "workspace.learnrudi.com","rudi.learnrudi.com",
     "bad/route.learnrudi.com","evil.com?x=.learnrudi.com","portal@studio.learnrudi.com","a.b.learnrudi.com"]){
     await run("UPDATE workspace_memberships SET host=?,issuer=? WHERE id=?",[host,identity.issuer,id]);
     assert.equal((await list()).workspaces,undefined);
@@ -130,6 +132,11 @@ test("switching preserves the portal's independent audience, membership checks a
   const [{id}]=(await list()).workspaces;
   const link=await send(open(id));
   const dest=new URL(link.headers.get("location"));
+  for(const site of ["https://workspace.learnrudi.com","https://rudi.learnrudi.com"]){
+    const handoff=await send(open(id),owner,undefined,site,"online",undefined,undefined,site);
+    assert.equal(handoff.status,302);
+    assert.equal(handoff.headers.get("location"),dest.href);
+  }
   assert.equal(dest.origin,portal.origin);
   assert.equal(dest.pathname,"/projects/workspace/home");
   assert.equal((await portal.send(dest.pathname+"?next=elsewhere")).status,404);
