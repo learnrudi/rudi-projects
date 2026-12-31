@@ -12,9 +12,9 @@ const retained={
   producer:"925fbbab10bb844fed93ad1f924a0776f8ba5766895f9e277340e12be84a371e"
 };
 const candidate={
-  release:"e4235866274367e5787b",
-  base:"6cf6eadfbfe8181c11d86f964e14c61d00d1b528497e94f7d439a1c395fdf2de",
-  producer:"d45529aa6934837d33e4f16769956a2ee12678ab3d2cbe4c710590702be5fcea",
+  release:"506a436cc641b3697467",
+  base:"f0bde3d05a25031a1e5fcc0da4420d1ca3997d7ea47f6e55d36873d57cff968f",
+  producer:"6daff4ccb93010fb9b49b90181dd1d51f257c0e5f67da1336f71b26c81ba899a",
   monitor:"94b339332a158fae25e2bac28026af9c5b0a7dd07d21644fad82b1e0c423b3d6"
 };
 const check=ok=>{if(!ok)throw Error("Retained web transition unavailable")};

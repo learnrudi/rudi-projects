@@ -33,7 +33,7 @@ test("same-access Owner versions may differ only by their pinned build",()=>{
 
 test("retained monitoring refuses a changed candidate, recipient, schedule or live target",async()=>{
   const candidate=await healthModules();
-  const reviewed="6cf6eadfbfe8181c11d86f964e14c61d00d1b528497e94f7d439a1c395fdf2de";
+  const reviewed="f0bde3d05a25031a1e5fcc0da4420d1ca3997d7ea47f6e55d36873d57cff968f";
   const recipient="fixture@learnrudi.com",exerciseId="0".repeat(32);
   const state={exerciseId,verifiedPair:hash(JSON.stringify([exerciseId,hash(recipient)])),scheduled:true,mode:"deliver"};
   let requests=0;

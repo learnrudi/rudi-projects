@@ -230,7 +230,7 @@ portal to roll this back.
 ### Moving monitored Workspace from 0.9.52 to 0.9.54
 
 This transition retains only the reviewed #176 web version and its exact
-module pair. The staged 0.9.54 pair and the #178 collector are pinned in
+module pair. The 0.9.54 retirement build (#184) and the #178 collector are pinned in
 `cloudflare/health-retained.mjs`. A new build requires a new review.
 Verify both publisher records, the original binding fingerprint, healthy
 scheduled checks, no open incidents or held mail, and the existing verified
