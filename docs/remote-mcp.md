@@ -1185,3 +1185,24 @@ access. Verify the old release again. Never revert any writer to 0.9.51
 over priority, retirement or restoration data. Keep edits paused if the
 absence of those changes cannot be established. Check local reader and
 plan finder compatibility before exchanging format 10 files.
+
+#### Resume the interrupted 0.9.52 Owner upload
+
+Keep planning writes paused. The unversioned script download returned
+the approved inactive upload while all traffic still used the prior version.
+Check the current deployment separately. The maintenance commands validate
+both version IDs, complete bindings, tags and the exact module bytes from
+[Cloudflare's version API](https://developers.cloudflare.com/api/workers/versions/methods/get/).
+They also check the latest upload against the reviewed candidate.
+
+Run `--plan-maintenance-owner` from the release checkout. Only the original
+deployment with the one reviewed inactive upload can advance. After approval,
+`--update-maintenance-owner` resumes that upload without staging another.
+Check `--verify-maintenance-owner` and the signed-in tool fields before
+resuming writes. Repeating the update on the active build only verifies it.
+
+Both automatic and approved manual rollback require unchanged access and
+a successful format check in each bound store. Each query returns only
+a compatibility flag. Unknown results, missing plans, new planning fields
+or unexpected deployments stop recovery. Keep the write hold and inspect
+traffic again. A completed rollback cannot be promoted again by this path.

@@ -53,11 +53,15 @@ export async function promote(entry,source,version,verify){
   }catch(error){
     try{
       const active=await current(entry);
-      if(active===version)await switchVersion(entry,version,previous);
+      if(active===version){
+        if(entry.beforeRollback)await entry.beforeRollback();
+        await switchVersion(entry,version,previous);
+      }
       else if(active!==previous)throw Error("Unrecognized deployment");
       await requireVersion(entry,previous);
       const tag=await workerTag(entry,previous,entry.previousConfig?.bindings);
       if(tag!==entry.state.workerTag)throw Error("Previous version differs from its receipt");
+      if(entry.afterRollback)await entry.afterRollback();
     }catch{
       throw Error("Release stopped. Could not confirm recovery. Inspect current traffic and receipts before retrying.",{cause:error});
     }
