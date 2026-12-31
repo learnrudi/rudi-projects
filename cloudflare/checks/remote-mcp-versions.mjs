@@ -61,6 +61,14 @@ for(const type of ["project","campaign","operation"]){
     const applied=await read("tasks_save",fresh);
     assert.ok(applied.taskId);
     assert.ok((await read("tasks_save",fresh)).duplicate);
+    const setAccount=enabled=>db.prepare("UPDATE organization_accounts SET enabled=? WHERE organization='rudi' AND email=?")
+      .bind(enabled,owner).run();
+    await setAccount(0);
+    const denied=await call("tasks_save",fresh);
+    assert.ok(denied.isError);
+    assert.ok(!JSON.stringify(denied).includes(applied.taskId));
+    await setAccount(1);
+    assert.equal((await read("tasks_save",fresh)).appliedRevision,applied.revision);
     assert.ok((await call("tasks_save",{...fresh,expectedVersion:1})).isError);
     assert.equal((await read("tasks_list",target)).items.length,1);
     const changed=await brief();

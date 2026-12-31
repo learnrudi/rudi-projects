@@ -17,8 +17,8 @@ export async function currentVersion(db,email,row){
     changedSinceVersion:latest.number?latest.revision!==row.revision:null};
 }
 
-export const guardVersion=` AND p.client='rudi-online'
+export const versionAccessGuard=` AND p.client='rudi-online'
   AND NOT EXISTS(SELECT 1 FROM workspace_client_plans c WHERE c.project=p.slug AND c.client_id IS NOT NULL)
-  AND EXISTS(SELECT 1 FROM organization_accounts a WHERE a.email=m.email AND a.organization='rudi' AND a.enabled=1)
-  AND coalesce((SELECT max(number) FROM initiative_version_records
+  AND EXISTS(SELECT 1 FROM organization_accounts a WHERE a.email=m.email AND a.organization='rudi' AND a.enabled=1)`;
+export const guardVersion=versionAccessGuard+` AND coalesce((SELECT max(number) FROM initiative_version_records
   WHERE project=p.slug AND number>${trashThrough("p")}),0)=?`;

@@ -77,16 +77,32 @@ async function restore(ctx,input,source){
   return applyRestore(ctx,input,next,snapshot);
 }
 
+const copyFields=["id","name","group","kind","status","start","end","needs","notes","priority",
+  "parentId","cadence","repeatFrom","resumeStatus","completedOn"];
+function copyTask(task,time){
+  const result={assignee:"",lead:""};
+  for(const key of copyFields)if(Object.hasOwn(task,key))result[key]=task[key];
+  if(task.prerequisites?.length||task.hiddenPrerequisites)result.hiddenPrerequisites=true;
+  if(task.retired)result.retired={by:"Workspace",reason:"Retired in the copied plan.",at:time};
+  return result;
+}
+
+// The new retirement timestamp describes this copy. Ignore it only for retry comparison.
+function copyIdentity(plan){
+  return {...plan,tasks:plan.tasks.map(task=>task.retired?
+    {...task,retired:{...task.retired,at:null}}:task)};
+}
+
 async function copyVersion(ctx,input,snapshot){
   const {slug,actor,revision,head,meta,env}=ctx;
   const {type,brief,sections,tasks,decisions=[],deliverables}=snapshot;
   const plan={...brief,name:input.label.trim(),type,sections,team:[],
-    tasks:tasks.map(task=>({...task,assignee:""}))};
+    tasks:tasks.map(task=>copyTask(task,ctx.time))};
   if(enabled(plan,"deliverables"))plan.deliverables=deliverables.map(d=>({...d,owner:""}));
   plan.tabs=builtInTabs(plan);
   if(type==="project"||decisions.length)plan.tabs.push({id:"custom-decisions",name:"Decisions",visible:true,items:decisions});
   // The new private initiative has no copied grants, bindings, uploads or automation.
-  const source={key:[slug,input.from,input.requestId],sql:"EXISTS(SELECT 1 FROM projects WHERE "+guarded+")",
+  const source={copyIdentity,key:[slug,input.from,input.requestId],sql:"EXISTS(SELECT 1 FROM projects WHERE "+guarded+")",
     values:[slug,actor.email,revision,head,meta]};
   return createPrivate(env,actor,{action:"save",plan},source);
 }
