@@ -88,6 +88,10 @@ test("publish once, update every registered Worker, preserve branding and grants
   assert.deepEqual(clients.map(records),before);
   assert.equal(clients[0].db.prepare("SELECT count(*) AS n FROM plan_sources").get().n,0);
   assert.equal(clients[0].db.prepare("SELECT count(*) AS n FROM plan_github").get().n,0);
+  assert.equal(clients[0].db.prepare("SELECT count(*) n FROM agent_pilots").get().n,0);
+  assert.equal(clients[0].db.prepare("SELECT count(*) n FROM agent_devices").get().n,0);
+  for(const client of clients.slice(1))
+    assert.equal(client.db.prepare("SELECT count(*) n FROM sqlite_schema WHERE name GLOB 'agent_*'").get().n,0);
   for(const client of clients){
     assert.deepEqual(client.config,client.candidate);
     assert.equal(client.version,"v1");
@@ -547,4 +551,23 @@ test("a reviewed portal accepts only recorded private projects with the original
   rows.members[1].role="owner";
   rows.viewer_access.push({project:"private",email});
   await assert.rejects(reviewedSnapshot(run,site,email));
+});
+
+test("the release review detects changes in activity enrollment and revoked devices",async t=>{
+  const {base,run}=fleet(t);
+  await run();
+  const {db,target}=base;
+  const query=async(sql,args=[])=>db.prepare(sql).all(...args);
+  const snapshot=async()=>(await accessSnapshot(query,target,"owner@learnrudi.com")).access;
+  const empty=await snapshot();
+  db.prepare("INSERT INTO agent_pilots VALUES(?,?,1)").run("owner@learnrudi.com",target.slug);
+  assert.notEqual(await snapshot(),empty);
+  db.prepare("INSERT INTO agent_devices VALUES(?,?,?,?,?,1)").run("sample","owner@learnrudi.com",target.slug,"example","sender");
+  const enrolled=await snapshot();
+  db.exec("UPDATE agent_devices SET enabled=0");
+  assert.notEqual(await snapshot(),enrolled);
+  db.exec("DROP TRIGGER agent_assigned; CREATE TRIGGER agent_assigned AFTER UPDATE ON agent_events BEGIN SELECT 1; END");
+  await assert.rejects(snapshot(),/Unexpected activity schema/);
+  db.exec("DROP TABLE agent_events");
+  await assert.rejects(snapshot(),/Unexpected activity schema/);
 });

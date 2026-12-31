@@ -65,7 +65,7 @@ export async function prepareManager(run){
 
 // Repeatable workspace DDL only. Provisioning a feed is a separate first-time action.
 export async function migrateWorkspace(run){
-  for(const file of ["workspace","activity","profile"]){
+  for(const file of ["workspace","activity","agent-activity","profile"]){
     const sql=readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8");
     for(const stmt of sql.trim().split(/;\n\n/))await run(stmt);
   }

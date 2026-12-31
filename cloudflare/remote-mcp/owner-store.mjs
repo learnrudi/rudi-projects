@@ -36,6 +36,25 @@ const conflict={error:"Revision or request conflict. Read again and reconcile be
 const unavailable={error:"Initiative or view unavailable."};
 const type=value=>value==="role"?"operation":value;
 
+// Outcome receipts require current enrollment even when an earlier claim
+// already exists. Ordinary edits on an active pilot also require its account.
+const enrolled=`EXISTS(SELECT 1 FROM agent_pilots l
+  WHERE l.owner=m.email AND l.project=p.slug AND l.enabled=1)`;
+const activeAccount=`EXISTS(SELECT 1 FROM organization_accounts a
+  WHERE a.organization='rudi' AND a.email=m.email AND a.enabled=1)`;
+const taskAccess=linked=>linked?" AND "+enrolled+" AND "+activeAccount:
+  " AND (NOT "+enrolled+" OR "+activeAccount+")";
+
+// Use the same eligibility check for preview and atomic save. A reviewer gap
+// is a request to inspect existing evidence, never a request for new work.
+const claimableOutcome=`EXISTS(SELECT 1 FROM agent_events e
+  WHERE e.project=p.slug AND e.owner=m.email AND e.outcome=?
+  AND (e.state='filed' OR (e.state='accepted' AND e.body->>'$.kind'='suggestion'))
+  AND json_extract(e.body,'$.taskId') IS NULL)
+  AND NOT EXISTS(SELECT 1 FROM agent_events b WHERE b.project=p.slug AND b.owner=m.email AND b.outcome=?
+    AND b.state IN ('filed','accepted') AND b.body->>'$.taskId' IS NOT NULL)
+  AND NOT EXISTS(SELECT 1 FROM plan_activity a WHERE a.project=p.slug AND a.details->>'$.createdFor'=?)`;
+
 export function projectResult(row,name,args){
   const view=projectView(row);
   const data=name==="teams_inbox"?inbox(view,args):readProject(view,name,args);
@@ -56,7 +75,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","initiatives_propose_version","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?[...outreachWrites,"documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply"]:[])]};
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","initiatives_propose_version","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?[...outreachWrites,"documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply","log_activity"]:[])]};
     if(name==="tasks_prerequisites")return prerequisiteReport(primary(),email,args);
     if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
@@ -73,9 +92,15 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     if(outreach&&(!rudi||source!=="Workspace MCP"))return unavailable;
     const create=name==="initiatives_create";
     const metadata=rudi&&metadataOnly(name,changes);
+    const taskWrite=rudi&&name==="tasks_save";
     const ownerWrite=rudi&&source==="Workspace MCP";
-    const access=(metadata?portfolioOwner:scope)+(ownerWrite?accountGuard:"");
-    const one=columns+"p.document"+access;
+    const access=(metadata?portfolioOwner:scope)+(ownerWrite?accountGuard:"")+
+      (taskWrite?taskAccess(args.activityOutcome):"");
+    // Previews and retries require the same live proof as the guarded update.
+    const verify=ownerWrite||taskWrite;
+    const readAccess=access+(verify?proof.sql:"");
+    const readers=verify?[email,...proof.values]:[email];
+    const one=columns+"p.document"+readAccess;
     const suggest=name==="initiatives_propose_version";
     if(suggest&&!pinned)return unavailable;
     const prefix=suggest?"version-meta:suggest:":source==="Workspace MCP"?"mcp:":"directory:";
@@ -83,15 +108,15 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const fingerprint=await hash(pinned?[name,changes,expectedVersion]:[name,changes]);
     const slug=create?"w-"+await hash(["mcp",email,requestId]):undefined;
     const lookup=()=>primary().prepare(one+(create?" AND p.slug=?":" AND i.plan_uuid=?"))
-      .bind(email,create?slug:args.id).first();
+      .bind(...readers,create?slug:args.id).first();
     const receipt=async row=>{
       if(!row)return;
       // A receipt cannot outlive the current tab and capability grants.
       if(outreach&&!allowedOutreach(JSON.parse(row.document),name))return unavailable;
       // An exact retry can outlive its version, never the owner's current access.
-      const replay=access+(pinned?versionScope:"")+(ownerWrite?proof.sql:"");
+      const replay=readAccess+(pinned?versionScope:"");
       const event=await primary().prepare("SELECT id,details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+replay+")")
-        .bind(row.slug,key,email,...(ownerWrite?proof.values:[])).first();
+        .bind(row.slug,key,...readers).first();
       if(!event)return;
       const details=JSON.parse(event.details);
       if(details.fingerprint!==fingerprint)return conflict;
@@ -128,6 +153,38 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const unit=await prepareUnit(primary(),email,row,changes);
     if(unit.error)return unit;
     const {document,taskId,memberName}=change;
+    let enrollmentGuard="";
+    if(rudi&&name==="tasks_save"&&args.task.id){
+      const t=args.task;
+      const before=JSON.parse(row.document).tasks.find(entry=>entry.id===t.id);
+      const completing=t.status==="Done"&&before?.status!=="Done";
+      const checkEvidence=completing||t.appendNote;
+      const pilot=checkEvidence&&await primary().prepare(
+        "SELECT 1 FROM agent_pilots WHERE owner=? AND project=? AND enabled=1").bind(email,row.slug).first();
+      // A changed enrollment invalidates the evidence decision. Retry on a fresh read.
+      if(checkEvidence)enrollmentGuard=(pilot?" AND ":" AND NOT ")+enrolled;
+      if(pilot){
+        if(completing&&(before?.kind!=="work"||!t.appendNote||t.kind&&t.kind!=="work"))
+          return {error:"An enrolled completion requires verified evidence on an existing work item. Leave decisions to the owner."};
+        if(t.appendNote&&(before?.notes?.split("\n").includes(t.appendNote)||before?.comments?.some(c=>c.text===t.appendNote)))
+          return {error:"Evidence already recorded. Read the task before making further changes."};
+      }
+    }
+    const newTask=rudi&&name==="tasks_save"&&!args.task.id;
+    if(newTask&&!args.activityOutcome&&await primary().prepare(
+      "SELECT 1 FROM agent_pilots WHERE owner=? AND project=? AND enabled=1").bind(email,row.slug).first())
+      return {error:"Enrolled initiative. Reuse an existing task or have the supervised manager supply the explicit request outcome."};
+    if(args.activityOutcome){
+      const t=args.task;
+      if(!rudi||name!=="tasks_save"||t.id||t.assignee||t.lead||t.kind&&t.kind!=="work"||t.status==="Done")
+        return {error:"Only new unassigned work can be linked to an activity outcome."};
+      const prior=await primary().prepare("SELECT details->>'$.taskId' taskId FROM plan_activity history WHERE project=? "+
+        "AND details->>'$.createdFor'=? AND EXISTS(SELECT 1 "+readAccess+" AND p.slug=history.project)")
+        .bind(row.slug,args.activityOutcome,...readers).first();
+      if(prior)return {error:"Outcome already has a task. Read it before updating.",taskId:prior.taskId};
+      if(preview&&!await primary().prepare("SELECT 1 "+readAccess+" AND i.plan_uuid=? AND p.revision=? AND "+claimableOutcome)
+        .bind(...readers,args.id,args.revision,...Array(3).fill(args.activityOutcome)).first())return unavailable;
+    }
     if(external||changes.task?.restore||changes.task?.needs!==undefined||changes.task?.parentId!==undefined){
       const blocked=await refs.check(JSON.parse(document));
       if(blocked)return blocked;
@@ -151,6 +208,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     if(encoder.encode(document).length>maxRow)return {error:"Initiative too large."};
     const details=change.lifecycle?statusEvent(change.lifecycle):create?{kind:"create"}:
       metadata?{kind:"edit",role:"owner"}:editSummary(row.document,document,"owner");
+    if(args.activityOutcome)details.createdFor=args.activityOutcome;
     if(unit.statement){
       details.fields=[...(details.fields??[]),"Business unit"];
       details.changes=[...(details.changes??[]),changes.businessUnitId?"Assigned business unit":"Cleared business unit"];
@@ -192,12 +250,15 @@ export function ownerStore(env,actor,source="Workspace MCP"){
         WHERE l.project=p.slug AND NOT EXISTS (SELECT 1 FROM json_each(p.document,'$.team') t
           WHERE t.value->>'$.type'='human' AND t.value->>'$.name'=l.member))`:"";
       // Metadata actions must never replace the plan, even with a reserialized copy.
+      const outcomeGuard=args.activityOutcome?" AND "+claimableOutcome
+        :newTask?" AND NOT "+enrolled:"";
+      const outcomeKeys=args.activityOutcome?Array(3).fill(args.activityOutcome):[];
       const content=metadata?"":"document=?,";
       const versions=!metadata&&rudi&&source==="Workspace MCP"?
         await checkpointBatch(db,email,row,document,revision,"Workspace MCP"):noCheckpoint;
       statements.push(db.prepare(`UPDATE projects SET ${content}revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+(pinned?guardVersion:"")+" AND i.plan_uuid=?)"+proof.sql+unit.sql+versions.sql)
-        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...(pinned?[expectedVersion]:[]),args.id,...proof.values,...unit.values,...versions.values));
+        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+outcomeGuard+enrollmentGuard+(pinned?guardVersion:"")+" AND i.plan_uuid=?)"+proof.sql+unit.sql+versions.sql)
+        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...outcomeKeys,...(pinned?[expectedVersion]:[]),args.id,...proof.values,...unit.values,...versions.values));
       statements.push(...versions.statements);
     }
     if(rename)statements.push(change.after(revision));

@@ -1,6 +1,12 @@
 # RUDI Workspace Owner MCP coverage
 
-The 0.9.56 Owner Worker exposes 56 tools. All 34 preferred local MCP
+Owner Worker 0.9.57 adds two [activity tools](agent-activity.md) for enrolled
+RUDI initiatives. Use `activity_list` for recent events and `log_activity` for
+one safe report. New supervised work uses `tasks_save.activityOutcome`.
+On this build there are 58 tools, including 22 writes. The installed local
+stack and other organizations keep their existing contracts.
+
+All 34 preferred local MCP
 names have hosted counterparts, including [outreach and analytics](remote-mcp.md#rudi-outreach-and-analytics).
 The other 34 local names are compatibility aliases. For example,
 `projects_prospect` and `outreach_prospect` select the same local action.

@@ -1,4 +1,6 @@
 import test from "node:test";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {checkApp,inventory,label,oauth,target} from "../remote-mcp/staging.mjs";
 import {baseStorage} from "../remote-mcp/owner-deploy.mjs";
@@ -54,7 +56,11 @@ test("verify the exact Access challenge without following redirects to untrusted
   await assert.rejects(discovery(issuer,request),/challenge/);
 });
 
-test("owner plan checks live bindings and schema with no project reads or mutations",async()=>{
+test("owner plan checks live bindings and schema with no project reads or mutations",async t=>{
+  const db=new DatabaseSync(":memory:");
+  t.after(()=>db.close());
+  for(const name of ["schema","activity","agent-activity"])
+    db.exec(readFileSync(new URL("../"+name+".sql",import.meta.url),"utf8"));
   const email="person@example.org";
   const receipt={workspaceApp:"workspace",live:true,db:"db",bucketCreated:true};
   const bindings=[{type:"d1",name:"DB",id:"db"},{type:"r2_bucket",name:"FILES",bucket_name:"rudi-projects-files"},
@@ -63,6 +69,10 @@ test("owner plan checks live bindings and schema with no project reads or mutati
   const api=async (path,options)=>{
     if(path==="/d1/database/db/query"){
       assert.equal(options.method,"POST");
+      if(options.body.sql.startsWith("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name IN ")){
+        assert.match(options.body.sql,/ IN \([?,]+\)$/);
+        return [{success:true,results:db.prepare(options.body.sql).all(...options.body.params)}];
+      }
       assert.match(options.body.sql,/^SELECT name FROM sqlite_schema WHERE type='table' AND name IN \([?,]+\)$/);
       return [{success:true,results:options.body.params.map(name=>({name}))}];
     }
@@ -75,6 +85,8 @@ test("owner plan checks live bindings and schema with no project reads or mutati
   };
   const verified=await baseStorage({api,email},issuer,receipt);
   assert.deepEqual(verified.storage,bindings.slice(0,2));
+  db.exec("DROP TRIGGER agent_filed");
+  await assert.rejects(baseStorage({api,email},issuer,receipt),/Unexpected activity schema/);
   await assert.rejects(baseStorage({api,email:"different@example.org"},issuer,receipt),/Binding mismatch/);
   await assert.rejects(baseStorage({api,email},issuer,{...receipt,db:"other"}),/Binding mismatch/);
 });

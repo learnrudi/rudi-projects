@@ -303,7 +303,7 @@ function dashboard(data,{examples=true,local,progress,portal=false,teamLayout,po
     }
     const current=plans.filter(p=>p.status!=="Archived");
     overview(current,page==="my-work",creator,local,plans,{directory:!!teamSettings,units,single,countNote:teamLayout?.countNote});
-    if(page!=="my-work"&&current.length)stopProgress=progress?.(current,reloadSummary);
+    if(page!=="my-work")stopProgress=progress?.(current,reloadSummary);
   }
   draw();
   window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,0)});

@@ -185,7 +185,7 @@ async function start(){
     menu.querySelector("#signOut").before(action);
   }
   enablePersonalCard();
-  dashboard(data,{progress:creator?monitorCodex:undefined,portfolioView:workspacePortfolio});
+  dashboard(data,{progress:creator?monitorOwnerActivity:undefined,portfolioView:workspacePortfolio});
   if(recovered)signInTip();
 }
 // Revalidate the session when restoring a private page from browser history.

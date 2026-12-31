@@ -39,7 +39,7 @@ export async function fixture(github,{manager=false,shared,mail=false,alternate,
     }
   }));
   const db=await mf.getD1Database("DB");
-  for(const file of customer?["schema"]:["schema","workspace","activity","profile",...(manager?["manager","directory"]:[])]){
+  for(const file of customer?["schema"]:["schema","workspace","activity","agent-activity","profile",...(manager?["manager","directory"]:[])]){
     const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
     for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
   }

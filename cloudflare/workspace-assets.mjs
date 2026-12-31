@@ -17,7 +17,7 @@ export function workspaceAssets({reviewed=false}={}){
   const script=reviewed?join(["../src/same-origin-post.mjs","dashboard-people.mjs","portal-team.mjs","portal-person-panel.mjs","access-layout.mjs","portal-access-panel.mjs"])+"\n"+common+"\n"+read("portal-dashboard.mjs"):
     read("../src/same-origin-post.mjs")+'\nconst PUBLIC_GALLERY=location.pathname==="/workspace/save/demo"?"https://demo.workspace.learnrudi.com":"https://rudi-projects-demo.pages.dev";\n'+common+"\n"+
     read("onboarding.mjs").replace(/^export /gm,"")+"\n"+
-    join(["dashboard-people.mjs","dashboard-onboarding.mjs","dashboard-clients.mjs","dashboard-directory.mjs","dashboard-roster.mjs","dashboard-team-settings.mjs","workspace-switcher.mjs","share-panel.mjs","dashboard-progress.mjs","workspace-page.mjs"]);
+    join(["dashboard-people.mjs","dashboard-onboarding.mjs","dashboard-clients.mjs","dashboard-directory.mjs","dashboard-roster.mjs","dashboard-team-settings.mjs","workspace-switcher.mjs","share-panel.mjs","dashboard-progress.mjs","dashboard-activity.mjs","workspace-page.mjs"]);
   if(/<\/script/i.test(script))throw Error("Unsafe workspace script");
   const hash=createHash("sha256").update(script).digest("base64");
   const styles=join(["../src/team-table.css","dashboard.css","dashboard-overview.css","dashboard-portfolio.css","dashboard-people.css","dashboard-clients.css","workspace-switcher.css",...(reviewed?["portal-dashboard.css","access-layout.css","portal-team.css","portal-portfolio.css"]:["dashboard-directory.css","dashboard-team-settings.css","portal-portfolio.css"])]);

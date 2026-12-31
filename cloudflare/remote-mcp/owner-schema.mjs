@@ -5,6 +5,7 @@ const keys=fields=>Object.keys(fields);
 const nested=(fields,key)=>keys(fields[key].shape);
 export const managementFields=new Map([
   ...workforceTools.map(key=>[key,keys]),
+  ["activity_list",keys],["log_activity",fields=>({fields:keys(fields),event:nested(fields,"event")})],
   ["business_units_list",keys],
   ["directory_list",keys],
   ["directory_merge_preview",keys],

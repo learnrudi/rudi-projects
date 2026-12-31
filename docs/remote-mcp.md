@@ -10,9 +10,10 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.56 Owner Worker exposes 56 tools, including 35 reads or previews
-and 21 writes. Verify the selected organization's permitted tools and the
+The 0.9.57 Owner Worker exposes 58 tools, including 36 reads or previews
+and 22 writes. Verify the selected organization's permitted tools and the
 loaded schemas before relying on the version.
+For the opt-in [agent activity pilot](agent-activity.md), use `activity_list` to resume and `log_activity` to report. Confirm both fields and enrollment on the connected service.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
 First call

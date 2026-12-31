@@ -18,7 +18,7 @@ export async function identityFixture(t,writer=false){
   }
   const setup=await fixture(t,"owner",extra);
   const db=await setup.mf.getD1Database("DB"),peer=await setup.mf.getD1Database("PORTAL_DB");
-  for(const [store,files] of [[db,["schema","workspace","manager","activity","remote-mcp/identity"]],[peer,["schema"]]]){
+  for(const [store,files] of [[db,["schema","workspace","manager","activity","agent-activity","remote-mcp/identity"]],[peer,["schema"]]]){
     for(const file of files){
       const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
       for(const statement of sql.trim().split(/;\n\n/))await store.prepare(statement).run();

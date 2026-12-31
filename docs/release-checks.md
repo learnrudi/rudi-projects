@@ -111,6 +111,13 @@ release paths.
    unknown IDs, duplicate links, owner scope and preservation of unrelated fields.
    Use disposable examples. Run the engineering debt scan on every changed JS file.
 
+## Agent activity
+
+Use the [activity pilot runbook](agent-activity.md) for isolated enrollment,
+delivery, approval and rollback checks. Keep device and review identities
+separate. Verify the release fingerprint against the independently reviewed
+Owner bundle before any rollout.
+
 ## Remote MCP and progress checks
 
 For the collaborative campaign route run

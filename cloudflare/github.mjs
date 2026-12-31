@@ -71,23 +71,32 @@ export function sync(io,target,owner,request=fetch,preview=false,until=Date.now(
 async function importFeed(io,target,owner,read,preview=false,until=Date.now()){
   const keys=[target.slug,target.client,owner,owner,target.version,target.repo,target.repoId,target.branch];
   const stamp=new Date().toISOString();
-  const [state]=await io.rows(`SELECT revision,document
+  const tracking="EXISTS(SELECT 1 FROM agent_pilots ap WHERE ap.project=projects.slug AND ap.enabled=1)";
+  const [state]=await io.rows(`SELECT revision,document,${tracking} AS tracking
     FROM projects WHERE ${scope}`,keys);
   if(!state)throw Error("Active plan and owner required");
   const {repo,fresh}=await readMerges(io,target,read,until);
   const statements=[];
   let revision=state.revision;
-  if(fresh.length){
+  if(fresh.length&&state.tracking){
+    // Preserve merge receipts and cadence. Only the supervised manager can
+    // turn explicit requests into work tasks on enrolled projects.
+    for(const event of fresh)statements.push({
+      sql:`INSERT INTO plan_activity(project,event_key,revision,saved_at,details)
+        SELECT slug,?,revision,?,? FROM projects WHERE ${scope} AND ${tracking} AND revision=?
+        ON CONFLICT(project,event_key) DO NOTHING`,
+      params:[event.key,stamp,JSON.stringify(event.details),...keys,state.revision]});
+  }else if(fresh.length){
     const document=applyMerges(state.document,fresh,target);
     revision=crypto.randomUUID();
     statements.push({sql:`UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=?
-      WHERE ${scope} AND revision=? RETURNING revision`,
+      WHERE ${scope} AND NOT ${tracking} AND revision=? RETURNING revision`,
       params:[document,revision,source,stamp,...keys,state.revision]},appendEvents(target.slug,revision,fresh));
   }
   statements.push({sql:`INSERT INTO plan_sync(project,checked_at)
-    SELECT slug,? FROM projects WHERE ${scope} AND revision=?
+    SELECT slug,? FROM projects WHERE ${scope} AND revision=? AND ${tracking}=?
     ON CONFLICT(project) DO UPDATE SET checked_at=max(checked_at,excluded.checked_at) RETURNING project`,
-    params:[stamp,...keys,revision]});
+    params:[stamp,...keys,revision,state.tracking]});
   if(target.failed||repo!==target.repo)statements.push({sql:`UPDATE plan_github SET repo=?,failed_at=NULL
     WHERE project=? AND version=? AND enabled=1 AND changes()=1 RETURNING project`,params:[repo,target.slug,target.version]});
   if(!preview){

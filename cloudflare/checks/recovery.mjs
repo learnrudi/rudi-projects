@@ -13,7 +13,7 @@ import {upgradeD1Schema} from "../schema-upgrades.mjs";
 async function setup(t,prepare){
   const db=new DatabaseSync(":memory:"),objects=new Map();
   t.after(()=>db.close());
-  for(const name of ["schema","workspace","activity","manager"])
+  for(const name of ["schema","workspace","activity","agent-activity","manager"])
     db.exec(readFileSync(new URL("../"+name+".sql",import.meta.url),"utf8"));
   const query=async(sql,args=[])=>db.prepare(sql).all(...args);
   const plan=createPlan("Orchard","2027-01");
@@ -278,4 +278,18 @@ for(const ddl of [
   await assert.rejects(recover(io,point),/Unrecognized Relationships schema/);
   assert.equal(restored,false);
   await assert.rejects(servingEpoch(gateReader(io.read)),/incomplete/);
+});
+
+test("base recovery keeps revoked activity devices disabled alongside Relationships",async t=>{
+  const {io,point,db}=await setup(t,async store=>{
+    await upgradeD1Schema(sqliteAdapter(store),"rudi");
+    store.exec("INSERT INTO agent_pilots VALUES('owner','orchard',1)");
+    store.exec("INSERT INTO agent_devices VALUES('sample','owner','orchard','example','sender',1)");
+  });
+  db.exec("UPDATE agent_devices SET enabled=0 WHERE id='sample'");
+  const result=await recover(io,point);
+  assert.equal(result.denied,4);
+  assert.equal(db.prepare("SELECT enabled FROM agent_devices WHERE id='sample'").get().enabled,0);
+  assert.equal(db.prepare("SELECT enabled FROM relationship_settings").get().enabled,0);
+  assert.equal(db.prepare("SELECT enabled FROM agent_pilots").get().enabled,1);
 });
