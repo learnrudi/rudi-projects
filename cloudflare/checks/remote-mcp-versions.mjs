@@ -1,12 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {identityFixture} from "../identity-fixture.mjs";
-import {ownerStore} from "../remote-mcp/owner-store.mjs";
 import {owner} from "../mcp-fixture.mjs";
+import {ownerStore} from "../remote-mcp/owner-store.mjs";
 import {versionRequest} from "../initiative-versions.mjs";
 import {upgradeD1Schema} from "../schema-upgrades.mjs";
 
 const request=()=>({requestId:crypto.randomUUID()});
+
+test("suspension prevents creation and its receipts without blocking first enrollment",async t=>{
+  const {db,client}=await identityFixture(t,true);
+  const {read,call}=await client();
+  const create={organization:"rudi",...request(),name:"New garden",type:"project",month:"2027-04",supervisor:"Ari"};
+  const counts=()=>db.prepare(`SELECT (SELECT count(*) FROM projects) projects,
+    (SELECT count(*) FROM members) members,(SELECT count(*) FROM plan_activity) receipts,
+    (SELECT count(*) FROM workspace_activity) audits`).first();
+  const before=await counts();
+  const suspend=()=>db.prepare(`INSERT INTO organization_accounts(organization,email,enabled)
+    VALUES('rudi',?,0) ON CONFLICT(organization,email) DO UPDATE SET enabled=0`).bind(owner).run();
+  await suspend();
+  assert.ok((await call("initiatives_create",create)).isError);
+  assert.deepEqual(await counts(),before);
+  assert.ok((await call("initiatives_create",{...create,preview:true})).isError);
+  await db.prepare("DELETE FROM organization_accounts WHERE email=? AND organization='rudi'").bind(owner).run();
+  const {organization,...args}=create;
+  let attempted=false;
+  const DB={withSession:()=>({prepare:sql=>db.prepare(sql),async batch(statements){
+    attempted=true;
+    await suspend();
+    return db.batch(statements);
+  }})};
+  const result=await ownerStore({DB},{email:owner,sub:"owner"}).write("initiatives_create",args);
+  assert.ok(attempted&&result.error);
+  assert.deepEqual(await counts(),before);
+  await db.prepare("DELETE FROM organization_accounts WHERE email=? AND organization='rudi'").bind(owner).run();
+  const saved=await read("initiatives_create",create);
+  assert.ok(saved.id);
+  assert.equal((await read("initiatives_create",create)).duplicate,true);
+});
 
 test("unversioned Owner receipts also require current account access",async t=>{
   const {db,client}=await identityFixture(t,true);
