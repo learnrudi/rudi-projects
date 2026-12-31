@@ -118,11 +118,11 @@ async function fixture(t){
     base,recipient,registeredAlternate:recipient,record:{state,save:patch=>Object.assign(state,patch)},approval:{
       providerReviewed:true,deliveryApproved:true,recipientHash:hash(recipient)}};
   const run=(action,n=0)=>operate(context,action,start+n*minute);
-  const tick=async n=>{
+  const tick=async(n,missing=false)=>{
     const now=start+n*minute;
     const bindings=versions.get(provider.live).config.bindings;
     const env={HEALTH_STORE:storage,HEALTH_POLICY:bindings.find(b=>b.name==="HEALTH_POLICY").text,
-      HEALTH_PROBE:{check:async()=>({version:base.releaseVersion,release:modules.release,row:{
+      HEALTH_PROBE:{check:async()=>missing?null:({version:base.releaseVersion,release:modules.release,row:{
         service:"workspace",event:"workspace.probe",route:"workspace-api",status:200,time:now,
         reference:randomUUID().replaceAll("-",""),release:modules.release}})}};
     if(bindings.some(b=>b.name==="HEALTH_MAIL"))env.HEALTH_MAIL={send:async m=>{
@@ -240,4 +240,21 @@ test("a scheduled repin and rollback reuse only the confirmed pair after two fre
     assert.equal(sent.length,2);
     assert.deepEqual(provider.schedules,[{cron}]);
   }
+});
+
+test("operator distinguishes a coverage gap from an application incident and reports safe cause codes",async t=>{
+  const {run,tick,sent}=await fixture(t);
+  await run("bootstrap");await run("capture");await run("start");
+  await tick(1,true);
+  const first=await run("status",1);
+  assert.equal(first.ready,false);
+  assert.equal(first.health,"gap");
+  assert.equal(first.open,0);
+  assert.equal(first.coverageOpen,false);
+  assert.deepEqual(first.diagnostics,[{tick:start+minute,reason:"empty-result",health:"gap"}]);
+  await tick(2);await tick(3);
+  const good=await run("status",3);
+  assert.equal(good.ready,true);
+  assert.deepEqual(good.diagnostics,first.diagnostics);
+  assert.equal(sent.length,0);
 });

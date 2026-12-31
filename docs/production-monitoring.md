@@ -38,6 +38,66 @@ recorded failure alerts. Version drift holds the integration for review.
 A stopped scheduler or unavailable bucket can interrupt both collection and
 reporting. Check freshness separately.
 
+## Missing observations
+
+Use `node cloudflare/health-operator.mjs status` without `--apply`. A tick
+marker proves that the scheduled handler started. A saved observation
+proves a result was accepted. A gap leaves availability unknown. A classified
+synthetic 503 still counts toward the application incident threshold.
+
+The private checkpoint retains at most 60 recent exceptions to the usual
+check flow, for up to seven days. Status returns only `tick` (UTC epoch
+milliseconds), `health` and a fixed `reason` for each. Read the outcome as
+well as the reason. An accepted observation can include a retry or clock wait.
+No exception text, payload, address or record identifier is included.
+
+| Reason | Interpretation |
+| --- | --- |
+| `clock-wait` | The producer timestamp was briefly ahead. The collector waited for its own clock and accepted the original time. |
+| `clock-ahead`, `stale-result` | Still ahead after waiting, more than one second ahead, or at least 30 seconds late. Reject the observation. |
+| `rpc-retry`, `rpc-error`, `rpc-timeout` | The private call recovered after one retry, rejected without recovery, or exceeded its ten-second deadline. |
+| `empty-result`, `invalid-result` | No synthetic proof or an unexpected result. Check the approved binding and isolated list contract. |
+| `source-drift` | The web version or release differs. Hold dispatch and review the active pair. |
+| `write-retry`, `write-confirmed` | An identical conditional write succeeded on retry or its exact stored metadata confirmed a previously uncertain write. |
+| `event-conflict`, `write-error` | An existing event or unconfirmed storage failure prevented a new observation. |
+| `missed-tick` | The next checkpoint detected skipped minutes. Its health refers to the resumed check. |
+
+Only a rejected private call can trigger a second read. No retries occur for
+classified failures, empty responses, version drift, timeouts or invalid
+results. Only a scheduled response with an original timestamp up to one
+second ahead can wait for the clock. No time is rewritten. The independent
+failure intake still rejects any future completion immediately.
+
+In delivery mode, two missing minutes within five minutes open one
+monitoring coverage incident, including alternating gaps or missed scheduler
+minutes detected on resumption. A single gap interrupts application recovery.
+Independently classified application failure alerts remain eligible. An open
+coverage incident suppresses duplicate notices. Two consecutive healthy
+scheduled checks clear it. A restoration message requires the matching
+accepted alert. An uncertain claim stays on hold. Coverage state starts
+fresh on a version or delivery transition. Capture and exercise history
+cannot trigger later coverage mail. `coverageOpen` is separate from the
+application incident count. A prolonged scheduler or storage outage can
+prevent this collector from notifying anyone until service returns.
+
+### Collector-only update
+
+Release Review verifies the staged base and producer against the current
+live pair, the recipient and prior verified delivery proof, schedule, bucket,
+retention, provider controls and current collector receipt. Retain the prior
+collector version and both original receipts for rollback. Stop on an
+unexpected change, open incident or unresolved delivery. For a collector-only
+change skip bootstrap, web attachment, trigger creation and the email
+exercise. Use the approved `capture` and subsequent `deliver` procedure below,
+with `resumeVerifiedPair: true`. This briefly pauses outbound mail. Leave the
+existing minute schedule in place. Require two fresh healthy checks in each
+mode, confirm the deployment and compare the sanitized diagnostics after
+activation. Never force a gap or repeat the test pair. A failed promotion
+restores the preceding collector version automatically when it is still
+safe to do so. Verify that version and receipt. If verification fails or
+the latest accepted mode is capture, keep delivery held for Release Review
+until the approved collector and matching receipt are confirmed.
+
 ## Release sequence
 
 Use the accepted clean primary main checkout with the existing RUDI operator

@@ -8,7 +8,8 @@ import {deployedWorker,deployedVersion} from "./provision.mjs";
 import {hash} from "./stage-candidate.mjs";
 import {workspaceFrom,verifySender} from "./invite-sender.mjs";
 import {collectorPackage,verifyHealthBindings} from "./health-package.mjs";
-import {opaqueHex} from "./monitor-events.mjs";
+import {opaqueHex,retentionMs} from "./monitor-events.mjs";
+import {diagnostics} from "./health-coverage.mjs";
 
 export const worker="rudi-workspace-health-web",bucket=worker+"-events";
 const dest={worker},web={worker:"rudi-projects"};
@@ -152,10 +153,11 @@ export async function evidence(api,state,now){
   const current=!!state.sourceVersion&&await deployedVersion(api,web)===state.sourceVersion;
   const ready=fresh&&current&&state.scheduled&&c.deployment===state.deployment&&c.version===state.sourceVersion&&
     c.release===state.release&&c.health==="healthy"&&c.healthyCount===2&&
-    c.mode===state.mode&&c.missed===0&&!c.gaps&&!c.held?.length;
+    c.mode===state.mode&&c.missed===0&&!c.gaps&&!c.active?.monitoring&&!c.held?.length;
   return {fresh,ready,current,scheduled:state.scheduled,release:c?.release??null,version:c?.version??null,
     health:c?.health??"missing",latest:fresh?c.tick:null,gaps:c?.gaps??null,
     missed:c?.missed??null,open:c?.streams?.filter(([,s])=>s.open).length??null,
+    coverageOpen:!!c?.active?.monitoring,diagnostics:diagnostics(c?.diagnostics,now-retentionMs),
     held:c?.held?.length??null,pair:await pair(api,state)};
 }
 
