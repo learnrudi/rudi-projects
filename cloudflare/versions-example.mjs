@@ -2,6 +2,8 @@
 // setup unchanged. The example models changes to a community project.
 import {createPlan,validatePlan} from "../src/plan.mjs";
 import {upgradeD1Schema} from "./schema-upgrades.mjs";
+import {proposeMilestone} from "./version-proposals.mjs";
+import {checkpointStatements} from "./version-checkpoints.mjs";
 import {versionRequest} from "./initiative-versions.mjs";
 import {sampleOwner} from "./sandbox.mjs";
 
@@ -45,7 +47,17 @@ export async function seedVersions(db){
   plan.target="40 registrations across both sessions";
   plan.tasks.push(task("evening","Host the evening workshop","Workshops","20",["limit"]));
   await checkpoint(1,"Add an evening session","Neighbors requested a weekday option. The room holds 20 people.");
+  const prior=await db.prepare("SELECT slug,document,revision FROM projects WHERE slug=?").bind(slug).first();
   plan.target="40 registrations and a waitlist for the next workshop";
   plan.tasks.push(task("waitlist","Review the waitlist","Workshops","21",["evening"]));
-  await checkpoint(2,"Open a waitlist","Both sessions are filling up.");
+  const revision=crypto.randomUUID(),document=JSON.stringify(validatePlan(plan));
+  await db.batch([
+    db.prepare("UPDATE projects SET document=?,revision=?,edited_by=?,edited_at=? WHERE slug=? AND revision=?")
+      .bind(document,revision,actor.sub,new Date().toISOString(),slug,prior.revision),
+    ...await checkpointStatements(db,actor.email,prior,document,revision,"Workspace MCP")
+  ]);
+  const proposed=await proposeMilestone(db,actor,{slug},{revision,expectedVersion:3,label:"Open a waitlist",
+    reason:"Both sessions are filling up. The waitlist gives us a way to plan a third workshop."},
+    {key:"version-meta:suggest:sample",fingerprint:"sample"},{sql:"",values:[]});
+  if(!proposed.proposed)throw Error("Sample milestone was not proposed.");
 }

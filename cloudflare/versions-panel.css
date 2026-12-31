@@ -20,60 +20,70 @@
   .versionChange summary {line-height:1.6;padding-top:10px}
 }
 
+header h1:has(.versionHistoryButton) {display:flex;align-items:center;gap:4px}
+.versionHistoryButton,.historyIcon {
+  display:grid;place-items:center;flex:none;border-radius:var(--control-radius);
+  width:var(--control-compact);height:var(--control-compact);color:var(--sub)
+}
+.versionHistoryButton[aria-expanded=true] {color:var(--action)}
+.versionHistoryButton:hover,.historyIcon:is(:hover,[aria-expanded=true]) {background:var(--wash);color:var(--action)}
+.branded header .versionHistoryButton {color:var(--brand-foreground)}
+.branded header .versionHistoryButton:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
+:is(.versionHistoryButton,.versionHistory button):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+.branded header .versionHistoryButton:focus-visible {outline-color:currentColor}
 
-header h1:has(.versionHistoryButton) {display:flex;align-items:center;gap:6px}
-.versionHistoryButton,.historyIcon {display:grid;place-items:center;flex:none;border-radius:50%;width:34px;height:34px;color:inherit}
-.versionHistoryButton svg {width:20px;height:20px}
-.versionHistoryButton:hover,.versionHistoryButton[aria-expanded=true] {background:#dfe9f5;color:#17263e}
-.historyPreview {display:flex;gap:8px 14px;align-items:center;justify-content:space-between;grid-row:3;grid-column:1/-1;
-  padding:8px 12px;margin-top:5px;background:#f1f5f9;color:#17263e;border-radius:7px;font-size:14px;min-width:0}
-.historyPreview strong {white-space:normal;overflow-wrap:anywhere}
-.historyPreview .saveEdit {background:#17263e;color:white;font-size:13px;font-weight:550;padding:8px 14px;border-radius:6px;flex:none;min-height:36px}
-.historyPreview .saveEdit:hover {background:var(--deep-teal)}
-.versionHistory {position:fixed;inset:0 0 0 auto;z-index:40;background:#f1f5f9;color:#17202d;width:min(332px,100vw);
-  display:flex;flex-direction:column;gap:12px;padding:16px;border-left:1px solid var(--line);font-size:14px}
+.historyPreview {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;grid-row:3;grid-column:1/-1;
+  min-width:0;padding:2px 0;border-bottom:1px solid var(--line);font-size:var(--label-size)
+}
+.historyPreview strong {white-space:normal;overflow-wrap:anywhere;font-weight:550}
+.historyPreview .viewAction {flex:none}
+body.historyOpen {--history-width:304px}
+.versionHistory {
+  position:fixed;inset:0 0 0 auto;z-index:40;background:var(--paper);color:var(--ink);width:min(var(--history-width),100vw);
+  display:flex;flex-direction:column;gap:12px;padding:16px;border-left:1px solid var(--line);font-size:var(--value-size)
+}
+/* Only the programmatic entry point is quiet. Tab stops keep their focus rings. */
+.versionHistory:focus {outline:none}
 .versionHistory[hidden],.historyMenu[hidden],.historyFooter:empty,.historyStatus:empty,.versionReport .managerStatus:empty {display:none}
-.historyTop,.historyTime {display:flex;align-items:center;gap:10px}
+.historyTop,.historyTime {display:flex;align-items:center;gap:8px}
 .historyTop {justify-content:space-between}
-.historyTop h2 {font-size:19px;letter-spacing:-.025em;font-weight:600;margin:0}
-.historyIcon {font-size:23px;line-height:1;color:#465567}
-.historyIcon:is(:hover,[aria-expanded=true]) {background:#0c284514}
-.versionHistory .historyFilter {font:inherit;color:inherit;cursor:pointer;background-color:transparent;--select-target:40px;--select-size:15px;--select-start:12px;--select-line:#8f99a5}
+.historyTop h2 {font-size:18px;font-weight:600;margin:0}
+.versionHistory .historyFilter {font-family:inherit;color:inherit;cursor:pointer}
 .historyList {overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;margin:0 -4px;padding:0 4px}
-.historyList h3 {font-size:14px;font-weight:600;margin:12px 0;color:#465567}
-.historyRow {border-radius:12px;display:flex;align-items:flex-start;margin-bottom:5px}
-.historyRow:hover,.historyRow:focus-within {background:#e5ecf3}
-.historyRow:has([aria-current=true]) {background:#dfe9f5}
-.historyRow .historyIcon {margin:6px 6px 0 0}
-.historyEntry {display:grid;flex:1;text-align:left;gap:4px;min-width:0;padding:12px 0 13px 14px;line-height:1.4;white-space:normal;
-  font-size:14px;overflow-wrap:anywhere;color:inherit;border-radius:12px}
-.historyTime strong {font-size:15px;font-weight:600}
-.historyNumber,.historyActor,.historyName,.historyList p {color:#465567;font-size:13px}
-.historyCurrent {font-size:13px;color:#006d64;font-weight:550}
-.historyActor {display:flex;gap:7px;align-items:center;margin-top:3px}
-.historyActor::before {content:"";width:8px;height:8px;border-radius:50%;background:#218779}
+.historyList h3 {font-size:var(--label-size);font-weight:550;margin:4px 0 8px;color:var(--sub)}
+.historyRow {border-radius:var(--control-radius);display:flex;align-items:flex-start;margin-bottom:4px}
+.historyRow:hover {background:var(--wash)}
+.historyRow:has([aria-current=true]) {background:var(--active-wash)}
+.historyRow .historyIcon {margin:6px 4px 0 0}
+.historyRow .historyIcon svg {stroke-width:3}
+.historyEntry {
+  display:grid;flex:1;text-align:left;gap:2px;min-width:0;padding:10px 0 10px 12px;line-height:1.4;white-space:normal;
+  overflow-wrap:anywhere;border-radius:var(--control-radius)
+}
+.historyTime strong {font-weight:600;font-variant-numeric:tabular-nums}
+.historyNumber,.historyActor,.historyName,.historyList p {color:var(--sub);font-size:var(--label-size)}
+.historyNumber,.historyActor {font-size:12px}
+.historyCurrent,.historySuggestionTitle {font-size:var(--label-size);color:var(--action);font-weight:550}
+.historySuggestion {display:grid;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.historySuggestion:empty {display:none}
+.versionHistory .textAction {margin:0;color:var(--action);justify-self:start}
+.historySuggestion strong {line-height:1.35;font-weight:600}
 .historyFooter {text-align:center}
-.historyStatus {color:#993631;font-size:13px}
-.historyMenu {position:fixed;right:20px;background:white;color:#17202d;border:1px solid #d9dfe5;box-shadow:0 4px 16px #17263e29;
-  padding:6px 0;max-height:calc(100dvh - 24px);overflow:auto;border-radius:8px;width:min(264px,calc(100vw - 32px))}
-.historyMenu button {display:block;width:100%;text-align:left;font-size:14px;color:inherit;padding:10px 16px;min-height:38px}
-.historyMenu button:hover,.historyMenu button:focus-visible {background:#edf2f7}
-.historyMenu button[aria-label="Compare versions"] {border-top:1px solid #dfe3e7}
+.historyStatus {color:#993631;font-size:var(--label-size)}
+.historyMenu {
+  position:fixed;right:20px;background:var(--paper);border:1px solid var(--line);box-shadow:0 4px 16px #0f11151a;
+  padding:4px 0;max-height:calc(100dvh - 24px);overflow:auto;border-radius:var(--control-radius);width:min(264px,calc(100vw - 32px))
+}
+.historyMenu button {display:block;width:100%;text-align:left;padding:6px 12px;min-height:var(--control-primary)}
+.historyMenu button:is(:hover,:focus-visible) {background:var(--wash)}
+.historyMenu button[aria-label="Compare versions"] {border-top:1px solid var(--line)}
 .versionHistory[aria-busy] {cursor:progress}
 @media screen and (min-width:1000px) {
-  body.historyOpen {padding-right:332px}
+  body.historyOpen {padding-right:var(--history-width)}
 }
 @media screen and (max-width:999px) {
-  .versionHistory {box-shadow:0 0 0 100vw #13213940}
-}
-@media (pointer:coarse),(max-width:680px) {
-  .versionHistoryButton,.historyIcon {width:44px;height:44px}
-  .historyMenu button,.historyPreview .saveEdit {min-height:44px}
-  .versionHistory .historyFilter {--select-target:48px}
-}
-@media (max-width:600px) {
-  .historyPreview {font-size:13px;gap:8px;padding:6px 8px}
-  .historyPreview .saveEdit {font-size:12px;padding:6px 9px}
+  .versionHistory {box-shadow:0 0 0 100vw #0f111540}
 }
 @media print {
   .versionHistory,.versionHistoryButton,.historyPreview button {display:none}

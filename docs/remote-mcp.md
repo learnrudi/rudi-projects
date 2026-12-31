@@ -10,8 +10,8 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.53 Owner Worker exposes 55 tools, including 35 reads or previews
-and 20 writes. Verify the selected organization's permitted tools and the
+The local Owner Worker exposes 56 tools, including 35 reads or previews
+and 21 writes. Verify the selected organization's permitted tools and the
 loaded schemas before relying on the version.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
 the editor, including [Library support](owner-mcp-coverage.md#documents).
@@ -75,6 +75,21 @@ Versions upgrade, read `versionContext` on `initiatives_read`, `initiatives_repo
 visible checkpoint number and label. Zero means no checkpoint outside Trash. A true
 `changedSinceVersion` means the live revision advanced since the checkpoint.
 It can reflect a metadata change. A comparison shows the exact scope changes.
+
+For one related change to a private RUDI initiative, group the section edits
+with any brief changes in one `initiatives_update`. For example, send
+`sectionEdits: [{"previous":"Pilot","name":"Launch"},{"name":"Follow-up"}]`.
+Preview first. Check `checkpoint` and the resulting sections. One invalid
+entry rejects the batch. A successful structural save captures one version
+for all the changes. Independent calls remain independent saves.
+
+To recommend a milestone, call `initiatives_propose_version` with
+`organization` set to `rudi`, the initiative `id`, live `revision`,
+`expectedVersion`, `requestId`, `label` and `reason`. Preview with
+`preview: true`. A suggestion does not apply new scope or save a snapshot.
+A human can revise, approve or decline it in **Version history**. A newer
+plan revision, checkpoint or history edit supersedes the suggestion.
+This action requires verified version support. No connector action approves it.
 
 Before editing, name Current and its latest checkpoint. Send the current
 `revision` and copy `latestVersion` into `expectedVersion` where the tool

@@ -13,6 +13,7 @@ import {managePlan} from "./manager.mjs";
 import {codexProgress} from "./codex-progress.mjs";
 import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
+import {checkpointStatements} from "./version-checkpoints.mjs";
 import {versionMenu} from "./version-reader.mjs";
 import {versionRequest} from "./initiative-versions.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
@@ -132,9 +133,11 @@ async function save(request,env,actor,project,tabs){
     .bind(next.document,revision,actor.sub,new Date().toISOString(),project.slug,env.CLIENT,
       project.revision,actor.email,project.membership,project.grantRevision);
   const audit=hosted(env);
+  const versions=audit&&env.CLIENT==="rudi-online"&&(!env.ORGANIZATION||env.ORGANIZATION==="rudi")?
+    await checkpointStatements(env.DB,env.WORKSPACE_OWNER,project,next.document,revision,"Editor"):[];
   const result=audit
     ?await recordSave(env.DB,update,project,next.document,revision,intake?.guards,
-      intake?intakeBindings(env.DB,actor.email,project.slug,revision,intake.bindings):[]):await update.first();
+      [...(intake?intakeBindings(env.DB,actor.email,project.slug,revision,intake.bindings):[]),...versions]):await update.first();
   if(result?.revision!==revision)return reply(409);
   const response=reply(200,JSON.stringify({revision}),"application/json");
   return project.role==="owner"?savedPlan(response,next.document):response;

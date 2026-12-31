@@ -11,6 +11,7 @@ const brief={connections:connections.optional(),name:name.optional(),month:z.str
   endDate:z.iso.date().optional(),domain:z.string().max(80).optional(),objective:text.optional(),
   strategy:text.optional(),target:text.optional(),
   capabilities:z.array(z.enum(["deliverables","outreach"])).min(1).max(2).optional()};
+const sectionEdit=z.strictObject({name:z.string().trim().min(1).max(60),previous:z.string().trim().min(1).max(60).optional()});
 const request={requestId:z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/).describe("Unique key for this edit. Reuse unchanged on retry."),
   preview:z.boolean().optional().describe("Set true to validate and preview without saving.")};
 const unitId=z.uuid().describe("Exact id from business_units_list. Omit to leave the business unit unchanged.");
@@ -41,7 +42,8 @@ export const mutations=[
       supervisorProfileId:z.uuid().optional().describe("Exact existing human supervisor ID from directory_list."),
       managerProfileId:z.uuid().optional().describe("Choose one matching built-in manager ID if there are multiple profiles.")}],
   ["initiatives_update","Brief edits require writable. In RUDI use canAssignBusinessUnit for unit-only edits and canChangeStatus for status alone, even when writable is false. Automatic follows task completion for projects and campaigns. Operations stay active. Use the latest revision.",
-    {...update,...brief,businessUnitId:unitId.nullable().optional().describe("Exact business unit id from business_units_list, or null to clear. Omit to preserve."),
+    {...update,...brief,sectionEdits:z.array(sectionEdit).min(1).max(50).optional()
+      .describe("Apply ordered section additions and renames with the brief as one atomic change and one version. RUDI only."),businessUnitId:unitId.nullable().optional().describe("Exact business unit id from business_units_list, or null to clear. Omit to preserve."),
       businessUnitRevision:unitRevision,
       businessUnitAssignmentRevision:z.int().nonnegative().optional().describe("Required when setting or clearing a business unit. Copy from initiatives_read, including zero."),
       status:z.enum(["Paused","Archived","Automatic"]).optional()}],
@@ -51,6 +53,9 @@ export const mutations=[
     {...update,task}],
   ["initiatives_section","Create a section or rename previous, moving its tasks and linked Library items together. Read sections with initiatives_read.",
     {...update,name:z.string().trim().min(1).max(60),previous:z.string().min(1).max(60).optional()}],
+  ["initiatives_propose_version","Suggest a named milestone for Current. Include the change and why it matters. The owner can edit, approve or decline in Version history. This does not edit the plan or create a version.",
+    {...update,expectedVersion:z.int().nonnegative(),label:z.string().trim().min(1).max(100).regex(/^[^\x00-\x1f]+$/),
+      reason:z.string().trim().min(1).max(600).regex(/^[^\x00-\x1f]+$/)}],
   ["tasks_prerequisite","Edit a direct cross-initiative prerequisite on taskId. Use the source initiative UUID and task ID. Remove-unavailable clears only unverifiable direct links. Use tasks_save for local needs.",
     {...update,taskId:z.string().min(1).max(80),operation:z.enum(["add","remove","remove-unavailable"]).optional(),
       prerequisite:z.strictObject({project:z.uuid(),task:z.string().min(1).max(80)}).optional()}],
@@ -87,6 +92,12 @@ export function prepareChange(name,row,args,read){
       if(args.task.comment!==undefined&&args.task.appendNote!==undefined)
         return {error:"Use comment for the thread or appendNote for notes. Supply one at a time."};
       return patchTask(plan,withEvidence(plan,args.task),read);
+    }
+    if(name==="initiatives_update"&&args.sectionEdits){
+      if(args.status||args.businessUnitId!==undefined)return {error:"Change status or filing separately."};
+      let document=row.document;
+      for(const edit of args.sectionEdits)document=patchSection(JSON.parse(document),edit).document;
+      return Object.keys(brief).some(k=>Object.hasOwn(args,k))?patchBrief(JSON.parse(document),args,document):{document};
     }
     if(name==="initiatives_update"&&args.status){
       if(args.businessUnitId!==undefined||Object.keys(args).some(k=>Object.hasOwn(brief,k)))

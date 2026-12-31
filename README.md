@@ -668,6 +668,21 @@ number to browse a read-only copy on the same tab. On phones the list closes
 to show the plan. Tap the clock to reopen it. Select **Current version** or
 close history to resume work. Only the owner can open these views.
 
+In a private plan with version history enabled, the first structural save
+keeps the original scope as V1 and the new plan as V2. Further structural
+saves add one number each. A single save can add, rename, remove or reorder
+several sections and change the objective, strategy, success measure or plan
+tools. A new task that introduces a section counts too. Routine edits to
+existing tasks, dates, notes, progress and assignments stay in activity.
+Separate saves create separate versions. Open **View saved details** to see
+what changed in that specific save, including its previous values.
+
+Agents can suggest a named milestone for the current plan. Choose **Review
+suggestion** above the list to edit the name and reason, approve it or decline.
+Approval names the current checkpoint if the plan is unchanged. Otherwise it
+saves a named version. A new revision or version supersedes an old suggestion.
+This review never grants access or authorizes a separate plan edit.
+
 Use the three dots beside a version to manage it.
 
 - **Name this version** saves a checkpoint of current work or renames an

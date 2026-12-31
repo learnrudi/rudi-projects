@@ -1,8 +1,10 @@
 import {create as createPrivate} from "./workspace.mjs";
 import {builtInTabs,enabled} from "../src/plan.mjs";
-import {versionAccess,guarded,header,catalog,editCatalog,menuData,versionTicket} from "./version-index.mjs";
+import {versionAccess,guarded,header,catalog,editCatalog,menuData,versionTicket,versionReason,versionsInstalled} from "./version-index.mjs";
 import {versionSnapshot,compareVersions,restoreScope} from "../src/initiative-versions.mjs";
-import {readD1SchemaStatus} from "./schema-upgrades.mjs";
+import {suggestion,decideMilestone} from "./version-proposals.mjs";
+import {readCheckpoint} from "./version-checkpoints.mjs";
+export {versionsInstalled};
 import {checksum,maxRow} from "./storage.mjs";
 
 const result=(status,data={})=>({status,data});
@@ -10,11 +12,6 @@ const size=value=>new TextEncoder().encode(value);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const text=(s,max)=>typeof s==="string"&&s.trim()&&s.length<=max&&!/[\x00-\x1f]/.test(s);
 const exact=(data,...keys)=>Object.keys(data).length===keys.length&&keys.every(k=>Object.hasOwn(data,k));
-export async function versionsInstalled(db){
-  const state=await readD1SchemaStatus(db,"rudi","rudi-online");
-  return state.ready&&state.version>=3;
-}
-
 function snapshotInsert(ctx,version,revision,snapshot,label,reason,sourceRevision=revision){
   const {db,slug,actor,time}=ctx;
   return db.prepare(`INSERT INTO initiative_version_records
@@ -99,7 +96,7 @@ async function readData(ctx,input){
   if(list)queries.push(db.prepare(catalog)
     .bind(actor.sub,slug,actor.email));
   else if(!["rename","trash","recover"].includes(input.action))for(const n of [input.from,input.to]){
-    if(n)queries.push(scoped("SELECT snapshot,reason FROM initiative_version_records WHERE project IN (SELECT slug FROM projects WHERE "+versionAccess+") AND number=?",n));
+    if(n)queries.push(scoped("SELECT snapshot,"+versionReason+" AS reason FROM initiative_version_records v WHERE project IN (SELECT slug FROM projects WHERE "+versionAccess+") AND number=?",n));
   }
   const [current,first,second]=await db.batch(queries);
   const row=current.results[0];
@@ -108,12 +105,14 @@ async function readData(ctx,input){
     !list&&input.head!==row.head)return result(409);
   if(list){
     const menu=await menuData(slug,actor,row,first.results);
+    menu.suggestion=suggestion(row);
     const versions=first.results.filter(v=>v.number>row.trash).map(({number,label,reason,saved_at,revision})=>
       ({number,label,reason,saved_at,revision}));
     return result(200,{head:row.head,versions,menu});
   }
   const {revision,head,trash,meta,checkpoint}=row;
   Object.assign(ctx,{head,revision,trash,meta,checkpoint});
+  if(["approve","decline"].includes(input.action))return decideMilestone(ctx,input,row);
   if(["rename","trash","recover"].includes(input.action))return editCatalog(ctx,input);
   if(input.from&&input.from<=trash||input.to&&input.to<=trash)return result(404);
   const plan=JSON.parse(row.document);
@@ -127,7 +126,11 @@ async function readData(ctx,input){
     const to=second?JSON.parse(second.results[0].snapshot):ctx.live;
     return result(200,{changes:compareVersions(from,to)});
   }
-  if(input.action==="view")return result(200,{snapshot:from,reason:first.results[0].reason});
+  if(input.action==="view"){
+    const {snapshot,before}=readCheckpoint(from);
+    return result(200,{snapshot,reason:first.results[0].reason,
+      changes:before?compareVersions(before,snapshot):undefined});
+  }
   return restore(ctx,input,from);
 }
 
@@ -135,6 +138,12 @@ function validRequest(input){
   if(!input||typeof input.revision!=="string")return false;
   if(input.action==="list")return exact(input,"action","revision");
   if(!natural(input.head))return false;
+  if(input.action==="decline"||input.action==="approve"){
+    if(!natural(input.proposalId)||!input.proposalId)return false;
+    const keys=["action","revision","head","proposalId"];
+    if(input.action==="decline")return exact(input,...keys);
+    return exact(input,...keys,"label","reason")&&text(input.label,100)&&text(input.reason,600);
+  }
   if(input.action==="save")return input.from===undefined&&input.to===undefined;
   if(!natural(input.from))return false;
   const common=["action","revision","head","from"];

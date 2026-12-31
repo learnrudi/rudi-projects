@@ -1,5 +1,4 @@
-import {versionName,trashThrough} from "../version-index.mjs";
-import {versionsInstalled} from "../initiative-versions.mjs";
+import {versionName,trashThrough,versionsInstalled} from "../version-index.mjs";
 import {scope} from "./owner-scope.mjs";
 
 // A numbered checkpoint is a landmark, never a write destination. Recheck

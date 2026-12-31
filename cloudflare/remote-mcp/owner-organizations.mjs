@@ -116,6 +116,7 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if((args.sectionEdits||key==="initiatives_propose_version")&&(organization!=="rudi"||env.ORGANIZATION))return denied;
     if(args.expectedVersion!==undefined&&organization&&organization!=="rudi")return denied;
     if(campaign&&organization===campaign.info.id)return campaign.run(key,args);
     if(nativeContent(key,args)&&(organization!=="rudi"||!actor||env.ORGANIZATION))return denied;
