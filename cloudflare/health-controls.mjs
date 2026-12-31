@@ -1,5 +1,6 @@
 // RUDI release operator only. The ordinary publisher owns the web Worker.
 // These mutations are confined to the dedicated collector and its bucket.
+import {privateWorker,interrupted} from "./health-recovery.mjs";
 import {verifyWebModules} from "./monitored-release.mjs";
 import {randomUUID} from "node:crypto";
 import {isDeepStrictEqual as same} from "node:util";
@@ -47,16 +48,6 @@ async function privateBucket(api,state,setup=false){
     rules.every(r=>same(r,rule)||(!r.deleteObjectsTransition&&!r.storageClassTransitions?.length)));
 }
 
-async function privateWorker(api){
-  const sub=await api(path+"/subdomain");
-  const domains=await api("/workers/domains");
-  const settings=await api(path+"/settings");
-  requireHealth(sub.enabled===false&&sub.previews_enabled===false&&
-    !domains.some(d=>d.service===worker)&&!settings.tail_consumers?.length&&
-    settings.logpush!==true&&settings.observability?.enabled===false&&
-    settings.observability?.logs?.enabled!==true&&!settings.observability?.logs?.destinations?.length);
-}
-
 const bindingHash=bindings=>hash(JSON.stringify(bindings.map(b=>Object.entries(b).sort())
   .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))));
 async function installed(api,state){
@@ -69,7 +60,7 @@ async function installed(api,state){
     const p=JSON.parse(binding.text);
     requireHealth(p.deployment===state.deployment&&p.mode===state.mode);
   }else requireHealth(state.mode==="bootstrap"&&!live.bindings.length);
-  await privateWorker(api);
+  await privateWorker(api,worker);
   await privateBucket(api,state);
   requireHealth(same(await scheduleOf(api),state.scheduled?[cadence]:[]));
 }
@@ -78,7 +69,7 @@ async function verifyCode(api,id,config,source){
   const live=await deployedWorker(api,dest);
   requireHealth(live.id===id&&Buffer.from(await api(path,{binary:true})).includes(Buffer.from(source)));
   verifyHealthBindings(live.bindings,config.bindings);
-  await privateWorker(api);
+  await privateWorker(api,worker);
   await sameVersion(api,id);
   return {version:id,tag:live.tag,bindings:bindingHash(live.bindings)};
 }
@@ -102,6 +93,27 @@ async function bootstrap(api,record,modules,now){
   requireHealth(active.tag===first.etag&&same(await scheduleOf(api),[]));
   save({...await verifyCode(api,active.id,config,modules.bootstrap),mode:"bootstrap",scheduled:false});
   await installed(api,state);
+}
+
+export async function recoveryProof(context,now=Date.now()){
+  const {operator:{api},record:{state},base}=context;
+  const source=await deployedWorker(api,web);
+  requireHealth(base.live&&base.workspaceActive&&!base.webMonitor&&source.id===base.releaseVersion&&
+    source.tag===base.workerTag&&!source.bindings.some(b=>b.name.startsWith("HEALTH_")));
+  await privateBucket(api,state);
+  const proof=await interrupted(context,worker,bucket,now);
+  await sameVersion(api,proof.version);
+  return proof;
+}
+
+async function recover(context,now){
+  const {operator:{api},record,approval}=context;
+  const proof=await recoveryProof(context,now);
+  requireHealth(approval.recovery===proof.recovery&&approval.reconcileOnly===true);
+  const patch={version:proof.version,tag:proof.tag,bindings:bindingHash([]),mode:"bootstrap",scheduled:false};
+  await installed(api,{...record.state,...patch});
+  requireHealth(same(proof,await recoveryProof(context,now)));
+  record.save(patch);
 }
 
 // Source activation still requires the canonical publisher's base receipt.
@@ -229,6 +241,7 @@ async function configure(context,mode,now){
 export async function operate(context,action,now=Date.now()){
   const {operator,record,modules}=context;
   const {state,save}=record,{api}=operator;
+  if(action==="recover")return recover(context,now);
   if(action==="bootstrap")return bootstrap(api,record,modules,now);
   if(action==="stop"){
     // An emergency stop cannot repair or adopt an unfamiliar trigger.
