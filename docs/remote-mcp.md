@@ -1164,3 +1164,20 @@ Project with its own schedule, evidence linked to the completed tasks and a
 follow-up task. Keep membership separate. Future edits stay independent.
 Local promotion uses the writable flat or categorized workspace and the
 portable Library's 2 MiB total file limit.
+
+### Same-access Owner maintenance for 0.9.52
+
+Freeze edits across all writers. Check the paired sign-ins, existing writer
+binding, previous version, retained bytes and full binding set with
+`--plan-maintenance-owner`. This transition preserves the enrolled portal
+and both storage pairs. It cannot add a writer. Recheck both web applications
+first. After separate approval, use `--update-maintenance-owner` and
+`--verify-maintenance-owner`. Verify the active Owner tool fields and the
+unchanged access scope before releasing the hold.
+
+If recovery is required before any new planning fields have been saved,
+`--rollback-maintenance-owner` can restore the pinned version with identical
+access. Verify the old release again. Never revert any writer to 0.9.51
+over priority, retirement or restoration data. Keep edits paused if the
+absence of those changes cannot be established. Check local reader and
+plan finder compatibility before exchanging format 10 files.
