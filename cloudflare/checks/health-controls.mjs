@@ -206,3 +206,38 @@ test("unexpected storage, schedule or an unverified package cannot be adopted",a
   assert.equal(provider.live,initial);
   assert.equal(state.version,initial);
 });
+
+test("a scheduled repin and rollback reuse only the confirmed pair after two fresh checks",async t=>{
+  const {run,tick,context,sent,provider,state}=await fixture(t);
+  await run("bootstrap");
+  await run("capture");
+  await run("start");
+  await tick(1);await tick(2);
+  await run("exercise",2);
+  await tick(3);await tick(4);await tick(5);
+  Object.assign(context.approval,{inboxExercise:state.exerciseId,alertReceived:true,recoveryReceived:true,operationalApproval:true});
+  await run("deliver",5);
+  const previous=context.base.releaseVersion;
+  const pair=state.verifiedPair;
+  await run("capture",5);
+  for(const [version,n] of [[randomUUID(),6],[previous,10]]){
+    context.base.releaseVersion=version;
+    await run("capture",n);
+    assert.equal(state.sourceVersion,version);
+    await tick(n+1);
+    await assert.rejects(run("deliver",n+1));
+    await tick(n+2);
+    await assert.rejects(run("exercise",n+2));
+    context.approval.resumeVerifiedPair=false;
+    await assert.rejects(run("deliver",n+2));
+    context.approval.resumeVerifiedPair=true;
+    context.record.save({verifiedPair:"unverified"});
+    await assert.rejects(run("deliver",n+2));
+    context.record.save({verifiedPair:pair});
+    await run("deliver",n+2);
+    await tick(n+3);await tick(n+4);
+    assert.equal((await run("status",n+4)).ready,true);
+    assert.equal(sent.length,2);
+    assert.deepEqual(provider.schedules,[{cron}]);
+  }
+});

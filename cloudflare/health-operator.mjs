@@ -10,6 +10,7 @@ import {exclusive,journal} from "./journal.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 import {hash,mainHead} from "./stage-candidate.mjs";
 import {receipt} from "./stage-state.mjs";
+import {retainedWeb} from "./health-retained.mjs";
 import {healthModules} from "./health-package.mjs";
 import {worker,bucket,operate,requireHealth,recoveryProof} from "./health-controls.mjs";
 
@@ -34,7 +35,7 @@ function local(operator){
   }};
 }
 
-const actions=["bootstrap","recover","capture","start","exercise","deliver","stop","disarm"];
+const actions=["bootstrap","recover","capture","start","exercise","deliver","capture-retained","deliver-retained","stop","disarm"];
 export async function command(action,apply,readApproval){
   requireHealth(action==="status"&&!apply||actions.includes(action));
   requireHealth(primaryCheckout().href===new URL("../",import.meta.url).href);
@@ -42,22 +43,26 @@ export async function command(action,apply,readApproval){
   const run=async()=>{
     const operator=connect(),record=local(operator),{state}=record;
     if(action==="status")return operate({operator,record},action);
-    const modules=await healthModules(),sha=git("rev-parse","HEAD");
+    const candidate=await healthModules(),sha=git("rev-parse","HEAD");
     const emergency=["stop","disarm"].includes(action);
     requireHealth(git("branch","--show-current")==="main"&&!git("status","--porcelain"));
     const {state:base}=await checkpoint(operator,false);
     const {state:stage}=receipt(operator,false);
     if(!emergency){
-      requireHealth(mainHead()===sha&&stage.sha===sha&&stage.build===hash(modules.base)&&
+      requireHealth(mainHead()===sha&&stage.sha===sha&&stage.build===hash(candidate.base)&&
         stage.verified&&stage.run&&isDeepStrictEqual(base,journal(pilot.client).read().resources));
     }
     const recipient=stage.webOwner?.alternate;
-    const signed=["exercise","deliver"].includes(action);
+    const retained=action.endsWith("-retained");
+    const operation=retained?action.slice(0,-9):action;
+    const signed=["exercise","deliver"].includes(operation);
     if(signed)requireHealth(recipient&&stage.webOwner.owner===operator.email&&
       stage.webOwner.domain==="staging.workspace.learnrudi.com"&&stage.app===stage.webOwner.app);
+    const modules=retained?await retainedWeb(operator.api,base,state,candidate,recipient):candidate;
     const description={action,worker,bucket,sha,baseVersion:base.releaseVersion,version:state.version??null,
       mode:state.mode??null,scheduled:!!state.scheduled,release:modules.release,
       base:hash(modules.base),producer:hash(modules.producer),monitor:hash(modules.monitor),bootstrap:hash(modules.bootstrap)};
+    if(retained)description.staged=stage.build;
     if(action==="recover"){
       requireHealth(!base.webMonitor&&base.live&&base.workspaceActive&&base.releaseVersion);
       // Tie a separately reviewed recovery to this precise provider history.
@@ -72,7 +77,7 @@ export async function command(action,apply,readApproval){
       requireHealth(approval.recipient===recipient);
       approval.recipientHash=hash(recipient);
     }
-    await operate({operator,base,record,modules,recipient,registeredAlternate:stage.webOwner?.alternate,approval},action);
+    await operate({operator,base,record,modules,recipient,registeredAlternate:stage.webOwner?.alternate,approval},operation);
     return {action,version:state.version,mode:state.mode,scheduled:state.scheduled,
       exercise:action==="exercise"?state.exerciseId:undefined};
   };
