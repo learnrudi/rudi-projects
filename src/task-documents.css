@@ -139,10 +139,10 @@ dialog.taskDocumentPicker {width:min(460px,calc(100vw - 24px));border-radius:10p
 .taskDocChoices .libraryDetail {white-space:normal;overflow-wrap:anywhere}
 
 .taskPlanning,.taskPlanning .editField {display:flex;align-items:center;gap:10px}
-.taskPlanning {grid-column:1/-1;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.taskPlanning {grid-column:1/-1;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap}
 .taskPlanning .editField {flex-direction:row}
 .taskPlanning .editField select {width:auto;min-width:106px}
-.taskPlanning .textAction {color:var(--action)}
+.taskPlanning .textAction {color:var(--action);margin:0}
 .retiredList .workLink {display:grid;text-align:left;width:100%;padding:12px 0;border-bottom:1px solid var(--line);gap:4px}
 .retiredList small,.retirementInfo small {display:block;color:var(--sub)}
 .retiredList .workLink,.retirementInfo {overflow-wrap:anywhere;white-space:normal}
