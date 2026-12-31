@@ -1077,6 +1077,12 @@
       "title": "Guide owners through initiative retirement and restore",
       "merged_at": "2026-12-31T21:20:45Z",
       "merge_commit_sha": "dd273099fbdca2c9fd4cf0ec10485037bf412ce1"
+    },
+    {
+      "number": 185,
+      "title": "Guard monitoring recovery against concurrent collector deployments",
+      "merged_at": "2026-12-31T21:38:50Z",
+      "merge_commit_sha": "7e046626796caf20ba6dda5d08041881588ba90e"
     }
   ]
 }
