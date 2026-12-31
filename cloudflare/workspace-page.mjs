@@ -19,6 +19,7 @@ async function request(action,fields={}){
   if(res.status===409&&body?.reason==="reviewTeam")return body;
   if(body?.reason==="directoryChanged")throw Error("Check the role and supervisor. Reload Team if the initiative or profile changed.");
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
+  if(body?.reason==="retirementChanged")throw Error("The initiative, successor or related work changed. Reload and review again.");
   if(body?.reason==="statusChanged")throw Error("This initiative changed. Reload and check its status before trying again.");
   if(body?.reason==="unitInput")throw Error("Use a valid business unit name or selection.");
   if(body?.reason==="duplicateUnit")throw Error("This business unit already exists.");
@@ -109,8 +110,9 @@ function saveScreen(clients){
       const file=pick.files[0];
       if(!file||file.size>4100000)throw Error();
       const data=JSON.parse(await file.text());
-      if(![1,2,3,4,5,8].includes(data.version)||data.plan?.automation||
-        (data.version===8)!==!!(data.plan?.tasks?.some(t=>t.sourceLabels)||data.plan?.library?.taskLinks?.some(l=>l.source))||
+      if(![1,2,3,4,5,8,10].includes(data.version)||data.plan?.automation||
+        (data.version===10)!==!!data.plan?.tasks?.some(t=>t.retired||t.priority||t.retirementHistory)||
+        (data.version<10&&(data.version===8)!==!!(data.plan?.tasks?.some(t=>t.sourceLabels)||data.plan?.library?.taskLinks?.some(l=>l.source)))||
         (data.version<6&&(data.version===5)!==!!data.plan?.connections)||
         (data.version<5&&(data.version===4)!==!!data.plan?.library?.taskLinks?.length)||!["project","campaign","role"].includes(data.plan?.type))throw Error();
       review(data.plan);

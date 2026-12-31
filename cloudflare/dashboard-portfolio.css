@@ -133,3 +133,27 @@
 @media(max-width:649px){
  .portfolioSheet{margin:auto 0 0;width:100%;max-width:none;padding:16px 20px max(12px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
 }
+
+.retirementSheet{width:560px;overflow-wrap:anywhere}
+.retirementSheet .blockTop{margin:0 0 10px}
+.retireName{display:block;font-size:15px}
+.retirementSheet form[hidden],.retirementSheet label[hidden]{display:none}
+.retirementSheet form>*{min-width:0}
+.retirementSheet h3{font-size:15px;margin:0}
+.retirementSheet :is(p,li,small,label){font-size:14px;line-height:1.45}
+.retirementSheet :is(p,small){color:var(--muted);margin:6px 0 10px}
+.retirementSheet select{display:block;margin-top:4px;min-width:0;max-width:100%}
+.retirementSheet section{padding-top:14px;border-top:1px solid var(--line,#e6e4de)}
+.retireRows,.retirePreview ul{max-height:33dvh;overflow:auto;margin:8px 0;overscroll-behavior:contain}
+.retireRows>div{padding:10px 0;border-bottom:1px solid var(--line,#e6e4de)}
+.retireRows :is(strong,small){display:block}
+.retireRows label{display:block;font-size:0;line-height:0}
+.retireRows small{text-transform:none;letter-spacing:normal;font-weight:400;margin:2px 0 6px}
+.retireRows select{font-size:14px;line-height:1.4}
+@media(max-width:680px){.retirementSheet form select{min-height:44px;font-size:16px}}
+.retirementSheet .retireChecks label{display:flex;align-items:start;gap:10px;margin-top:10px;cursor:pointer}
+.retirementSheet .retireChecks input{flex:none;width:18px;height:18px;min-height:0;margin:2px 0;accent-color:var(--teal)}
+.retirePreview{margin-top:14px}
+.retirePreview ul{padding-left:20px}
+.retirementSheet .viewActions{flex-wrap:wrap;gap:8px}
+.retirementSheet button{min-height:44px}

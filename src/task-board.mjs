@@ -66,7 +66,7 @@ function taskCard(lane,task,report,parent){
   const card=add(lane,"article","boardCard");
   const open=button(card,"boardTitle","Open "+task.name,()=>showTask(task));
   open.dataset.task=task.id;
-  add(open,"small","",parent?.name||task.group||kinds.get(task.kind));
+  add(open,"small","",[task.priority&&task.priority+" priority",parent?.name||task.group||kinds.get(task.kind)].filter(Boolean).join(" · "));
   add(open,"strong","",task.name);
   if(editing||task.teamLabel)add(open,"span","",editing?task.assignee||"Unassigned":task.teamLabel);
   add(open,"span","",rangeLabel(task));

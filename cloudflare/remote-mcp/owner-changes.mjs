@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {taskPriorities} from "../../src/display.mjs";
 import {newPlan,editBrief} from "../../src/initiative-actions.mjs";
 import {withEvidence} from "./owner-tasks.mjs";
 import {patchTask,patchSection} from "./owner-task-edits.mjs";
@@ -16,6 +17,11 @@ const unitId=z.uuid().describe("Exact id from business_units_list. Omit to leave
 const unitRevision=z.int().positive().optional().describe("Revision of the selected destination from business_units_list. Omit when clearing.");
 const update={...request,id:z.uuid(),revision:z.string().min(1).max(100)};
 const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:z.string().trim().min(1).max(120).optional(),
+  priority:z.enum(taskPriorities).optional(),
+  retireReason:z.string().trim().min(1).max(600).optional(),
+  retiredBy:z.string().trim().min(1).max(100).optional().describe("Display name for the retirement record, never an access grant."),
+  replacementId:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional(),
+  restore:z.literal(true).optional(),
   parentId:z.string().regex(/^[a-zA-Z0-9_-]{0,80}$/).optional().describe("Attach or move under a top-level task. Omit group to inherit its section. Empty string detaches an existing child."),
   kind:z.enum(["work","decision","milestone","estimate","meeting"]).optional().describe("Milestone is stored and returned as decision. Meetings and milestones take one day."),
   lead:z.string().max(80).optional(),sources:z.string().max(600).optional().describe("Operation data sources only."),
@@ -40,7 +46,7 @@ export const mutations=[
       status:z.enum(["Paused","Archived","Automatic"]).optional()}],
   ["teams_member_save","First check directory_list. Reuse a human or supervised AI with profileId and exact member.name and type. For a RUDI single-project agent rename, preview with profileId, previous and only member.name and type. Omit profileId for other edits. No access, invitations, notifications or execution.",
     {...update,...memberFields}],
-  ["tasks_save","Create with task.name and task.start, plus task.parentId for a subtask. Edit by task.id. Set task.needs to prerequisite IDs in this initiative, [] to clear, or omit to preserve. Preview shows dependencies and readiness. Read waitingFor before starting. Use task.comment for discussion or task.appendNote for evidence. Assign, reassign or share via task.assignee using exact comma-separated human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
+  ["tasks_save","Create with task.name and task.start, plus task.parentId for a subtask. Edit by task.id. Set priority independently of dates. To retire, send only id, retireReason, retiredBy and optional replacementId. Restore with id and restore true. Set task.needs to prerequisite IDs in this initiative, [] to clear, or omit to preserve. Preview shows dependencies and readiness. Read waitingFor before starting. Use task.comment for discussion or task.appendNote for evidence. Assign, reassign or share via task.assignee using exact comma-separated human or supervised agent names from teams_list. Empty string clears. No notifications or execution.",
     {...update,task,activityOutcome:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{7,79}$/).optional().describe("For the supervised manager creating one unassigned work task for an explicitly requested outcome. Reuse across clients.")}],
   ["initiatives_section","Create a section or rename previous, moving its tasks and linked Library items together. Read sections with initiatives_read.",
     {...update,name:z.string().trim().min(1).max(60),previous:z.string().min(1).max(60).optional()}],
@@ -91,6 +97,8 @@ export function prepareChange(name,row,args,read){
     if(name==="initiatives_section")return {error:"Choose a unique section name and an existing section to rename."};
     if(name==="tasks_save"){
       if(error.message==="Meetings and milestones use one date."||error.message==="Task data sources require an operation.")return {error:error.message};
+      if(args.task?.retireReason!==undefined||args.task?.restore||error.message.includes("retired"))
+        return {error:"Retire or restore separately. Check the task, active subtasks, dependencies, replacement, name and reason. Nothing saved."};
       if(error.message==="Completion only")return {error:"Only completed tasks can record a completion date or review."};
       if(error.message.startsWith("These dependencies create a cycle"))
         return {error:"This would create a dependency cycle. Check parent and subtask dependencies. No change saved."};

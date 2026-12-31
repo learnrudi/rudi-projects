@@ -19,11 +19,11 @@ const index=JSON.parse(read(registry,compiled?"dist/index.json":"index.json")).p
 assert.equal(index.version,app.version);
 assert.deepEqual(index.provides,app.provides);
 for(const name of ["src/tool-reference.mjs","src/workspace-documents.mjs","src/cli-mcp.md","src/select.css","src/workspace-tree.mjs","src/workflows.mjs","src/request-files.mjs","src/request-project.mjs","src/claude-attachment.mjs","src/workflow-panel.mjs","src/operation-work.mjs","src/workflow-tools.mjs","src/workflow.css",
-  "src/editor-toolbar.css","src/work-views.css","src/task-board.mjs","src/work-calendar.mjs","src/viewer-layouts.mjs","src/delivery-review.mjs"]){
+  "src/editor-toolbar.css","src/work-views.css","src/task-board.mjs","src/task-retirement.mjs","src/work-calendar.mjs","src/viewer-layouts.mjs","src/delivery-review.mjs"]){
   assert.ok(index.inventory.files.some(f=>f.path===name),"Missing from the catalog inventory: "+name);
 }
 for(const name of ["mcp","initiative-actions","workspace","workspace-documents","owner-directory","team-table","tool-reference","task-manager","plan","workspace-tree","workflows","request-files","request-project","claude-attachment","file-preview","workflow-tools","workflow-panel","operation-work","surface","records","shell",
-  "task-board","work-calendar","viewer-layouts","delivery-review","member-badges","weekly","serve","access","assignment","insights","timeline","filters","tabs","role","session","cloud-calendar","view","task-documents","library-layout","prerequisite-picker","overview"]){
+  "task-board","work-calendar","viewer-layouts","delivery-review","member-badges","weekly","serve","access","assignment","insights","timeline","filters","tabs","role","session","cloud-calendar","view","task-retirement","task-documents","library-layout","prerequisite-picker","overview"]){
   const file="src/"+name+".mjs";
   const source=name==="shell"?read(root,file).replace("../assets/rudi-wordmark.svg","./rudi-wordmark.svg"):read(root,file);
   assert.ok(source===read(stack,file),"Different implementations in "+file);

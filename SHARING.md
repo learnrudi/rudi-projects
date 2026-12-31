@@ -114,6 +114,31 @@ Operations keep their original start month. Recurring tasks and deliverables con
 
 Use a compatible editor and tools to open these files. Earlier builds reject the new plan type. The gallery belongs to the standalone starter. The local shared editor can create and edit operations independently. Reviewed schedule exports remain project-only.
 
+### Task priority and retirement in 0.9.52
+
+With the current revision, use `tasks_save` to set `task.priority` to
+`Urgent`, `High`, `Normal` (default) or `Low`. Preserve dates and check
+dependencies before starting work. For an authorized retirement send
+`task.id`, `task.retireReason`, `task.retiredBy` and optionally
+`task.replacementId` as one separate edit. The name is a display label.
+The host records the timestamp. Review subtasks and dependents first.
+Other initiatives stay on hold if a prerequisite is retired. A replacement
+link does not change existing dependencies.
+
+Retired tasks keep their original status and evidence. They are excluded
+from active reports, inboxes and parent progress. Read the local initiative
+or use the native RUDI Owner `tasks_list` with `retired: true` or an exact
+`taskId`. To restore, send only `task.id` and `task.restore: true` with the
+current revision and verify the saved history. A priority or retirement record
+uses file format 10. Upgrade all participating readers and writers before use.
+
+On the web, only the initiative owner can retire or restore a task. Open
+the task and choose **Retire task**. To restore it, choose **Show retired**
+in the status filter and open the task. Other members and tab previews
+see active tasks only. When a task returns, its retirement history stays
+private. Editors can still change priority where they can edit tasks.
+If an older editor reports a conflict, reopen the latest plan before editing.
+
 ### Sections and subtasks
 
 Use RUDI Workspace 0.6.0 or later for every writer before using hierarchy.
@@ -453,6 +478,26 @@ time. Keep calendar work in the weekly schedule. A workflow describes the input,
 the steps and who owns each result. A run records one request. An Operation stays
 active between requests, including when all scheduled tasks are done.
 
+### Customer workspace access
+
+Customer runs require separate enrollment and approval. A workspace owner
+must also be an active owner of the unfiled Operation. Use the dedicated
+Operation link for the browser or select the exact organization in Owner MCP.
+A customer portal, guest link, contributor role, read-only connection or Team
+profile alone grants no workflow access.
+
+| Action | Dedicated browser view | Owner MCP |
+| --- | --- | --- |
+| Define or edit a workflow, start a run and read its results | Owner | Owner |
+| Claim, submit, block, retry, pause and resume | Owner | Owner |
+| Accept or decline a human step | Owner signed in as the assigned human | Unavailable |
+| Reopen the history of a completed run | **View runs** | `runs_read` |
+
+Reopening preserves the original decision. Start a new run for another
+request. The dedicated page offers workflow controls only. It cannot edit
+the plan, change the Team or promote a run to a Project. After a conflict,
+read the saved versions and history before deciding what remains to do.
+
 ### Set up once
 
 Open an Operation and confirm one Operations Manager with a human supervisor in
@@ -606,9 +651,11 @@ paths. Verify the saved result before disposing of temporary files.
 
 Only on explicit instruction, promote a completed request with `runs_update`,
 `action` set to `promote` and a new `projectName`. Supply the run ID, current
-run version, Operation ID, revision and a unique request ID. In hosted
-Workspace use **View run → Promote to Project**. This creates one private
-Project with its own schedule, evidence linked to the completed tasks and a
-follow-up task. Keep membership separate. Future edits stay independent.
+run version, Operation ID, revision and a unique request ID. In the full
+Workspace owner view, choose **View run → Promote to Project**. The dedicated
+Customer Operations browser does not offer promotion and rejects promotion
+requests. Promotion creates one private Project with its own schedule,
+evidence linked to the completed tasks and a follow-up task. Keep membership
+separate. Future edits stay independent.
 Local promotion uses the writable flat or categorized workspace and the
 portable Library's 2 MiB total file limit.

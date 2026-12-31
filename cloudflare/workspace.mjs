@@ -1,6 +1,7 @@
 import {reviewIntake,intakeBindings} from "./directory-intake.mjs";
 import {directoryAction,directoryFields,teamChoices} from "./workspace-directory.mjs";
 import {personalProfile,groupSignins} from "./workspace-profile.mjs";
+import {retirementAction} from "./initiative-retirement.mjs";
 import {portfolioScope,validPortfolioSlug,lifecycleColumn,initiativeStatus,setInitiativeStatus} from "./initiative-status.mjs";
 import {dashboardColumns,overviewFields,linkOwner} from "./workspace-summary.mjs";
 import {unitAction,unitQueries} from "./workspace-units.mjs";
@@ -94,10 +95,11 @@ async function listPlans(env,actor,creator,dashboard,{guest=false,library=false}
       json_object('teamGroup',t.value->>'$.teamGroup'${dashboard?",'supervisor',t.value->>'$.supervisor'":""})))
       FROM json_each(p.document,'$.team') t) AS team,
     (SELECT json_object('total',count(*),'done',count(*) FILTER(WHERE j.value->>'$.status'='Done'),
-      'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j) AS progress,
+      'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.retired' IS NULL) AS progress,
     (SELECT json_object('name',j.value->>'$.name','due',j.value->>'$.end','id',j.value->>'$.id')
-      FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.status'!='Done'
-      ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask`;
+      FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.retired' IS NULL AND j.value->>'$.status'!='Done'
+      ORDER BY CASE j.value->>'$.priority' WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Low' THEN 3 ELSE 2 END,
+        j.value->>'$.end',j.key LIMIT 1) AS nextTask`;
   const titles=library?`(SELECT json_group_array(t.value->>'$.title') FROM json_each(p.document,'$.library.items') t) AS titles,`:"";
   const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
     ${titles}
@@ -181,6 +183,7 @@ export async function workspaceAction(env,actor,input){
   if(!workspaceUser(env,actor))return denied();
   if(["directoryAssign","directoryEdit","directoryTitle","directoryChoice"].includes(input?.action))
     return directoryOwner(env,actor)&&env.TASK_MANAGER==="1"?directoryAction(env,actor,input):denied();
+  if(["reviewRetirement","retireInitiative"].includes(input?.action))return retirementAction(env,actor,input);
   if(input?.action==="setInitiativeStatus")return setInitiativeStatus(env,actor,input);
   if(input?.action==="profile"||input?.action==="saveProfile")return personalProfile(env,actor,input);
   if(input?.action==="workspace")return denied();

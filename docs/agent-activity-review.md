@@ -22,7 +22,9 @@ Existing unenrolled imports keep their behavior.
 
 ## Verify the exact Owner candidate
 
-Reference source tree at review time is Git revision
+The earlier 0.9.52 measurements below are historical. The 0.9.57 candidate integrates the 0.9.54 Owner changes from main and requires a fresh review and explicit approval before changing any trusted build.
+
+The original review used Git revision
 `16ce1fd47c0a1183ae58a6c8f4dba9e2d0346d56` plus the activity changes.
 The digest is SHA-256 of the final stamped UTF-8 module, including its
 diagnostic build marker. A Git revision or the short diagnostic marker alone

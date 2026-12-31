@@ -1,6 +1,6 @@
 import {validFlowData} from "./workflows.mjs";
-import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks} from "./display.mjs";
-export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks};
+import {DAY,iso,bounds,statuses,kinds,singleDay,sectionNames,contrast,memberTasks,taskPriorities,activeTasks} from "./display.mjs";
+export {bounds,statuses,kinds,singleDay,sectionNames,memberTasks,taskPriorities};
 import {scheduleFields,reviewStats,workBounds} from "./weekly.mjs";
 import {hasPrerequisites,prerequisiteFields,planHasPrerequisites} from "./prerequisites.mjs";
 
@@ -83,6 +83,73 @@ function emptyPlan(name,month,type="project"){
   bounds({month});
   return {name:clean(name,"project name",90),month,type,objective:"",strategy:"",target:"",team:[],tasks:[],...(type==='campaign'?{prospects:[],sequences:[]}:{deliverables:[],tabs:defaultTabs(type)})};
 }
+// Retirement is independent of progress. A restored task resumes its saved state.
+function retirementRecord(value,restored=false){
+  const timestamp=at=>{
+    if(typeof at!=="string"||!Number.isFinite(Date.parse(at))||new Date(at).toISOString()!==at)
+      throw Error("Invalid retirement date.");
+    return at;
+  };
+  const record={reason:clean(value?.reason,"retirement reason",600),by:clean(value?.by,"name",100),at:timestamp(value?.at)};
+  if(value.replacementId!==undefined){
+    if(typeof value.replacementId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(value.replacementId))
+      throw Error("Choose a valid replacement task.");
+    record.replacementId=value.replacementId;
+  }
+  if(restored)record.restoredAt=timestamp(value.restoredAt);
+  return record;
+}
+
+function taskPlanningFields(task){
+  const fields={};
+  if(task.priority!==undefined){
+    if(!taskPriorities.includes(task.priority))throw Error("Choose a valid task priority.");
+    if(task.priority!=="Normal")fields.priority=task.priority;
+  }
+  if(task.retired!==undefined)fields.retired=retirementRecord(task.retired);
+  if(task.retirementHistory!==undefined){
+    if(!Array.isArray(task.retirementHistory))throw Error("Invalid retirement history.");
+    if(task.retirementHistory.length)fields.retirementHistory=task.retirementHistory.map(entry=>retirementRecord(entry,true));
+  }
+  return fields;
+}
+
+function checkRetirements(index){
+  for(const task of index.values()){
+    if(task.retired){
+      const replacement=task.retired.replacementId;
+      if(replacement&&(replacement===task.id||!index.has(replacement)))throw Error("Keep the replacement task linked.");
+      continue;
+    }
+    if(index.get(task.parentId)?.retired)throw Error("Move or retire active subtasks first, or restore their parent.");
+    if(task.needs.some(id=>index.get(id)?.retired))throw Error("Update dependencies first. Active work cannot depend on a retired task.");
+  }
+}
+
+export function retirementBlockers(tasks,id){
+  return tasks.filter(t=>!t.retired&&(t.parentId===id||t.needs.includes(id)));
+}
+
+export function changeRetirement(plan,id,{retireReason,retiredBy,replacementId,restore}){
+  const task=plan.tasks.find(t=>t.id===id);
+  if(!task)throw Error("Choose an existing task.");
+  const next={...task},at=new Date().toISOString();
+  if(restore===true){
+    if(!task.retired||[retireReason,retiredBy,replacementId].some(v=>v!==undefined))
+      throw Error("Restore a retired task separately.");
+    next.retirementHistory=[...(task.retirementHistory??[]),{...task.retired,restoredAt:at}];
+    delete next.retired;
+  }else{
+    if(restore!==undefined||task.retired)throw Error("Choose an active task to retire.");
+    const blockers=retirementBlockers(plan.tasks,id);
+    if(blockers.length)throw Error("Review dependent tasks and subtasks first. Move or retire them before continuing.");
+    if(replacementId!==undefined&&!plan.tasks.some(t=>t.id===replacementId&&t.id!==id&&!t.retired))
+      throw Error("Choose a different active replacement task.");
+    next.retired=retirementRecord({reason:retireReason,by:retiredBy,at,replacementId});
+  }
+  return validatePlan({...plan,tasks:plan.tasks.map(t=>t===task?next:t)});
+}
+
 function validateTask(task,from,to,type) {
   const {id,kind,start,end,status,needs,notes} = task;
   if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) throw Error("Invalid task ID.");
@@ -107,6 +174,7 @@ function validateTask(task,from,to,type) {
   const sources=type==="role"?clean(task.sources??"","data sources",600,false):"";
   if(type!=="role" && task.sources!==undefined)throw Error("Task data sources require an operation.");
   const fields=scheduleFields(task,type);
+  Object.assign(fields,taskPlanningFields(task));
   if(task.sourceLabels!==undefined){
     const labels=connectionLabels(task.sourceLabels);
     if(labels)fields.sourceLabels=labels;
@@ -155,8 +223,8 @@ function checkHierarchy(result,plan,index) {
 }
 function subtaskProgress(tasks) {
   const progress=new Map();
-  for(const {parentId,status} of tasks){
-    if(!parentId)continue;
+  for(const {parentId,status,retired} of tasks){
+    if(!parentId||retired)continue;
     const state=status==="Done"?"Done":"Planned";
     const previous=progress.get(parentId);
     progress.set(parentId,previous && previous!==state?"In progress":state);
@@ -292,6 +360,7 @@ export function allowListedFiles(){listedFiles=true}
 const documentTypes=["pdf","txt","md","csv","png","jpg","jpeg","docx","xlsx","pptx"];
 // Older open tabs can save a plan after discarding fields they do not recognize.
 export function dropsSavedFields(before,input){
+  if(hasTaskPlanning(before)&&input.supportsTaskPlanning!==true)return true;
   if(before.automation&&!input.plan?.automation)return true;
   if(hasTaskSources(before)&&input.supportsTaskSources!==true)return true;
   if(before.connections&&input.supportsConnections!==true&&
@@ -433,6 +502,7 @@ export function validatePlan(plan,listed=listedFiles) {
   const index = new Map(result.tasks.map(t=>[t.id,t]));
   if (index.size!==result.tasks.length) throw Error("Duplicate task ID.");
   checkHierarchy(result,plan,index);
+  checkRetirements(index);
   syncParentProgress(result.tasks);
   const visiting = new Set(), visited = new Set();
   function visit(id) {
@@ -461,6 +531,7 @@ export function validatePlan(plan,listed=listedFiles) {
 export function updateTask(plan, item) {
   const tasks = plan.tasks.slice();
   const index = tasks.findIndex(t=>t.id===item.id);
+  if(tasks[index]?.retired)throw Error("Restore this task before editing it.");
   if(index>=0 && item.status!==tasks[index].status){
     const reason=parentStatusError(subtaskProgress(tasks).get(item.id),item.status);
     if(reason)throw Error(reason);
@@ -474,6 +545,8 @@ export function updateTask(plan, item) {
   return validatePlan({...plan,tasks,sections});
 }
 export function removeTask(plan,id){
+  if(plan.tasks.some(t=>t.retired&&(t.id===id||t.retired.replacementId===id||t.needs.includes(id)||t.parentId===id)))
+    throw Error("Restore the retired task before deleting it or its linked work.");
   if(!plan.tasks.some(t=>t.id===id))throw Error("Unknown task.");
   // Keep children as independent tasks and remove only the deleted dependency.
   const tasks=plan.tasks.filter(t=>t.id!==id).map(t=>{
@@ -507,10 +580,14 @@ export function shiftDates(plan,task,mode,delta) {
 function hasTaskSources(plan){
   return plan.tasks.some(t=>t.sourceLabels)||!!plan.library?.taskLinks?.some(link=>link.source);
 }
-export const planVersions=[1,2,3,4,5,6,8];
+// Format 10 protects task priority and retirement from older editors.
+export function hasTaskPlanning(plan){
+  return plan.tasks?.some(t=>t.priority||t.retired||t.retirementHistory)??false;
+}
+export const planVersions=[1,2,3,4,5,6,8,10];
 export function encodePlan(plan,edition,listed=false) {
   const valid=validatePlan(plan,listed);
-  const version=hasTaskSources(valid)?8:valid.automation?6:valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
+  const version=hasTaskPlanning(valid)?10:hasTaskSources(valid)?8:valid.automation?6:valid.connections?5:valid.library?.taskLinks?4:planHasPrerequisites(valid)?3:valid.endDate===undefined?1:2;
   return JSON.stringify({version,edition,plan:valid}).replace(/</g,"\\u003c");
 }
 export function decodePlan(raw,expected) {
@@ -519,7 +596,8 @@ export function decodePlan(raw,expected) {
       || (expected && edition!==expected)) throw Error("Unrecognized project file.");
   if (version===2 && plan?.endDate===undefined) throw Error("This plan is missing its saved finish date.");
   const valid=validatePlan(plan);
-  if((version===8)!==hasTaskSources(valid))throw Error("Task sources do not match the file version.");
+  if((version===10)!==hasTaskPlanning(valid))throw Error("Task planning data does not match the file version.");
+  if(version<10&&(version===8)!==hasTaskSources(valid))throw Error("Task sources do not match the file version.");
   if(version<8&&(version===6)!==!!valid.automation)throw Error("Workflow data does not match the file version.");
   if (version<6&&(version===5)!==!!valid.connections) throw Error("Initiative connections do not match the file version.");
   if (version<5&&(version===4)!==!!valid.library?.taskLinks) throw Error("The task document links do not match the file version.");
@@ -662,8 +740,9 @@ function counts(items,key,labels){
   return Object.fromEntries(Array.from(labels,label=>[label,items.filter(x=>x[key]===label).length]));
 }
 export function analytics(plan){
-  const tasks=counts(plan.tasks,"status",statuses);
-  const quality=reviewStats(plan.tasks);
+  const work=activeTasks(plan.tasks);
+  const tasks=counts(work,"status",statuses);
+  const quality=reviewStats(work);
   const result={tasks,quality};
   if(enabled(plan,"deliverables")){
     result.total=plan.deliverables.length;

@@ -30,8 +30,8 @@ const columns=`SELECT i.plan_uuid AS id,p.slug,p.client,p.revision,m.role,a.tabs
 const summary=`json_object('name',p.document->>'$.name','type',p.document->>'$.type',
   'month',p.document->>'$.month','tabs',p.document->'$.tabs',
   'capabilities',p.document->'$.capabilities') AS document,
-  (SELECT count(*) FROM json_each(p.document,'$.tasks')) AS total,
-  (SELECT count(*) FROM json_each(p.document,'$.tasks') WHERE value->>'$.status'='Done') AS done`;
+  (SELECT count(*) FROM json_each(p.document,'$.tasks') WHERE value->>'$.retired' IS NULL) AS total,
+  (SELECT count(*) FROM json_each(p.document,'$.tasks') WHERE value->>'$.retired' IS NULL AND value->>'$.status'='Done') AS done`;
 
 function projection(row,rudi){
   if(!row||!validPortfolioSlug(row))return;

@@ -28,6 +28,12 @@ node cloudflare/keychain.mjs --plan-base
 
 Enabling checks the registered Access apps before creating a machine-local flag. Run `node cloudflare/keychain.mjs --access-inventory` to see counts without identity lists. A failed service operation stops without retrying under the provisioning identity. The helper checks for a clean main checkout matching the local origin/main ref. Refresh and review the ref before release. Linked builds and setup actions keep the interactive operator. Wrangler still needs its original RUDI OAuth sign-in. The Mac's login Keychain must be available. Approval to deploy remains separate from credential access.
 
+### When the primary checkout moves
+
+The runner starts every child in the exact directory pinned by `ReleaseProfile.checkout`. A missing directory can prevent even the CLI signature check from starting. Verify the physical primary checkout and the CLI signature independently. Keep the service ID, vault, permitted actions and Keychain identity unchanged.
+
+After review and approval, rebuild from accepted main with the signing settings above. Verify the signature and retain the original runner with its checksum in the private installation directory before switching. Check `--status` and the scoped read-only plans. If verification fails, restore the preserved runner and hold publication. A path correction does not require enrollment.
+
 ## Reuse, rotation and recovery
 
 For another RUDI application, reuse the runner source with a separately reviewed profile, unique ID and vault, fixed primary checkout relative to the user's home, one item and field, and an allowlist of named operations and Node scripts. Use a different installation directory and signing identifier. Match the action list in the application wrapper and refuse credentials outside the intended scope. Only approved code and trusted dependencies belong in the release checkout. This is same-user automation. Anyone operating the unlocked release account can potentially invoke the fixed actions. It does not isolate the workstation from a malicious local administrator.

@@ -1,6 +1,6 @@
 # RUDI Workspace Owner MCP coverage
 
-Owner Worker 0.9.52 adds two [activity tools](agent-activity.md) for enrolled
+Owner Worker 0.9.57 adds two [activity tools](agent-activity.md) for enrolled
 RUDI initiatives. Use `activity_list` for recent events and `log_activity` for
 one safe report. New supervised work uses `tasks_save.activityOutcome`.
 On this build there are 57 tools, including 21 writes. The installed local

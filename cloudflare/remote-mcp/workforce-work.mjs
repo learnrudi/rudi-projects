@@ -70,7 +70,7 @@ export function prepareWork(items,stamp){
     const prior=item.before?.tasks.length??0;
     plan.tasks.splice(prior,Infinity,...checked.tasks.slice(prior));
     if(spec.deliverables?.length)plan.deliverables.splice(-spec.deliverables.length,Infinity,...checked.deliverables.slice(-spec.deliverables.length));
-    for(const task of plan.tasks)tasks.set(item.slug+"/"+task.id,{task,item});
+    for(const task of plan.tasks)if(!task.retired)tasks.set(item.slug+"/"+task.id,{task,item});
   }
   const done=new Set(),visiting=new Set();
   function visit(id){
@@ -88,7 +88,7 @@ export function prepareWork(items,stamp){
         if(ref.workspace===hostedSpace&&(tasks.has(target)||!item.before?.tasks.includes(source)))visit(target);
       }
     }
-    for(const child of item.plan.tasks)if(child.parentId===task.id)visit(item.slug+"/"+child.id);
+    for(const child of item.plan.tasks)if(!child.retired&&child.parentId===task.id)visit(item.slug+"/"+child.id);
     visiting.delete(id);
     done.add(id);
   }

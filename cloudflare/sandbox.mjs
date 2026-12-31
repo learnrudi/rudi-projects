@@ -5,7 +5,7 @@ export const sampleOwner="owner@example.org";
 export const isolated=env=>Object.keys(env).some(key=>key.startsWith("STAGE_"));
 const actions=new Set(["identity","list","portfolioLibrary","profile","saveProfile","save","linkSelf","unlinkSelf",
   "configureUnits","createUnit","renameUnit","assignUnit","directoryAssign","directoryEdit",
-  "directoryTitle","directoryChoice","setInitiativeStatus"]);
+  "directoryTitle","directoryChoice","setInitiativeStatus","reviewRetirement","retireInitiative"]);
 export const sampleAction=name=>actions.has(name);
 
 function allowed(path,method){

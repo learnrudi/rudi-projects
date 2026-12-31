@@ -153,7 +153,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       if(preview&&!await primary().prepare("SELECT 1 "+readAccess+" AND i.plan_uuid=? AND p.revision=? AND "+claimableOutcome)
         .bind(...readers,args.id,args.revision,...Array(3).fill(args.activityOutcome)).first())return unavailable;
     }
-    if(external||changes.task?.needs!==undefined||changes.task?.parentId!==undefined){
+    if(external||changes.task?.restore||changes.task?.needs!==undefined||changes.task?.parentId!==undefined){
       const blocked=await refs.check(JSON.parse(document));
       if(blocked)return blocked;
     }
@@ -184,8 +184,11 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     let dependencies;
     if(preview&&refs){
       const report=taskReport(JSON.parse(document),new Date(),refs.read);
-      const {needs,waitingFor,ready,prerequisites}=report.tasks.find(item=>item.id===taskId);
-      dependencies={needs,waitingFor,ready,...(prerequisites?{prerequisites:prerequisites.map(refs.publicRef)}:{})};
+      const target=report.tasks.find(item=>item.id===taskId);
+      if(target){
+        const {needs,waitingFor,ready,prerequisites}=target;
+        dependencies={needs,waitingFor,ready,...(prerequisites?{prerequisites:prerequisites.map(refs.publicRef)}:{})};
+      }else dependencies={retired:true,ready:false};
     }
     if(preview&&outreach)return {preview:true,id:row.id,revision:row.revision,action:name,fields:change.fields,
       recordId:changes.prospectId??changes.prospect?.id??changes.sequence?.id};

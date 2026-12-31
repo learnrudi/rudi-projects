@@ -1,6 +1,6 @@
 import {strict as assert} from "node:assert";
 import test from "node:test";
-import {analytics,createPlan,decodePlan,editRecord,encodePlan,updateTask,validatePlan} from "../src/plan.mjs";
+import {analytics,changeRetirement,createPlan,decodePlan,editRecord,encodePlan,updateTask,validatePlan} from "../src/plan.mjs";
 import {monday,roleWindow,scheduledWeek,scheduleSeries,weekStarts} from "../src/weekly.mjs";
 
 const jan="2027-01-25",feb="2027-02-01";
@@ -151,4 +151,17 @@ test("recurring tasks copy selected inputs, leaving other attachments on their o
     assert.throws(()=>validatePlan({...seed,tasks:[{...task,sourceLabels}]}));
   seed.library.taskLinks[0].source="false";
   assert.throws(()=>validatePlan(seed),/Invalid Library source/);
+});
+
+test("retiring an occurrence keeps its siblings, retiring the seed stops new dates",()=>{
+  const scheduled=validatePlan(scheduleSeries(role(),"tasks","daily","weekly"));
+  const retire=(plan,id)=>changeRetirement(plan,id,{retireReason:"Replanned",retiredBy:"Dana"});
+  const second=scheduled.tasks[1];
+  const next=retire(scheduled,second.id);
+  assert.ok(!roleWindow(next,second.start).tasks.some(t=>t.id===second.id));
+  assert.ok(roleWindow(next,"2027-04-05").tasks.length);
+  const stopped=retire(next,"daily");
+  assert.equal(roleWindow(stopped,"2027-04-05").tasks.length,0);
+  assert.equal(stopped.tasks.length,scheduled.tasks.length);
+  assert.ok(roleWindow(changeRetirement(stopped,"daily",{restore:true}),"2027-04-05").tasks.length);
 });

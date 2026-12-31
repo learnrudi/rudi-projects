@@ -59,6 +59,11 @@ The editor copies selected Settings labels into each task’s sourceLabels.
 It marks a Library source on the existing task link, so a hidden Library
 reveals neither its document IDs nor its titles. These references use file
 format 8. Versions 7 and 9 are reserved for demo meeting times.
+Format 10 retains task priority, retirement metadata and restored history.
+The company demo uses 11 when it also needs meeting times. Retirement
+preserves the original status on the task. The editor, reports, progress
+queries and inboxes exclude retired rows. A retired cross-project source
+cannot satisfy a prerequisite.
 A team group organizes profiles within one initiative. A business unit groups
 initiatives in a hosted organization.
 
@@ -74,6 +79,35 @@ digest on read. Updating one run leaves the plan and sibling versions alone.
 The connected host coordinates actual work. Run steps are independent of
 weekly task counts and repeating calendar entries. Operations stay active
 between requests until paused or archived.
+
+### Customer Operations in the browser
+
+The [access rules](../SHARING.md#customer-workspace-access) apply to a
+dedicated Workspace Worker. This mode is off by default. Enabling any
+customer requires separate approval of the registration, storage, sign-in
+policy and deployment. No launch or release command provisions this mode.
+
+- `CUSTOMER_OPERATIONS=v1` selects the dedicated handler. Give it only
+  `HOST` (a dedicated `ops-<name>.learnrudi.com` host), `ACCESS_ISSUER`,
+  a unique Access application audience in `OPERATIONS_AUD`, one
+  `MCP_WORKSPACES` entry and its matching `ORG_*_DB` and `ORG_*_FILES`.
+  Check the exact HTTPS origin, organization UUID and physical stores
+  against the corresponding native Owner MCP destination. The two surfaces
+  must use the same isolated stores for that organization. Never reuse an
+  audience, database or bucket across organizations.
+- Only the plan URL and its same-origin JSON `/workflows` endpoint are
+  served. The browser cannot choose another organization. The plan shell
+  carries a name and assignee list, with only Overview visible. The normal
+  Workspace owner route, portal routes and scheduled work stay separate.
+- Both surfaces use `remote-mcp/destinations.mjs` to check the signed
+  issuer, subject and email against an enabled `workspace_owners` row with
+  `can_create=1`. The grant revision and active owner membership are checked
+  at insert. The native `rudi-online` partition inside that database still
+  excludes client-filed plans. A human decision also requires the current
+  `project_signin_links` entry. Recovery holds block a destination independently.
+- R2 receives content before the guarded D1 insert. A rejected commit
+  can leave unreferenced bytes in that organization's bucket. No result
+  becomes visible through a run until its history row commits.
 
 The Registry supplies four [operator skills](../README.md#agent-skills) and
 the `stack:rudi-projects` package. Codex or Claude Code can run authorized

@@ -14,7 +14,7 @@ function attentionItems(work,outputs){
     else if(task.ready)label=task.kind==="decision"?"Decision":"Ready";
     else if(task.status!=="Done"&&unmetPrerequisites(task.prerequisites))label="Waiting";
     else if(task.status==="Planned"&&task.waitingFor.every(id=>active.has(id)))label="Waiting";
-    if(label)items.push({label,name:task.name,owner:task.assignee,date:task.end,open:()=>openOverviewTask(task)});
+    if(label)items.push({label,name:task.name,priority:task.priority,owner:task.assignee,date:task.end,open:()=>openOverviewTask(task)});
   }
   for(const item of outputs){
     if(!["In review","Blocked"].includes(item.status))continue;

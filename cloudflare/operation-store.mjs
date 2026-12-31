@@ -120,8 +120,12 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   const {slug,revision,id}=row,plan=JSON.parse(row.document);
   const kind=name.startsWith("workflows_")?"workflow":"run";
   const held=row.lifecycle==="Paused"||row.lifecycle==="Archived";
-  const answer=async data=>(await find())?.revision===revision?
-    {id,revision,operationStatus:held?row.lifecycle:"Active",...data}:stale;
+  const review=browserSlug&&["review","decline"].includes(args.action);
+  const answer=async data=>{
+    const current=await find();
+    if(current?.revision!==revision||review&&current.person!==row.person)return stale;
+    return {id,revision,operationStatus:held?row.lifecycle:"Active",...data};
+  };
   if(name==="operations_context")return answer(operationContext(plan));
   if(name==="workflows_list"||name==="runs_list"||name==="operations_work")return answer(await page(db,plan,slug,name,kind,args));
   const start=name==="runs_start";
@@ -139,13 +143,19 @@ export async function operationRequest(env,actor,name,args,browserSlug){
   if(!/^[a-zA-Z0-9_-]{8,80}$/.test(args.requestId??""))return {error:"Supply a unique request ID."};
   const key=await hash([actor.email,args.requestId]);
   const fingerprint=await hash([name,args]);
-  const replay=await db.prepare("SELECT fingerprint,record,version FROM operation_records WHERE project=? AND request_key=?")
-    .bind(slug,key).first();
-  if(replay)return replay.fingerprint===fingerprint?answer({duplicate:true,recordId:replay.record,appliedVersion:replay.version}):stale;
-  if(args.revision!==revision)return stale;
-  const review=browserSlug&&["review","decline"].includes(args.action);
   if(review&&(!row.person||row.person!==prior?.steps.find(s=>s.key===args.stepKey)?.assignee))
     return {error:"Link your sign-in to the assigned reviewer in Workspace Settings."};
+  // In a separately enrolled store a receipt must still describe the current
+  // output and, for starts, the selected definition. Never repeat an old write.
+  const enrolled=!!env.ORGANIZATION;
+  if(enrolled&&(args.revision!==revision||start&&prior?.version!==args.version))return stale;
+  const replay=await db.prepare("SELECT fingerprint,record,version,(1"+(enrolled?latest:"")+
+    ") AS current_record FROM operation_records r WHERE project=? AND request_key=?").bind(slug,key).first();
+  if(replay){
+    if(!replay.current_record||replay.fingerprint!==fingerprint)return stale;
+    return answer({duplicate:true,recordId:replay.record,appliedVersion:replay.version});
+  }
+  if(args.revision!==revision)return stale;
   let record;
   try{record=flowChange(plan,name,args,prior,!!review)}
   catch(error){return {error:error instanceof TypeError?"Check workflow fields.":error.message}}

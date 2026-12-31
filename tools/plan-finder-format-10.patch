@@ -1,0 +1,40 @@
+--- a/locate.py
++++ b/locate.py
+@@ -25,3 +25,4 @@
+ # 6 adds Operation workflows. 8 protects task sources. 7 is demo-only.
+-VERSIONS = (1, 2, 3, 4, 5, 6, 8)
++# 10 adds task priority and retirement. 7, 9 and 11 are demo-only.
++VERSIONS = (1, 2, 3, 4, 5, 6, 8, 10)
+ ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+@@ -208,3 +209,3 @@
+         raise ValueError("Unsupported plan file version")
+-    if version == 8:
++    if version in (8, 10):
+         if not isinstance(content, dict) or not isinstance(content.get("tasks"), list):
+@@ -219,6 +220,24 @@
+                        or not any(text.strip() for text in pair.values()) for pair in labels)
+-                or not (labels or any(isinstance(link, dict) and link.get("source") is True
++                or version == 8 and not (labels or any(isinstance(link, dict) and link.get("source") is True
+                                       for link in links))):
+             raise ValueError("Invalid task sources")
+-    if version == 6 or (version == 8 and "automation" in content):
++    if version == 10:
++        tasks = content["tasks"]
++        if not all(isinstance(task, dict) for task in tasks):
++            raise ValueError("Invalid task")
++        if not any(task.get("priority") or task.get("retired") or task.get("retirementHistory")
++                   for task in tasks):
++            raise ValueError("Missing task priority or retirement data")
++        for task in tasks:
++            if task.get("priority", "Normal") not in ("Urgent", "High", "Normal", "Low"):
++                raise ValueError("Invalid task priority")
++            history = task.get("retirementHistory", [])
++            if not isinstance(history, list):
++                raise ValueError("Invalid retirement history")
++            for record in history + ([task["retired"]] if "retired" in task else []):
++                if not isinstance(record, dict) or not all(
++                        isinstance(record.get(key), str) and record[key].strip()
++                        for key in ("by", "at", "reason")):
++                    raise ValueError("Invalid retirement record")
++    if version == 6 or (version in (8, 10) and "automation" in content):
+         if (not isinstance(content, dict) or content.get("type") != "role"

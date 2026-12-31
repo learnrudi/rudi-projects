@@ -150,7 +150,7 @@ function outcomeChart(root,label,group){
   }
 }
 function reviewList(root){
-  const parents=new Set(plan.tasks.map(t=>t.parentId));
+  const parents=new Set(plan.tasks.filter(t=>!t.retired).map(t=>t.parentId));
   const done=tasks.filter(t=>t.status==="Done"&&!parents.has(t.id));
   if(!done.length)return;
   const outcomes=new Map(reviewOptions);

@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createInterface} from "node:readline/promises";
 import {connect} from "./account.mjs";
+import {producerDigest} from "./monitored-release.mjs";
 import {workerBundle} from "./bundle.mjs";
 import {primaryCheckout} from "./portal-home.mjs";
 import {receipt,directory} from "./stage-state.mjs";
@@ -27,25 +28,44 @@ function file(state,dir){
   return join(dir,"production-"+state.sha+"-"+state.build+".json");
 }
 
-export function consume(state,dir,now=Date.now()){
+function checkProof(state,dir,now){
   const path=file(state,dir);
   if(!existsSync(path))throw Error("Production held. Obtain separate approval for the exact staged commit and Worker digest.");
   const proof=JSON.parse(readFileSync(path,"utf8"));
   if(proof.sha!==state.sha||proof.digest!==state.build||proof.version!==state.releaseVersion||
     !Number.isSafeInteger(proof.time)||proof.time>now||now-proof.time>1800000)
     throw Error("Production approval expired or staged version changed");
+  return proof;
+}
+
+// Only the dedicated base operation can request an attachment or detachment.
+// Recheck the proof against the prepared modules immediately before consuming it.
+export function pendingMonitor(operator){
+  const {state}=receipt(operator);
+  if(!existsSync(file(state,directory)))return;
+  return checkProof(state,directory,Date.now()).monitor;
+}
+
+export function consume(state,dir,now=Date.now(),monitor){
+  const proof=checkProof(state,dir,now);
+  if(proof.monitor!==monitor)throw Error("Production approval does not match the monitoring selection");
+  const path=file(state,dir);
   renameSync(path,path+"."+crypto.randomUUID()+".used");
 }
 
-export async function requireProduction(operator,source){
-  consume(await staged(operator,source),directory);
+export async function requireProduction(operator,source,monitor){
+  consume(await staged(operator,source),directory,Date.now(),monitor);
 }
 
 async function command(){
-  const [, ,action,sha,digest]=process.argv;
-  const state=await staged(connect(),await workerBundle());
+  const [, ,action,sha,digest,monitor]=process.argv;
+  const source=await workerBundle();
+  const state=await staged(connect(),source);
+  if(process.argv.length>6||monitor!==undefined&&monitor!=="detach"&&monitor!==await producerDigest(source))
+    throw Error("Expected the reviewed Workspace producer digest or detach");
   if(action==="--status"){
     console.log("Verified staged commit and digest",state.sha,state.build);
+    console.log("Optional production monitor producer",await producerDigest(source));
     console.log(existsSync(file(state,directory))?"Approval record present. Recheck at publish.":"Production held for explicit approval.");
     return;
   }
@@ -53,11 +73,11 @@ async function command(){
     throw Error("Interactive approval requires the exact staged commit and digest");
   const reader=createInterface({input:process.stdin,output:process.stdout});
   try{
-    const answer=await reader.question("Approve RUDI web production "+sha+" "+digest+"? Type APPROVE PRODUCTION to confirm: ");
+    const answer=await reader.question("Approve RUDI web production "+sha+" "+digest+" monitoring "+(monitor??"off")+"? Type APPROVE PRODUCTION to confirm: ");
     if(answer!=="APPROVE PRODUCTION")throw Error("Production held");
     const prior=file(state,directory);
     if(existsSync(prior))renameSync(prior,prior+"."+crypto.randomUUID()+".superseded");
-    writeFileSync(file(state,directory),JSON.stringify({sha,digest,version:state.releaseVersion,time:Date.now()}),{mode:0o600,flag:"wx"});
+    writeFileSync(file(state,directory),JSON.stringify({sha,digest,monitor,version:state.releaseVersion,time:Date.now()}),{mode:0o600,flag:"wx"});
     console.log("One release authorized for 30 minutes. Run the reviewed base release separately.");
   }finally{reader.close()}
 }
