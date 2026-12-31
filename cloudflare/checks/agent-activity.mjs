@@ -238,6 +238,28 @@ test("current organization access gates activity task previews, commits, edits a
   assert.deepEqual(await snapshot(),once);
 });
 
+test("enrollment just before completion cannot skip the evidence requirement",async t=>{
+  const {a,scope,db,plan,slug}=await setup(t);
+  const saved=await a.read("tasks_save",await outcomeRequest(a,scope,plan.revision,1));
+  const enroll=value=>db.prepare("UPDATE agent_pilots SET enabled=? WHERE project=?").bind(value,slug).run();
+  await enroll(0);
+  let attempted=false;
+  const DB={withSession:()=>({prepare:sql=>db.prepare(sql),async batch(statements){
+    attempted=true;
+    await enroll(1);
+    return db.batch(statements);
+  }})};
+  const args={id:scope.id,revision:saved.revision,requestId:"completion-race",task:{id:saved.taskId,status:"Done"}};
+  const before=()=>db.prepare("SELECT revision,document,(SELECT count(*) FROM plan_activity WHERE project=?) receipts FROM projects WHERE slug=?")
+    .bind(slug,slug).first();
+  const initial=await before();
+  const result=await ownerStore({DB},{email:owner,sub:"test"}).write("tasks_save",args);
+  assert.equal(attempted,true);
+  assert.ok(result.error);
+  assert.deepEqual(await before(),initial);
+  assert.ok((await a.call("tasks_save",{organization,...args})).isError);
+});
+
 test("a suspension immediately before the write batch leaves no outcome claim or task",async t=>{
   const {a,scope,db,plan,slug}=await setup(t);
   const {organization:org,...args}=await outcomeRequest(a,scope,plan.revision,1);
@@ -254,6 +276,24 @@ test("a suspension immediately before the write batch leaves no outcome claim or
   assert.equal(await db.prepare("SELECT revision FROM projects WHERE slug=?").bind(slug).first("revision"),plan.revision);
   assert.equal(await db.prepare("SELECT count(*) n FROM plan_activity WHERE project=? AND details->>'$.createdFor'=?")
     .bind(slug,args.activityOutcome).first("n"),0);
+});
+
+test("retired targets reject new suggestions, retries and group acceptance but allow dismissal",async t=>{
+  const {a,scope,review,db,plan,slug}=await setup(t);
+  const one=await a.read("tasks_save",await outcomeRequest(a,scope,plan.revision,1));
+  const suggestion={...event,kind:"suggestion",eventId:"prior-idea",taskId:one.taskId};
+  await a.read("log_activity",{...scope,event:suggestion});
+  await a.read("log_activity",{...scope,event:{...suggestion,eventId:"group-idea",taskId:undefined}});
+  await db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].retired',json(?)) WHERE slug=?")
+    .bind(JSON.stringify({reason:"Finished",by:"Robin",at:new Date().toISOString()}),slug).run();
+  for(const eventId of ["prior-idea","later-idea"]){
+    assert.ok((await a.call("log_activity",{...scope,event:{...suggestion,eventId}})).isError);
+  }
+  const eventId="prior-idea";
+  assert.ok((await review({action:"accept",eventId})).error);
+  assert.ok((await review({action:"accept",eventId:"group-idea",eventIds:["group-idea",eventId]})).error);
+  assert.equal((await review({action:"dismiss",eventId})).state,"dismissed");
+  assert.equal((await review({action:"accept",eventId:"group-idea"})).state,"accepted");
 });
 
 test("suggestion retries distinguish absent, missing and different task references",async t=>{

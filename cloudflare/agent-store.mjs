@@ -44,7 +44,8 @@ export async function pilots(db,actor){
 // remains a valid target. Match taskless reports separately from named tasks.
 function taskReference(event){
   if(!event?.taskId)return {sql:"",values:[]};
-  return {sql:` AND EXISTS(SELECT 1 FROM json_each(p.document,'$.tasks') t WHERE t.value->>'$.id'=?)
+  return {sql:` AND EXISTS(SELECT 1 FROM json_each(p.document,'$.tasks') t WHERE t.value->>'$.id'=?
+      AND t.value->>'$.retired' IS NULL)
     AND NOT EXISTS(SELECT 1 FROM plan_activity a WHERE a.project=p.slug
       AND a.details->>'$.createdFor'=? AND a.details->>'$.taskId'<>?)`,
     values:[event.taskId,event.outcomeId,event.taskId]};

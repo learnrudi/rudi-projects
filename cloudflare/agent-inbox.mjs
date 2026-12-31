@@ -3,16 +3,21 @@ import {activityDenied,validKey,pilotScope,pilots} from "./agent-store.mjs";
 const conflict={error:"Already reviewed or access changed. Refresh before continuing."};
 const pending=["gap","suggestion","unfiled"];
 const actions={file:"filed",accept:"accepted",dismiss:"dismissed"};
-function scopeFor(actor){
+function scopeFor(actor,accept=false){
   const scope=pilotScope(actor);
-  return {sql:"owner=? AND EXISTS(SELECT 1"+scope.sql+" AND (agent_events.project IS NULL OR agent_events.project=p.slug))",
+  // Check every named target in the same statement as the group decision.
+  // A stale suggestion stays visible and can still be dismissed.
+  const active=accept?` AND (agent_events.body->>'$.taskId' IS NULL OR EXISTS(
+    SELECT 1 FROM json_each(p.document,'$.tasks') t
+    WHERE t.value->>'$.id'=agent_events.body->>'$.taskId' AND t.value->>'$.retired' IS NULL))`:"";
+  return {sql:"owner=? AND EXISTS(SELECT 1"+scope.sql+active+" AND (agent_events.project IS NULL OR agent_events.project=p.slug))",
     values:[actor.email,...scope.values]};
 }
 
 async function review(db,actor,input){
   const {eventId,id,action}=input;
   if(!validKey(eventId)||!Object.hasOwn(actions,action))return conflict;
-  const scope=scopeFor(actor);
+  const scope=scopeFor(actor,action==="accept");
   const item=await db.prepare("SELECT state,project,outcome FROM agent_events WHERE event_id=? AND "+scope.sql)
     .bind(eventId,...scope.values).first();
   if(!item||!pending.includes(item.state)||action!=="dismiss"&&(action==="file")!==(item.state==="unfiled"))return conflict;

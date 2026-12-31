@@ -126,12 +126,17 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const unit=await prepareUnit(primary(),email,row,changes);
     if(unit.error)return unit;
     const {document,taskId,memberName}=change;
+    let enrollmentGuard="";
     if(rudi&&name==="tasks_save"&&args.task.id){
       const t=args.task;
       const before=JSON.parse(row.document).tasks.find(entry=>entry.id===t.id);
       const completing=t.status==="Done"&&before?.status!=="Done";
-      if((completing||t.appendNote)&&await primary().prepare(
-        "SELECT 1 FROM agent_pilots WHERE owner=? AND project=? AND enabled=1").bind(email,row.slug).first()){
+      const checkEvidence=completing||t.appendNote;
+      const pilot=checkEvidence&&await primary().prepare(
+        "SELECT 1 FROM agent_pilots WHERE owner=? AND project=? AND enabled=1").bind(email,row.slug).first();
+      // A changed enrollment invalidates the evidence decision. Retry on a fresh read.
+      if(checkEvidence)enrollmentGuard=(pilot?" AND ":" AND NOT ")+enrolled;
+      if(pilot){
         if(completing&&(before?.kind!=="work"||!t.appendNote||t.kind&&t.kind!=="work"))
           return {error:"An enrolled completion requires verified evidence on an existing work item. Leave decisions to the owner."};
         if(t.appendNote&&(before?.notes?.split("\n").includes(t.appendNote)||before?.comments?.some(c=>c.text===t.appendNote)))
@@ -219,7 +224,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       const outcomeKeys=args.activityOutcome?Array(3).fill(args.activityOutcome):[];
       const content=metadata?"":"document=?,";
       statements.push(db.prepare(`UPDATE projects SET ${content}revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+outcomeGuard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
+        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+outcomeGuard+enrollmentGuard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
         .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...outcomeKeys,args.id,...proof.values,...unit.values));
     }
     if(rename)statements.push(change.after(revision));
