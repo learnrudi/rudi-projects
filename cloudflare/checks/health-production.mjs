@@ -8,6 +8,8 @@ import {workspaceFrom} from "../invite-sender.mjs";
 import {hash} from "../stage-candidate.mjs";
 import {failure,probe,retentionMs} from "../monitor-events.mjs";
 import {webProducer,syntheticRead,healthyList} from "../health-source.mjs";
+import {sample as sampleCheck} from "../health-sample.mjs";
+import {diagnostics} from "../health-coverage.mjs";
 import {ingest,runHealth} from "../health-collector.mjs";
 import {deliver,transition} from "../health-delivery.mjs";
 import {healthModules,sourceConfig,collectorPackage,verifyHealthBindings} from "../health-package.mjs";
@@ -108,10 +110,12 @@ test("live adapter on synthetic storage survives replay, fourth failure, gaps an
   const restarted=simulation(files);
   await restarted.run(9);
   assert.equal(restarted.sent.length,0);
-  await restarted.run(retentionMs/minute,null);
+  // Test expiry without creating a new seven-day scheduler outage alert.
+  const maintenance=simulation(files,"capture");
+  await maintenance.run(retentionMs/minute,null);
   assert.equal(await files.head(first.objects[0].key),null);
   assert.ok((await files.list({prefix:root+"events/"+(start+minute)+"-"})).objects.length);
-  await restarted.run(retentionMs/minute+11,null);
+  await maintenance.run(retentionMs/minute+11,null);
   assert.deepEqual((await restarted.read()).pending,[]);
   assert.equal((await files.list({prefix:root+"receipts/"})).objects.length,0);
   assert.equal((await files.list({prefix:root+"provider/"})).objects.length,0);
@@ -207,7 +211,9 @@ test("a missing probe cannot silence independently observed failures or generate
   assert.equal((await read()).gaps,1);
   await run(2,null);
   assert.equal((await read()).gaps,2);
-  assert.equal(sent.length,1);
+  assert.equal(sent.length,2);
+  assert.match(sent[0].subject,/alert.*workspace-api/);
+  assert.match(sent[1].subject,/monitoring gap/);
   assert.equal((await read()).streams[0][1].open,true);
 });
 
@@ -263,5 +269,157 @@ test("the same provider acknowledgment cannot confirm a second incident or autho
   const recovery=await transition(deployment,{event:"recovered",service:"workspace",route:next.route,
     time:start+minute,release},active);
   assert.equal(await deliver(env,policy,recovery,start+minute),"held");
+  assert.equal(attempts,2);
+});
+
+test("independent clocks preserve healthy and failed RPC timestamps, with no change to public intake",async t=>{
+  const files=await storage(t),{env}=simulation(files,"capture");
+  const policy={...JSON.parse(env.HEALTH_POLICY),root};
+  for(const status of [200,503]){
+    for(const skew of [1,10,1000]){
+      let clock=start,wait=0;
+      const row=event(start+skew,status);
+      const source={...env,HEALTH_PROBE:{check:async()=>({version,release,row})}};
+      const result=await sampleCheck(source,policy,()=>clock,async ms=>{clock+=ms;wait++});
+      assert.equal(wait,1);
+      assert.equal(result.reason,"clock-wait");
+      assert.equal(result.health,status===200?"healthy":"failed");
+      const original=await files.get(root+"events/"+row.time+"-"+row.reference);
+      assert.deepEqual(await original.json(),row);
+      assert.equal(await ingest(env,version,event(row.time,503),start),false);
+    }
+  }
+  const check=async(row,properties={})=>{
+    let pauses=0;
+    const source={...env,HEALTH_PROBE:{check:async()=>({version,release,row,...properties})}};
+    const result=await sampleCheck(source,policy,()=>start+60000,async()=>{pauses++});
+    return [result.health,result.reason,pauses];
+  };
+  assert.deepEqual(await check(event(start+60001,200)),["gap","clock-ahead",1]);
+  assert.deepEqual(await check(event(start+61001,503)),["gap","clock-ahead",0]);
+  assert.deepEqual(await check(event(start+30000,200)),["gap","stale-result",0]);
+  assert.deepEqual(await check({...event(start+60000,200),url:"hidden"}),["gap","invalid-result",0]);
+  assert.deepEqual(await check(event(start+60000,200),{version:previous}),["drift","source-drift",0]);
+  assert.equal((await files.list({prefix:root+"events/"})).objects.length,6);
+});
+
+test("transport and storage retries are bounded, preserve failures and never create duplicate observations",async t=>{
+  const files=await storage(t),{env}=simulation(files,"capture");
+  const policy={...JSON.parse(env.HEALTH_POLICY),root};
+  async function check({rpc=0,put=0,lost=false,empty=false}={}){
+    const row=event(start,503);
+    let calls=0,writes=0;
+    const source={...env,HEALTH_PROBE:{check:async()=>{
+      if(++calls<=rpc)throw Error("private RPC exception");
+      return empty?null:{version,release,row};
+    }},HEALTH_STORE:{
+      put:async(...args)=>{
+        if(++writes<=put){
+          if(lost)await files.put(...args);
+          throw Error("private store exception");
+        }
+        return files.put(...args);
+      },
+      head:key=>files.head(key)
+    }};
+    const result=await sampleCheck(source,policy,()=>start);
+    return [result.health,result.reason,calls,writes];
+  }
+  assert.deepEqual(await check({rpc:1}),["failed","rpc-retry",2,1]);
+  assert.deepEqual(await check({rpc:3}),["gap","rpc-error",2,0]);
+  assert.deepEqual(await check({empty:true}),["gap","empty-result",1,0]);
+  assert.deepEqual(await check({put:1}),["failed","write-retry",1,2]);
+  assert.deepEqual(await check({put:1,lost:true}),["failed","write-confirmed",1,2]);
+  assert.deepEqual(await check({put:3}),["gap","write-error",1,2]);
+  assert.equal((await files.list({prefix:root+"events/"})).objects.length,3);
+});
+
+test("alternating gaps alert once across restart, then recover only after two fresh healthy minutes",async t=>{
+  const files=await storage(t),{env,run,read,sent}=simulation(files);
+  await run(0,null);await run(1);
+  assert.equal(sent.length,0);
+  await run(2,null);
+  assert.equal(sent.length,1);
+  assert.equal(await run(2,null),"duplicate");
+  const restarted=simulation(files);
+  restarted.env.HEALTH_MAIL=env.HEALTH_MAIL;
+  await restarted.run(3);await restarted.run(4,null);
+  await restarted.run(5,503);await restarted.run(6);
+  assert.equal(sent.length,1);
+  await restarted.run(7);await restarted.run(8);
+  assert.deepEqual(sent.map(m=>m.subject),["RUDI Workspace monitoring gap","RUDI Workspace monitoring restored"]);
+  assert.ok(sent.every(m=>m.to===recipient&&m.from===workspaceFrom&&!/three server failures|private|@|https:/i.test(m.text)));
+  const s=await read();
+  assert.equal(s.active.monitoring,undefined);
+  assert.equal(s.history[0].incidentId,s.history[1].incidentId);
+  assert.deepEqual(s.diagnostics.map(r=>r.reason),["empty-result","empty-result","empty-result"]);
+  await restarted.run(9,null);await restarted.run(10,null);
+  assert.equal(sent.length,3);
+});
+
+test("capture and later delivery never replay each other's monitoring alerts or old recoveries",async t=>{
+  const files=await storage(t),capture=simulation(files,"capture"),live=simulation(files);
+  await capture.run(0,null);await capture.run(1,null);
+  assert.equal((await capture.read()).history.length,0);
+  await live.run(2,null);
+  assert.equal(live.sent.length,0);
+  await live.run(3,null);
+  assert.equal(live.sent.length,1);
+  await capture.run(4,null);await capture.run(5,null);
+  await live.run(6);await live.run(7);
+  assert.equal(live.sent.length,1);
+  assert.deepEqual((await live.read()).pending,[]);
+  await live.run(8,null);
+  await live.run(9,200,{version:previous});
+  assert.equal(live.sent.length,1);
+  await live.run(10);await live.run(11);await live.run(12);await live.run(13,null);
+  assert.equal(live.sent.length,1);
+});
+
+test("missed schedule minutes are counted on resumption, and lost gap mail claims never replay",async t=>{
+  const files=await storage(t),{run,read,env,sent}=simulation(files);
+  env.HEALTH_MAIL.send=async message=>{sent.push(message);throw Error("sensitive delivery error")};
+  await run(0);await run(3);
+  assert.equal(sent.length,1);
+  assert.equal((await read()).missed,2);
+  await run(4);await run(5);await run(6);
+  const state=await read();
+  assert.equal(state.held.length,1);
+  assert.equal(sent.length,1);
+  assert.equal(state.diagnostics[0].reason,"missed-tick");
+  assert.doesNotMatch(JSON.stringify(state),/sensitive|fixture|@|https:/);
+});
+
+test("diagnostics discard unknown or expired details and retain at most 60 safe observations",()=>{
+  const row={tick:start,health:"gap",reason:"empty-result",raw:"private"};
+  const safe={tick:start,health:"gap",reason:"empty-result"};
+  assert.deepEqual(diagnostics([row,{...row,reason:"private"},{...row,tick:0}],start-1),[safe]);
+  assert.deepEqual(diagnostics([row],start),[]);
+  assert.equal(diagnostics(Array(65).fill(row),0).length,60);
+});
+
+test("a stalled service binding has one deadline and cannot save a late result",async t=>{
+  const files=await storage(t),{env}=simulation(files,"capture");
+  const policy={...JSON.parse(env.HEALTH_POLICY),root};
+  let calls=0,finish;
+  env.HEALTH_PROBE={check(){calls++;return new Promise(resolve=>{finish=resolve})}};
+  const result=await sampleCheck(env,policy,()=>start,undefined,5);
+  assert.deepEqual(result,{health:"gap",reason:"rpc-timeout"});
+  assert.equal(calls,1);
+  finish({version,release,row:event(start,200)});
+  assert.equal((await files.list({prefix:root+"events/"})).objects.length,0);
+});
+
+test("a repeated observation and a conflicting storage claim never become a second healthy sample",async t=>{
+  const files=await storage(t),{env}=simulation(files,"capture");
+  const policy={...JSON.parse(env.HEALTH_POLICY),root};
+  const row=event(start,200);
+  env.HEALTH_PROBE={check:async()=>({version,release,row})};
+  assert.equal((await sampleCheck(env,policy,()=>start)).health,"healthy");
+  assert.equal((await sampleCheck(env,policy,()=>start)).reason,"event-conflict");
+  let attempts=0;
+  env.HEALTH_STORE={put:async()=>{if(++attempts===1)throw Error("unknown");return null},
+    head:async()=>({customMetadata:{data:"different"}})};
+  assert.equal((await sampleCheck(env,policy,()=>start)).reason,"event-conflict");
   assert.equal(attempts,2);
 });

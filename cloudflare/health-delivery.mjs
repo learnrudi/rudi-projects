@@ -29,7 +29,16 @@ async function approved(env,config,item,now){
     !recipient.endsWith("@learnrudi.com")||await digest(recipient)!==config.recipientHash||
     !Number.isSafeInteger(sendFrom)||!Number.isSafeInteger(time)||!Number.isSafeInteger(opened)||
     opened<sendFrom||time>now||time<=now-retentionMs||opened<=now-retentionMs||
-    !opaqueHex(id,64)||!opaqueHex(release,20)||service!=="workspace"||!monitorRoute(service,route))return false;
+    !opaqueHex(id,64)||!opaqueHex(release,20)||service!=="workspace")return false;
+  if(route==="monitoring"){
+    if(release!==config.release||!Number.isSafeInteger(config.start)||opened<config.start||
+       opened%60000||time%60000)return false;
+    const ref=(await digest([deployment,config.version,route,opened].join(":"))).slice(0,32);
+    if(id!==await alertId(deployment,route,ref))return false;
+    return event==="alert"?time===opened&&reference===ref:
+      event==="recovered"&&time>opened&&reference===undefined;
+  }
+  if(!monitorRoute(service,route))return false;
   if(event==="alert")return opened===time&&opaqueHex(reference,32)&&id===await alertId(deployment,route,reference);
   return event==="recovered"&&route==="workspace-api"&&time>opened&&reference===undefined;
 }
@@ -39,6 +48,13 @@ function envelope(to,item,test){
   const label=event==="alert"?"alert":"recovery";
   if(test)return {from:workspaceFrom,to,subject:"[TEST] RUDI Workspace "+label+" · "+test,
     text:["One controlled delivery exercise. No real outage.","Test "+test,"Build "+release,label].join("\n")};
+  if(route==="monitoring"){
+    const issue=event==="alert";
+    const detail=issue?"At least two scheduled observations were missing within five minutes. Workspace availability is uncertain.":
+      "Two consecutive scheduled checks succeeded. Monitoring coverage has resumed.";
+    return {from:workspaceFrom,to,subject:"RUDI Workspace monitoring "+(issue?"gap":"restored"),
+      text:[detail,"Check time "+new Date(item.time).toISOString(),"Build "+release,"Incident "+incidentId].join("\n")};
+  }
   const detail=event==="alert"?"Three server failures in five minutes. Support reference "+reference:
     "Two private synthetic reads succeeded on the same build.";
   return {from:workspaceFrom,to,subject:"RUDI Workspace "+label+" · "+route,
