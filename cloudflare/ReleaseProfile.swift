@@ -6,7 +6,7 @@ enum ReleaseProfile {
     static let vault = "RUDI Projects Automation"
     static let field = "Cloudflare Access Reader/credential"
     static let variable = "PROJECTS_ACCESS_TOKEN"
-    static let checkout = "RUDI/products/operator-tools/rudi-projects"
+    static let checkout = "RUDI/products/operator-tools/rudi-workspace-dev"
     static let scripts: [String:String] = {
         var actions: [String:String] = [:]
         for mode in ["--verify","--access-inventory","--plan-base","--publish-base",
