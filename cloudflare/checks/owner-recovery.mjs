@@ -52,13 +52,18 @@ function fixture(){
       }
       assert.equal(path,root+"/deployments");
       assert.equal(body.versions[0].percentage,100);
-      state.deployments.unshift(deployment("d"+state.writes.length,body.versions[0].version_id));
+      const record=deployment(crypto.randomUUID(),body.versions[0].version_id);
+      state.deployments.unshift(record);
+      const receipt=structuredClone(record);
       state.changed?.();
-      return {};
+      return state.receipt?state.receipt(receipt):receipt;
     }
     if(path===root)return state.catalog;
     if(path===root+"/subdomain")return flags;
-    if(path===root+"/deployments?per_page=100")return {deployments:structuredClone(state.deployments)};
+    if(path===root+"/deployments?per_page=100"){
+      state.trafficRead?.();
+      return {deployments:structuredClone(state.deployments)};
+    }
     if(path===root+"/versions?per_page=100")return {items:state.items};
     if(path==="/workers/workers/"+target.worker)return state.worker;
     if(path.startsWith("/workers/workers/fixture/versions/"))return state.content[path.split("/").at(-1).split("?")[0]];
@@ -76,6 +81,7 @@ function run(state,mode="update",resumeId){
   },resumeId);
   return releaseOwner({operator:{api:state.api},target,bindings,baseline:pins.baseline,recovery,
     mode:"--"+mode+"-mcp-owner",recheck:recovery.verify},async()=>{
+    state.probe?.();
     if(state.fail&&state.live()===next)throw Error("postflight");
   });
 }
@@ -147,9 +153,9 @@ test("wrong identity, history, bytes, metadata, bindings or intervening upload c
 test("a completed intervening rollback cannot be replayed even with identical live bytes",async()=>{
   const s=fixture();
   s.interrupt=()=>{
-    if(s.checks===4)s.deployments.unshift(deployment("rollback","old"),deployment("promotion",next));
+    if(s.checks===6)s.deployments.unshift(deployment("rollback","old"),deployment("promotion",next));
   };
-  await assert.rejects(run(s,"update",next),/proof/);
+  await assert.rejects(run(s,"update",next),/Could not confirm our promotion/);
   assert.deepEqual(s.writes,[]);
 });
 
@@ -158,7 +164,7 @@ test("postflight failure verifies both versions again before and after automatic
   s.fail=true;
   await assert.rejects(run(s,"update",next),/Previous Worker confirmed/);
   assert.equal(s.live(),"old");
-  assert.equal(s.checks,7);
+  assert.equal(s.checks,10);
   assert.deepEqual(s.writes,[root+"/deployments",root+"/deployments"]);
 });
 
@@ -214,4 +220,92 @@ test("a change after automatic rollback cannot be reported as confirmed recovery
   s.changed=()=>{if(s.live()==="old")s.content.old.modules[0].content_base64="YQ=="};
   await assert.rejects(run(s,"update",next),/confirm recovery/);
   assert.deepEqual(s.writes,[root+"/deployments",root+"/deployments"]);
+});
+
+for(const mode of ["automatic","manual"]){
+  const rollback=(s,change)=>{
+    if(mode==="manual")s.deployments.unshift(deployment("promoted",next));
+    else s.fail=true;
+    let changed=false;
+    const once=()=>{
+      if(!changed&&s.writes.length&&s.live()==="old"){
+        changed=true;
+        change(s);
+      }
+    };
+    return {once,async verify(){
+      const attempt=mode==="manual"?run(s,"rollback"):run(s,"update",next);
+      await assert.rejects(attempt,mode==="manual"?/proof|unchanged writer access/:/confirm recovery/);
+      assert.ok(changed);
+      assert.deepEqual(s.writes,Array(mode==="manual"?1:2).fill(root+"/deployments"));
+    }};
+  };
+
+  test(mode+" rollback requires the complete promotion and return history",async()=>{
+    for(const change of [s=>s.deployments=[deployment("initial","old")],
+      s=>s.deployments[1].id="different-promotion"]){
+      const s=fixture(),attempt=rollback(s,change);
+      s.changed=attempt.once;
+      await attempt.verify();
+    }
+  });
+
+  test(mode+" rollback rechecks traffic and both versions after the final sign-in probe",async()=>{
+    for(const change of [s=>s.deployments.unshift(deployment("intervening",next)),
+      s=>s.deployments[0].id="different-return",s=>s.deployments=[deployment("initial","old")],
+      s=>s.content.old.modules[0].content_base64="YQ==",s=>s.content[next].bindings.pop()]){
+      const s=fixture(),attempt=rollback(s,change);
+      s.probe=attempt.once;
+      await attempt.verify();
+    }
+  });
+}
+
+// Inject the race on the last traffic read before the write. A version-only
+// check cannot distinguish the new deployment from the expected one.
+test("the last promotion read rejects a completed round trip and never compensates another operator",async()=>{
+  for(const returned of [true,false]){
+    const s=fixture();
+    let probes=0,reads=0;
+    s.probe=()=>{
+      if(++probes===2)s.trafficRead=()=>{
+        if(++reads!==5)return;
+        s.deployments.unshift(deployment("concurrent",next));
+        if(returned)s.deployments.unshift(deployment("returned","old"));
+      };
+    };
+    await assert.rejects(run(s,"update",next));
+    assert.ok(reads>=5);
+    assert.deepEqual(s.writes,[]);
+    assert.equal(s.live(),returned?"old":next);
+  }
+});
+
+test("automatic recovery requires our own matching deployment receipt",async()=>{
+  for(const receipt of [()=>{throw Error("lost deployment response")},()=>({}),
+    r=>({...r,id:crypto.randomUUID()}),r=>({...r,versions:[{version_id:"old",percentage:100}]})]){
+    const s=fixture();
+    s.fail=true;
+    s.receipt=receipt;
+    await assert.rejects(run(s,"update",next),/confirm|inspect/i);
+    assert.deepEqual(s.writes,[root+"/deployments"]);
+    assert.equal(s.live(),next);
+  }
+});
+
+test("manual and automatic rollback reject a new deployment of the same build on the final read",async()=>{
+  for(const manual of [true,false]){
+    const s=fixture();
+    if(manual)s.deployments.unshift(deployment("promoted",next));
+    else s.fail=true;
+    let reads=0;
+    s.probe=()=>{
+      if(s.live()===next)s.trafficRead=()=>{
+        if(++reads===(manual?6:4))s.deployments[0].id="different";
+      };
+    };
+    await assert.rejects(manual?run(s,"rollback"):run(s,"update",next));
+    assert.equal(s.deployments[0].id,"different");
+    assert.deepEqual(s.writes,manual?[]:[root+"/deployments"]);
+  }
 });

@@ -40,7 +40,7 @@ function history(rows,pins,staged){
     check(versions?.length===1&&versions[0].percentage===100&&
       versions[0].version_id===(i===1?staged:pins.baseline).id);
   }
-  return {depth,live:rows[0].versions[0].version_id,deployment:rows[0].id};
+  return {depth,live:rows[0].versions[0].version_id,chain:[...ids]};
 }
 
 export async function ownerProof(api,target,pins,access){
@@ -69,16 +69,20 @@ export async function ownerProof(api,target,pins,access){
   retainedSources(bytes,{"worker.mjs":(staged??baseline).digest});
   check(await identity()===worker&&(await latest())?.id===staged?.id);
   const end=await traffic();
-  check(end.depth===start.depth&&end.deployment===start.deployment&&end.live===start.live);
-  return {...start,staged:staged&&{...staged,tag}};
+  check(end.depth===start.depth&&start.chain.every((id,i)=>end.chain[i]===id));
+  return {...start,baseline:baseline.id,staged:staged&&{...staged,tag}};
 }
 
 // A lost upload response can be recovered only by an explicit resume of the
 // verified ID. A normal update never adopts someone else's inactive upload.
 export function ownerRecovery(inspect,resumeId){
-  let selected,tag;
+  let selected,tag,observed=[],promoted=false;
   async function verify(){
     const state=await inspect();
+    // Later reads may extend the deployment chain, never truncate or
+    // substitute it, even if the same version is again serving traffic.
+    check(observed.every((id,i)=>state.chain[i]===id));
+    observed=state.chain;
     if(selected!==undefined)check(state.staged?.id===selected&&(!tag||tag===state.staged.tag));
     if(state.staged){
       selected=state.staged.id;
@@ -88,6 +92,10 @@ export function ownerRecovery(inspect,resumeId){
   }
   return {
     verify,
+    async confirm(start,id,restored){
+      const end=await verify();
+      check(start.live===id&&end.live===id&&start.depth===end.depth&&(!restored||end.depth===2));
+    },
     async stage(upload){
       const {depth,staged}=await verify();
       check(depth===0);
@@ -100,12 +108,21 @@ export function ownerRecovery(inspect,resumeId){
       check(typeof selected==="string"&&selected.length>0);
       return selected;
     },
-    async beforePromotion(id){
-      const {depth,staged}=await verify();
-      check(depth===0&&staged?.id===id);
+    async beforeSwitch(from,to){
+      const {depth,live,baseline,staged}=await verify();
+      check(live===from&&(
+        depth===0&&from===baseline&&staged?.id===to||
+        depth===1&&from===selected&&to===baseline));
     },
-    async beforeRollback(){
-      check((await verify()).depth===1);
-    }
+    // Bind the next read to the actual deployment returned by our POST.
+    // An ambiguous response must never authorize a compensating write.
+    record(receipt,to){
+      const {id,versions}=receipt??{};
+      check(typeof id==="string"&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)&&
+        !observed.includes(id)&&versions?.length===1&&versions[0].percentage===100&&versions[0].version_id===to);
+      observed=[...observed,id];
+      if(to===selected)promoted=true;
+    },
+    promoted:()=>promoted
   };
 }

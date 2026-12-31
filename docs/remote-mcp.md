@@ -1212,10 +1212,15 @@ and reviewer checks. A passing plan, digest or rehearsal grants no approval.
 4. Run `--verify-maintenance-owner`. Verify 100% traffic, the loaded Owner
    tool fields and unchanged access before considering any release of the
    write hold. Keep customer enrollment and activation separately gated.
-5. A failed promotion checks the live version and recovery evidence before
-   automatic rollback. For an approved manual return, use
+5. Immediately before each traffic change the operator checks the full
+   deployment chain again. Automatic rollback requires a matching promotion
+   receipt from this attempt. If that response is lost, stop and have Release
+   Review inspect the deployment history. Never resume a traffic change as
+   though only the upload had been interrupted. For an approved manual return, use
    `--rollback-maintenance-owner`. Run the plan again and confirm the v25
-   deployment, retained bytes, bindings and sign-in. Keep storage intact.
+   return deployment, retained bytes, bindings and sign-in. Both recovery
+   paths must verify the original deployment, promotion and return after the
+   last sign-in check. Keep storage intact.
    Never replay a database snapshot or promote again after a return.
 
 On changed uploads, split traffic, unexpected deployment history or an

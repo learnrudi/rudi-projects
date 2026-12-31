@@ -1,6 +1,6 @@
 import {deployedWorker} from "../provision.mjs";
 import {verifyBindings} from "../deploy.mjs";
-import {stageVersion,promote,requireVersion} from "../release-version.mjs";
+import {stageVersion,promote,requireVersion,switchVersion} from "../release-version.mjs";
 import {checksum} from "../storage.mjs";
 import {bundleMcp} from "./bundle.mjs";
 import {verifyWorker,discovery} from "./publish.mjs";
@@ -23,16 +23,17 @@ export async function releaseOwner({operator,target,bindings,recheck,mode,additi
   const before=baseline.id;
   const live=await deployedWorker(api,target);
   const issuer=bindings.find(b=>b.name==="ACCESS_ISSUER").text;
-  const verify=async(id,tag,expected)=>{
-    await recheck();
+  const verify=async(id,tag,expected,restored=false)=>{
+    const start=await recheck();
     if(await verifyWorker(api,expected.bindings,tag,target)!==id)throw Error("Owner version changed.");
     await probe(issuer,fetch,"https://"+target.host);
+    if(recovery)await recovery.confirm(start,id,restored);
   };
   const entry={operator,target,root,config,previousConfig,previous:before,state:{workerTag:live.tag},
     build:reviewedBuild,save:({releaseVersion,build})=>console.log("Verified owner release.",{releaseVersion,build})};
   if(recovery){
-    entry.beforeRollback=recovery.beforeRollback;
-    entry.afterRollback=()=>verify(before,live.tag,previousConfig);
+    entry.recovery=recovery;
+    entry.afterRollback=()=>verify(before,live.tag,previousConfig,true);
   }
   if(live.id!==before){
     await verify(live.id,live.tag,config);
@@ -46,10 +47,8 @@ export async function releaseOwner({operator,target,bindings,recheck,mode,additi
     verifyBindings(retained.resources.bindings,previousConfig.bindings);
     await requireVersion(entry,live.id);
     if(restore)await restore();
-    if(recovery)await recovery.beforeRollback();
-    await requireVersion(entry,live.id);
-    await api(root+"/deployments",{method:"POST",body:{strategy:"percentage",versions:[{version_id:before,percentage:100}]}});
-    await verify(before,retained.resources.script.etag,previousConfig);
+    await switchVersion(entry,live.id,before);
+    await verify(before,retained.resources.script.etag,previousConfig,true);
     console.log("Verified restored owner release.",{revision:before,digest:baseline.digest});
     return;
   }
@@ -63,6 +62,5 @@ export async function releaseOwner({operator,target,bindings,recheck,mode,additi
   // A new upload changes the scripts catalog even before promotion. Recheck
   // the actual traffic target, policy, bindings and hostname after upload.
   await verify(before,live.tag,previousConfig);
-  if(recovery)await recovery.beforePromotion(version);
   await promote(entry,source,version,tag=>verify(version,tag,config));
 }

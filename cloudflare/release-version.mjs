@@ -23,10 +23,14 @@ export async function requireVersion(entry,expected){
   if(await current(entry)!==expected)throw Error("Worker traffic changed during release");
 }
 
-async function switchVersion(entry,from,to){
+export async function switchVersion(entry,from,to){
   await requireVersion(entry,from);
   const body={strategy:"percentage",versions:[{version_id:to,percentage:100}]};
-  await entry.operator.api(entry.root+"/deployments",{method:"POST",body});
+  // The Owner guard must make the last read before the POST. A version
+  // alone cannot tell whether traffic moved away and came back.
+  if(entry.recovery)await entry.recovery.beforeSwitch(from,to);
+  const receipt=await entry.operator.api(entry.root+"/deployments",{method:"POST",body});
+  if(entry.recovery)entry.recovery.record(receipt,to);
   await requireVersion(entry,to);
 }
 
@@ -51,12 +55,11 @@ export async function promote(entry,source,version,verify){
     await requireVersion(entry,version);
     save({build,workerTag:tag,releaseVersion:version,releaseSchema:entry.schema},previous);
   }catch(error){
+    if(entry.recovery&&!entry.recovery.promoted())
+      throw Error("Could not confirm our promotion. Inspect traffic and deployment history before retrying.",{cause:error});
     try{
       const active=await current(entry);
-      if(active===version){
-        if(entry.beforeRollback)await entry.beforeRollback();
-        await switchVersion(entry,version,previous);
-      }
+      if(active===version)await switchVersion(entry,version,previous);
       else if(active!==previous)throw Error("Unrecognized deployment");
       await requireVersion(entry,previous);
       const tag=await workerTag(entry,previous,entry.previousConfig?.bindings);
