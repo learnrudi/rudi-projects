@@ -227,19 +227,31 @@ receipt mismatch requires investigation before any further change. Never
 restore a database, remove a bucket, change an Access grant or modify a
 portal to roll this back.
 
-### Moving the monitored web app from 0.9.51 to 0.9.52
+### Moving monitored Workspace from 0.9.52 to 0.9.54
 
-Keep the minute trigger running. Verify the last healthy check and the
-existing delivery receipt. For this transition only, plan and approve
-`capture-retained` before promotion. It checks the old live module pair,
-version and bindings against the retained release and both publisher records.
-The clean main and staging checks still apply to the new build. Confirm
-capture mode without a mail binding. Promote using the ordinary publisher,
-then use `capture` and the two fresh checks above before `deliver` with
-`resumeVerifiedPair: true`. Verify two more scheduled checks. No new exercise.
+This transition retains only the reviewed #176 web version and its exact
+module pair. The staged 0.9.54 pair and the #178 collector are pinned in
+`cloudflare/health-retained.mjs`. A new build requires a new review.
+Verify both publisher records, the original binding fingerprint, healthy
+scheduled checks, no open incidents or held mail, and the existing verified
+recipient before starting. A mismatch stops the release. Keep the minute
+trigger running. Do not run another mail exercise.
 
-If promotion stops with the previous web version still active, verify the
-publisher records first. Use `capture-retained` again if needed, then
-`deliver-retained` with the same confirmation fields and two-check rules.
-Both actions require an intact schedule and the original verified pair.
-Stop on any mismatch. Neither action changes web traffic or starts a trigger.
+1. On accepted main with matching verified staging, plan `capture-retained`.
+   Check the prior version, current deployment, staged digest, collector and
+   recipient proof. Apply only with approval of the exact plan. Verify
+   capture without a mail binding before the separately approved web switch.
+2. After promotion, use ordinary `capture` to pin the new live version.
+   Verify two fresh healthy scheduled checks. Resume `deliver` only with
+   explicit operational approval and `resumeVerifiedPair: true` for the
+   same responder. Verify two more healthy checks and no missed or held mail.
+3. If promotion fails and #176 remains live or is restored, verify the
+   original publisher receipts and traffic before replanning. The upload
+   catalog may show the single reviewed successor while #176 serves all
+   traffic. In that case the operator checks the catalog against the new
+   pair and fetches the old modules by version ID. An unexpected upload,
+   split traffic, changed deployment or mismatched bytes requires a hold.
+   With recovery approval, repeat `capture-retained` if needed, then use
+   `deliver-retained` with the same recipient and two-check rules. Replan
+   after every change. These actions cannot change web traffic, replace
+   the schedule, modify access or restore data.
