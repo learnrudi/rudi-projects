@@ -1029,6 +1029,12 @@
       "title": "Verify effective Worker logging and reconcile an interrupted monitor setup",
       "merged_at": "2026-12-31T01:33:30Z",
       "merge_commit_sha": "333b3cc2748916fcdc3086c693f7683e9d1819fe"
+    },
+    {
+      "number": 173,
+      "title": "Retire and restore tasks and prioritize active work",
+      "merged_at": "2026-12-31T02:21:34Z",
+      "merge_commit_sha": "d75019cf62ba4da9ef2fbd670855ad4194f2efbf"
     }
   ]
 }
