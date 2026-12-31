@@ -1059,6 +1059,12 @@
       "title": "Add isolated owner workflows for customer Operations",
       "merged_at": "2026-12-31T17:15:32Z",
       "merge_commit_sha": "a1f3d9f6593b0f8b3a66741a3c91a77a28958e86"
+    },
+    {
+      "number": 182,
+      "title": "Verify retained Owner v25 and guard promotion and rollback for 0.9.54",
+      "merged_at": "2026-12-31T20:03:12Z",
+      "merge_commit_sha": "72f96f0a1d83af04c208be3818f47b09e885f838"
     }
   ]
 }
