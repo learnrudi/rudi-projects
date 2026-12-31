@@ -1083,6 +1083,12 @@
       "title": "Guard monitoring recovery against concurrent collector deployments",
       "merged_at": "2026-12-31T21:38:50Z",
       "merge_commit_sha": "7e046626796caf20ba6dda5d08041881588ba90e"
+    },
+    {
+      "number": 186,
+      "title": "Restore the fixed Workspace release checkout after its local rename",
+      "merged_at": "2026-12-31T21:39:56Z",
+      "merge_commit_sha": "1a2a5645a736e43cc4c0f8a712dfd612bc95da5a"
     }
   ]
 }
