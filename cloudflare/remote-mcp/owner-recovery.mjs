@@ -123,6 +123,11 @@ export function ownerRecovery(inspect,resumeId){
       observed=[...observed,id];
       if(to===selected)promoted=true;
     },
+    async confirmPromotion(id){
+      // verify() requires the deployment ID recorded from our POST.
+      const {depth,live}=await verify();
+      check(promoted&&depth===1&&live===id);
+    },
     promoted:()=>promoted
   };
 }

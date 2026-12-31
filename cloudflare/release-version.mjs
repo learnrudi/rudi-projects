@@ -52,7 +52,8 @@ export async function promote(entry,source,version,verify){
     if(!Buffer.from(code).includes(Buffer.from(source)))throw Error("Released Worker source differs");
     const tag=await workerTag(entry,version);
     await verify(tag);
-    await requireVersion(entry,version);
+    if(entry.recovery)await entry.recovery.confirmPromotion(version);
+    else await requireVersion(entry,version);
     save({build,workerTag:tag,releaseVersion:version,releaseSchema:entry.schema},previous);
   }catch(error){
     if(entry.recovery&&!entry.recovery.promoted())

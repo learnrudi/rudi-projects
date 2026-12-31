@@ -309,3 +309,24 @@ test("manual and automatic rollback reject a new deployment of the same build on
     assert.deepEqual(s.writes,manual?[]:[root+"/deployments"]);
   }
 });
+
+for(const resume of [false,true]){
+  test((resume?"resume":"fresh upload")+" cannot report success for a different deployment of the same build",async()=>{
+    for(const at of [3,4])for(const change of [
+      s=>s.deployments.unshift(deployment("other",next)),s=>s.deployments[0].id="other"]){
+      const s=fixture();
+      if(!resume)s.fresh();
+      let reads=0;
+      s.probe=()=>{
+        if(s.live()===next)s.trafficRead=()=>{
+          // After two post-discovery reads, change the deployment on
+          // either read of the final receipt check.
+          if(++reads===at)change(s);
+        };
+      };
+      await assert.rejects(run(s,"update",resume?next:undefined),/confirm recovery/);
+      assert.equal(s.deployments[0].id,"other");
+      assert.deepEqual(s.writes,resume?[root+"/deployments"]:[root+"/versions",root+"/deployments"]);
+    }
+  });
+}
