@@ -1041,6 +1041,12 @@
       "title": "Preserve monitored web recovery and Owner access for 0.9.52",
       "merged_at": "2026-12-31T02:58:13Z",
       "merge_commit_sha": "f62fe0707a776956b83b15904a5d1f1ae7bc959f"
+    },
+    {
+      "number": 176,
+      "title": "Keep task retirement private across shared schedules and Library reads",
+      "merged_at": "2026-12-31T03:45:16Z",
+      "merge_commit_sha": "17264d10bd1c426926879432d567aed1acaa1ace"
     }
   ]
 }
