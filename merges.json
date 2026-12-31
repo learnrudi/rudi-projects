@@ -1047,6 +1047,12 @@
       "title": "Keep task retirement private across shared schedules and Library reads",
       "merged_at": "2026-12-31T03:45:16Z",
       "merge_commit_sha": "17264d10bd1c426926879432d567aed1acaa1ace"
+    },
+    {
+      "number": 178,
+      "title": "Preserve scheduled Workspace checks and alert on recurring monitoring gaps",
+      "merged_at": "2026-12-31T15:58:35Z",
+      "merge_commit_sha": "7b50a4737a72250f5d2810528745430aa4f0881e"
     }
   ]
 }
