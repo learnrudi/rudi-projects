@@ -172,12 +172,18 @@ function allocation(row,version){
   return row.id;
 }
 
-export async function collectorDeployment(api,version,expected,parent){
-  const {deployments:[live,prior]}=await api(path+"/deployments?per_page=100");
+const traffic=path+"/deployments?per_page=100";
+class CollectorConflict extends Error {}
+
+function checkDeployment({deployments:[live,prior]},version,expected,parent){
   const id=allocation(live,version);
   requireHealth(expected===undefined||id===expected);
   if(parent)requireHealth(allocation(prior,parent.version)===parent.id&&id!==parent.id);
   return id;
+}
+
+export async function collectorDeployment(api,version,expected,parent){
+  return checkDeployment(await api(traffic),version,expected,parent);
 }
 
 async function publishCollector({operator:{api},record,base,modules,plannedCollector},upload,source,patch){
@@ -200,24 +206,40 @@ async function publishCollector({operator:{api},record,base,modules,plannedColle
   await collectorDeployment(api,previous,original);
   // An uncertain POST cannot authorize a compensating write.
   const promoted=allocation(await switchTo(id),id);
-  const confirm=()=>collectorDeployment(api,id,promoted,{version:previous,id:original});
+  const parent={version:previous,id:original};
+  const confirm=()=>collectorDeployment(api,id,promoted,parent);
+  // Check every traffic observation made by deployedWorker and sameVersion.
+  // Once ownership is uncertain, a stale second read cannot restore it.
+  const checkedApi=async(resource,options)=>{
+    if(resource!==traffic)return api(resource,options);
+    try{
+      const result=await api(resource,options);
+      checkDeployment(result,id,promoted,parent);
+      return result;
+    }catch(cause){
+      throw new CollectorConflict("Collector deployment changed or unverified. Hold for Release Review.",{cause});
+    }
+  };
   await confirm();
+  let pending;
   try{
-    const current=await verifyCode(api,id,upload.config,source);
-    const pending={...patch,...current,previous};
-    // Perform the full installation check before committing its receipt.
-    // No further asynchronous checks may separate final proof from save.
-    await installed(api,{...state,...pending});
+    const current=await verifyCode(checkedApi,id,upload.config,source);
+    pending={...patch,...current,previous};
+    await installed(checkedApi,{...state,...pending});
     await checkWeb();
-    await confirm();
-    save(pending);
-  }catch{
+  }catch(error){
+    if(error instanceof CollectorConflict)throw error;
     await confirm();
     const restored=allocation(await switchTo(previous),previous);
     requireHealth(restored!==original);
     await collectorDeployment(api,previous,restored,{version:id,id:promoted});
     throw Error("Collector release stopped. Check receipts before retrying.");
   }
+  // The atomic rename can succeed even if receipt readback fails. Never
+  // change traffic in response to an uncertain persistence outcome.
+  await confirm();
+  try{save(pending)}
+  catch{throw Error("Collector receipt uncertain. Reconcile traffic and local state before retrying.")}
 }
 
 async function mailCheck(api,operator,base,recipient){

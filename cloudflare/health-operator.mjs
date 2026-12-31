@@ -35,6 +35,11 @@ function local(operator){
   }};
 }
 
+export function planCollector(api,operation,version){
+  if(["capture","exercise","deliver","disarm"].includes(operation))
+    return collectorDeployment(api,version);
+}
+
 const actions=["bootstrap","recover","capture","start","exercise","deliver","capture-retained","deliver-retained","stop","disarm"];
 export async function command(action,apply,readApproval){
   requireHealth(action==="status"&&!apply||actions.includes(action));
@@ -62,8 +67,8 @@ export async function command(action,apply,readApproval){
     const description={action,worker,bucket,sha,baseVersion:base.releaseVersion,version:state.version??null,
       mode:state.mode??null,scheduled:!!state.scheduled,release:modules.release,
       base:hash(modules.base),producer:hash(modules.producer),monitor:hash(modules.monitor),bootstrap:hash(modules.bootstrap)};
-    if(["capture","exercise","deliver"].includes(operation))
-      description.collectorDeployment=await collectorDeployment(operator.api,state.version);
+    const plannedCollector=await planCollector(operator.api,operation,state.version);
+    if(plannedCollector)description.collectorDeployment=plannedCollector;
     if(retained){
       description.staged=stage.build;
       description.retained=modules.retained;
@@ -83,7 +88,7 @@ export async function command(action,apply,readApproval){
       approval.recipientHash=hash(recipient);
     }
     await operate({operator,base,record,modules,recipient,registeredAlternate:stage.webOwner?.alternate,
-      plannedCollector:description.collectorDeployment,approval},operation);
+      plannedCollector,approval},operation);
     return {action,version:state.version,mode:state.mode,scheduled:state.scheduled,
       exercise:action==="exercise"?state.exerciseId:undefined};
   };

@@ -336,3 +336,60 @@ test("a redeployment during final collector validation cannot leave a successful
   assert.deepEqual(provider.history[0],changed);
   assert.equal(writes.length,2);
 });
+
+test("a collector conflict cannot be erased by a later stale read",async t=>{
+  for(const at of [2,3,4,5]){
+    const {run,state,provider,context,writes}=await fixture(t);
+    await run("bootstrap");
+    const previous=structuredClone(state),api=context.operator.api;
+    writes.length=0;
+    let stale,reads=0,foreign;
+    context.operator.api=async(path,options)=>{
+      if(path==="/workers/scripts/"+worker+"/deployments?per_page=100"&&writes.length===2){
+        if(stale)return stale;
+        if(++reads===at){
+          stale=await api(path,options);
+          foreign=provider.deploy(at===5?provider.live:randomUUID());
+        }
+      }
+      return api(path,options);
+    };
+    await assert.rejects(run("capture"));
+    assert.ok(foreign);
+    assert.deepEqual(provider.history[0],foreign);
+    assert.equal(writes.length,2);
+    assert.deepEqual(state,previous);
+  }
+});
+
+test("an uncertain receipt write or readback requires reconciliation without another switch",async t=>{
+  for(const persisted of [false,true]){
+    const {run,state,provider,context,writes}=await fixture(t);
+    await run("bootstrap");
+    const previous=state.version,save=context.record.save;
+    writes.length=0;
+    context.record.save=patch=>{
+      if(persisted)save(patch);
+      throw Error("simulated receipt failure");
+    };
+    await assert.rejects(run("capture"),/reconcile/i);
+    assert.equal(writes.length,2);
+    assert.notEqual(provider.live,previous);
+    assert.equal(state.version,persisted?provider.live:previous);
+  }
+});
+
+test("disarm approval is bound to the exact collector deployment",async t=>{
+  const {planCollector}=await import("../health-operator.mjs");
+  const {run,state,provider,context,writes}=await fixture(t);
+  await run("bootstrap");
+  await run("capture");
+  const plan=()=>planCollector(context.operator.api,"disarm",state.version);
+  context.plannedCollector=await plan();
+  assert.equal(context.plannedCollector,provider.history[0].id);
+  provider.deploy(state.version);
+  assert.notEqual(await plan(),context.plannedCollector);
+  writes.length=0;
+  await assert.rejects(run("disarm"));
+  assert.deepEqual(writes,[]);
+});
