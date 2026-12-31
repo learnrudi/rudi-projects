@@ -1023,6 +1023,12 @@
       "title": "Add private Workspace web monitoring and gate incident delivery",
       "merged_at": "2026-12-30T23:07:58Z",
       "merge_commit_sha": "c0e843a69affba4812be741ea6a74d7876b482d4"
+    },
+    {
+      "number": 172,
+      "title": "Verify effective Worker logging and reconcile an interrupted monitor setup",
+      "merged_at": "2026-12-31T01:33:30Z",
+      "merge_commit_sha": "333b3cc2748916fcdc3086c693f7683e9d1819fe"
     }
   ]
 }
