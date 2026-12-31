@@ -58,10 +58,10 @@ test("registered releases pin per-store D1 history and refuse a return to an unt
   console.log.mock.resetCalls();
   const [preview,peer]=await run(false);
   const versions=console.log.mock.calls.map(call=>call.arguments).filter(args=>args[1]==="D1 version");
-  assert.deepEqual(versions.find(args=>args[0]===base.target.worker),[base.target.worker,"D1 version",2,"pending","none"]);
-  assert.deepEqual(versions.find(args=>args[0]===one.target.worker),[one.target.worker,"D1 version",0,"pending","1,2"]);
-  assert.equal(preview.ledger.version,2);
-  assert.deepEqual(preview.ledger.applied.map(r=>r.outcome),["applied","applied"]);
+  assert.deepEqual(versions.find(args=>args[0]===base.target.worker),[base.target.worker,"D1 version",3,"pending","none"]);
+  assert.deepEqual(versions.find(args=>args[0]===one.target.worker),[one.target.worker,"D1 version",0,"pending","1,2,3"]);
+  assert.equal(preview.ledger.version,3);
+  assert.deepEqual(preview.ledger.applied.map(r=>r.outcome),["applied","applied","applied"]);
   assert.equal(peer.ledger,undefined);
   assert.equal(preview.status,"planned");
   assert.equal(peer.status,"current");
@@ -74,7 +74,7 @@ test("registered releases pin per-store D1 history and refuse a return to an unt
   assert.equal(one.data.resources.releaseD1,undefined);
   assert.equal((await run())[0].status,"current");
   const before=writes.length;
-  base.db.exec("DROP TABLE relationship_receipts; DROP TABLE relationship_events; DROP TABLE relationship_records; "+
+  base.db.exec("DROP TABLE initiative_version_records; DROP TABLE relationship_receipts; DROP TABLE relationship_events; DROP TABLE relationship_records; "+
     "DROP TABLE relationship_migrations; DROP TABLE relationship_settings");
   await assert.rejects(run(),/Installed D1 history/);
   assert.equal(writes.length,before);

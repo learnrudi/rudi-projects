@@ -19,6 +19,16 @@ if(cloudflareProject&&document.body.dataset.activity==="enabled"&&plan){
   if(location.hash==="#activity")openHistory();
 }
 
+function versionEvent({action,number,restore,automatic,source,proposalId}){
+  if(action==="suggest")return "Agent suggested a milestone for V"+number;
+  if(action==="decline")return "Declined a milestone suggestion";
+  if(action==="approve"||proposalId)return "Approved a milestone for V"+number;
+  if(action==="name")return "Named V"+number;
+  if(action==="trash")return number?"Moved versions through V"+number+" to Trash":"Recovered versions from Trash";
+  if(automatic)return "Saved V"+number+" automatically · "+source;
+  return restore?"Restored V"+restore+" as V"+number:"Saved V"+number;
+}
+
 function activityItem(root,{saved_at,details,revision}){
   const row=add(root,"div","managerRow");
   if(details.kind==="agent"&&details.event){
@@ -30,7 +40,8 @@ function activityItem(root,{saved_at,details,revision}){
     return;
   }
   const merge=details.kind==="merge";
-  const title=details.progress?"Codex · "+details.progress.summary:merge?"#"+details.number+" · "+details.title:
+  const title=details.kind==="version"?versionEvent(details):
+    details.progress?"Codex · "+details.progress.summary:merge?"#"+details.number+" · "+details.title:
     details.kind==="edit"?"Plan saved by "+details.role:
     details.kind==="create"?"Plan saved online":
     details.kind==="connect"?"Connected "+details.repo+" · "+details.branch:

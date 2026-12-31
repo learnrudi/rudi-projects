@@ -22,7 +22,7 @@ Existing unenrolled imports keep their behavior.
 
 ## Verify the exact Owner candidate
 
-The earlier 0.9.52 measurements below are historical. The 0.9.57 candidate integrates the 0.9.54 Owner changes from main and requires a fresh review and explicit approval before changing any trusted build.
+The earlier 0.9.52 measurements below are historical. The 0.9.57 candidate integrates the 0.9.54 Owner changes from main, version history and automatic checkpoints and requires a fresh review and explicit approval before changing any trusted build.
 
 The original review used Git revision
 `16ce1fd47c0a1183ae58a6c8f4dba9e2d0346d56` plus the activity changes.
@@ -55,7 +55,7 @@ Seven changed inputs reach the Owner bundle. Paths below are relative to
 | `agent-store.mjs` | Live enrollment, membership, deduplication, receipt visibility and rejection of a conflicting task ID |
 
 The local CLI contract remains at 68 tools. Owner discovery increases from
-55 to 57 tools, with 36 reads or previews and 21 writes. Evidence remains
+56 to 58 tools, with 36 reads or previews and 22 writes. Evidence remains
 an unverified report until the supervisor checks the actual artifact and
 acceptance criteria. Human intent cannot be established from an outcome key.
 

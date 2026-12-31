@@ -1,9 +1,12 @@
+import {proposeMilestone} from "../version-proposals.mjs";
+import {checkpointBatch,noCheckpoint,structuralChange} from "../version-checkpoints.mjs";
 import {checkSpecialist} from "./specialist-search.mjs";
 import {prepareRename} from "./agent-rename.mjs";
 import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
 import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
 import {businessUnits,prepareUnit} from "./owner-units.mjs";
+import {accountGuard,currentVersion,guardVersion,versionScope} from "./owner-versions.mjs";
 import {readPortfolio} from "./portfolio.mjs";
 import {statusEvent} from "../initiative-status.mjs";
 import {proofGuard} from "./owner-identity.mjs";
@@ -66,7 +69,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   const primary=()=>env.DB.withSession("first-primary");
   async function read(name,args){
     if(name==="workspace_context")return {workspace:"RUDI Workspace",synthetic:false,readOnly:false,
-      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?[...outreachWrites,"documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply","log_activity"]:[])]};
+      scope:"Selected portfolio with current tab access. Content edits require writable=true. In RUDI check canChangeStatus and canAssignBusinessUnit separately.",writes:[...mutations.map(([name])=>name).filter(n=>rudi||!["initiatives_section","initiatives_propose_version","tasks_prerequisite",...contentWrites].includes(n)),...(rudi?[...outreachWrites,"documents_save"]:[]),...workflowTools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),"workforce_apply",...(!env.ORGANIZATION?["business_units_apply","directory_merge_apply","workforce_manage_apply","log_activity"]:[])]};
     if(name==="tasks_prerequisites")return prerequisiteReport(primary(),email,args);
     if(name==="business_units_list")return businessUnits(primary(),email,args,rudi?portfolioOwner:scope);
     if(name==="directory_list")return directoryList(primary(),email,args);
@@ -76,20 +79,27 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   // A stable request key is scoped to this owner and this initiative. The immutable
   // activity receipt also binds the normalized arguments, including the original revision.
   async function write(name,args){
-    const {requestId,preview,...changes}=args;
+    const {requestId,preview,expectedVersion,...changes}=args;
+    const pinned=expectedVersion!==undefined;
+    if(pinned&&(!rudi||source!=="Workspace MCP"||name==="initiatives_create"))return unavailable;
     const outreach=outreachWrites.includes(name);
     if(outreach&&(!rudi||source!=="Workspace MCP"))return unavailable;
     const create=name==="initiatives_create";
     const metadata=rudi&&metadataOnly(name,changes);
     const taskWrite=rudi&&name==="tasks_save";
-    const access=(metadata?portfolioOwner:scope)+(taskWrite?taskAccess(args.activityOutcome):"");
-    // The UPDATE checks the identity proof at the outer mutation. Repeat
-    // it on reads that can return a preview or an earlier receipt.
-    const readAccess=access+(taskWrite?proof.sql:"");
-    const readers=taskWrite?[email,...proof.values]:[email];
+    const ownerWrite=rudi&&source==="Workspace MCP";
+    const access=(metadata?portfolioOwner:scope)+(ownerWrite?accountGuard:"")+
+      (taskWrite?taskAccess(args.activityOutcome):"");
+    // Previews and retries require the same live proof as the guarded update.
+    const verify=ownerWrite||taskWrite;
+    const readAccess=access+(verify?proof.sql:"");
+    const readers=verify?[email,...proof.values]:[email];
     const one=columns+"p.document"+readAccess;
-    const key=(source==="Workspace MCP"?"mcp:":"directory:")+await hash([email,requestId]);
-    const fingerprint=await hash([name,changes]);
+    const suggest=name==="initiatives_propose_version";
+    if(suggest&&!pinned)return unavailable;
+    const prefix=suggest?"version-meta:suggest:":source==="Workspace MCP"?"mcp:":"directory:";
+    const key=prefix+await hash([email,requestId]);
+    const fingerprint=await hash(pinned?[name,changes,expectedVersion]:[name,changes]);
     const slug=create?"w-"+await hash(["mcp",email,requestId]):undefined;
     const lookup=()=>primary().prepare(one+(create?" AND p.slug=?":" AND i.plan_uuid=?"))
       .bind(...readers,create?slug:args.id).first();
@@ -97,11 +107,14 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       if(!row)return;
       // A receipt cannot outlive the current tab and capability grants.
       if(outreach&&!allowedOutreach(JSON.parse(row.document),name))return unavailable;
-      const event=await primary().prepare("SELECT details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+readAccess+")")
+      // An exact retry can outlive its version, never the owner's current access.
+      const replay=readAccess+(pinned?versionScope:"");
+      const event=await primary().prepare("SELECT id,details,revision AS applied FROM plan_activity WHERE project=? AND event_key=? AND project IN (SELECT p.slug"+replay+")")
         .bind(row.slug,key,...readers).first();
       if(!event)return;
       const details=JSON.parse(event.details);
       if(details.fingerprint!==fingerprint)return conflict;
+      if(suggest)return {id:row.id,revision:row.revision,duplicate:true,proposed:true,proposalId:event.id,number:details.number};
       return {id:row.id,revision:row.revision,appliedRevision:event.applied,taskId:details.taskId,...contentReceipt(details),duplicate:true};
     };
     const row=await lookup();
@@ -111,6 +124,11 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     }
     if(!create&&!row)return unavailable;
     if(create?!!row:row.revision!==args.revision)return conflict;
+    if(pinned){
+      const context=await currentVersion(primary(),email,row);
+      if(context?.latestVersion!==expectedVersion)return conflict;
+    }
+    if(suggest)return proposeMilestone(primary(),actor,row,args,{key,fingerprint},proof);
     const rename=name==="teams_member_save"&&changes.profileId&&changes.previous!==undefined;
     if(rename&&(!rudi||source!=="Workspace MCP"||changes.distinctProfile!==undefined))return unavailable;
     const reuse=name==="teams_member_save"&&!rename&&changes.profileId;
@@ -197,8 +215,12 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     }
     if(preview&&outreach)return {preview:true,id:row.id,revision:row.revision,action:name,fields:change.fields,
       recordId:changes.prospectId??changes.prospect?.id??changes.sequence?.id};
-    if(preview)return {preview:true,rename:change.rename,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
-      ...(name==="initiatives_section"?{sections:JSON.parse(document).sections}:{}),
+    if(preview&&rudi&&!create&&!metadata){
+      const checkpoint=structuralChange(JSON.parse(row.document),JSON.parse(document));
+      if(checkpoint&&await currentVersion(primary(),email,row))details.checkpoint=checkpoint;
+    }
+    if(preview)return {preview:true,checkpoint:details.checkpoint,rename:change.rename,reusedProfiles:intake?.bindings,dependencies,...unit.preview,id:row?.id,revision:row?.revision,action:name,fields:details.fields,
+      ...(name==="initiatives_section"||changes.sectionEdits?{sections:JSON.parse(document).sections}:{}),
       parentId:changes.task?.parentId,appendsComment:changes.task?.comment?true:undefined,
       changes:details.changes,name:JSON.parse(document).name,memberName,assignee:changes.task?.assignee};
     if((external||name==="tasks_document")&&row.document===document)
@@ -223,9 +245,12 @@ export function ownerStore(env,actor,source="Workspace MCP"){
         :newTask?" AND NOT "+enrolled:"";
       const outcomeKeys=args.activityOutcome?Array(3).fill(args.activityOutcome):[];
       const content=metadata?"":"document=?,";
+      const versions=!metadata&&rudi&&source==="Workspace MCP"?
+        await checkpointBatch(db,email,row,document,revision,"Workspace MCP"):noCheckpoint;
       statements.push(db.prepare(`UPDATE projects SET ${content}revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+outcomeGuard+enrollmentGuard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
-        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...outcomeKeys,args.id,...proof.values,...unit.values));
+        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+outcomeGuard+enrollmentGuard+(pinned?guardVersion:"")+" AND i.plan_uuid=?)"+proof.sql+unit.sql+versions.sql)
+        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...outcomeKeys,...(pinned?[expectedVersion]:[]),args.id,...proof.values,...unit.values,...versions.values));
+      statements.push(...versions.statements);
     }
     if(rename)statements.push(change.after(revision));
     if(intake)statements.push(...intakeBindings(db,email,slug??row.slug,revision,intake.bindings));

@@ -5,7 +5,7 @@ import {holdKey,readyKey,servingEpoch} from "./recovery-gate.mjs";
 import {inventory,archiveFiles,verifyFiles} from "./recovery-files.mjs";
 import {permissions,reconcile} from "./recovery-access.mjs";
 import {relationshipInventory} from "./relationships-inventory.mjs";
-import {inspectD1SchemaStatus} from "./schema-upgrades.mjs";
+import {inspectD1SchemaStatus,recoverySchemaReady} from "./schema-upgrades.mjs";
 
 const encode=s=>new TextEncoder().encode(s);
 const decode=b=>new TextDecoder().decode(b);
@@ -75,7 +75,7 @@ export async function verifyRetainedCopy(io,receipt,approved,manifest,bytes){
   const {project,record,digest}=approved;
   const plan=target.projects.find(p=>p.slug===project);
   const file=target.files.find(f=>f.key===fileKey(project,digest)&&f.digest===digest);
-  if(!plan||!file||!(await inspectD1SchemaStatus(io.query,io.organization,io.client)).ready)
+  if(!plan||!file||!recoverySchemaReady(await inspectD1SchemaStatus(io.query,io.organization,io.client)))
     throw Error("Unverified recovery copy destination");
   const base=io.organization==="rudi"&&io.client==="rudi";
   const [row]=await io.query("SELECT revision,document FROM projects WHERE slug=? AND client IN (?,?)",

@@ -4,11 +4,12 @@ import {generateKeyPair,exportJWK,SignJWT} from "jose";
 import {Miniflare,convertV4MiniflareOptions,Response} from "miniflare";
 import {workerBundle} from "./bundle.mjs";
 import {sampleOrigin,sampleOwner} from "./sandbox.mjs";
+import {seedVersions} from "./versions-example.mjs";
 import {schema,seed} from "./stage-data.mjs";
 
 const issuer="https://local.cloudflareaccess.com";
 const audience="local-example";
-export async function simulator(directory,extra={}){
+export async function simulator(directory,extra={},versions=false){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"sample",alg:"RS256",use:"sig"};
   const mf=new Miniflare(convertV4MiniflareOptions({
@@ -25,6 +26,7 @@ export async function simulator(directory,extra={}){
     const db=await mf.getD1Database("STAGE_DB");
     for(const statement of schema())await db.prepare(statement).run();
     await seed((sql,args)=>db.prepare(sql).bind(...args).run());
+    if(versions&&!directory)await seedVersions(db);
     const token=(email=sampleOwner,aud=audience)=>new SignJWT({email,sub:email,type:"app",iss:issuer,aud:[aud]})
       .setIssuedAt().setExpirationTime("2m").setProtectedHeader({kid:"sample",alg:"RS256"}).sign(privateKey);
     return {mf,token,db};
@@ -55,8 +57,8 @@ async function relay({mf,token},req,res){
   res.end(Buffer.from(await response.arrayBuffer()));
 }
 
-export async function localServer(port=0,directory){
-  const worker=await simulator(directory);
+export async function localServer(port=0,directory,versions=false){
+  const worker=await simulator(directory,{},versions);
   const http=createServer((req,res)=>relay(worker,req,res).catch(()=>{res.statusCode=500;res.end()}));
   http.once("close",()=>worker.mf.dispose());
   await new Promise((resolve,reject)=>http.once("error",reject).listen(port,"127.0.0.1",resolve))
@@ -66,7 +68,9 @@ export async function localServer(port=0,directory){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const port=Number(process.env.PORT??8787);
-  const http=await localServer(port,fileURLToPath(new URL("../.wrangler/workspace",import.meta.url)));
+  const versions=process.argv.includes("--versions");
+  const directory=versions?undefined:fileURLToPath(new URL("../.wrangler/workspace",import.meta.url));
+  const http=await localServer(port,directory,versions);
   console.log("Local sample workspace at http://localhost:"+http.address().port);
   for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>http.close());
 }

@@ -122,7 +122,7 @@ async function review(state,requireOrigin=false){
   const {migration,context,checked,receipts,key,epoch,lease,deployment}=state;
   const schema=await migration.inspect();
   const {version,proof:schemaProof}=schema;
-  if(![0,1,2].includes(version)||schema.pending.some(step=>step.id>2))throw Error("Unexpected migration version");
+  if(![0,1,2].includes(version))throw Error("Unexpected migration version");
   await verifyDisabled(context.query,version);
   const source=await verifySource(context,checked,version);
   const legacy=await legacyFingerprint(context);
@@ -136,9 +136,10 @@ async function review(state,requireOrigin=false){
       throw Error("Mismatched completion receipt");
     await verifyPost(context,post.point);
   }
-  const pending=schema.pending.map(row=>row.id);
+  const selected=schema.pending.filter(step=>step.id<=relationshipSchemaVersion);
+  const pending=selected.map(row=>row.id);
   if((await migration.inspect()).proof!==schemaProof)throw Error("Schema changed during review");
-  const steps=[...schema.applied,...schema.pending].map(({id,checksum})=>({id,checksum}));
+  const steps=[...schema.applied,...selected].map(({id,checksum})=>({id,checksum}));
   return {version,pending,steps,schemaProof,origin,complete:post!==null,
     proof:evidenceHash(["rudi-relationships-v2",key,origin,schemaProof,post])};
 }

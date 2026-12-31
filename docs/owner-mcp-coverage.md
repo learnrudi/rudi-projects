@@ -3,15 +3,23 @@
 Owner Worker 0.9.57 adds two [activity tools](agent-activity.md) for enrolled
 RUDI initiatives. Use `activity_list` for recent events and `log_activity` for
 one safe report. New supervised work uses `tasks_save.activityOutcome`.
-On this build there are 57 tools, including 21 writes. The installed local
+On this build there are 58 tools, including 22 writes. The installed local
 stack and other organizations keep their existing contracts.
 
-Owner Worker 0.9.51 exposes 55 tools. All 34 preferred local MCP
+All 34 preferred local MCP
 names have hosted counterparts, including [outreach and analytics](remote-mcp.md#rudi-outreach-and-analytics).
 The other 34 local names are compatibility aliases. For example,
 `projects_prospect` and `outreach_prospect` select the same local action.
 Hosted actions use explicit organization scope, hosted IDs and the current
 owner's permissions. The CLI's folder commands and HTML export stay local.
+
+The local build adds `initiatives_propose_version` for owner review and
+`sectionEdits` on `initiatives_update` for one grouped structural save.
+Approval and decline stay in the owner web editor.
+
+Owner Worker 0.9.55 adds [version context](remote-mcp.md#initiative-versions)
+on eligible RUDI reads. Supported edits can check the latest saved version
+alongside the live revision. It adds no new tool or historical write path.
 
 Owner Worker 0.9.42 adds selected Settings labels on exact task reads and
 source relationships on authorized Library reads. The 54 tools, write

@@ -1,0 +1,90 @@
+.versionReport .managerStatus {margin:0 0 12px;font-size:14px;color:var(--ink)}
+.versionReport .editor {margin-top:10px}
+.versionReport .managerControls.wide {grid-column:1/-1}
+.versionReport .editField {min-width:0}
+.versionReport .editField select {max-width:100%;text-overflow:ellipsis}
+@media(max-width:480px) {
+  .versionReport .editField {grid-column:1/-1}
+}
+.versionChange {padding:10px 0;border-bottom:1px solid var(--line)}
+.versionText,.versionDelta {font-size:14px;line-height:1.5;white-space:pre-wrap}
+.versionText {width:100%}
+.versionChange summary {cursor:pointer;font-weight:550;font-size:14px}
+.versionChange[open] summary {margin-bottom:6px}
+.versionDelta {margin:8px 0 2px}
+.versionDelta strong {display:block;font-size:13px}
+.versionOld {color:var(--sub)}
+.versionNew {color:var(--deep-teal)}
+@media (pointer:coarse) {
+  .versionReport :is(button,summary) {min-height:44px}
+  .versionChange summary {line-height:1.6;padding-top:10px}
+}
+
+header h1:has(.versionHistoryButton) {display:flex;align-items:center;gap:4px}
+.versionHistoryButton,.historyIcon {
+  display:grid;place-items:center;flex:none;border-radius:var(--control-radius);
+  width:var(--control-compact);height:var(--control-compact);color:var(--sub)
+}
+.versionHistoryButton[aria-expanded=true] {color:var(--action)}
+.versionHistoryButton:hover,.historyIcon:is(:hover,[aria-expanded=true]) {background:var(--wash);color:var(--action)}
+.branded header .versionHistoryButton {color:var(--brand-foreground)}
+.branded header .versionHistoryButton:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
+:is(.versionHistoryButton,.versionHistory button):focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+.branded header .versionHistoryButton:focus-visible {outline-color:currentColor}
+
+.historyPreview {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;grid-row:3;grid-column:1/-1;
+  min-width:0;padding:2px 0;border-bottom:1px solid var(--line);font-size:var(--label-size)
+}
+.historyPreview strong {white-space:normal;overflow-wrap:anywhere;font-weight:550}
+.historyPreview .viewAction {flex:none}
+body.historyOpen {--history-width:304px}
+.versionHistory {
+  position:fixed;inset:0 0 0 auto;z-index:40;background:var(--paper);color:var(--ink);width:min(var(--history-width),100vw);
+  display:flex;flex-direction:column;gap:12px;padding:16px;border-left:1px solid var(--line);font-size:var(--value-size)
+}
+/* Only the programmatic entry point is quiet. Tab stops keep their focus rings. */
+.versionHistory:focus {outline:none}
+.versionHistory[hidden],.historyMenu[hidden],.historyFooter:empty,.historyStatus:empty,.versionReport .managerStatus:empty {display:none}
+.historyTop,.historyTime {display:flex;align-items:center;gap:8px}
+.historyTop {justify-content:space-between}
+.historyTop h2 {font-size:18px;font-weight:600;margin:0}
+.versionHistory .historyFilter {font-family:inherit;color:inherit;cursor:pointer}
+.historyList {overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;margin:0 -4px;padding:0 4px}
+.historyList h3 {font-size:var(--label-size);font-weight:550;margin:4px 0 8px;color:var(--sub)}
+.historyRow {border-radius:var(--control-radius);display:flex;align-items:flex-start;margin-bottom:4px}
+.historyRow:hover {background:var(--wash)}
+.historyRow:has([aria-current=true]) {background:var(--active-wash)}
+.historyRow .historyIcon {margin:6px 4px 0 0}
+.historyRow .historyIcon svg {stroke-width:3}
+.historyEntry {
+  display:grid;flex:1;text-align:left;gap:2px;min-width:0;padding:10px 0 10px 12px;line-height:1.4;white-space:normal;
+  overflow-wrap:anywhere;border-radius:var(--control-radius)
+}
+.historyTime strong {font-weight:600;font-variant-numeric:tabular-nums}
+.historyNumber,.historyActor,.historyName,.historyList p {color:var(--sub);font-size:var(--label-size)}
+.historyNumber,.historyActor {font-size:12px}
+.historyCurrent,.historySuggestionTitle {font-size:var(--label-size);color:var(--action);font-weight:550}
+.historySuggestion {display:grid;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.historySuggestion:empty {display:none}
+.versionHistory .textAction {margin:0;color:var(--action);justify-self:start}
+.historySuggestion strong {line-height:1.35;font-weight:600}
+.historyFooter {text-align:center}
+.historyStatus {color:#993631;font-size:var(--label-size)}
+.historyMenu {
+  position:fixed;right:20px;background:var(--paper);border:1px solid var(--line);box-shadow:0 4px 16px #0f11151a;
+  padding:4px 0;max-height:calc(100dvh - 24px);overflow:auto;border-radius:var(--control-radius);width:min(264px,calc(100vw - 32px))
+}
+.historyMenu button {display:block;width:100%;text-align:left;padding:6px 12px;min-height:var(--control-primary)}
+.historyMenu button:is(:hover,:focus-visible) {background:var(--wash)}
+.historyMenu button[aria-label="Compare versions"] {border-top:1px solid var(--line)}
+.versionHistory[aria-busy] {cursor:progress}
+@media screen and (min-width:1000px) {
+  body.historyOpen {padding-right:var(--history-width)}
+}
+@media screen and (max-width:999px) {
+  .versionHistory {box-shadow:0 0 0 100vw #0f111540}
+}
+@media print {
+  .versionHistory,.versionHistoryButton,.historyPreview button {display:none}
+}

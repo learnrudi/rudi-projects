@@ -117,6 +117,8 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if((args.sectionEdits||key==="initiatives_propose_version")&&(organization!=="rudi"||env.ORGANIZATION))return denied;
+    if(args.expectedVersion!==undefined&&organization&&organization!=="rudi")return denied;
     if(key==="log_activity"||key==="activity_list"){
       if(!actor||organization!==base.id||env.ORGANIZATION||actor.email!==env.MCP_OWNER)return denied;
       const action=write?logActivity:activityList;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {upgradeD1Schema} from "../schema-upgrades.mjs";
 import {identityFixture} from "../identity-fixture.mjs";
 import {owner} from "../mcp-fixture.mjs";
 import {ownerStore} from "../remote-mcp/owner-store.mjs";
@@ -26,6 +27,34 @@ async function setup(t){
   const review=input=>ownerActivity(env,{email:owner},input);
   return {a,b,db,env,scope,slug,plan,review};
 }
+
+test("enrolled activity respects checkpoint pins, retries and completion evidence together",async t=>{
+  const {a,b,scope,plan,db}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  await a.read("log_activity",{...scope,event});
+  const edit={...scope,revision:plan.revision,expectedVersion:0,requestId:"change-scope",objective:"Create the export"};
+  assert.ok((await a.read("initiatives_update",{...edit,preview:true})).checkpoint);
+  const saved=await a.read("initiatives_update",edit);
+  const current=await b.read("initiatives_read",scope);
+  assert.equal(current.versionContext.latestVersion,2);
+  const create={...scope,revision:saved.revision,requestId:"first-export",task:{name:"Export",start:"2027-04-01"},
+    activityOutcome:event.outcomeId,expectedVersion:2};
+  assert.ok((await b.call("tasks_save",{...create,expectedVersion:0})).isError);
+  const first=await b.read("tasks_save",create);
+  assert.equal((await a.read("tasks_save",create)).taskId,first.taskId);
+  // The first task introduced the plan's first section, so the pin advanced.
+  const latest=(await b.read("initiatives_read",scope)).versionContext.latestVersion;
+  assert.equal(latest,3);
+  const finish={...scope,revision:first.revision,requestId:"finish-export",expectedVersion:latest,
+    task:{id:first.taskId,status:"Done"}};
+  assert.ok((await b.call("tasks_save",finish)).isError);
+  const proof={...finish,task:{...finish.task,appendNote:"Verified the exported rows."}};
+  assert.ok((await b.call("tasks_save",{...proof,expectedVersion:2})).isError);
+  assert.ok((await a.read("tasks_save",proof)).revision);
+  assert.equal((await b.read("initiatives_read",scope)).versionContext.latestVersion,latest);
+  assert.equal((await b.read("activity_list",scope)).items[0].linkedTask,first.taskId);
+  assert.equal((await a.read("tasks_list",scope)).total,1);
+});
 
 test("two clients, one revision-independent activity stream and one task per request",async t=>{
   const {a,b,scope,plan}=await setup(t);

@@ -16,7 +16,8 @@ function allowed(path,method){
   if(!plan)return false;
   if(!plan[1])return true;
   if(method==="GET"&&/^\/preview\/[1-3](?:\/draft\/[01]+(?:\/[0-9-]{3,480})?)?$/.test(plan[1]))return true;
-  return method==="POST"?["/uploads","/workflows"].includes(plan[1]):/^\/(activity|files|permissions)(\/[\w-]+)?$/.test(plan[1]);
+  if(method==="GET"&&/^\/versions\/[1-9]\d{0,8}$/.test(plan[1]))return true;
+  return method==="POST"?["/uploads","/workflows","/versions"].includes(plan[1]):/^\/(activity|files|permissions)(\/[\w-]+)?$/.test(plan[1]);
 }
 
 // Build a fresh environment. No mail, integrations, public delivery, automation or production bindings.

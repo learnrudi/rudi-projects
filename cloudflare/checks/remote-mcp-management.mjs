@@ -25,8 +25,11 @@ test("a cached Owner client can compare its fields to the active server without 
   assert.ok(fields.initiatives_analytics.includes("id"));
   for(const name of ["outreach_prospects","outreach_sequences","outreach_pipeline"])assert.ok(fields[name].includes("recordId"));
   assert.deepEqual(fields.tasks_save.kinds,tools.get("tasks_save").task.properties.kind.enum);
+  assert.ok(fields.tasks_save.fields.includes("expectedVersion"));
   assert.ok(fields.initiatives_report.includes("detail"));
   assert.ok(fields.initiatives_section.includes("previous"));
+  assert.ok(fields.initiatives_update.includes("sectionEdits"));
+  assert.ok(fields.initiatives_propose_version.includes("reason"));
   assert.ok(fields.tasks_prerequisites.includes("taskId"));
   assert.deepEqual(fields.runs_update.actions,tools.get("runs_update").action.enum);
   assert.ok(fields.runs_update.actions.includes("promote"));

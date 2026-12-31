@@ -18,7 +18,8 @@ import {checksum,decompose,hydrate,storeFiles} from "./storage.mjs";
 const client="rudi-online";
 const encoder=new TextEncoder();
 
-async function create(env,actor,input){
+// source is an internal, revision-bound version copy guard, never request data.
+export async function create(env,actor,input,source){
   if(!canCreate(env,actor))return denied();
   const fresh=input.action==="clientProject";
   const filed=fresh||input.clientId!==undefined;
@@ -30,9 +31,9 @@ async function create(env,actor,input){
     // Compare the same normalized member fields returned by hydrate on first save and retry.
     plan=validatePlan(fresh?createPlan(input.name,input.month):input.plan);
     // A retry of the same snapshot opens its existing plan without overwriting later edits.
-    const scope=target?[input.clientId,fresh?input.requestId:"import"]:[];
+    const scope=source?["version-copy",source.key]:target?[input.clientId,fresh?input.requestId:"import"]:[];
     // Keep the pre-manager idempotency key for retried client requests.
-    const identity=fresh?{...plan,team:[]}:plan;
+    const identity=fresh?{...plan,team:[]}:source?source.copyIdentity(plan):plan;
     const digest=await checksum(encoder.encode(JSON.stringify([actor.email,identity,...scope])));
     slug="w-"+digest;
     ({document,files}=await decompose(plan,slug,plan.type));
@@ -56,8 +57,8 @@ async function create(env,actor,input){
     const created=appendEvents(slug,rev,[{key:"create:"+rev,details:{kind:"create"}}]);
     const statements=[
       db.prepare(`INSERT INTO projects(slug,client,revision,document,active,edited_by,edited_at)
-        SELECT ?,?,?,?,1,?,? WHERE ${target?clientExists:"1"} ON CONFLICT(slug) DO NOTHING`)
-        .bind(slug,client,rev,document,actor.sub,stamp,...(target??[])),
+        SELECT ?,?,?,?,1,?,? WHERE ${source?.sql??(target?clientExists:"1")} ON CONFLICT(slug) DO NOTHING`)
+        .bind(slug,client,rev,document,actor.sub,stamp,...(source?.values??target??[])),
       db.prepare(`INSERT INTO members(project,email,role,enabled)
         SELECT slug,?,'owner',1 FROM projects WHERE slug=? AND client=? AND revision=?`)
         .bind(actor.email,slug,client,rev),
@@ -72,9 +73,10 @@ async function create(env,actor,input){
     saved=await lookup();
   }
   if(target&&saved?.clientId!==input.clientId)return clientConflict();
-  if(!saved)return result(503);
+  if(!saved)return result(source?409:503);
   const copy=await hydrate(env.FILES,slug,saved.document);
-  const same=JSON.stringify(copy)===JSON.stringify(plan);
+  const same=source?JSON.stringify(source.copyIdentity(copy))===JSON.stringify(source.copyIdentity(plan)):
+    JSON.stringify(copy)===JSON.stringify(plan);
   return result(same?200:409,{slug});
 }
 
