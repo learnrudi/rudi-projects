@@ -1,6 +1,8 @@
 import {failure,probe,normalize,opaqueHex,reorderMs,retentionMs,windowMs} from "./monitor-events.mjs";
 import {incidentMonitor} from "./incident-state.mjs";
 import {firstWrite,transition,deliver,exercise} from "./health-delivery.mjs";
+import {sample,valid,save} from "./health-sample.mjs";
+import {coverage} from "./health-coverage.mjs";
 
 const minute=60_000;
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -14,21 +16,6 @@ function policy(env){
     !["capture","exercise","deliver"].includes(p.mode)||Object.keys(env).some(k=>!allowed.has(k))||
     (p.mode==="capture"&&env.HEALTH_MAIL)||!env.HEALTH_STORE)hold();
   return {...p,root:"health/v1/"+p.deployment+"/"};
-}
-
-function valid(p,version,row,now,source){
-  if(version!==p.version||!row||row.service!=="workspace"||row.release!==p.release||
-     (source===probe&&(row.status!==200||row.route!=="workspace-api")))return;
-  const normalized=normalize(row,source);
-  if(!normalized||normalized.completed>now||normalized.time<p.start||
-     normalized.completed<=now-reorderMs)return;
-  return normalized;
-}
-
-async function save(files,p,row,item){
-  const key=p.root+"events/"+item.completed+"-"+item.reference;
-  const data=JSON.stringify(row);
-  return !!await files.put(key,data,{...firstWrite,customMetadata:{data}});
 }
 
 // Only the production web Worker receives this private RPC binding.
@@ -90,19 +77,6 @@ async function prune(files,p,cutoff){
     }
     if(expired.length)await files.delete(expired);
   }
-}
-
-async function sample(env,p,clock){
-  try{
-    const answer=await env.HEALTH_PROBE.check();
-    if(answer&&(answer.version!==p.version||answer.release!==p.release))return "drift";
-    if(!answer||answer.row?.route!=="workspace-api")return "gap";
-    const row=answer.row;
-    if(row.event!==probe&&(row.event!==failure||row.status<500))return "gap";
-    const item=valid(p,answer.version,row,clock(),row.event);
-    if(!item||!await save(env.HEALTH_STORE,p,row,item))return "gap";
-    return row.event===probe?"healthy":"failed";
-  }catch{return "gap"}
 }
 
 async function settle(files,p,prior,through,cutoff,continuous){
@@ -172,7 +146,7 @@ export async function runHealth(event,env,clock=Date.now){
   const marker=await files.get(p.root+"exercise");
   if(marker&&(await marker.json()).time<=cutoff)await files.delete(p.root+"exercise");
   if(!await files.put(p.root+"ticks/"+tick+"-check","started",firstWrite))return "duplicate";
-  const health=await sample(env,p,clock);
+  const {health,reason}=await sample(env,p,clock);
   const missed=prior?Math.max(0,(tick-prior.tick)/minute-1):0;
   const continuous=health==="healthy"&&!missed&&prior?.version===p.version&&prior.release===p.release;
   const state=await settle(files,p,prior,now-reorderMs,cutoff,continuous);
@@ -182,6 +156,7 @@ export async function runHealth(event,env,clock=Date.now){
   const gaps=gap?(prior?.gaps??0)+1:0;
   const previous=continuous&&prior.health==="healthy"&&prior.mode===p.mode;
   const healthyCount=health==="healthy"?(previous?Math.min(2,(prior.healthyCount??1)+1):1):0;
+  await coverage(state,p,prior,{tick,health,reason,missed,healthyCount},cutoff);
   const status={...state,deployment:p.deployment,version:p.version,release:p.release,tick,health,
     gaps,missed,healthyCount,mode:p.mode};
   if(!await files.put(key,JSON.stringify(status),{onlyIf}))return "superseded";

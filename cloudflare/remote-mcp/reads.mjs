@@ -41,7 +41,10 @@ function report(tasks){
 function libraryItems(view,args){
   const links=new Map();
   if(view.schedule){
+    // Filter links before taskId matching and pagination. The document itself stays visible.
+    const visible=view.summary.role==="owner"?null:new Set(view.tasks.map(task=>task.id));
     for(const {taskId,documentId} of view.documents?.taskLinks??[]){
+      if(visible&&!visible.has(taskId))continue;
       if(!links.has(documentId))links.set(documentId,[]);
       links.get(documentId).push(taskId);
     }

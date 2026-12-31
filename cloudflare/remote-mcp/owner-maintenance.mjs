@@ -8,6 +8,7 @@ import {isDeepStrictEqual as same} from "node:util";
 import {primaryCheckout} from "../portal-home.mjs";
 import {baseStorage} from "./owner-deploy.mjs";
 import {identityBindings,identitySchema,checkPair,checkDedicated} from "./identity-policy.mjs";
+import {sameAccessOwner} from "./owner-same-access.mjs";
 import {releaseOwner} from "./owner-release.mjs";
 
 const baseline={id:"714f9d0a-adce-4e57-a182-ddde957cc09a",
@@ -76,7 +77,6 @@ export async function maintain(operator,policy,mode){
     const text=await writerPin(Object.fromEntries(bindings.map(b=>[b.name,b.text])));
     if(text!==field("MCP_PORTAL_WRITER"))throw Error("Unexpected portal writer binding.");
     bindings.push({type:"plain_text",name:"MCP_PORTAL_WRITER",text});
-    if(mode==="--rollback-maintenance-owner")throw Error("Use the scoped writer rollback.");
   }
   if(mode.endsWith("-outreach-owner")){
     const {configureOutreach}=await import("./outreach-deploy.mjs");
@@ -91,7 +91,8 @@ export async function maintain(operator,policy,mode){
     console.log(ready?"Verified owner setup schema.":"Owner setup schema migration required.");
     return;
   }
-  const checkRelease=["--plan-maintenance-owner","--update-maintenance-owner","--verify-maintenance-owner"].includes(mode);
+  const writerMaintenance=mode.endsWith("-maintenance-owner")&&!!field("MCP_PORTAL_WRITER");
+  const checkRelease=writerMaintenance||["--plan-maintenance-owner","--update-maintenance-owner","--verify-maintenance-owner"].includes(mode);
   if(checkRelease&&!await setupSchema(run))
     throw Error("Check the owner setup migration first.");
   if(mode.endsWith("-directory-owner")){
@@ -101,6 +102,11 @@ export async function maintain(operator,policy,mode){
   }
   if(checkRelease&&!await directorySchema(run))
     throw Error("Check the RUDI directory migration first.");
+  if(mode==="--resume-maintenance-owner"&&!writerMaintenance)throw Error("Expected an enrolled Owner writer.");
+  if(writerMaintenance){
+    const resumeId=mode==="--resume-maintenance-owner"?readFileSync(0,"utf8").trim():undefined;
+    return sameAccessOwner({operator,target,bindings,mode,recheck,resumeId});
+  }
   if(!mode.endsWith("-callback-owner"))return release(mode.replace("-maintenance-","-mcp-"));
   await release("--plan-mcp-owner");
   return callback({api,app:state.app,inspect,apply:mode==="--apply-callback-owner"});

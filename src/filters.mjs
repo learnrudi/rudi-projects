@@ -155,7 +155,7 @@ function populateFilters(){
     empty.selected=unassigned;
   }
   options(workFilters.Status,"All statuses",statuses);
-  if(editing){
+  if(editing&&canManageRetirement()){
     const count=plan.tasks.filter(t=>t.retired).length;
     if(count)add(workFilters.Status,"option","","Show retired ("+count+")").value="retired";
   }

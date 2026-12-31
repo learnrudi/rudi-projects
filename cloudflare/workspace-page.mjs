@@ -19,6 +19,7 @@ async function request(action,fields={}){
   if(res.status===409&&body?.reason==="reviewTeam")return body;
   if(body?.reason==="directoryChanged")throw Error("Check the role and supervisor. Reload Team if the initiative or profile changed.");
   if(body?.reason==="unitChanged")throw Error("The assignment or settings changed. Reload and try again.");
+  if(body?.reason==="retirementChanged")throw Error("The initiative, successor or related work changed. Reload and review again.");
   if(body?.reason==="statusChanged")throw Error("This initiative changed. Reload and check its status before trying again.");
   if(body?.reason==="unitInput")throw Error("Use a valid business unit name or selection.");
   if(body?.reason==="duplicateUnit")throw Error("This business unit already exists.");

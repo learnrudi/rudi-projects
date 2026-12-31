@@ -6241,7 +6241,7 @@ function populateFilters(){
     empty.selected=unassigned;
   }
   options(workFilters.Status,"All statuses",statuses);
-  if(editing){
+  if(editing&&canManageRetirement()){
     const count=plan.tasks.filter(t=>t.retired).length;
     if(count)add(workFilters.Status,"option","","Show retired ("+count+")").value="retired";
   }
@@ -7866,9 +7866,21 @@ function copyFor(source,task,date){
   return {...copy,due:date,owner:source.owner,criteria:source.criteria,link:""};
 }
 
+// Bind page-only exceptions to visible rows once, before a local reorder.
+// A row with no offsets is a saved occurrence that cannot start a new series.
+export function readSeriesLimits(plan,encoded){
+  if(!encoded)return;
+  const start=Date.parse(plan.month+"-01");
+  const limits=new Map(JSON.parse(encoded).map(([i,...days])=>[plan.tasks[i].id,new Set(days)]));
+  return (row,date)=>{
+    const days=limits.get(row.id);
+    return !days||days.size>0&&!days.has((Date.parse(date)-start)/DAY);
+  };
+}
+
 // Old saved roles have a cadence on both the original and its dated copies.
 // Use the same stable IDs so a moved, edited or completed copy always wins.
-function seriesCopies(rows,task,from,through,onCopy){
+function seriesCopies(rows,task,from,through,onCopy,allowCopy){
   const ids=new Set(rows.map(row=>row.id));
   const seeds=new Set(rows.filter(row=>row.cadence).map(row=>row.id.slice(0,65)));
   const extra=[];
@@ -7882,7 +7894,7 @@ function seriesCopies(rows,task,from,through,onCopy){
     for(let date=start;date<=through;date=addDays(date,1)){
       if(repeatDate(row.cadence,date,anchor)){
         const next=copyFor(row,task,date);
-        if(!ids.has(next.id)){
+        if(!ids.has(next.id)&&(!allowCopy||allowCopy(row,date))){
           onCopy?.(row.id,next.id);
           extra.push(next);
           ids.add(next.id);
@@ -7895,7 +7907,7 @@ function seriesCopies(rows,task,from,through,onCopy){
 }
 
 // Copy the selected reference material, never other attachments such as last week's results.
-function recurringTasks(plan,rows,from,through){
+function recurringTasks(plan,rows,from,through,allowCopy){
   const byTask=new Map(),added=[];
   for(const link of plan.library?.taskLinks??[]){
     if(!link.source)continue;
@@ -7904,22 +7916,22 @@ function recurringTasks(plan,rows,from,through){
   }
   const tasks=seriesCopies(rows,true,from,through,(id,taskId)=>{
     for(const link of byTask.get(id)??[])added.push({...link,taskId});
-  });
+  },allowCopy);
   if(tasks===plan.tasks)return plan;
   if(!added.length)return {...plan,tasks};
   return {...plan,tasks,library:{...plan.library,taskLinks:plan.library.taskLinks.concat(added)}};
 }
 
 // Look up one week at a time. Browsing never appends unbounded future rows to storage.
-export function scheduledWeek(plan,week){
+export function scheduledWeek(plan,week,allowCopy){
   if(plan.type!=="role"||!week)return plan;
   const end=addDays(week,6);
-  const next=recurringTasks(plan,plan.tasks,week,end);
+  const next=recurringTasks(plan,plan.tasks,week,end,allowCopy);
   const deliverables=seriesCopies(plan.deliverables,false,week,end);
   return deliverables===plan.deliverables?next:{...next,deliverables};
 }
 
-export function scheduleSeries(plan,key,id,cadence){
+export function scheduleSeries(plan,key,id,cadence,allowCopy){
   if(!cadence)return plan;
   if(plan.type!=="role"||!cadences.has(cadence)||!["tasks","deliverables"].includes(key))
     throw Error("Choose a valid operation schedule.");
@@ -7932,7 +7944,7 @@ export function scheduleSeries(plan,key,id,cadence){
   if(!start||start<first||start>last)throw Error("Choose a date within the operation schedule.");
   const seeded=rows.map(row=>row===source?{...row,cadence,repeatFrom:start}:row);
   // Pre-fill the initial schedule for existing consumers. Later weeks use the same rule.
-  if(task)return recurringTasks(plan,seeded,start,bounds(plan)[1]);
+  if(task)return recurringTasks(plan,seeded,start,bounds(plan)[1],allowCopy);
   return {...plan,[key]:seriesCopies(seeded,false,start,bounds(plan)[1])};
 }
 
@@ -7945,9 +7957,9 @@ export function weekStarts(plan,focus){
   return weeks;
 }
 
-export function roleWindow(plan,week){
+export function roleWindow(plan,week,allowCopy){
   if(plan.type!=="role"||!week)return plan;
-  plan=scheduledWeek(plan,week);
+  plan=scheduledWeek(plan,week,allowCopy);
   const last=addDays(week,6);
   const pending=item=>!item.cadence||item.status!=="Planned";
   // A late completion belongs to one week. Older views retain its last open status.
@@ -11183,6 +11195,8 @@ function drawTaskSources(){
 let chosenWeek;
 let scopedPlan;
 
+let allowTaskCopy;
+
 // Follow local Mondays without changing a week the user explicitly selected.
 let followingWeek=monday(localDay());
 let rolloverTimer;
@@ -11215,7 +11229,7 @@ function selectWeek(value){
 
 // Materialize only the week being edited. A preview, timer or week change never saves a plan.
 function editableWeek(){
-  return scheduledWeek(plan,chosenWeek);
+  return scheduledWeek(plan,chosenWeek,allowTaskCopy);
 }
 function editorWindow(){
   if(plan.type!=="role"){
@@ -11229,7 +11243,7 @@ function editorWindow(){
     const dates=activeTasks(plan.tasks).map(t=>t.start).concat(plan.deliverables.map(d=>d.due)).filter(d=>d&&d>=first).sort();
     chosenWeek=monday(today>=first?today:dates[0]||first);
   }
-  scopedPlan=roleWindow(plan,chosenWeek);
+  scopedPlan=roleWindow(plan,chosenWeek,allowTaskCopy);
   scopedPlan={...scopedPlan,tasks:activeTasks(scopedPlan.tasks)};
   return scopedPlan;
 }
@@ -11569,10 +11583,10 @@ function flowDetail(runId){
     add(head,"small","flowBadge",run.status);
     add(root,"p","flowInput",run.inputLabel+" · "+run.input);
     if(!run.rejected&&run.status!=="Completed")flowNav(bar,run.paused?"Resume run":"Pause run",()=>update(run.paused?"resume":"pause"));
-    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject){
+    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject&&!operationOnly()){
       const project=add(root,"a","overviewLink","Open linked Project · "+run.project.name);
       project.href="/workspace/plans/"+run.project.slug;
-    }else if(!run.project&&run.status==="Completed"&&cloudflareProject){
+    }else if(!run.project&&run.status==="Completed"&&cloudflareProject&&!operationOnly()){
       const form=add(root,"details","flowCard");
       add(form,"summary","","Promote to Project");
       add(form,"p","","Create a private Project with a copy of the work and files. The original request stays here. No one is invited.");
@@ -11649,9 +11663,14 @@ function flowStepCard(root,step,run,update){
 
 // Private work rows share identity and state with the run. Never attach them
 // to the editable plan or to an export, preview or guest schedule.
+function operationOnly(){
+  return onlinePlan&&document.body.dataset.operationOwner==="true"&&
+    previewSession?.hosted&&previewSession.access.role==="viewer"&&!permissionPreview;
+}
 function canSeeRunWork(){
-  return plan.type==="role"&&!previewSession&&!permissionPreview&&
-    (!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
+  if(plan.type!=="role"||permissionPreview)return false;
+  if(operationOnly())return true;
+  return !previewSession&&(!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
 }
 
 function openRequestFile(item,row){
@@ -11821,6 +11840,9 @@ function refreshRunWork(){
 window.addEventListener("focus",refreshRunWork);
 document.addEventListener("visibilitychange",refreshRunWork);
 
+function canManageRetirement(){
+  return !previewSession||previewSession.access.role==="owner";
+}
 function retirementDetails(root,record){
   add(root,"p","reviewText",record.reason);
   add(root,"small","","Retired by "+record.by+" · "+new Date(record.at).toLocaleString());
@@ -11831,13 +11853,13 @@ function retirementDetails(root,record){
   if(record.restoredAt)add(root,"p","","Restored · "+new Date(record.restoredAt).toLocaleString());
 }
 function retirementHistory(root,t){
-  if(!t.retirementHistory)return;
+  if(!canManageRetirement()||!t.retirementHistory)return;
   const history=add(root,"details","discussion");
   add(history,"summary","","Retirement history");
   for(const entry of t.retirementHistory)retirementDetails(history,entry);
 }
 function showRetiredTasks(){
-  if(!isScheduleTab(section)||tabLevel(section)==="hidden")return;
+  if(!canManageRetirement()||!isScheduleTab(section)||tabLevel(section)==="hidden")return;
   showPanel(plan.name,"Retired tasks","These tasks are excluded from active work and progress.",palette[0][0]);
   const search=add(content,"input","taskDocSearch");
   search.type="search";
@@ -11860,6 +11882,7 @@ function showRetiredTasks(){
   search.focus();
 }
 function retiredTask(t){
+  if(!canManageRetirement())return;
   previewTask(t);
   const box=add(content,"section","retirementInfo");
   content.querySelector(".subhead").after(box);
@@ -11873,6 +11896,7 @@ function retiredTask(t){
     "Restore to "+t.status+" with the original dates and assignment.");
 }
 function retireTask(base,t){
+  if(!canManageRetirement())return;
   if(!leaveTask(true))return;
   showPanel(plan.name,"Retire task",t.name,palette[0][0],t.id);
   panel.classList.add("taskReview");
@@ -11992,6 +12016,7 @@ function openPlan() {
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
     if(cloudflareProject&&role!=="owner"){
+      allowTaskCopy=readSeriesLimits(plan,document.body.dataset.seriesLimits);
       const visible=document.body.dataset.visibleTabs?.split(" ");
       previewSession={hosted:true,access:{role,visible}};
       const first=document.body.dataset.openFirst;
@@ -12004,7 +12029,7 @@ function openPlan() {
       storageMessage(permissionPreview+" preview · Read only · "+scope+" · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
+    storageMessage(operationOnly()?"Operation owner · Workflows and runs":cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -12398,7 +12423,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
   const planning=add(form,"div","taskPlanning");
   const priority=mainField("Priority","select",t.priority??"Normal",{choices:taskPriorities.map(p=>[p,p])},planning);
-  if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
+  if(item&&canManageRetirement()){
     const retire=action(planning,"Retire task",()=>retireTask(base,t));
     retire.setAttribute("aria-haspopup","dialog");
   }
@@ -12459,7 +12484,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
     const attached=documents?documents.apply(savedPlan):savedPlan;
-    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value)):attached;
+    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value,allowTaskCopy)):attached;
     const check=canReadProjects()&&planHasPrerequisites(next);
     if(check||documents?.pending())return (async()=>{
       if(check)await checkPrerequisites(next);
@@ -12573,7 +12598,7 @@ function editorControls(start){
   get("startProject").hidden=!start&&!canWrite;
   get("projectSettings").disabled=!!previewSession&&!(isManager()&&tabLevel("overview")==="edit");
   more.hidden=start||!!previewSession;
-  if(previewSession&&!canWrite)get("hint").textContent="View only";
+  if(previewSession&&!canWrite)get("hint").textContent=operationOnly()?"Workflows and runs only":"View only";
   get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;

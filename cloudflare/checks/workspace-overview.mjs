@@ -169,3 +169,82 @@ test("Units use independent revisions and never move, grant or overwrite an init
   await db.prepare("UPDATE projects SET active=0 WHERE slug=?").bind(slug).run();
   assert.equal((await post("assignUnit",{...target,version:restored.units.version,revision:2,assignment:2})).status,409);
 });
+
+test("retirement checks every handoff, access and revision before archiving once",async t=>{
+  const {post,list,slug,db,plan}=await setup(t);
+  const {slug:other}=await (await post("save",{plan:{...plan,name:"Successor"}})).json();
+  const {plans}=await list();
+  const {planRevision}=plans.find(p=>p.slug===slug);
+  const successor={slug:other,revision:plans.find(p=>p.slug===other).planRevision};
+  const fields={slug,planRevision};
+  const before=()=>db.prepare("SELECT slug,document,active FROM projects ORDER BY slug").all().then(r=>r.results);
+  const original=await before();
+  assert.equal((await post("reviewRetirement",fields,staff)).status,403);
+  const review=await (await post("reviewRetirement",fields)).json();
+  assert.deepEqual(review.tasks.map(t=>t.id),plan.tasks.filter(t=>t.status!=="Done").map(t=>t.id));
+  const decisions=review.tasks.map(({id})=>({id,choice:"Transferred",target:id}));
+  const commit=(changes={},who)=>post("retireInitiative",{...fields,reason:"Consolidated",decisions,checked:true,successor,...changes},who);
+  assert.equal((await commit({},staff)).status,403);
+  for(const bad of [{checked:false},{successor:null},{reason:"Completed"},{reason:"Unknown"},{decisions:[]},
+    {decisions:decisions.map(()=>decisions[0])},{successor:{slug,revision:planRevision}},{status:"Done"}])
+    assert.equal((await commit(bad)).status,400);
+  assert.equal((await commit({successor:{...successor,revision:"old"}})).status,409);
+  assert.equal((await commit({decisions:decisions.map(d=>({...d,target:"missing"}))})).status,409);
+  await db.prepare("UPDATE members SET enabled=0 WHERE project=?").bind(other).run();
+  assert.equal((await commit()).status,409);
+  await db.prepare("UPDATE members SET enabled=1 WHERE project=?").bind(other).run();
+  const race=await Promise.all([commit(),commit()]);
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  const archived=(await list()).plans.find(p=>p.slug===slug);
+  assert.equal(archived.status,"Archived");
+  const receipts=await db.prepare("SELECT details FROM plan_activity WHERE details->>'$.lifecycle'='Archived'").all();
+  assert.equal(receipts.results.length,1);
+  assert.deepEqual(JSON.parse(receipts.results[0].details).retirement,{reason:"Consolidated",successor,decisions,checked:true});
+  assert.equal((await post("setInitiativeStatus",{slug,planRevision:archived.planRevision,status:"Automatic"})).status,200);
+  assert.deepEqual(await before(),original);
+});
+
+test("new dependencies or unfinished runs hold retirement after preview",async t=>{
+  const {post,list,slug,db,plan}=await setup(t);
+  const {plans:[{planRevision}]}=await list();
+  const review=async()=> (await post("reviewRetirement",{slug,planRevision})).json();
+  const decisions=(await review()).tasks.map(({id})=>({id,choice:"Deferred"}));
+  const commit=()=>post("retireInitiative",{slug,planRevision,successor:null,reason:"Abandoned",decisions,checked:true});
+  const {slug:other}=await (await post("save",{plan:{...plan,name:"Dependent"}})).json();
+  const ref={workspace:"00000000-0000-4000-8000-000000000001",project:slug.slice(2),task:decisions[0].id};
+  const set=refs=>db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].prerequisites',json(?),'$.tasks[0].status','Planned') WHERE slug=?")
+    .bind(JSON.stringify(refs),other).run();
+  await set([ref]);
+  assert.equal((await review()).dependent,true);
+  assert.equal((await commit()).status,409);
+  await set([]);
+  const record=(v,state)=>db.prepare("INSERT INTO operation_records(project,record,kind,version,document,actor,request_key,fingerprint,action) VALUES(?,'id','run',?,?,'owner',?,'fixture','step')")
+    .bind(slug,v,JSON.stringify({steps:[{state}]}),String(v)).run();
+  await record(1,"Pending");
+  assert.equal((await review()).running,true);
+  assert.equal((await commit()).status,409);
+  await record(2,"Done");
+  assert.equal((await commit()).status,200);
+});
+
+test("guided retirement preserves campaigns and recurring Operations through restore",async t=>{
+  const {post,list}=await setup(t);
+  for(const plan of examplePlans().slice(1)){
+    const {slug}=await (await post("save",{plan})).json();
+    const current=async()=>(await list()).plans.find(p=>p.slug===slug);
+    const before=await current();
+    assert.equal(before.type,plan.type);
+    const fields={slug,planRevision:before.planRevision};
+    const review=await (await post("reviewRetirement",fields)).json();
+    const decisions=review.tasks.map(({id})=>({id,choice:"Deferred"}));
+    const retire=await post("retireInitiative",{...fields,reason:"Abandoned",successor:null,decisions,checked:true});
+    assert.equal(retire.status,200);
+    const archived=await current();
+    assert.equal(archived.status,"Archived");
+    assert.equal((await post("reviewRetirement",{slug,planRevision:archived.planRevision})).status,409);
+    assert.equal((await post("setInitiativeStatus",{slug,planRevision:archived.planRevision,status:"Automatic"})).status,200);
+    const restored=await current();
+    assert.equal(restored.status,before.status);
+    assert.deepEqual(restored.tasks,before.tasks);
+  }
+});

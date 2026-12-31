@@ -1,3 +1,6 @@
+function canManageRetirement(){
+  return !previewSession||previewSession.access.role==="owner";
+}
 function retirementDetails(root,record){
   add(root,"p","reviewText",record.reason);
   add(root,"small","","Retired by "+record.by+" · "+new Date(record.at).toLocaleString());
@@ -8,13 +11,13 @@ function retirementDetails(root,record){
   if(record.restoredAt)add(root,"p","","Restored · "+new Date(record.restoredAt).toLocaleString());
 }
 function retirementHistory(root,t){
-  if(!t.retirementHistory)return;
+  if(!canManageRetirement()||!t.retirementHistory)return;
   const history=add(root,"details","discussion");
   add(history,"summary","","Retirement history");
   for(const entry of t.retirementHistory)retirementDetails(history,entry);
 }
 function showRetiredTasks(){
-  if(!isScheduleTab(section)||tabLevel(section)==="hidden")return;
+  if(!canManageRetirement()||!isScheduleTab(section)||tabLevel(section)==="hidden")return;
   showPanel(plan.name,"Retired tasks","These tasks are excluded from active work and progress.",palette[0][0]);
   const search=add(content,"input","taskDocSearch");
   search.type="search";
@@ -37,6 +40,7 @@ function showRetiredTasks(){
   search.focus();
 }
 function retiredTask(t){
+  if(!canManageRetirement())return;
   previewTask(t);
   const box=add(content,"section","retirementInfo");
   content.querySelector(".subhead").after(box);
@@ -50,6 +54,7 @@ function retiredTask(t){
     "Restore to "+t.status+" with the original dates and assignment.");
 }
 function retireTask(base,t){
+  if(!canManageRetirement())return;
   if(!leaveTask(true))return;
   showPanel(plan.name,"Retire task",t.name,palette[0][0],t.id);
   panel.classList.add("taskReview");

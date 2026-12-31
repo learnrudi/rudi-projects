@@ -1,0 +1,4 @@
+/* The dedicated view spans all runs. Its shell has no schedule or brief. */
+body[data-operation-owner="true"] :is(#period, #weekPicker, #progress, #projectSettings svg, .projectDetails) {
+  display: none;
+}

@@ -1,7 +1,7 @@
 const portfolioTabs={portfolio:"All Initiatives",projects:"Projects",campaigns:"Campaigns",operations:"Operations"};
 const initiativeStates=["Active","Completed","Paused","Archived"];
 
-function statusControl(parent,plan,creator,save){
+function statusControl(parent,plan,creator,save,plans){
   const cell=node(parent,"div",undefined,"planStatus statusLabel "+(plan.status||"unavailable"));
   if(!creator||plan.role!=="owner"||!plan.planRevision||!plan.status){
     node(cell,"span",plan.status||"Status unavailable");
@@ -12,12 +12,18 @@ function statusControl(parent,plan,creator,save){
   const automatic=plan.type!=="role"&&plan.total&&plan.done===plan.total?"Completed":"Active";
   const manual=plan.status==="Paused"||plan.status==="Archived";
   pick.add(new Option(manual?"Restore · "+automatic:automatic,"Automatic"));
-  for(const state of ["Paused","Archived"])pick.add(new Option(state,state));
+  pick.add(new Option("Paused","Paused"));
+  pick.add(new Option(plan.status==="Archived"?"Archived":"Retire initiative…","Archived"));
   const previous=manual?plan.status:"Automatic";
   pick.value=previous;
   pick.title=plan.type==="role"?"An Operation stays active between requests. Pause or archive it here.":"Active and Completed follow task progress. Pause or archive without changing tasks.";
   pick.onchange=async()=>{
     const status=pick.value;
+    if(status==="Archived"){
+      pick.value=previous;
+      pick.focus();
+      return retireInitiative(plan,plans,save);
+    }
     pick.disabled=true;
     const {slug,planRevision}=plan;
     try{
@@ -110,7 +116,7 @@ function planProgress(row,p){
 }
 
 // Keep one assignment control across sizes, including while a save is pending.
-function planRow(list,p,{kind,units,save,creator,lifecycle}){
+function planRow(list,p,{kind,units,save,creator,lifecycle,plans}){
   const row=node(list,"div",undefined,"planRow planGrid");
   row.dataset.slug=p.slug;
   const title=node(row,"div",undefined,"planTitle");
@@ -118,7 +124,7 @@ function planRow(list,p,{kind,units,save,creator,lifecycle}){
   const type=p.type==="role"?"Operation":p.type==="project"?"Project":"Campaign";
   if(lifecycle)node(title,"span",kind?labels[p.role]:type+" · "+labels[p.role],"planContext");
   const meta=node(row,"div",undefined,"planMeta");
-  if(lifecycle)statusControl(meta,p,creator,save);
+  if(lifecycle)statusControl(meta,p,creator,save,plans);
   if(!kind)detail(meta,"Type",type,"planType");
   const finish=detail(meta,"Finish",p.scheduleVisible?dayLabel(p.finish):"—","finish");
   if(p.scheduleVisible&&p.finish)finish.classList.add("dated");
@@ -316,7 +322,7 @@ function portfolio(plans,page,creator,units,options,save,selected,redraw,value){
     const isList=!views||views.pick.value==="list";
     rows.replaceChildren();
     if(isList){
-      for(const p of matches)planRow(rows,p,{kind,units,save,creator,lifecycle});
+      for(const p of matches)planRow(rows,p,{kind,units,save,creator,lifecycle,plans});
     }else if(matches.length)views.render(rows,matches,!!(query||unit||kind||chosen!=="Current"));
     const criteria=[];
     if(chosen!=="Current")criteria.push(chosen==="All"?"All statuses":chosen);
