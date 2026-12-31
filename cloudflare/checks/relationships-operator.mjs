@@ -5,8 +5,8 @@ import {holdKey,readyKey} from "../recovery-gate.mjs";
 import {clientIdentitySQL} from "../remote-mcp/outreach-schema.mjs";
 import {relationshipUpgrade} from "../relationships-operator.mjs";
 
-async function setup(t){
-  const {db,bucket,dispose}=await fixture();
+async function setup(t,options){
+  const {db,bucket,dispose}=await fixture(undefined,options);
   t.after(dispose);
   await db.prepare("INSERT INTO projects(slug,client,revision,document,active) VALUES('same','rudi-online','v1','{}',1)").run();
   await db.prepare("INSERT INTO members VALUES('same',?,'owner',1)").bind(owner).run();
@@ -50,7 +50,8 @@ test("operator preview is read only, tied to one storage pair and requires drain
 });
 
 test("operator stops before installation on foreign client data, lost registration or a recovery hold",async t=>{
-  const {run,count,bucket,db,live,approved}=await setup(t);
+  // Exercise identity drift on a customer store without a base-only pilot schema.
+  const {run,count,bucket,db,live,approved}=await setup(t,{customer:"synthetic"});
   const {digest}=await run();
   await db.prepare("UPDATE projects SET client='synthetic'").run();
   await assert.rejects(run(digest),/partition/);

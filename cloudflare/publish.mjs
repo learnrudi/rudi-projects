@@ -121,7 +121,7 @@ async function prepareEntry(entry,source){
   const {config,schedule,zoneId,previousConfig,previous}=await configuration(entry,state.workerTag);
   const build=await checksum(new TextEncoder().encode(JSON.stringify(config)+source));
   const run=(sql,params)=>query(operator.api,state.db,sql,params);
-  const files=target.client===pilot.client?["schema","workspace","activity","manager","profile"]:["schema"];
+  const files=target.client===pilot.client?["schema","workspace","activity","agent-activity","manager","profile"]:["schema"];
   const baseSchema=signature(files.map(file=>readFileSync(new URL("./"+file+".sql",import.meta.url),"utf8")));
   const requireSchema=!!state.releaseVersion||!!state.tabDefaults||build===state.build;
   const before=await accessSnapshot(run,target,operator.email,{requireSchema,reference:true});
@@ -148,16 +148,16 @@ export async function currentBase(operator,{pendingHost=false}={}){
   return {run:entry.run,zoneId:entry.zoneId};
 }
 
-async function verifyEntry(entry,tag,requireSchema=true,promoted=false){
+async function verifyEntry(entry,tag,requireSchema=true,promoted=false,requireActivity=true){
   const {config,schedule}=await configuration(entry,tag,promoted);
   if(!same(config,entry.config)||schedule!==entry.schedule)throw Error("Access or Worker configuration changed");
-  await checkSnapshot(entry,requireSchema);
+  await checkSnapshot(entry,requireSchema,requireActivity);
 }
 
 async function applyEntry(entry,source){
   const {state,previous,run,build,schema}=entry;
   await requireVersion(entry,previous);
-  await verifyEntry(entry,state.workerTag,entry.requireSchema);
+  await verifyEntry(entry,state.workerTag,entry.requireSchema,false,!entry.change);
   if(!entry.change)return;
   const version=build===state.build?null:await stageVersion(entry,source);
   await requireVersion(entry,previous);

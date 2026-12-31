@@ -3,15 +3,16 @@
 import {createHash} from "node:crypto";
 import {relationshipTables} from "./relationships-inventory.mjs";
 
-const fixed=["client_workspace_identity","relationship_settings","relationship_migrations",
+const fixed=["agent_pilots","client_workspace_identity","relationship_settings","relationship_migrations",
   "workforce_capabilities","workforce_sources","workforce_policies","workforce_programs",
   "workforce_profiles","workforce_members","mcp_identity_links","workspace_profiles","project_tab_access","project_signin_links","original_tab_layouts","portfolio_sources",
   "workspace_invites","workspace_memberships","workspace_unit_settings","workspace_units","workspace_unit_plans","workspace_unit_archive","workspace_unit_receipts",
   "workspace_team_titles","workspace_team_choices","workspace_clients","workspace_client_plans","library_delivery",
   "portal_directory","portal_people","portal_assignments","portal_organizations","portal_memberships","portal_member_grants",
   "viewer_access","portal_approvals","portal_initiative_access","plan_ids","plan_sources","plan_github"];
-const history=["workspace_support","workspace_setups","operation_records","edits","workspace_activity","plan_activity","plan_sync"];
+const history=["agent_events","workspace_support","workspace_setups","operation_records","edits","workspace_activity","plan_activity","plan_sync"];
 const grants={
+  agent_devices:{active:"enabled=1",disable:"enabled=0",where:"id=?",args:r=>[r.id]},
   organization_accounts:{active:"enabled=1",disable:"enabled=0",where:"organization=? AND email=?",args:r=>[r.organization,r.email]},
   workspace_owners:{active:"enabled=1",disable:"enabled=0",where:"organization=? AND issuer=? AND subject=?",args:r=>[r.organization,r.issuer,r.subject]},
   members:{active:"enabled=1",disable:"enabled=0",where:"project=? AND email=?",args:r=>[r.project,r.email]},

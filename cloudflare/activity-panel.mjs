@@ -21,6 +21,14 @@ if(cloudflareProject&&document.body.dataset.activity==="enabled"&&plan){
 
 function activityItem(root,{saved_at,details,revision}){
   const row=add(root,"div","managerRow");
+  if(details.kind==="agent"&&details.event){
+    const e=details.event;
+    add(row,"strong","",e.source+" · "+e.summary);
+    add(row,"span","",e.kind+" · Reported "+new Date(e.occurredAt*1000).toLocaleString());
+    if(e.evidence?.length)add(row,"span","",e.evidence.join(" · "));
+    add(row,"span","","Received "+new Date(saved_at).toLocaleString());
+    return;
+  }
   const merge=details.kind==="merge";
   const title=details.progress?"Codex · "+details.progress.summary:merge?"#"+details.number+" · "+details.title:
     details.kind==="edit"?"Plan saved by "+details.role:

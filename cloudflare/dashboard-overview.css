@@ -107,3 +107,10 @@
  .dashboard nav{gap:8px}
  .teamProgress .completion progress{width:38px}
 }
+
+.workspacePanel .activityChoice{grid-template-columns:minmax(0,1fr) auto;align-items:center;overflow-wrap:anywhere;border-bottom:1px solid var(--rule);padding-bottom:16px}
+.activityChoice>:not(button){grid-column:1/-1;min-width:0}
+.workspacePanel .activityChoice button{min-height:44px}
+.activityChoice small{color:var(--muted)}
+.overviewLayout button[data-review]{background:transparent;border-radius:0;border-width:0 0 1px;white-space:normal}
+.overviewLayout button[data-review]:hover{background:#196f650a}

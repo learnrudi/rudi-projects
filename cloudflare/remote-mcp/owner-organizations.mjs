@@ -1,3 +1,4 @@
+import {logActivity,activityList} from "../agent-store.mjs";
 import {campaignDestination} from "./outreach-store.mjs";
 import {nativeContent} from "./owner-content.mjs";
 import {libraryFileLimit,libraryLimit} from "../../src/plan.mjs";
@@ -116,6 +117,12 @@ export function organizationRouter(env,user,actor,extra=[]){
       if(key!=="workspace_context")return required;
       return {...await directory(),organization:null,synthetic:false,readOnly:true,writes:[]};
     }
+    if(key==="log_activity"||key==="activity_list"){
+      if(!actor||organization!==base.id||env.ORGANIZATION||actor.email!==env.MCP_OWNER)return denied;
+      const action=write?logActivity:activityList;
+      return {...await action(env.DB.withSession("first-primary"),actor,args),organization};
+    }
+    if(args.activityOutcome!==undefined&&(!actor||organization!==base.id||env.ORGANIZATION))return denied;
     if(campaign&&organization===campaign.info.id)return campaign.run(key,args);
     if(nativeContent(key,args)&&(organization!=="rudi"||!actor||env.ORGANIZATION))return denied;
     if(key==="documents_save"&&organization==="rudi"&&

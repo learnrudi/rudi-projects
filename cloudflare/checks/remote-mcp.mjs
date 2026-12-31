@@ -114,7 +114,7 @@ test("hosted D1 reads respect live membership, hidden views, unlinked users and 
 async function ownerFixture(t){
   const setup=await fixture(t,"owner");
   const db=await setup.mf.getD1Database("DB");
-  for(const file of ["schema","workspace","activity","manager"]){
+  for(const file of ["schema","workspace","activity","agent-activity","manager"]){
     const sql=readFileSync(new URL("../"+file+".sql",import.meta.url),"utf8");
     for(const statement of sql.trim().split(/;\n\n/))await db.prepare(statement).run();
   }
@@ -127,8 +127,8 @@ test("owner MCP creates one private initiative, edits tasks, checks versions and
   assert.equal((await send(await token(owner,{aud:["web"]}))).status,401);
   assert.equal((await send(await token(),{Origin:"https://untrusted.example"})).status,403);
   const {tools}=await sdk.listTools();
-  assert.equal(tools.length,55);
-  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","initiatives_section","tasks_prerequisite","tasks_document","deliverables_save","initiatives_link","outreach_prospect","outreach_sequence","outreach_move","documents_save","workflows_save","runs_start","runs_update","workforce_apply","business_units_apply","directory_merge_apply","workforce_manage_apply"];
+  assert.equal(tools.length,57);
+  const writes=["initiatives_create","initiatives_update","teams_member_save","tasks_save","initiatives_section","tasks_prerequisite","tasks_document","deliverables_save","initiatives_link","outreach_prospect","outreach_sequence","outreach_move","documents_save","workflows_save","runs_start","runs_update","workforce_apply","business_units_apply","directory_merge_apply","workforce_manage_apply","log_activity"];
   assert.deepEqual(tools.filter(x=>!x.annotations.readOnlyHint).map(x=>x.name),writes);
   assert.deepEqual((await read("workspace_context")).writes,writes);
   assert.ok(tools.find(x=>x.name==="teams_inbox").annotations.readOnlyHint);

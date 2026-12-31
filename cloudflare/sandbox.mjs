@@ -10,6 +10,7 @@ export const sampleAction=name=>actions.has(name);
 
 function allowed(path,method){
   if(method==="GET"&&["/","/workspace","/workspace/","/workspace/save","/workspace/portfolio","/workspace/codex-progress"].includes(path))return true;
+  if(path==="/workspace/agent-activity"&&["GET","POST"].includes(method))return true;
   if(method==="POST"&&path==="/workspace/api")return true;
   const plan=/^\/workspace\/plans\/w-[0-9a-f]{64}(\/.*)?$/.exec(path);
   if(!plan)return false;

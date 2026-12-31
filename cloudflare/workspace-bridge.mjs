@@ -54,6 +54,21 @@ if(process.argv.includes("--workforce")){
   if(receipt.error)throw Error(receipt.error);
   console.log(JSON.stringify(receipt.items.map(item=>item.url)));
 }
+if(process.argv.includes("--activity")){
+  const {seed}=await import("./stage-data.mjs");
+  const {logActivity}=await import("./agent-store.mjs");
+  const db=test.db;
+  await seed((sql,params)=>db.prepare(sql).bind(...params).run());
+  await db.prepare("INSERT INTO agent_pilots SELECT ?,slug,1 FROM projects WHERE client='rudi-online'").bind(owner).run();
+  await db.prepare("INSERT INTO workspace_profiles VALUES(?,?,'Robin Example','','',1)").bind("https://example.cloudflareaccess.com",owner).run();
+  const id=await db.prepare("SELECT plan_uuid FROM plan_ids WHERE project LIKE 'w-%' LIMIT 1").first("plan_uuid");
+  for(const [key,kind] of [["alpha","progress"],["bravo","blocker"],["charlie","suggestion"]]){
+    const event={eventId:"event-"+key,source:"Codex",summary:"Export changed locally. Verification pending.",
+      kind,outcomeId:kind==="suggestion"?"new-work":"export-001",occurredAt:Math.floor(Date.now()/1000)};
+    const result=await logActivity(db,{email:owner,sub:"sample"},{id:kind==="suggestion"?id:undefined,event});
+    if(result.error)throw Error(result.error);
+  }
+}
 let portal;
 if(process.argv.includes("--switch")){
  const {portalFixture}=await import("./portal-fixture.mjs");

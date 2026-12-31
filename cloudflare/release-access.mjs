@@ -2,10 +2,11 @@ import {signature} from "./client-access.mjs";
 import {workspaceSchemaEvidence} from "./relationships-inventory.mjs";
 import {webTabs,effectiveTabs,originalTabs} from "./permissions.mjs";
 import {pilot} from "./account.mjs";
+import {verifyActivitySchema} from "./d1-baseline.mjs";
 
 // Compare what members and pending invitations can actually open, including
 // people without an explicit selection. Never fetch files, invite codes or plan text.
-export async function accessSnapshot(run,target,owner,{requireSchema=false,reference=false}={}){
+export async function accessSnapshot(run,target,owner,{requireSchema=false,reference=false,requireActivity=false}={}){
   const tables=await run("SELECT name FROM sqlite_master WHERE type='table'");
   const has=name=>tables.some(row=>row.name===name);
   const rudi=target.client===pilot.client;
@@ -60,11 +61,18 @@ export async function accessSnapshot(run,target,owner,{requireSchema=false,refer
   const {boundary,ledger}=await workspaceSchemaEvidence(run,tables,target.client);
   const evidence=[revisions,members,invites,grants,links,views,workspaces,independent];
   if(boundary)evidence.push(boundary);
+  // A base upgrade can add empty tables. Existing enrollments and device
+  // revocations must remain identical throughout the release.
+  if(await verifyActivitySchema(run,{base:rudi,required:rudi&&requireActivity})){
+    const pilots=await run("SELECT owner,project,enabled FROM agent_pilots ORDER BY project");
+    const devices=await run("SELECT id,owner,project,digest,role,enabled FROM agent_devices ORDER BY id");
+    if(pilots.length||devices.length)evidence.push(signature([pilots,devices]));
+  }
   return {projects:plans.length,slugs,access:signature(evidence),...(ledger?{ledger}:{})};
 }
 
-export async function checkSnapshot(entry,requireSchema){
+export async function checkSnapshot(entry,requireSchema,requireActivity){
   const {run,target,operator,before}=entry;
-  const current=await accessSnapshot(run,target,operator.email,{requireSchema});
+  const current=await accessSnapshot(run,target,operator.email,{requireSchema,requireActivity});
   if(current.access!==before.access)throw Error("Project revisions, invitations, memberships, profile links or tab access changed");
 }

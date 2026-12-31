@@ -233,3 +233,38 @@ test("a late feed update recovers earlier merges despite a newer check, with can
   assert.equal(updated.library.items.at(-1).url,pull(21).html_url);
   assert.equal((await check([late,pull(22)])).merges.length,0);
 });
+
+test("enrolled GitHub import retains merge evidence once without creating completed work",async t=>{
+  const {db,load,check,request}=await setup(t);
+  await db.prepare("INSERT INTO agent_pilots VALUES(?,?,1)").bind(owner,slug).run();
+  const before=await load();
+  await check([pull(22)]);
+  await check([pull(22)]);
+  assert.deepEqual(await load(),before);
+  const log=await (await request("/activity")).json();
+  assert.deepEqual(log.rows.map(r=>r.details.number),[22]);
+});
+
+test("enrolled import follows a verified repository rename and refuses a partial feed",async t=>{
+  let current=repo;
+  const feed=feedFor([pull(18)]);
+  const {db,tick,load,request}=await setup(t,url=>url===metadata?{...project,full_name:current}:feed);
+  await db.prepare("INSERT INTO agent_pilots VALUES(?,?,1)").bind(owner,slug).run();
+  const state=()=>db.prepare("SELECT repo,failed_at FROM plan_github WHERE project=?").bind(slug).first();
+  const before=await load();
+  await tick(cadence);
+  current=renamed;
+  feed.repo=renamed;
+  feed.merges=[pull(19)];
+  await tick(cadence);
+  assert.ok((await state()).failed_at);
+  assert.equal((await state()).repo,repo);
+  feed.merges.unshift(pull(18));
+  await tick(cadence);
+  assert.deepEqual(await state(),{repo:renamed,failed_at:null});
+  await tick(cadence);
+  const log=await (await request("/activity")).json();
+  assert.deepEqual(log.rows.map(r=>r.details.number),[19,18]);
+  assert.equal(log.rows[0].details.url,"https://github.com/"+renamed+"/pull/19");
+  assert.deepEqual(await load(),before);
+});

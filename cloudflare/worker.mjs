@@ -1,3 +1,4 @@
+import {ownerActivity} from "./agent-inbox.mjs";
 import {assignable,attributes,presentation,previewLayout} from "./initiative-policy.mjs";
 import {managedPlan} from "./managed-plan.mjs";
 import {sampleRoster} from "./sample-permissions.mjs";
@@ -269,6 +270,17 @@ async function serve(request,env){
   }
   if(online&&!workspaceUser(env,actor))return reply(403);
   const portfolioOwner=!guest&&baseWorkspace(env)&&actor.email===env.WORKSPACE_OWNER;
+  if(url.pathname==="/workspace/agent-activity"){
+    if(!portfolioOwner)return reply(403);
+    let input;
+    if(request.method==="POST"){
+      if(Number(request.headers.get("content-length"))>10000)return reply(413);
+      try{input=await changeBody(request)}catch{return reply(400)}
+      if(!input?.action)return reply(400);
+    }
+    const result=await ownerActivity(env,actor,input);
+    return reply(result.error?409:200,JSON.stringify(result),"application/json");
+  }
   if(url.pathname==="/workspace/relationships/capabilities"){
     if(!portfolioOwner||env.sample)return reply(404);
     if(request.method!=="GET")return reply(405);

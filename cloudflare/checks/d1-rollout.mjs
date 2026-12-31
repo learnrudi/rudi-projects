@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 import {createPlan} from "../../src/plan.mjs";
 import {initialize} from "../provision.mjs";
@@ -298,4 +299,25 @@ test("the full base Workspace schema is recognized and changed definitions fail 
   assert.equal((await a.apply(first.proof)).version,2);
   await a.query("ALTER TABLE members ADD COLUMN extra TEXT");
   assert.equal((await a.inspect()).reason,"held");
+});
+
+test("legacy activity remains valid and only the full base pilot extension is accepted",async t=>{
+  const [store]=await stores(t);
+  const a=registration("rudi",store.live.DB,store.live.FILES);
+  const statements=file=>readFileSync(new URL("../"+file+".sql",import.meta.url),"utf8").trim().split(/;\n\n/);
+  await initialize(a.query);
+  await seed(a);
+  for(const sql of statements("activity"))await a.query(sql);
+  const legacy=await a.inspect();
+  assert.equal(legacy.reason,"missing");
+  const [first,...rest]=statements("agent-activity");
+  await a.query(first);
+  assert.equal((await a.inspect()).hold,"baseline");
+  for(const sql of rest)await a.query(sql);
+  const upgraded=await a.inspect();
+  assert.equal(upgraded.reason,"missing");
+  assert.notEqual(upgraded.baseline,legacy.baseline);
+  assert.deepEqual(await a.query("SELECT revision FROM projects"),[{revision:"r1"}]);
+  assert.deepEqual(await a.query("SELECT project FROM agent_pilots"),[]);
+  assert.equal((await store.inspect()).hold,"baseline");
 });

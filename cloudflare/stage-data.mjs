@@ -3,7 +3,7 @@ import {createPlan} from "../src/plan.mjs";
 import {decompose} from "./storage.mjs";
 import {sampleOwner} from "./sandbox.mjs";
 
-export const schemas=["schema","workspace","activity","profile","manager","directory"];
+export const schemas=["schema","workspace","activity","agent-activity","profile","manager","directory"];
 export function schema(){
   return schemas.flatMap(name=>readFileSync(new URL(name+".sql",import.meta.url),"utf8").trim().split(/;\n\n/));
 }

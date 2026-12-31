@@ -8,7 +8,7 @@ import {clientIdentitySQL} from "./remote-mcp/outreach-schema.mjs";
 
 const objects=`SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE sql IS NOT NULL
   AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' ORDER BY name`;
-const files=["schema","workspace","activity","profile","manager","directory","workforce",
+const files=["schema","workspace","activity","agent-activity","profile","manager","directory","workforce",
   "portal","portal-people","portal-memberships","remote-mcp/identity"];
 const source=name=>readFileSync(new URL(name+".sql",import.meta.url),"utf8");
 const core=source("schema").trim().split(/;\n\n/);
@@ -30,6 +30,18 @@ function catalog(){
   }finally{db.close()}
 }
 catalog();
+
+// Use the same reviewed definitions for the web and Owner release gates.
+// An old base can lack the extension until the first web migration.
+export async function verifyActivitySchema(run,{base,required=false}){
+  const names=groups.get("agent-activity");
+  const rows=await run("SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name IN ("+
+    names.map(()=>"?").join(",")+")",names);
+  if(!rows.length&&!required)return false;
+  if(!base||rows.length!==names.length||rows.some(row=>expected.get(row.name)!==signature(definition(row))))
+    throw Error("Unexpected activity schema");
+  return true;
+}
 
 // Customer campaign enrollment installs only the retained identity and
 // append-only activity objects, independently of full task management.
@@ -63,7 +75,11 @@ export async function baseline(db,registration){
   for(const row of rows){
     if(expected.get(row.name)!==signature(definition(row)))throw Error("Unexpected Workspace schema");
   }
-  verifyGroups(new Set(rows.map(row=>row.name)),registration.preLayout===true);
+  const names=new Set(rows.map(row=>row.name));
+  if(groups.get("agent-activity").some(name=>names.has(name))&&
+     (registration.client!=="rudi"||registration.organization!=="rudi"||!names.has("plan_activity")))
+    throw Error("Unexpected activity deployment");
+  verifyGroups(names,registration.preLayout===true);
   const hash=signature(rows.map(definition));
   if(registration.baseline!==undefined&&registration.baseline!==hash)throw Error("Workspace baseline changed");
   return {empty:false,hash};

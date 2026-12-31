@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {primaryCheckout} from "../portal-home.mjs";
 import {pilot} from "../account.mjs";
+import {verifyActivitySchema} from "../d1-baseline.mjs";
 import {deployedWorker,query} from "../provision.mjs";
 import {workerBody,verifyBindings} from "../deploy.mjs";
 import {checksum} from "../storage.mjs";
@@ -26,6 +27,7 @@ export async function baseStorage({api,email},issuer,receipt){
     "workspace_activity","project_signin_links","original_tab_layouts","edits"];
   const rows=await query(api,receipt.db,"SELECT name FROM sqlite_schema WHERE type='table' AND name IN ("+tables.map(()=>"?").join(",")+")",tables);
   if(rows.length!==tables.length)throw Error("Incomplete Workspace schema.");
+  await verifyActivitySchema((sql,args)=>query(api,receipt.db,sql,args),{base:true,required:true});
   return {storage,audiences:bindings.filter(b=>b.name.endsWith("_AUD")).map(b=>b.text)};
 }
 const plain=vars=>Object.entries(vars).map(([name,text])=>({type:"plain_text",name,text}));
