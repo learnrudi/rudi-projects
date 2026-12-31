@@ -74,10 +74,10 @@ test("a new customer starts empty, binds once and shares onboarding and recovery
   await assert.rejects(relationshipUpgrade(a.reg,a.resolve),/registered, seeded/);
   const plan=await a.inspect();
   assert.equal(plan.reason,"new");
-  assert.deepEqual(plan.pending.map(x=>x.id),[1,2]);
+  assert.deepEqual(plan.pending.map(x=>x.id),[1,2,3]);
   assert.deepEqual(await a.query("SELECT name FROM sqlite_schema WHERE name='projects'"),[]);
   const current=await a.apply(plan.proof);
-  assert.equal(current.version,2);
+  assert.equal(current.version,3);
   assert.equal(current.enabled,false);
   assert.equal(current.opportunities,false);
   assert.deepEqual(current.pending,[]);
@@ -129,18 +129,18 @@ test("fleet preview and interrupted single-store retry preserve files, grants, a
   await assert.rejects(applyD1Upgrade(a.reg,interrupt,first.proof),/Interrupted/);
   const retry=await a.inspect();
   assert.equal(retry.version,1);
-  assert.deepEqual(retry.pending.map(x=>x.id),[2]);
+  assert.deepEqual(retry.pending.map(x=>x.id),[2,3]);
   await assert.rejects(a.apply(first.proof),/Review/);
   const current=await a.apply(retry.proof);
   assert.deepEqual(current.applied[0],retry.applied[0]);
-  assert.deepEqual(current.applied.map(x=>x.id),[1,2]);
+  assert.deepEqual(current.applied.map(x=>x.id),[1,2,3]);
   for(const item of current.applied){
     assert.match(item.checksum,/^[0-9a-f]{64}$/);
     assert.ok(item.appliedAt>0);
     assert.equal(item.outcome,"applied");
   }
   assert.deepEqual(await a.apply(current.proof),current);
-  assert.equal((await a.query("SELECT * FROM relationship_migrations")).length,2);
+  assert.equal((await a.query("SELECT * FROM relationship_migrations")).length,3);
   assert.deepEqual(await snapshot(),original);
   assert.deepEqual(await a.io.read(file),bytes);
   assert.deepEqual(await b.inspect(),peer);
@@ -171,12 +171,12 @@ test("both operators resume the same history but cannot replay one another's app
   const installed=await feature();
   assert.equal(installed.ready,true);
   assert.equal(installed.reason,"disabled");
-  assert.deepEqual(installed.applied,current.applied.map(({outcome,...step})=>step));
+  assert.deepEqual(installed.applied,current.applied.slice(0,2).map(({outcome,...step})=>step));
   await assert.rejects(feature(limited.digest),/Review/);
   a.reg.releaseD1={...current.ledger,owner:"wrong"};
   await assert.rejects(feature(),/history changed/);
   assert.equal((await a.inspect()).hold,"receipt");
-  assert.equal((await a.query("SELECT * FROM relationship_migrations")).length,2);
+  assert.equal((await a.query("SELECT * FROM relationship_migrations")).length,3);
 });
 
 test("the pre-layout exception requires the complete earlier schema and a separate review",async t=>{
@@ -259,7 +259,7 @@ test("the reviewed storage pair, recovery epoch and deployed history cannot be s
   await a.query("DROP TABLE relationship_receipts");
   assert.equal((await a.inspect()).reason,"held");
   await assert.rejects(a.apply(current.proof),/history/);
-  assert.equal((await a.query("SELECT * FROM relationship_migrations")).length,2);
+  assert.equal((await a.query("SELECT * FROM relationship_migrations")).length,3);
 });
 
 test("a reviewed portal keeps its approved profile and viewer choices through migration",async t=>{
@@ -295,7 +295,7 @@ test("the full base Workspace schema is recognized and changed definitions fail 
   await seed(a);
   const first=await a.inspect();
   assert.equal(first.reason,"missing");
-  assert.equal((await a.apply(first.proof)).version,2);
+  assert.equal((await a.apply(first.proof)).version,3);
   await a.query("ALTER TABLE members ADD COLUMN extra TEXT");
   assert.equal((await a.inspect()).reason,"held");
 });

@@ -4,6 +4,7 @@ import {reviewIntake,intakeBindings} from "../directory-intake.mjs";
 import {workflowTools} from "../../src/workflow-tools.mjs";
 import {directoryList,directoryTarget,reuseStatements} from "../directory.mjs";
 import {businessUnits,prepareUnit} from "./owner-units.mjs";
+import {currentVersion,guardVersion} from "./owner-versions.mjs";
 import {readPortfolio} from "./portfolio.mjs";
 import {statusEvent} from "../initiative-status.mjs";
 import {proofGuard} from "./owner-identity.mjs";
@@ -57,7 +58,9 @@ export function ownerStore(env,actor,source="Workspace MCP"){
   // A stable request key is scoped to this owner and this initiative. The immutable
   // activity receipt also binds the normalized arguments, including the original revision.
   async function write(name,args){
-    const {requestId,preview,...changes}=args;
+    const {requestId,preview,expectedVersion,...changes}=args;
+    const pinned=expectedVersion!==undefined;
+    if(pinned&&(!rudi||source!=="Workspace MCP"||name==="initiatives_create"))return unavailable;
     const outreach=outreachWrites.includes(name);
     if(outreach&&(!rudi||source!=="Workspace MCP"))return unavailable;
     const create=name==="initiatives_create";
@@ -65,7 +68,7 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     const access=metadata?portfolioOwner:scope;
     const one=columns+"p.document"+access;
     const key=(source==="Workspace MCP"?"mcp:":"directory:")+await hash([email,requestId]);
-    const fingerprint=await hash([name,changes]);
+    const fingerprint=await hash(pinned?[name,changes,expectedVersion]:[name,changes]);
     const slug=create?"w-"+await hash(["mcp",email,requestId]):undefined;
     const lookup=()=>primary().prepare(one+(create?" AND p.slug=?":" AND i.plan_uuid=?"))
       .bind(email,create?slug:args.id).first();
@@ -87,6 +90,10 @@ export function ownerStore(env,actor,source="Workspace MCP"){
     }
     if(!create&&!row)return unavailable;
     if(create?!!row:row.revision!==args.revision)return conflict;
+    if(pinned){
+      const context=await currentVersion(primary(),email,row);
+      if(context?.latestVersion!==expectedVersion)return conflict;
+    }
     const rename=name==="teams_member_save"&&changes.profileId&&changes.previous!==undefined;
     if(rename&&(!rudi||source!=="Workspace MCP"||changes.distinctProfile!==undefined))return unavailable;
     const reuse=name==="teams_member_save"&&!rename&&changes.profileId;
@@ -164,8 +171,8 @@ export function ownerStore(env,actor,source="Workspace MCP"){
       // Metadata actions must never replace the plan, even with a reserialized copy.
       const content=metadata?"":"document=?,";
       statements.push(db.prepare(`UPDATE projects SET ${content}revision=?,edited_by=?,edited_at=?
-        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
-        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,args.id,...proof.values,...unit.values));
+        WHERE revision=? AND slug=(SELECT p.slug `+access+guard+(pinned?guardVersion:"")+" AND i.plan_uuid=?)"+proof.sql+unit.sql)
+        .bind(...(metadata?[]:[document]),revision,sub,stamp,args.revision,email,...(pinned?[expectedVersion]:[]),args.id,...proof.values,...unit.values));
     }
     if(rename)statements.push(change.after(revision));
     if(intake)statements.push(...intakeBindings(db,email,slug??row.slug,revision,intake.bindings));

@@ -9,6 +9,7 @@ import {hostedPrerequisites} from "./owner-prerequisites.mjs";
 import {ownerTasks} from "./owner-tasks.mjs";
 import {ownerContent} from "./owner-content-read.mjs";
 import {nativeContent,hasOutputs} from "./owner-content.mjs";
+import {currentVersion} from "./owner-versions.mjs";
 import {inbox} from "./owner-team.mjs";
 
 // The owner endpoint authenticates the RUDI workspace owner. Per-plan access
@@ -113,5 +114,10 @@ export async function readPortfolio(db,email,name,args,rudi){
     }
   }
   if(name==="projects_report")data.status=view.summary.status;
+  if(privateOwner&&["projects_read","projects_report","projects_tasks","teams_inbox"].includes(name)){
+    const context=await currentVersion(db,email,row);
+    if(context===null)return {error:"Plan changed or unavailable. Read again before continuing."};
+    if(context)data.versionContext=context;
+  }
   return {...data,revision:row.revision};
 }

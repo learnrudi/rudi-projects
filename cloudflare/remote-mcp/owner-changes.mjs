@@ -15,7 +15,8 @@ const request={requestId:z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/).describe("Uni
   preview:z.boolean().optional().describe("Set true to validate and preview without saving.")};
 const unitId=z.uuid().describe("Exact id from business_units_list. Omit to leave the business unit unchanged.");
 const unitRevision=z.int().positive().optional().describe("Revision of the selected destination from business_units_list. Omit when clearing.");
-const update={...request,id:z.uuid(),revision:z.string().min(1).max(100)};
+const update={...request,id:z.uuid(),revision:z.string().min(1).max(100),
+  expectedVersion:z.int().nonnegative().optional().describe("When versionContext is present, copy latestVersion including zero. Checks the latest checkpoint on Current. Never edits history.")};
 const task=z.strictObject({id:z.string().min(1).max(100).optional(),name:z.string().trim().min(1).max(120).optional(),
   priority:z.enum(taskPriorities).optional(),
   retireReason:z.string().trim().min(1).max(600).optional(),
