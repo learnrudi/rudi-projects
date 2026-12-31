@@ -164,7 +164,23 @@ export async function evidence(api,state,now){
     held:c?.held?.length??null,pair:await pair(api,state)};
 }
 
-async function publishCollector({operator:{api},record,base,modules},upload,source,patch){
+// The same version can be deployed again while checking the web modules.
+// Bind the plan, each switch and the saved receipt to the deployment itself.
+function allocation(row,version){
+  requireHealth(typeof row?.id==="string"&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(row.id)&&
+    row.versions?.length===1&&row.versions[0].version_id===version&&row.versions[0].percentage===100);
+  return row.id;
+}
+
+export async function collectorDeployment(api,version,expected,parent){
+  const {deployments:[live,prior]}=await api(path+"/deployments?per_page=100");
+  const id=allocation(live,version);
+  requireHealth(expected===undefined||id===expected);
+  if(parent)requireHealth(allocation(prior,parent.version)===parent.id&&id!==parent.id);
+  return id;
+}
+
+async function publishCollector({operator:{api},record,base,modules,plannedCollector},upload,source,patch){
   const checkWeb=async()=>{
     if(!patch.sourceVersion)return;
     if(modules.retained)await confirmRetainedWeb(api,base,modules);
@@ -172,7 +188,7 @@ async function publishCollector({operator:{api},record,base,modules},upload,sour
   };
   const {state,save}=record;
   const previous=state.version;
-  await sameVersion(api,previous);
+  const original=await collectorDeployment(api,previous,plannedCollector);
   const {id}=await api(path+"/versions",{method:"POST",body:upload.body});
   requireHealth(id&&id!==previous);
   const candidate=await api(path+"/versions/"+id);
@@ -180,19 +196,26 @@ async function publishCollector({operator:{api},record,base,modules},upload,sour
   verifyHealthBindings(candidate.resources.bindings,upload.config.bindings);
   const switchTo=version_id=>api(path+"/deployments",{method:"POST",
     body:{strategy:"percentage",versions:[{version_id,percentage:100}]}});
-  await sameVersion(api,previous);
   await checkWeb();
+  await collectorDeployment(api,previous,original);
+  // An uncertain POST cannot authorize a compensating write.
+  const promoted=allocation(await switchTo(id),id);
+  const confirm=()=>collectorDeployment(api,id,promoted,{version:previous,id:original});
+  await confirm();
   try{
-    await switchTo(id);
     const current=await verifyCode(api,id,upload.config,source);
-    requireHealth(same(await scheduleOf(api),state.scheduled?[cadence]:[]));
-    await privateBucket(api,state);
+    const pending={...patch,...current,previous};
+    // Perform the full installation check before committing its receipt.
+    // No further asynchronous checks may separate final proof from save.
+    await installed(api,{...state,...pending});
     await checkWeb();
-    save({...patch,...current,previous});
+    await confirm();
+    save(pending);
   }catch{
-    const active=await deployedVersion(api,dest);
-    if(active===id)await switchTo(previous);
-    await sameVersion(api,previous);
+    await confirm();
+    const restored=allocation(await switchTo(previous),previous);
+    requireHealth(restored!==original);
+    await collectorDeployment(api,previous,restored,{version:id,id:promoted});
     throw Error("Collector release stopped. Check receipts before retrying.");
   }
 }
@@ -270,6 +293,7 @@ export async function operate(context,action,now=Date.now()){
     await api(schedule,{method:"PUT",body:[{cron:cadence}]});
     requireHealth(same(await scheduleOf(api),[cadence]));
     save({scheduled:true});
+    await installed(api,state);
   }else if(action==="disarm"){
     requireHealth(!state.scheduled);
     await publishCollector(context,bootstrapBody(modules),modules.bootstrap,
@@ -278,5 +302,4 @@ export async function operate(context,action,now=Date.now()){
     requireHealth(["capture","exercise","deliver"].includes(action));
     await configure(context,action,now);
   }
-  await installed(api,state);
 }

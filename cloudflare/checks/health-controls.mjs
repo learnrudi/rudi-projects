@@ -46,11 +46,17 @@ async function fixture(t){
   t.after(()=>mf.dispose());
   const storage=await mf.getR2Bucket("TEST");
   const versions=new Map(),state={},sent=[],writes=[];
-  const provider={rules:[{id:"existing",enabled:true,abortMultipartUploadsTransition:{}}],schedules:[]};
+  const provider={history:[],rules:[{id:"existing",enabled:true,abortMultipartUploadsTransition:{}}],schedules:[]};
   const root="/workers/scripts/"+worker,web="/workers/scripts/rudi-projects",r2="/r2/buckets/"+bucket;
   const base={releaseVersion:randomUUID(),workerTag:"reviewed",live:true,workspaceActive:true,
     webMonitor:{base:hash(modules.base),producer:hash(modules.producer),release:modules.release}};
   const missing=()=>{throw Object.assign(Error("not found"),{status:404})};
+  provider.deploy=id=>{
+    const entry={id:randomUUID(),versions:[{version_id:id,percentage:100}]};
+    provider.history.unshift(entry);
+    provider.live=id;
+    return structuredClone(entry);
+  };
   function version(id,config){
     return {id,resources:{script:{etag:id},bindings:config.bindings,
       script_runtime:{compatibility_date:config.compatibility_date}}};
@@ -87,9 +93,14 @@ async function fixture(t){
       if(body)provider.schedules=body;
       return {schedules:provider.schedules};
     }
-    if(path===root+"/deployments"&&body){provider.live=body.versions[0].version_id;return {}}
-    if(path===root+"/deployments?per_page=100"||path===web+"/deployments?per_page=100"){
-      return {deployments:[{versions:[{version_id:path.startsWith(web+"/")?base.releaseVersion:provider.live,percentage:100}]}]};
+    if(path===root+"/deployments"&&body){
+      const result=provider.deploy(body.versions[0].version_id);
+      return provider.response?provider.response(result):result;
+    }
+    if(path===root+"/deployments?per_page=100")return {deployments:structuredClone(provider.history)};
+    if(path===web+"/deployments?per_page=100"){
+      provider.onWebRead?.();
+      return {deployments:[{versions:[{version_id:base.releaseVersion,percentage:100}]}]};
     }
     if(path===web+"/versions/"+base.releaseVersion)
       return {id:base.releaseVersion,resources:{script:{etag:base.workerTag},bindings:baseConfig.bindings}};
@@ -101,7 +112,7 @@ async function fixture(t){
     if((path===root||path===root+"/versions")&&body){
       const id=randomUUID(),config=JSON.parse(body.get("metadata"));
       versions.set(id,{config,code:await body.get("health.mjs").text()});
-      if(path===root){provider.live=id;return {id:worker,etag:id}}
+      if(path===root){provider.deploy(id);return {id:worker,etag:id}}
       return {id};
     }
     if(path.startsWith(root+"/versions/")){
@@ -257,4 +268,71 @@ test("operator distinguishes a coverage gap from an application incident and rep
   assert.equal(good.ready,true);
   assert.deepEqual(good.diagnostics,first.diagnostics);
   assert.equal(sent.length,0);
+});
+
+for(const when of ["before switching","before saving"]){
+  test("a collector change during web verification stops publication "+when,async t=>{
+    for(const sameVersion of [false,true]){
+      const {run,state,provider,writes}=await fixture(t);
+      await run("bootstrap");
+      const previous=structuredClone(state);
+      writes.length=0;
+      let other;
+      provider.onWebRead=()=>{
+        const expected=when==="before switching"?1:2;
+        if(writes.length===expected&&!other)other=provider.deploy(sameVersion?provider.live:randomUUID());
+      };
+      await assert.rejects(run("capture"));
+      assert.ok(other);
+      assert.deepEqual(provider.history[0],other);
+      assert.deepEqual(state,previous);
+      assert.equal(writes.filter(p=>p.endsWith("/deployments")).length,when==="before switching"?0:1);
+    }
+  });
+}
+
+test("a failed collector check cannot undo an unconfirmed or intervening deployment",async t=>{
+  for(const change of [()=>({}),r=>({...r,id:randomUUID()}),
+    r=>({...r,versions:[{version_id:randomUUID(),percentage:100}]}),
+    r=>({...r,versions:[{...r.versions[0],percentage:50}]}),
+    (r,p)=>{p.deploy(p.live);return r},
+    (r,p)=>{p.history[1].id=randomUUID();return r}]){
+    const {run,state,provider,writes}=await fixture(t);
+    await run("bootstrap");
+    const previous=structuredClone(state);
+    writes.length=0;
+    provider.corrupt=true;
+    provider.response=r=>change(r,provider);
+    await assert.rejects(run("capture"));
+    assert.equal(writes.filter(p=>p.endsWith("/deployments")).length,1);
+    assert.deepEqual(state,previous);
+  }
+});
+
+test("a plan cannot authorize a collector that was redeployed before apply",async t=>{
+  const {run,state,provider,context,writes}=await fixture(t);
+  await run("bootstrap");
+  context.plannedCollector=provider.history[0].id;
+  provider.deploy(state.version);
+  writes.length=0;
+  await assert.rejects(run("capture"));
+  assert.deepEqual(writes,[]);
+});
+
+test("a redeployment during final collector validation cannot leave a successful receipt",async t=>{
+  const {run,state,provider,context,writes}=await fixture(t);
+  await run("bootstrap");
+  const previous=structuredClone(state),api=context.operator.api;
+  writes.length=0;
+  let changed,checks=0;
+  context.operator.api=async(path,options)=>{
+    const value=await api(path,options);
+    if(path.endsWith("/settings")&&writes.length===2&&++checks===2)
+      changed=provider.deploy(provider.live);
+    return value;
+  };
+  await assert.rejects(run("capture"));
+  assert.deepEqual(state,previous);
+  assert.deepEqual(provider.history[0],changed);
+  assert.equal(writes.length,2);
 });

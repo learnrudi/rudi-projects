@@ -237,6 +237,15 @@ scheduled checks, no open incidents or held mail, and the existing verified
 recipient before starting. A mismatch stops the release. Keep the minute
 trigger running. Do not run another mail exercise.
 
+Serialize changes to the web Worker and collector. The action plan includes
+the current collector deployment ID. The operator checks it again after
+verifying the web modules and before switching. Before saving or automatically
+restoring the previous collector, it requires the returned deployment ID,
+100% allocation and the expected preceding deployment. If a response is lost,
+the deployment changes or history disagrees, stop and compare live traffic
+with the receipts before taking further action. Never retry an uncertain
+switch automatically.
+
 1. On accepted main with matching verified staging, plan `capture-retained`.
    Check the prior version, current deployment, staged digest, collector and
    recipient proof. Apply only with approval of the exact plan. Verify
