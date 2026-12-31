@@ -12,7 +12,7 @@ import {hash,mainHead} from "./stage-candidate.mjs";
 import {receipt} from "./stage-state.mjs";
 import {retainedWeb} from "./health-retained.mjs";
 import {healthModules} from "./health-package.mjs";
-import {worker,bucket,operate,requireHealth,recoveryProof} from "./health-controls.mjs";
+import {worker,bucket,operate,requireHealth,recoveryProof,collectorDeployment} from "./health-controls.mjs";
 
 function local(operator){
   const dir=join(homedir(),".rudi","workspace-health-web"),file=join(dir,"receipt.json");
@@ -33,6 +33,11 @@ function local(operator){
     Object.assign(state,patch);
     requireHealth(isDeepStrictEqual(read(),state));
   }};
+}
+
+export function planCollector(api,operation,version){
+  if(["capture","exercise","deliver","disarm"].includes(operation))
+    return collectorDeployment(api,version);
 }
 
 const actions=["bootstrap","recover","capture","start","exercise","deliver","capture-retained","deliver-retained","stop","disarm"];
@@ -62,6 +67,8 @@ export async function command(action,apply,readApproval){
     const description={action,worker,bucket,sha,baseVersion:base.releaseVersion,version:state.version??null,
       mode:state.mode??null,scheduled:!!state.scheduled,release:modules.release,
       base:hash(modules.base),producer:hash(modules.producer),monitor:hash(modules.monitor),bootstrap:hash(modules.bootstrap)};
+    const plannedCollector=await planCollector(operator.api,operation,state.version);
+    if(plannedCollector)description.collectorDeployment=plannedCollector;
     if(retained){
       description.staged=stage.build;
       description.retained=modules.retained;
@@ -80,7 +87,8 @@ export async function command(action,apply,readApproval){
       requireHealth(approval.recipient===recipient);
       approval.recipientHash=hash(recipient);
     }
-    await operate({operator,base,record,modules,recipient,registeredAlternate:stage.webOwner?.alternate,approval},operation);
+    await operate({operator,base,record,modules,recipient,registeredAlternate:stage.webOwner?.alternate,
+      plannedCollector,approval},operation);
     return {action,version:state.version,mode:state.mode,scheduled:state.scheduled,
       exercise:action==="exercise"?state.exerciseId:undefined};
   };
