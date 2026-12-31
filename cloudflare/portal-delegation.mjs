@@ -1,5 +1,5 @@
 import {assignable,attributes,packGrant,presentation,validPolicy} from "./initiative-policy.mjs";
-import {visibleDocument} from "./permissions.mjs";
+import {memberDocument,memberSeries} from "./member-tasks.mjs";
 import {available,selected} from "./portal-permissions.mjs";
 import {savedGrant} from "./portal-grant-fields.mjs";
 import {managedPlan} from "./managed-plan.mjs";
@@ -97,8 +97,9 @@ export async function delegatedPage(request,env,actor,config,profile,record,gran
   const manage=dest.page==="delegate";
   if(request.method==="GET"&&!manage){
     if(grant?.role!=="manager")return;
-    const plan=await hydrate(env.FILES,record.slug,visibleDocument(record.document,grant.tabs));
-    const attrs=attributes(grant,preview)+(preview?' data-preview="Saved"':grant.tabs.includes("team")?' data-permissions="managed"':"");
+    const plan=await hydrate(env.FILES,record.slug,memberDocument(record.document,grant.tabs));
+    const attrs=attributes(grant,preview)+memberSeries(record.document,plan)+
+      (preview?' data-preview="Saved"':grant.tabs.includes("team")?' data-permissions="managed"':"");
     const home=dest.guest?"/shared/":"/workspace/";
     const options=JSON.stringify({projects:[],links:{home}});
     const html=config.editor.replace(/data-project-role="owner"[^>]*>/,()=>
