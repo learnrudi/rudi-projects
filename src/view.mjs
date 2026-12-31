@@ -76,7 +76,7 @@ function openPlan() {
       storageMessage(permissionPreview+" preview · Read only · "+scope+" · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
+    storageMessage(operationOnly()?"Operation owner · Workflows and runs":cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -645,7 +645,7 @@ function editorControls(start){
   get("startProject").hidden=!start&&!canWrite;
   get("projectSettings").disabled=!!previewSession&&!(isManager()&&tabLevel("overview")==="edit");
   more.hidden=start||!!previewSession;
-  if(previewSession&&!canWrite)get("hint").textContent="View only";
+  if(previewSession&&!canWrite)get("hint").textContent=operationOnly()?"Workflows and runs only":"View only";
   get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;

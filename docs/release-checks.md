@@ -182,6 +182,18 @@ a competing claim, interrupted work, human review, replay, revoked membership
 and R2 recovery. Confirm that a Project, Campaign and report-only MCP session
 cannot start a run. Recheck the connected client tool inventory after release.
 
+For the [dedicated Operations view](architecture.md#customer-operations-in-the-browser),
+run `node --test cloudflare/checks/customer-operations.mjs` and
+`python3 -B test/customer_operations.py`. Verify the two synthetic stores
+with overlapping IDs, browser and Owner MCP retries, human decisions,
+revocation during a write, recovery holds and phone and desktop reopening.
+Check explicit enrollment and Access audiences separately before any
+customer activation. When reviewing an integration with activity tracking,
+run the customer suite with the activity schema and real Owner tools present.
+Check that the same sign-in can log and preview an outcome only in RUDI,
+including when the customer uses the same initiative ID and revision.
+Verify both customer stores remain isolated after a grant is withdrawn.
+
 Run `node --test cloudflare/checks/remote-mcp-workforce.mjs` and
 `python3 -B test/workforce_setup.py` for synthetic owner isolation, stale
 versions, interrupted transactions, scope changes, active runs, shared Team

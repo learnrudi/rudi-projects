@@ -203,10 +203,10 @@ function flowDetail(runId){
     add(head,"small","flowBadge",run.status);
     add(root,"p","flowInput",run.inputLabel+" · "+run.input);
     if(!run.rejected&&run.status!=="Completed")flowNav(bar,run.paused?"Resume run":"Pause run",()=>update(run.paused?"resume":"pause"));
-    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject){
+    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject&&!operationOnly()){
       const project=add(root,"a","overviewLink","Open linked Project · "+run.project.name);
       project.href="/workspace/plans/"+run.project.slug;
-    }else if(!run.project&&run.status==="Completed"&&cloudflareProject){
+    }else if(!run.project&&run.status==="Completed"&&cloudflareProject&&!operationOnly()){
       const form=add(root,"details","flowCard");
       add(form,"summary","","Promote to Project");
       add(form,"p","","Create a private Project with a copy of the work and files. The original request stays here. No one is invited.");

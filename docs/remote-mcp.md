@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.52 Owner Worker exposes 55 tools, including 35 reads or previews
+The 0.9.54 Owner Worker exposes 55 tools, including 35 reads or previews
 and 20 writes. Verify the selected organization's permitted tools and the
 loaded schemas before relying on the version.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
@@ -188,6 +188,13 @@ plan revision. Read the record again for the latest state. Run writes leave
 the plan revision alone. Pausing or archiving the Operation stops new writes.
 Only the owner linked to the human reviewer can accept or decline in Workspace.
 No guest, portal or report-only session can access the workflow tools.
+
+In a [separately enrolled workspace](architecture.md#customer-operations-in-the-browser),
+the workspace grant and active Operation ownership are both required.
+Retry the identical request only while its receipt is current. A changed
+plan revision, newer version of the saved record or changed workflow
+definition for a start returns a conflict. Read the history before taking
+further action. A human must use the dedicated browser view for decisions.
 
 ### Portfolio and lifecycle
 
@@ -1162,12 +1169,23 @@ paths. Verify the saved result before disposing of temporary files.
 
 Only on explicit instruction, promote a completed request with `runs_update`,
 `action` set to `promote` and a new `projectName`. Supply the run ID, current
-run version, Operation ID, revision and a unique request ID. In hosted
-Workspace use **View run → Promote to Project**. This creates one private
-Project with its own schedule, evidence linked to the completed tasks and a
-follow-up task. Keep membership separate. Future edits stay independent.
+run version, Operation ID, revision and a unique request ID. In the full
+Workspace owner view, choose **View run → Promote to Project**. The dedicated
+Customer Operations browser does not offer promotion and rejects promotion
+requests. Promotion creates one private Project with its own schedule,
+evidence linked to the completed tasks and a follow-up task. Keep membership
+separate. Future edits stay independent.
 Local promotion uses the writable flat or categorized workspace and the
 portable Library's 2 MiB total file limit.
+
+### Customer Operations release boundary for 0.9.54
+
+Keep the Owner rollout on hold until Release Review verifies the retained
+0.9.52 version, source and bindings and rehearses upgrade and rollback
+with the current recovery checks. The 0.9.52 procedure below describes
+an earlier transition. Its rollback target predates task retirement.
+The candidate digest alone cannot authorize that transition or enroll
+any customer.
 
 ### Same-access Owner maintenance for 0.9.52
 
