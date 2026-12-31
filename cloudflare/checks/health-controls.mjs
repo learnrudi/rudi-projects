@@ -393,3 +393,27 @@ test("disarm approval is bound to the exact collector deployment",async t=>{
   await assert.rejects(run("disarm"));
   assert.deepEqual(writes,[]);
 });
+
+for(const action of ["capture","disarm"]){
+  test(action+" stops on the first collector conflict before a stale read can permit upload",async t=>{
+    const {run,state,provider,context,writes}=await fixture(t);
+    await run("bootstrap");
+    if(action==="disarm")await run("capture");
+    const old=structuredClone(provider.history),previous=structuredClone(state);
+    context.plannedCollector=old[0].id;
+    const other=provider.deploy(state.version);
+    writes.length=0;
+    const api=context.operator.api;
+    let reads=0;
+    context.operator.api=(path,options)=>{
+      if(path==="/workers/scripts/"+worker+"/deployments?per_page=100"&&++reads>1)
+        return {deployments:old};
+      return api(path,options);
+    };
+    await assert.rejects(run(action));
+    assert.equal(reads,1);
+    assert.deepEqual(writes,[]);
+    assert.deepEqual(provider.history[0],other);
+    assert.deepEqual(state,previous);
+  });
+}

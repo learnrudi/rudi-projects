@@ -186,6 +186,21 @@ export async function collectorDeployment(api,version,expected,parent){
   return checkDeployment(await api(traffic),version,expected,parent);
 }
 
+function guardCollector(api,version,expected,parent){
+  // Check every traffic observation made by deployedWorker and sameVersion.
+  // Once ownership is uncertain, a stale second read cannot restore it.
+  return async(resource,options)=>{
+    if(resource!==traffic)return api(resource,options);
+    try{
+      const result=await api(resource,options);
+      checkDeployment(result,version,expected,parent);
+      return result;
+    }catch(cause){
+      throw new CollectorConflict("Collector deployment changed or unverified. Hold for Release Review.",{cause});
+    }
+  };
+}
+
 async function publishCollector({operator:{api},record,base,modules,plannedCollector},upload,source,patch){
   const checkWeb=async()=>{
     if(!patch.sourceVersion)return;
@@ -208,18 +223,7 @@ async function publishCollector({operator:{api},record,base,modules,plannedColle
   const promoted=allocation(await switchTo(id),id);
   const parent={version:previous,id:original};
   const confirm=()=>collectorDeployment(api,id,promoted,parent);
-  // Check every traffic observation made by deployedWorker and sameVersion.
-  // Once ownership is uncertain, a stale second read cannot restore it.
-  const checkedApi=async(resource,options)=>{
-    if(resource!==traffic)return api(resource,options);
-    try{
-      const result=await api(resource,options);
-      checkDeployment(result,id,promoted,parent);
-      return result;
-    }catch(cause){
-      throw new CollectorConflict("Collector deployment changed or unverified. Hold for Release Review.",{cause});
-    }
-  };
+  const checkedApi=guardCollector(api,id,promoted,parent);
   await confirm();
   let pending;
   try{
@@ -307,7 +311,10 @@ export async function operate(context,action,now=Date.now()){
     save({scheduled:false});
     return;
   }
-  await installed(api,state);
+  // A conflicting first observation invalidates the plan before any upload.
+  const initial=context.plannedCollector===undefined?api:
+    guardCollector(api,state.version,context.plannedCollector);
+  await installed(initial,state);
   if(action==="status")return evidence(api,state,now);
   if(action==="start"){
     requireHealth(!state.scheduled&&state.mode==="capture"&&state.sourceVersion===await webProof(api,context.base,modules));
