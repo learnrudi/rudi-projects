@@ -1053,6 +1053,12 @@
       "title": "Preserve scheduled Workspace checks and alert on recurring monitoring gaps",
       "merged_at": "2026-12-31T15:58:35Z",
       "merge_commit_sha": "7b50a4737a72250f5d2810528745430aa4f0881e"
+    },
+    {
+      "number": 179,
+      "title": "Add isolated owner workflows for customer Operations",
+      "merged_at": "2026-12-31T17:15:32Z",
+      "merge_commit_sha": "a1f3d9f6593b0f8b3a66741a3c91a77a28958e86"
     }
   ]
 }
