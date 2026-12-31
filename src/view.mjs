@@ -63,6 +63,7 @@ function openPlan() {
     revision=edition==="base"?null:edition;
     const role=document.body.dataset.projectRole??"owner";
     if(cloudflareProject&&role!=="owner"){
+      allowTaskCopy=readSeriesLimits(plan,document.body.dataset.seriesLimits);
       const visible=document.body.dataset.visibleTabs?.split(" ");
       previewSession={hosted:true,access:{role,visible}};
       const first=document.body.dataset.openFirst;
@@ -75,7 +76,7 @@ function openPlan() {
       storageMessage(permissionPreview+" preview · Read only · "+scope+" · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
+    storageMessage(operationOnly()?"Operation owner · Workflows and runs":cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -469,7 +470,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
   const planning=add(form,"div","taskPlanning");
   const priority=mainField("Priority","select",t.priority??"Normal",{choices:taskPriorities.map(p=>[p,p])},planning);
-  if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
+  if(item&&canManageRetirement()){
     const retire=action(planning,"Retire task",()=>retireTask(base,t));
     retire.setAttribute("aria-haspopup","dialog");
   }
@@ -530,7 +531,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
     if(parentChoice)task.parentId=parentChoice.value;
     const savedPlan=updateTask(base,task);
     const attached=documents?documents.apply(savedPlan):savedPlan;
-    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value)):attached;
+    const next=repeat?.value?validatePlan(scheduleSeries(attached,"tasks",task.id,repeat.value,allowTaskCopy)):attached;
     const check=canReadProjects()&&planHasPrerequisites(next);
     if(check||documents?.pending())return (async()=>{
       if(check)await checkPrerequisites(next);
@@ -644,7 +645,7 @@ function editorControls(start){
   get("startProject").hidden=!start&&!canWrite;
   get("projectSettings").disabled=!!previewSession&&!(isManager()&&tabLevel("overview")==="edit");
   more.hidden=start||!!previewSession;
-  if(previewSession&&!canWrite)get("hint").textContent="View only";
+  if(previewSession&&!canWrite)get("hint").textContent=operationOnly()?"Workflows and runs only":"View only";
   get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;

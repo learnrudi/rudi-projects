@@ -169,7 +169,7 @@ Use a separate Project when a request needs its own timeline and membership.
 
 ### Local tools
 
-The 0.9.52 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
+The 0.9.54 CLI supports `rudi-workspace initiatives list`, `initiatives read`,
 `initiatives create`, `initiatives update` and `tasks save`. Inspect grouped
 commands with `rudi-workspace --help initiatives create`. Prefer MCP names
 `initiatives_list`, `initiatives_read`, `initiatives_create`, `initiatives_update`
@@ -320,13 +320,30 @@ Active again. Operations stay Active between requests until paused or archived. 
 task-derived status is unavailable.
 
 In Portfolio, open the **Status** menu in an initiative’s row to choose
-**Paused** or **Archived** as the owner. On smaller screens, the menu sits
+**Paused** or **Retire initiative…** as the owner. On smaller screens, the menu sits
 below the initiative name, beside its details. Read-only rows show the
 status without a menu. Pausing keeps open work visible. Archiving removes it from
 default Portfolio and Overview totals. Neither action changes tasks, grants,
 or existing links. Filter by **Paused** or **Archived** and choose **Restore**
 to resume automatic status based on the current tasks. The activity log keeps
 a record of each change.
+
+### Retire an initiative
+
+In the hosted owner Portfolio, select **Status → Retire initiative…** for
+a Project, Campaign or Operation. Choose a reason and, for consolidation,
+replacement or duplication, a successor. Resolve open dependent tasks and
+unfinished runs first. For each open task, identify an existing destination
+task or record an explicit deferral or cancellation. Resolve manual handoffs
+and approval gates separately. Review the team, files, schedules and local
+directories, then choose **Preview retirement**. **Back** keeps your choices.
+Only **Confirm retirement** saves the archive and its private activity entry.
+
+This review records the handoff. It leaves source tasks, evidence, permissions
+and destinations unchanged. An archived Operation leaves discovery.
+Check external schedulers separately. Restore automatic status from the
+**Archived** filter. Recheck handoffs before restarting work.
+See [local entries and recovery](docs/initiative-retirement.md).
 
 ### Organize work by client
 

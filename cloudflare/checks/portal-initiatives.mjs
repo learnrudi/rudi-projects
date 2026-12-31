@@ -320,3 +320,37 @@ test("a contributor changes reviewed dates and status without receiving private 
   assert.equal(task.notes,"PRIVATE notes");
   assert.doesNotMatch(await readPage(),/PRIVATE notes/);
 });
+
+test("original and guest routes omit private planning details and retired rows on both projects",async t=>{
+  const {db,grant,send,view,shared,viewers,json,change}=await fixture(t,false);
+  assert.equal((await grant({sendInvite:false,tabs:["team","gantt"]})).status,200);
+  for(const input of [await change(),await change(guest,"Teammate 3")])
+    assert.equal((await send(api,owner,input)).status,200);
+  const history={by:"PRIVATE reviewer",at:"2026-12-30T12:00:00.000Z",reason:"PRIVATE change"};
+  await db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].priority','Urgent','$.tasks[0].retirementHistory',json(?))")
+    .bind(JSON.stringify([history])).run();
+  const verify=async count=>{
+    for(const [email,audience,root,primary,secondary] of [
+      [viewers[0],"view",home,view,direct],[guest,"guest","/shared/",shared,"/shared/initiatives/second/"]]){
+      const dashboard=await json(root,email,audience);
+      assert.equal(dashboard.plans.length,2);
+      for(const plan of dashboard.plans)assert.equal(plan.tasks.length,count);
+      const data=[dashboard];
+      for(const path of [primary,secondary]){
+        const page=await send(path,email,undefined,audience);
+        assert.equal(page.status,200);
+        const html=await page.text();
+        assert.doesNotMatch(html,/PRIVATE (reviewer|change|notes|lead)/);
+        const review=JSON.parse(html.split('id="schedule-data">')[1].split("</script>")[0]);
+        assert.equal(review.rows.length,count);
+        data.push(review);
+      }
+      assert.doesNotMatch(JSON.stringify(data),/PRIVATE|Urgent|retired|retirementHistory|priority|@example/);
+      if(!count)assert.doesNotMatch(JSON.stringify(data),/Site visit|Second task/);
+    }
+  };
+  await verify(1);
+  await db.prepare("UPDATE projects SET document=json_set(document,'$.tasks[0].retired',json(?))")
+    .bind(JSON.stringify(history)).run();
+  await verify(0);
+});

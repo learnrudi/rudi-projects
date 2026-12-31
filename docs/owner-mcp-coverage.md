@@ -1,13 +1,13 @@
 # RUDI Workspace Owner MCP coverage
 
-Owner Worker 0.9.53 exposes 55 tools. All 34 preferred local MCP
+Owner Worker 0.9.55 exposes 55 tools. All 34 preferred local MCP
 names have hosted counterparts, including [outreach and analytics](remote-mcp.md#rudi-outreach-and-analytics).
 The other 34 local names are compatibility aliases. For example,
 `projects_prospect` and `outreach_prospect` select the same local action.
 Hosted actions use explicit organization scope, hosted IDs and the current
 owner's permissions. The CLI's folder commands and HTML export stay local.
 
-Owner Worker 0.9.53 adds [version context](remote-mcp.md#initiative-versions)
+Owner Worker 0.9.55 adds [version context](remote-mcp.md#initiative-versions)
 on eligible RUDI reads. Supported edits can check the latest saved version
 alongside the live revision. It adds no new tool or historical write path.
 

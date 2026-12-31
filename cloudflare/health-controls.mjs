@@ -1,6 +1,7 @@
 // RUDI release operator only. The ordinary publisher owns the web Worker.
 // These mutations are confined to the dedicated collector and its bucket.
 import {privateWorker,interrupted} from "./health-recovery.mjs";
+import {confirmRetainedWeb} from "./health-retained.mjs";
 import {verifyWebModules} from "./monitored-release.mjs";
 import {randomUUID} from "node:crypto";
 import {isDeepStrictEqual as same} from "node:util";
@@ -8,7 +9,8 @@ import {deployedWorker,deployedVersion} from "./provision.mjs";
 import {hash} from "./stage-candidate.mjs";
 import {workspaceFrom,verifySender} from "./invite-sender.mjs";
 import {collectorPackage,verifyHealthBindings} from "./health-package.mjs";
-import {opaqueHex} from "./monitor-events.mjs";
+import {opaqueHex,retentionMs} from "./monitor-events.mjs";
+import {diagnostics} from "./health-coverage.mjs";
 
 export const worker="rudi-workspace-health-web",bucket=worker+"-events";
 const dest={worker},web={worker:"rudi-projects"};
@@ -123,11 +125,13 @@ async function webProof(api,base,modules){
   const extra=live.bindings.filter(b=>b.name.startsWith("HEALTH_"));
   verifyHealthBindings(extra,[{type:"service",name:"HEALTH_SINK",service:worker,entrypoint:"Diagnostics"},
     {type:"version_metadata",name:"HEALTH_VERSION"}]);
-  const bytes=Buffer.from(await api("/workers/scripts/"+web.worker,{binary:true}));
   requireHealth(base.webMonitor?.base===hash(modules.base)&&base.webMonitor.producer===hash(modules.producer)&&
     base.webMonitor.release===modules.release);
-  verifyWebModules(bytes,modules.base,modules.producer);
-  requireHealth((await deployedVersion(api,web))===live.id);
+  if(modules.retained)await confirmRetainedWeb(api,base,modules);
+  else{
+    verifyWebModules(await api("/workers/scripts/"+web.worker,{binary:true}),modules.base,modules.producer);
+    requireHealth((await deployedVersion(api,web))===live.id);
+  }
   return live.id;
 }
 
@@ -152,17 +156,60 @@ export async function evidence(api,state,now){
   const current=!!state.sourceVersion&&await deployedVersion(api,web)===state.sourceVersion;
   const ready=fresh&&current&&state.scheduled&&c.deployment===state.deployment&&c.version===state.sourceVersion&&
     c.release===state.release&&c.health==="healthy"&&c.healthyCount===2&&
-    c.mode===state.mode&&c.missed===0&&!c.gaps&&!c.held?.length;
+    c.mode===state.mode&&c.missed===0&&!c.gaps&&!c.active?.monitoring&&!c.held?.length;
   return {fresh,ready,current,scheduled:state.scheduled,release:c?.release??null,version:c?.version??null,
     health:c?.health??"missing",latest:fresh?c.tick:null,gaps:c?.gaps??null,
     missed:c?.missed??null,open:c?.streams?.filter(([,s])=>s.open).length??null,
+    coverageOpen:!!c?.active?.monitoring,diagnostics:diagnostics(c?.diagnostics,now-retentionMs),
     held:c?.held?.length??null,pair:await pair(api,state)};
 }
 
-async function publishCollector(api,record,upload,source,patch){
+// The same version can be deployed again while checking the web modules.
+// Bind the plan, each switch and the saved receipt to the deployment itself.
+function allocation(row,version){
+  requireHealth(typeof row?.id==="string"&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(row.id)&&
+    row.versions?.length===1&&row.versions[0].version_id===version&&row.versions[0].percentage===100);
+  return row.id;
+}
+
+const traffic=path+"/deployments?per_page=100";
+class CollectorConflict extends Error {}
+
+function checkDeployment({deployments:[live,prior]},version,expected,parent){
+  const id=allocation(live,version);
+  requireHealth(expected===undefined||id===expected);
+  if(parent)requireHealth(allocation(prior,parent.version)===parent.id&&id!==parent.id);
+  return id;
+}
+
+export async function collectorDeployment(api,version,expected,parent){
+  return checkDeployment(await api(traffic),version,expected,parent);
+}
+
+function guardCollector(api,version,expected,parent){
+  // Check every traffic observation made by deployedWorker and sameVersion.
+  // Once ownership is uncertain, a stale second read cannot restore it.
+  return async(resource,options)=>{
+    if(resource!==traffic)return api(resource,options);
+    try{
+      const result=await api(resource,options);
+      checkDeployment(result,version,expected,parent);
+      return result;
+    }catch(cause){
+      throw new CollectorConflict("Collector deployment changed or unverified. Hold for Release Review.",{cause});
+    }
+  };
+}
+
+async function publishCollector({operator:{api},record,base,modules,plannedCollector},upload,source,patch){
+  const checkWeb=async()=>{
+    if(!patch.sourceVersion)return;
+    if(modules.retained)await confirmRetainedWeb(api,base,modules);
+    else requireHealth(await deployedVersion(api,web)===patch.sourceVersion);
+  };
   const {state,save}=record;
   const previous=state.version;
-  await sameVersion(api,previous);
+  const original=await collectorDeployment(api,previous,plannedCollector);
   const {id}=await api(path+"/versions",{method:"POST",body:upload.body});
   requireHealth(id&&id!==previous);
   const candidate=await api(path+"/versions/"+id);
@@ -170,21 +217,33 @@ async function publishCollector(api,record,upload,source,patch){
   verifyHealthBindings(candidate.resources.bindings,upload.config.bindings);
   const switchTo=version_id=>api(path+"/deployments",{method:"POST",
     body:{strategy:"percentage",versions:[{version_id,percentage:100}]}});
-  await sameVersion(api,previous);
-  if(patch.sourceVersion)requireHealth(await deployedVersion(api,web)===patch.sourceVersion);
+  await checkWeb();
+  await collectorDeployment(api,previous,original);
+  // An uncertain POST cannot authorize a compensating write.
+  const promoted=allocation(await switchTo(id),id);
+  const parent={version:previous,id:original};
+  const confirm=()=>collectorDeployment(api,id,promoted,parent);
+  const checkedApi=guardCollector(api,id,promoted,parent);
+  await confirm();
+  let pending;
   try{
-    await switchTo(id);
-    const current=await verifyCode(api,id,upload.config,source);
-    requireHealth(same(await scheduleOf(api),state.scheduled?[cadence]:[]));
-    await privateBucket(api,state);
-    if(patch.sourceVersion)requireHealth(await deployedVersion(api,web)===patch.sourceVersion);
-    save({...patch,...current,previous});
-  }catch{
-    const active=await deployedVersion(api,dest);
-    if(active===id)await switchTo(previous);
-    await sameVersion(api,previous);
+    const current=await verifyCode(checkedApi,id,upload.config,source);
+    pending={...patch,...current,previous};
+    await installed(checkedApi,{...state,...pending});
+    await checkWeb();
+  }catch(error){
+    if(error instanceof CollectorConflict)throw error;
+    await confirm();
+    const restored=allocation(await switchTo(previous),previous);
+    requireHealth(restored!==original);
+    await collectorDeployment(api,previous,restored,{version:id,id:promoted});
     throw Error("Collector release stopped. Check receipts before retrying.");
   }
+  // The atomic rename can succeed even if receipt readback fails. Never
+  // change traffic in response to an uncertain persistence outcome.
+  await confirm();
+  try{save(pending)}
+  catch{throw Error("Collector receipt uncertain. Reconcile traffic and local state before retrying.")}
 }
 
 async function mailCheck(api,operator,base,recipient){
@@ -235,7 +294,7 @@ async function configure(context,mode,now){
     }
   }
   const upload=collectorPackage(modules,proof,request,now);
-  await publishCollector(api,record,upload,modules.monitor,patch);
+  await publishCollector(context,upload,modules.monitor,patch);
 }
 
 export async function operate(context,action,now=Date.now()){
@@ -252,7 +311,10 @@ export async function operate(context,action,now=Date.now()){
     save({scheduled:false});
     return;
   }
-  await installed(api,state);
+  // A conflicting first observation invalidates the plan before any upload.
+  const initial=context.plannedCollector===undefined?api:
+    guardCollector(api,state.version,context.plannedCollector);
+  await installed(initial,state);
   if(action==="status")return evidence(api,state,now);
   if(action==="start"){
     requireHealth(!state.scheduled&&state.mode==="capture"&&state.sourceVersion===await webProof(api,context.base,modules));
@@ -260,13 +322,13 @@ export async function operate(context,action,now=Date.now()){
     await api(schedule,{method:"PUT",body:[{cron:cadence}]});
     requireHealth(same(await scheduleOf(api),[cadence]));
     save({scheduled:true});
+    await installed(api,state);
   }else if(action==="disarm"){
     requireHealth(!state.scheduled);
-    await publishCollector(api,record,bootstrapBody(modules),modules.bootstrap,
+    await publishCollector(context,bootstrapBody(modules),modules.bootstrap,
       {mode:"bootstrap",release:null,sourceVersion:null});
   }else{
     requireHealth(["capture","exercise","deliver"].includes(action));
     await configure(context,action,now);
   }
-  await installed(api,state);
 }
