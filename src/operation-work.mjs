@@ -1,8 +1,13 @@
 // Private work rows share identity and state with the run. Never attach them
 // to the editable plan or to an export, preview or guest schedule.
+function operationOnly(){
+  return onlinePlan&&document.body.dataset.operationOwner==="true"&&
+    previewSession?.hosted&&previewSession.access.role==="viewer"&&!permissionPreview;
+}
 function canSeeRunWork(){
-  return plan.type==="role"&&!previewSession&&!permissionPreview&&
-    (!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
+  if(plan.type!=="role"||permissionPreview)return false;
+  if(operationOnly())return true;
+  return !previewSession&&(!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
 }
 
 function openRequestFile(item,row){

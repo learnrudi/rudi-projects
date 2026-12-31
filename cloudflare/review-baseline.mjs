@@ -19,7 +19,7 @@ const scope={
   files:["library-shares"],
   mcpGrants:["remote-mcp","remote-mcp-writer"],
   redaction:["activity","diagnostics"],
-  operations:["workspace","remote-mcp-workforce"],
+  operations:["workspace","remote-mcp-workforce","customer-operations"],
   recovery:["recovery","relationships-drill","recovery-custody","recovery-custody-receipts"]
 };
 const suites=Object.entries(scope).flatMap(([area,names])=>names.map(name=>({

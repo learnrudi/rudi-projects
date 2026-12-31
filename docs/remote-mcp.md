@@ -189,6 +189,13 @@ the plan revision alone. Pausing or archiving the Operation stops new writes.
 Only the owner linked to the human reviewer can accept or decline in Workspace.
 No guest, portal or report-only session can access the workflow tools.
 
+In a [separately enrolled workspace](architecture.md#customer-operations-in-the-browser),
+the workspace grant and active Operation ownership are both required.
+Retry the identical request only while its receipt is current. A changed
+plan revision, newer version of the saved record or changed workflow
+definition for a start returns a conflict. Read the history before taking
+further action. A human must use the dedicated browser view for decisions.
+
 ### Portfolio and lifecycle
 
 These status options apply to the RUDI organization. For a separately

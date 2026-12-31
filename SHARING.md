@@ -453,6 +453,26 @@ time. Keep calendar work in the weekly schedule. A workflow describes the input,
 the steps and who owns each result. A run records one request. An Operation stays
 active between requests, including when all scheduled tasks are done.
 
+### Customer workspace access
+
+Customer runs require separate enrollment and approval. A workspace owner
+must also be an active owner of the unfiled Operation. Use the dedicated
+Operation link for the browser or select the exact organization in Owner MCP.
+A customer portal, guest link, contributor role, read-only connection or Team
+profile alone grants no workflow access.
+
+| Action | Dedicated browser view | Owner MCP |
+| --- | --- | --- |
+| Define or edit a workflow, start a run and read its results | Owner | Owner |
+| Claim, submit, block, retry, pause and resume | Owner | Owner |
+| Accept or decline a human step | Owner signed in as the assigned human | Unavailable |
+| Reopen the history of a completed run | **View runs** | `runs_read` |
+
+Reopening preserves the original decision. Start a new run for another
+request. The dedicated page offers workflow controls only. It cannot edit
+the plan, change the Team or promote a run to a Project. After a conflict,
+read the saved versions and history before deciding what remains to do.
+
 ### Set up once
 
 Open an Operation and confirm one Operations Manager with a human supervisor in

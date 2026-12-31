@@ -11458,10 +11458,10 @@ function flowDetail(runId){
     add(head,"small","flowBadge",run.status);
     add(root,"p","flowInput",run.inputLabel+" · "+run.input);
     if(!run.rejected&&run.status!=="Completed")flowNav(bar,run.paused?"Resume run":"Pause run",()=>update(run.paused?"resume":"pause"));
-    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject){
+    if(run.project&&/^w-[a-f0-9]{64}$/.test(run.project.slug)&&cloudflareProject&&!operationOnly()){
       const project=add(root,"a","overviewLink","Open linked Project · "+run.project.name);
       project.href="/workspace/plans/"+run.project.slug;
-    }else if(!run.project&&run.status==="Completed"&&cloudflareProject){
+    }else if(!run.project&&run.status==="Completed"&&cloudflareProject&&!operationOnly()){
       const form=add(root,"details","flowCard");
       add(form,"summary","","Promote to Project");
       add(form,"p","","Create a private Project with a copy of the work and files. The original request stays here. No one is invited.");
@@ -11538,9 +11538,14 @@ function flowStepCard(root,step,run,update){
 
 // Private work rows share identity and state with the run. Never attach them
 // to the editable plan or to an export, preview or guest schedule.
+function operationOnly(){
+  return onlinePlan&&document.body.dataset.operationOwner==="true"&&
+    previewSession?.hosted&&previewSession.access.role==="viewer"&&!permissionPreview;
+}
 function canSeeRunWork(){
-  return plan.type==="role"&&!previewSession&&!permissionPreview&&
-    (!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
+  if(plan.type!=="role"||permissionPreview)return false;
+  if(operationOnly())return true;
+  return !previewSession&&(!cloudflareProject||onlinePlan&&document.body.dataset.projectRole==="owner");
 }
 
 function openRequestFile(item,row){
@@ -11787,7 +11792,7 @@ function openPlan() {
       storageMessage(permissionPreview+" preview · Read only · "+scope+" · Close this tab to return to permissions.");
       return true;
     }
-    storageMessage(cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
+    storageMessage(operationOnly()?"Operation owner · Workflows and runs":cloudflareProject?"Private project · Cloudflare Access · "+(role==="manager"?"Initiative manager":projectRoles[role]):"Shared plan · Refresh to see AI teammate edits.");
     return true;
   }
   try {
@@ -12359,7 +12364,7 @@ function editorControls(start){
   get("startProject").hidden=!start&&!canWrite;
   get("projectSettings").disabled=!!previewSession&&!(isManager()&&tabLevel("overview")==="edit");
   more.hidden=start||!!previewSession;
-  if(previewSession&&!canWrite)get("hint").textContent="View only";
+  if(previewSession&&!canWrite)get("hint").textContent=operationOnly()?"Workflows and runs only":"View only";
   get("workActions").hidden=!work;
   get("addTask").hidden=!work;
   get("addSection").hidden=!work;
