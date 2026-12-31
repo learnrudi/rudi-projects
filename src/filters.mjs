@@ -40,7 +40,15 @@ function taskFilters(tools){
   for(const [key,label] of [["Assignee",scheduleOwners.filter],["Status","status"]]){
     workFilters[key]=timeSelect(group,"Filter by "+label,[]);
     workFilters[key].setAttribute("aria-controls","rows");
-    workFilters[key].onchange=()=>applyFilters(true);
+    workFilters[key].onchange=()=>{
+      const menu=workFilters[key];
+      if(editing&&key==="Status"&&menu.value==="retired"){
+        menu.value="";
+        applyFilters(true);
+        menu.closest("dialog[open]")?.close();
+        showRetiredTasks();
+      }else applyFilters(true);
+    };
   }
   if(editing){
     const menu=documentLinkFilter(group,"Filter by documents",[
@@ -147,6 +155,10 @@ function populateFilters(){
     empty.selected=unassigned;
   }
   options(workFilters.Status,"All statuses",statuses);
+  if(editing){
+    const count=plan.tasks.filter(t=>t.retired).length;
+    if(count)add(workFilters.Status,"option","","Show retired ("+count+")").value="retired";
+  }
   const menu=workFilters.documents;
   if(menu){
     menu.parentElement.hidden=!taskDocumentsVisible();

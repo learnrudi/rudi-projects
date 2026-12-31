@@ -35,13 +35,13 @@ function managerSections(root,report){
       add(row,"span","",note);
     }
   };
-  const who=t=>(t.assignee||"Unassigned")+" · "+t.end;
+  const who=(t,date=t.end)=>[t.priority&&t.priority+" priority",t.assignee||"Unassigned",date].filter(Boolean).join(" · ");
   group("Blocked",attention.blockers.map(id=>index.get(id)),t=>[t.name,who(t)]);
   group("In progress",tasks.filter(t=>t.status==="In progress"),t=>[t.name,who(t)]);
   group("Deliverables to review",deliverables.filter(d=>attention.reviews.includes(d.id)),
     d=>[d.name,[d.status,d.owner,d.due].filter(Boolean).join(" · ")]);
   group("Dependencies clear",attention.ready.map(id=>index.get(id)),
-    t=>[t.name,(t.assignee||"Unassigned")+" · "+t.start]);
+    t=>[t.name,who(t,t.start)]);
   group("Other open decisions",tasks.filter(t=>t.kind==="decision"&&t.status!=="Done"&&t.status!=="Blocked"&&t.status!=="In progress"),
     t=>[t.name,t.status+" · "+who(t)]);
   if(attention.waiting.length){

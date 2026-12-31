@@ -412,7 +412,91 @@ function growNotes(notes){
   fit();
 }
 
+function retirementDetails(root,record){
+  add(root,"p","reviewText",record.reason);
+  add(root,"small","","Retired by "+record.by+" · "+new Date(record.at).toLocaleString());
+  const replacement=plan.tasks.find(t=>t.id===record.replacementId);
+  if(replacement)action(root,"Replacement · "+replacement.name,()=>{
+    if(leaveTask(true))showTask(replacement);
+  },"workLink");
+  if(record.restoredAt)add(root,"p","","Restored · "+new Date(record.restoredAt).toLocaleString());
+}
+function retirementHistory(root,t){
+  if(!t.retirementHistory)return;
+  const history=add(root,"details","discussion");
+  add(history,"summary","","Retirement history");
+  for(const entry of t.retirementHistory)retirementDetails(history,entry);
+}
+function showRetiredTasks(){
+  if(!isScheduleTab(section)||tabLevel(section)==="hidden")return;
+  showPanel(plan.name,"Retired tasks","These tasks are excluded from active work and progress.",palette[0][0]);
+  const search=add(content,"input","taskDocSearch");
+  search.type="search";
+  search.placeholder="Search retired tasks";
+  search.setAttribute("aria-label",search.placeholder);
+  const list=add(content,"div","retiredList");
+  function refresh(){
+    list.replaceChildren();
+    const query=search.value.trim().toLowerCase();
+    for(const t of plan.tasks){
+      if(!t.retired||![t.name,t.group,t.retired.reason].some(value=>value.toLowerCase().includes(query)))continue;
+      const row=button(list,"workLink",t.name,()=>showTask(t));
+      add(row,"strong","",t.name);
+      add(row,"small","",t.group+" · "+t.retired.reason);
+    }
+    if(!list.childElementCount)add(list,"p","","No matching retired tasks.");
+  }
+  search.oninput=refresh;
+  refresh();
+  search.focus();
+}
+function retiredTask(t){
+  previewTask(t);
+  const box=add(content,"section","retirementInfo");
+  content.querySelector(".subhead").after(box);
+  add(box,"h3","","Retired");
+  retirementDetails(box,t.retired);
+  retirementHistory(content,t);
+  if(isScheduleTab(section))action(content,"Back to retired tasks",showRetiredTasks);
+  if(previewSession&&(!isScheduleTab(section)||tabLevel(section)!=="edit"||previewSession.hosted&&t.hiddenPrerequisites))return;
+  const {finish}=editor();
+  finish("Restore task",()=>commit(changeRetirement(plan,t.id,{restore:true}),false,true),
+    "Restore to "+t.status+" with the original dates and assignment.");
+}
+function retireTask(base,t){
+  if(!leaveTask(true))return;
+  showPanel(plan.name,"Retire task",t.name,palette[0][0],t.id);
+  panel.classList.add("taskReview");
+  const blockers=retirementBlockers(base.tasks,t.id);
+  if(blockers.length){
+    add(content,"p","","Move or retire these subtasks, or change their dependencies first.");
+    for(const other of blockers){
+      const label=other.parentId===t.id?"Subtask":"Depends on this task";
+      action(content,label+" · "+other.name,()=>showTask(other),"workLink");
+    }
+    action(content,"Back to task",()=>showTask(t));
+    return;
+  }
+  add(content,"p","","Keep the task, comments and files in history. Other projects that depend on it will stay on hold until reviewed.");
+  if(t.cadence)add(content,"p","","Existing repeats are separate tasks. Retiring the original stops it from generating new dates.");
+  if(t.needs.length||hasPrerequisites(t))add(content,"p","","This task’s own prerequisites will be kept.");
+  const {form,field,finish}=editor();
+  const reason=field("Reason","text","",{max:600,wide:true,required:true});
+  const by=field("Retired by","text","",{max:100,wide:true,required:true});
+  by.placeholder="Your name";
+  const replacement=field("Replacement task (optional)","select","",{wide:true,choices:[
+    ["","No replacement"],...base.tasks.filter(other=>!other.retired&&other.id!==t.id).map(other=>[other.id,other.group+" · "+other.name])
+  ]});
+  taskReview={dirty:()=>!!(reason.value||by.value||replacement.value),busy:()=>form.hasAttribute("aria-busy")};
+  finish("Retire task",()=>{
+    const next=changeRetirement(base,t.id,{retireReason:reason.value,retiredBy:by.value,replacementId:replacement.value||undefined});
+    commit(next,false,true);
+  },"Find it again under Filter by status → Show retired.");
+  reason.focus();
+}
+
 function showTask(item,owner="",group="",parent=null,seed=null) {
+  if(item?.retired)return retiredTask(item);
   if(item&&previewSession&&(!isScheduleTab(section)||tabLevel(section)!=="edit"))
     return previewTask(item);
   const base=editableWeek();
@@ -434,7 +518,7 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   let datesEdited=!!seed;
   const parentChoice=t.parentId ? field("Parent task","select",t.parentId,{choices:[
     ["","Top level in "+t.group],
-    ...base.tasks.filter(p=>p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
+    ...base.tasks.filter(p=>!p.retired&&p.kind==="work"&&!p.parentId&&p.group===t.group).map(p=>[p.id,p.name])
   ]}) : null;
   const readPhase=parentChoice ? ()=>t.group : phaseField(field,t.group,phase=>{
     if (item || datesEdited) return;
@@ -466,6 +550,12 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   }
   const readResult=progress?()=>({}):completionFields(field,t,status);
   const repeat=t.parentId||progress?null:repeatPicker(field,t);
+  const planning=add(form,"div","taskPlanning");
+  const priority=mainField("Priority","select",t.priority??"Normal",{choices:taskPriorities.map(p=>[p,p])},planning);
+  if(item&&!(previewSession?.hosted&&t.hiddenPrerequisites)){
+    const retire=action(planning,"Retire task",()=>retireTask(base,t));
+    retire.setAttribute("aria-haspopup","dialog");
+  }
   const notes=mainField("Notes","textarea",t.notes,{max:2000,wide:true});
   // A textarea normalizes CRLF. Preserve imported text on unrelated edits.
   const initialNotes=notes.value;
@@ -510,11 +600,12 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
   }
   const comment=mainField("Add a comment","textarea","",{max:2000,wide:true});
   thread.append(comment.parentElement);
+  retirementHistory(form,t);
   if(item)form.append(details);
   reviewTask(t,taskDraft(form,documents,links,sources));
   const conflicts=scheduleIssues(t);
   finish(item?"Save changes":actionName,submitter=>{
-    const task={...t,...readResult(),name:title.value,group:readPhase(),assignee:person.value,kind:kind.value,
+    const task={...t,...readResult(),priority:priority.value,name:title.value,group:readPhase(),assignee:person.value,kind:kind.value,
       start:start.value,end:end.value,status:status.value,notes:notes.value===initialNotes?t.notes:notes.value,
       needs:options.filter(c=>c.checked).map(c=>c.value),...links?.value()};
     if(comment.value.trim())task.comments=[...(t.comments??[]),{text:comment.value.trim(),at:new Date().toISOString()}];
@@ -549,10 +640,18 @@ function showTask(item,owner="",group="",parent=null,seed=null) {
     const remove=action(form.querySelector(".editActions"),"Delete",async()=>{
       if(asking||form.hasAttribute("aria-busy"))return;
       asking=true;
-      const next=removeTask(base,t.id),limit=await undoLimit(next);
-      asking=false;
+      let next,limit;
+      try{
+        next=removeTask(base,t.id);
+        limit=await undoLimit(next);
+      }catch(error){
+        const info=form.querySelector(".editInfo");
+        info.classList.add("warning");
+        info.textContent=error.message;
+        return;
+      }finally{asking=false}
       if(!panel.open||!form.isConnected||
-        !confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed."+limit))return;
+        !confirm("Delete “"+t.name+"” and its comments? Subtasks will stay as separate tasks. Links to this task will be removed. To keep its history, cancel and choose Retire task."+limit))return;
       commit(next);
       panel.close();
     },"deleteTask");

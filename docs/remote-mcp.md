@@ -10,7 +10,7 @@ Check the tool list in each client, including Codex. A local CLI install cannot
 enable a cloud session. Disconnect the app and revoke the Access grant when
 access is no longer needed.
 
-The 0.9.51 Owner Worker exposes 55 tools, including 35 reads or previews
+The 0.9.52 Owner Worker exposes 55 tools, including 35 reads or previews
 and 20 writes. Verify the selected organization's permitted tools and the
 loaded schemas before relying on the version.
 The [action checklist](owner-mcp-coverage.md) compares the hosted tools with
@@ -215,6 +215,11 @@ with the UUID, fresh revision, unique requestId and only one edit field,
 `Automatic` to restore it. Preview and read back as for any other change.
 These choices leave tasks, file contents and permissions intact.
 Task filters and `tasks_save` still use the existing task statuses.
+The native RUDI Owner supports separate retirement and priority edits.
+See [task priority and retirement](../SHARING.md#task-priority-and-retirement-in-0952).
+Default reads cover active tasks. Use `tasks_list` with `retired: true`
+for history and an exact `taskId` for the reason and replacement. The
+existing scope, revision and request ID checks apply to restore as well.
 
 ### Private edits
 

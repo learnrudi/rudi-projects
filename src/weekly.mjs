@@ -40,7 +40,7 @@ export function roleHorizon(plan,focus){
   if(plan.type!=="role")return end;
   const include=date=>{if(date&&date>end)end=date};
   include(focus);
-  for(const t of plan.tasks){include(t.end);include(t.completedOn)}
+  for(const t of plan.tasks)if(!t.retired){include(t.end);include(t.completedOn)}
   for(const d of plan.deliverables)include(d.due);
   for(const tab of plan.tabs||[])for(const item of tab.items||[])include(item.date);
   return end;
@@ -67,7 +67,7 @@ function seriesCopies(rows,task,from,through,onCopy){
   const seeds=new Set(rows.filter(row=>row.cadence).map(row=>row.id.slice(0,65)));
   const extra=[];
   for(const row of rows){
-    if(!row.cadence)continue;
+    if(!row.cadence||row.retired)continue;
     const copy=/^(.+)-on-\d{4}-\d\d-\d\d$/.exec(row.id);
     if(copy&&seeds.has(copy[1]))continue;
     const anchor=row.repeatFrom||(task?row.start:row.due);
@@ -146,6 +146,7 @@ export function roleWindow(plan,week){
   const pending=item=>!item.cadence||item.status!=="Planned";
   // A late completion belongs to one week. Older views retain its last open status.
   const selected=plan.tasks.filter(t=>{
+    if(t.retired)return false;
     if(t.status!=="Done")return t.start<=last&&(t.end>=week||pending(t));
     const closed=t.completedOn||t.end;
     if(closed<week)return false;

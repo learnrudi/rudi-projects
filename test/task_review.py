@@ -241,6 +241,60 @@ def permissions(page):
         page.locator(".exitPreview").click()
 
 
+def retirement(page):
+    panel = page.locator("#panel")
+    page.locator("#listTab").click()
+    page.locator('[data-task="a"]').press("Enter")
+    panel.get_by_role("button", name="Retire task", exact=True).click()
+    expect(panel).to_contain_text("Review abstract")
+    expect(panel.locator("form")).to_have_count(0)
+    page.keyboard.press("Escape")
+    page.locator('[data-task="b"]').press("Enter")
+    priority = panel.get_by_role("combobox", name="Priority", exact=True)
+    priority.select_option("Urgent")
+    panel.locator(".discussion summary").click()
+    panel.get_by_label("Add a comment").fill("Keep this discussion.")
+    panel.locator(".saveEdit").click()
+    expect(page.locator("#rows .taskTitle").first).to_contain_text("Review slides")
+    page.locator('[data-layout="board"]').click()
+    expect(page.locator(".boardTitle").first).to_contain_text("Urgent priority")
+    page.locator('[data-layout="list"]').click()
+    page.reload()
+    page.locator("#listTab").click()
+    slide = page.locator('[data-task="b"]')
+    slide.press("Enter")
+    expect(priority).to_have_value("Urgent")
+    panel.get_by_role("button", name="Retire task", exact=True).click()
+    panel.locator(".saveEdit").click()
+    expect(panel.get_by_label("Reason", exact=True)).to_be_focused()
+    panel.get_by_label("Reason", exact=True).fill("Superseded")
+    panel.get_by_label("Retired by", exact=True).fill("Jules")
+    panel.get_by_role("combobox", name="Replacement task (optional)").select_option("a")
+    panel.locator(".saveEdit").click()
+    expect(slide).to_have_count(0)
+    page.reload()
+    page.locator("#listTab").click()
+    expect(slide).to_have_count(0)
+    menu = page.get_by_role("combobox", name="Filter by status", include_hidden=True)
+    if not menu.is_visible():
+        page.locator("#viewOptions").click()
+    menu.select_option("retired")
+    search = panel.get_by_label("Search retired tasks")
+    search.fill("nothing matches")
+    expect(panel).to_contain_text("No matching retired tasks")
+    search.fill("superseded")
+    panel.get_by_role("button", name="Review slides", exact=True).click()
+    for text in ["Retired by Jules", "Superseded", "Replacement · Review proposal", "Keep this discussion."]:
+        expect(panel).to_contain_text(text)
+    panel.get_by_role("button", name="Restore task").click()
+    expect(slide).to_have_count(1)
+    slide.press("Enter")
+    expect(priority).to_have_value("Urgent")
+    panel.get_by_text("Retirement history", exact=True).click()
+    expect(panel).to_contain_text("Restored ·")
+    page.keyboard.press("Escape")
+
+
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     browser = launch_chrome(pw)
     for kind in ["project", "campaign", "role"]:
@@ -257,6 +311,11 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             if width in (1560, 390) and kind=="project":
                 drafts(page)
                 permissions(page)
+            if kind == "project":
+                clean = Path(folder, "retirement-"+str(width)+".html")
+                clean.write_bytes(file.read_bytes())
+                page.goto(clean.as_uri())
+                retirement(page)
             assert not errors, errors
             page.close()
             print("PASS", kind, width)

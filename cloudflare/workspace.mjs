@@ -94,10 +94,11 @@ async function listPlans(env,actor,creator,dashboard,{guest=false,library=false}
       json_object('teamGroup',t.value->>'$.teamGroup'${dashboard?",'supervisor',t.value->>'$.supervisor'":""})))
       FROM json_each(p.document,'$.team') t) AS team,
     (SELECT json_object('total',count(*),'done',count(*) FILTER(WHERE j.value->>'$.status'='Done'),
-      'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j) AS progress,
+      'blocked',count(*) FILTER(WHERE j.value->>'$.status'='Blocked')) FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.retired' IS NULL) AS progress,
     (SELECT json_object('name',j.value->>'$.name','due',j.value->>'$.end','id',j.value->>'$.id')
-      FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.status'!='Done'
-      ORDER BY j.value->>'$.end',j.key LIMIT 1) AS nextTask`;
+      FROM json_each(p.document,'$.tasks') j WHERE j.value->>'$.retired' IS NULL AND j.value->>'$.status'!='Done'
+      ORDER BY CASE j.value->>'$.priority' WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Low' THEN 3 ELSE 2 END,
+        j.value->>'$.end',j.key LIMIT 1) AS nextTask`;
   const titles=library?`(SELECT json_group_array(t.value->>'$.title') FROM json_each(p.document,'$.library.items') t) AS titles,`:"";
   const query=env.DB.prepare(`SELECT p.slug,p.client,p.edited_at,m.role,a.tabs AS selection,l.layout AS originalLayout,
     ${titles}

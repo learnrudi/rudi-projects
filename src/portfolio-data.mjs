@@ -28,6 +28,7 @@ function indexTasks(records,projects){
 // Only linked endpoints need task anchors. No source IDs, counts or metadata
 // from a missing or restricted project may cross into the rendered document.
 export function portfolioSchedules(records){
+  records=records.map(record=>({...record,tasks:record.tasks.filter(t=>!t.retired)}));
   const projects=records.map(schedule);
   const {byProject,bySource}=indexTasks(records,projects);
   for(const [index,local] of byProject.entries()){

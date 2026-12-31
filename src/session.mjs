@@ -51,7 +51,7 @@ async function postSnapshot(snapshot){
   try{
     response=await fetch(location.pathname,{...sameOriginPost,signal:AbortSignal.timeout(60000),
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({revision,plan:snapshot,supportsTaskLinks:true,supportsConnections:true,supportsTaskSources:true})});
+      body:JSON.stringify({revision,plan:snapshot,supportsTaskLinks:true,supportsConnections:true,supportsTaskSources:true,supportsTaskPlanning:true})});
     const saved=await response.json().catch(()=>null);
     if(!response.ok)return rejectSave(response.status,saved?.reason,response.headers.get("X-Workspace-Reference"));
     if(typeof saved?.revision!=="string"||!saved.revision)return rejectSave();

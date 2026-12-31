@@ -83,16 +83,17 @@ function editableWeek(){
 function editorWindow(){
   if(plan.type!=="role"){
     chosenWeek=undefined;
-    scopedPlan=plan;
-    return plan;
+    scopedPlan={...plan,tasks:activeTasks(plan.tasks)};
+    return scopedPlan;
   }
   const first=bounds(plan)[0];
   const today=localDay();
   if(chosenWeek===undefined||(chosenWeek&&chosenWeek<monday(first))){
-    const dates=plan.tasks.map(t=>t.start).concat(plan.deliverables.map(d=>d.due)).filter(d=>d&&d>=first).sort();
+    const dates=activeTasks(plan.tasks).map(t=>t.start).concat(plan.deliverables.map(d=>d.due)).filter(d=>d&&d>=first).sort();
     chosenWeek=monday(today>=first?today:dates[0]||first);
   }
   scopedPlan=roleWindow(plan,chosenWeek);
+  scopedPlan={...scopedPlan,tasks:activeTasks(scopedPlan.tasks)};
   return scopedPlan;
 }
 

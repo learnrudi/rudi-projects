@@ -6,7 +6,7 @@ import {applyChoices,availableFiles,approvedFiles,savedGrant} from "./portal-gra
 function projection(config,plan){
   const [first,last]=bounds(plan);
   const rows=[],groups=[],meetings=[];
-  for(const {id,name,group,kind} of plan.tasks){
+  for(const {id,name,group,kind} of plan.tasks.filter(t=>!t.retired)){
     if(kind==="meeting"){meetings.push({id,title:name});continue}
     if(!groups.includes(group))groups.push(group);
     rows.push({id,kind,title:name,group:groups.indexOf(group),team:""});

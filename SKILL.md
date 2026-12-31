@@ -12,6 +12,11 @@ within the active organization. Preserve legacy shortcut arguments and filters.
 
 In Codex, use the organization of the original working directory for every initiative lookup, including lists, status, search, files and edits. Check the local workspace instructions before discovery. On an unverified, mixed or different owner, stop and direct the user to open the owning workspace. Do not change directories, consult another organization’s tools or reuse its results. A client label on the current organization’s work leaves ownership unchanged.
 
+Use priority to rank eligible work while respecting dates, dependencies and
+human approvals. Retired tasks are history. Leave them out of active work and
+completion totals. Change priority, retire or restore only when authorized.
+Read back the exact task and preserve comments and linked evidence.
+
 For read-only initiative monitoring and reports use the built-in
 [RUDI Task Manager](.agents/skills/rudi-task-manager/SKILL.md) and
 `initiatives_report` (CLI `initiatives report`). Keep monitoring separate from editing.

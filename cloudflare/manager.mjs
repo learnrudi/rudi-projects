@@ -25,10 +25,10 @@ const denied={status:403};
 
 function change(plan,input,stamp){
   const task=plan.tasks.find(t=>t.id===input.taskId);
-  if(!task)return;
+  if(!task||task.retired)return;
   const next={...task};
   if(input.status){
-    if(task.kind!=="work"||task.status==="Done"||plan.tasks.some(t=>t.parentId===task.id))return;
+    if(task.kind!=="work"||task.status==="Done"||plan.tasks.some(t=>!t.retired&&t.parentId===task.id))return;
     // This host cannot read other projects, so a prerequisite there always counts as unmet.
     const {waitingFor,prerequisites}=taskReport(plan).tasks.find(t=>t.id===task.id);
     if(input.status!=="Blocked"&&(waitingFor.length||unmetPrerequisites(prerequisites)))return;

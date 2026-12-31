@@ -17,7 +17,7 @@ function reviewedRange({rows,meetings,calendarEvents=[],first,last,period},earli
 // Never serialize new tasks, comments, private labels, members or file records.
 export function publicPlan(config,plan,preview,guest=false){
   const reviewed=structuredClone(config.review);
-  const byId=new Map(plan.tasks.map(task=>[task.id,task]));
+  const byId=new Map(plan.tasks.filter(t=>!t.retired).map(task=>[task.id,task]));
   const visible=new Set(reviewed.rows.filter(row=>byId.get(row.id)?.kind===row.kind).map(row=>row.id));
   reviewed.rows=reviewed.rows.filter(row=>visible.has(row.id)).map(row=>{
     const {start,end,needs,status}=byId.get(row.id);

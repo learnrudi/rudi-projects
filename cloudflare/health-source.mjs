@@ -47,7 +47,7 @@ export function webProducer(app,release){
 // Every table in the reviewed non-dashboard viewer query is shadowed by
 // statement-local fixture rows. No other statement can reach the D1 binding.
 const viewer="synthetic@example.invalid",sample="w-"+"1".repeat(64);
-const reviewedList="24f58b6c9bd556528648914944d8e0a6bc352c8afacc664f05e6e9d67ddd2fc7";
+const reviewedList="b5a3397624de435c94cf8acb28babdbc49dba50ea72192abe5196b6034d038cd";
 const fixture=`WITH projects(slug,client,edited_at,document,active) AS
   (VALUES(?, 'rudi-online','2026-01-01',?,1)),
   members(project,email,role,enabled) AS (VALUES(?,?,'viewer',1)),
@@ -56,7 +56,8 @@ const fixture=`WITH projects(slug,client,edited_at,document,active) AS
   original_tab_layouts(project,layout) AS (SELECT NULL,NULL WHERE 0)
 `;
 const document=JSON.stringify({type:"project",name:"Synthetic health check",month:"2026-01",
-  team:[],tasks:[{name:"Read fixture",status:"Done"}]});
+  team:[],tasks:[{name:"Read fixture",status:"Done"},
+    {name:"Withdrawn fixture",status:"Planned",retired:{by:"Test",reason:"Out of scope",at:"2026-01-01T00:00:00.000Z"}}]});
 
 function syntheticDB(db){
   return {prepare(sql){

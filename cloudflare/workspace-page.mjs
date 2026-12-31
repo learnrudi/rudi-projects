@@ -109,8 +109,9 @@ function saveScreen(clients){
       const file=pick.files[0];
       if(!file||file.size>4100000)throw Error();
       const data=JSON.parse(await file.text());
-      if(![1,2,3,4,5,8].includes(data.version)||data.plan?.automation||
-        (data.version===8)!==!!(data.plan?.tasks?.some(t=>t.sourceLabels)||data.plan?.library?.taskLinks?.some(l=>l.source))||
+      if(![1,2,3,4,5,8,10].includes(data.version)||data.plan?.automation||
+        (data.version===10)!==!!data.plan?.tasks?.some(t=>t.retired||t.priority||t.retirementHistory)||
+        (data.version<10&&(data.version===8)!==!!(data.plan?.tasks?.some(t=>t.sourceLabels)||data.plan?.library?.taskLinks?.some(l=>l.source)))||
         (data.version<6&&(data.version===5)!==!!data.plan?.connections)||
         (data.version<5&&(data.version===4)!==!!data.plan?.library?.taskLinks?.length)||!["project","campaign","role"].includes(data.plan?.type))throw Error();
       review(data.plan);

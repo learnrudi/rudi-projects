@@ -11,7 +11,7 @@ test("a cached Owner client can compare its fields to the active server without 
   const {client,route}=await identityFixture(t,true);
   const {sdk,read,call}=await client();
   const context=await read("workspace_context",scope);
-  assert.equal(context.serverVersion,"0.9.51");
+  assert.equal(context.serverVersion,"0.9.52");
   assert.equal(context.serverVersion,sdk.getServerVersion().version);
   const fields=context.managementFields;
   const tools=new Map((await sdk.listTools()).tools.map(tool=>[tool.name,tool.inputSchema.properties]));

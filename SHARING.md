@@ -114,6 +114,24 @@ Operations keep their original start month. Recurring tasks and deliverables con
 
 Use a compatible editor and tools to open these files. Earlier builds reject the new plan type. The gallery belongs to the standalone starter. The local shared editor can create and edit operations independently. Reviewed schedule exports remain project-only.
 
+### Task priority and retirement in 0.9.52
+
+With the current revision, use `tasks_save` to set `task.priority` to
+`Urgent`, `High`, `Normal` (default) or `Low`. Preserve dates and check
+dependencies before starting work. For an authorized retirement send
+`task.id`, `task.retireReason`, `task.retiredBy` and optionally
+`task.replacementId` as one separate edit. The name is a display label.
+The host records the timestamp. Review subtasks and dependents first.
+Other initiatives stay on hold if a prerequisite is retired. A replacement
+link does not change existing dependencies.
+
+Retired tasks keep their original status and evidence. They are excluded
+from active reports, inboxes and parent progress. Read the local initiative
+or use the native RUDI Owner `tasks_list` with `retired: true` or an exact
+`taskId`. To restore, send only `task.id` and `task.restore: true` with the
+current revision and verify the saved history. A priority or retirement record
+uses file format 10. Upgrade all participating readers and writers before use.
+
 ### Sections and subtasks
 
 Use RUDI Workspace 0.6.0 or later for every writer before using hierarchy.
