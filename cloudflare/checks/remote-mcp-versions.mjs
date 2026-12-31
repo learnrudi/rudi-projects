@@ -61,6 +61,14 @@ for(const type of ["project","campaign","operation"]){
     const applied=await read("tasks_save",fresh);
     assert.ok(applied.taskId);
     assert.ok((await read("tasks_save",fresh)).duplicate);
+    const setAccount=enabled=>db.prepare("UPDATE organization_accounts SET enabled=? WHERE organization='rudi' AND email=?")
+      .bind(enabled,owner).run();
+    await setAccount(0);
+    const denied=await call("tasks_save",fresh);
+    assert.ok(denied.isError);
+    assert.ok(!JSON.stringify(denied).includes(applied.taskId));
+    await setAccount(1);
+    assert.equal((await read("tasks_save",fresh)).appliedRevision,applied.revision);
     assert.ok((await call("tasks_save",{...fresh,expectedVersion:1})).isError);
     assert.equal((await read("tasks_list",target)).items.length,1);
     const firstTask=await brief();
@@ -136,6 +144,14 @@ test("suggestions require owner review, tolerate retries and expire when the pla
   const first=await read(tool,proposal);
   assert.equal(first.proposed,true);
   assert.equal((await read(tool,proposal)).duplicate,true);
+  const setAccess=enabled=>db.prepare("UPDATE organization_accounts SET enabled=? WHERE organization='rudi' AND email=?")
+    .bind(enabled,owner).run();
+  await setAccess(0);
+  const denied=await call(tool,proposal);
+  assert.ok(denied.isError);
+  assert.ok(!JSON.stringify(denied).includes(first.proposalId));
+  await setAccess(1);
+  assert.equal((await read(tool,proposal)).proposalId,first.proposalId);
   assert.ok((await call(tool,{...proposal,...request()})).isError);
   const pending=await menu();
   assert.equal(pending.suggestion.id,first.proposalId);

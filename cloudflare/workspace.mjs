@@ -33,7 +33,7 @@ export async function create(env,actor,input,source){
     // A retry of the same snapshot opens its existing plan without overwriting later edits.
     const scope=source?["version-copy",source.key]:target?[input.clientId,fresh?input.requestId:"import"]:[];
     // Keep the pre-manager idempotency key for retried client requests.
-    const identity=fresh?{...plan,team:[]}:plan;
+    const identity=fresh?{...plan,team:[]}:source?source.copyIdentity(plan):plan;
     const digest=await checksum(encoder.encode(JSON.stringify([actor.email,identity,...scope])));
     slug="w-"+digest;
     ({document,files}=await decompose(plan,slug,plan.type));
@@ -75,7 +75,8 @@ export async function create(env,actor,input,source){
   if(target&&saved?.clientId!==input.clientId)return clientConflict();
   if(!saved)return result(source?409:503);
   const copy=await hydrate(env.FILES,slug,saved.document);
-  const same=JSON.stringify(copy)===JSON.stringify(plan);
+  const same=source?JSON.stringify(source.copyIdentity(copy))===JSON.stringify(source.copyIdentity(plan)):
+    JSON.stringify(copy)===JSON.stringify(plan);
   return result(same?200:409,{slug});
 }
 

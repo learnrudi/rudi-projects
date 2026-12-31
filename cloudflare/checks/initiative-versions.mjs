@@ -308,6 +308,37 @@ test("the sidebar keeps one current plan, guards concurrent renames and can reco
   assert.deepEqual(await read(),live);
 });
 
+test("private copies keep retired status without carrying people or audit history",async t=>{
+  const {db,open}=await setup(t);
+  await upgradeD1Schema(db,"rudi");
+  const {slug,post,plan}=await open("project",3);
+  plan.tasks[0].lead="Private lead";
+  plan.tasks[0].comments=[{text:"Private comment",at:"2025-01-01T00:00:00.000Z"}];
+  const retire={retireReason:"Private reason",retiredBy:"Private name",replacementId:"seed"};
+  const first=changeRetirement(plan,"soil",retire);
+  const restored=changeRetirement(first,"soil",{restore:true});
+  const source=changeRetirement(restored,"soil",retire);
+  source.tasks[1].retired.at="2025-02-01T00:00:00.000Z";
+  await db.prepare("UPDATE projects SET document=? WHERE slug=?").bind(JSON.stringify(source),slug).run();
+  assert.equal((await post(save)).status,200);
+  const {menu}=await (await post({action:"list",revision:"initial"})).json();
+  for(const from of [0,1]){
+    const copy={action:"copy",from,head:1,revision:menu.stamp,label:"New plan",requestId:crypto.randomUUID()};
+    const result=await post(copy);
+    assert.equal(result.status,200);
+    const created=await result.json();
+    const tasks=JSON.parse(await db.prepare("SELECT document FROM projects WHERE slug=?").bind(created.slug).first("document")).tasks;
+    assert.equal(tasks[0].lead,"");
+    assert.equal(tasks[1].retirementHistory,undefined);
+    assert.ok(tasks[1].retired);
+    assert.equal(tasks[1].retired.replacementId,undefined);
+    assert.doesNotMatch(JSON.stringify(tasks),/Private|2025-02-01/);
+    const again=await post(copy);
+    assert.equal(again.status,200);
+    assert.equal((await again.json()).slug,created.slug);
+  }
+});
+
 test("private copies are retry-safe and omit team assignments, sharing and source history",async t=>{
   const {db,open,query}=await setup(t);
   await upgradeD1Schema(db,"rudi");
