@@ -13,7 +13,7 @@ export function workspacePage(name){
 // The reviewed owner can edit a private card. Base invites and switching stay separate.
 export function workspaceAssets({reviewed=false}={}){
   const common=join(["workspace-controls.mjs","../src/team-table.mjs","dashboard.mjs","dashboard-overview.mjs",
-    "dashboard-portfolio.mjs","dashboard-settings.mjs","portal-portfolio.mjs"]);
+    "dashboard-portfolio.mjs","dashboard-retirement.mjs","dashboard-settings.mjs","portal-portfolio.mjs"]);
   const script=reviewed?join(["../src/same-origin-post.mjs","dashboard-people.mjs","portal-team.mjs","portal-person-panel.mjs","access-layout.mjs","portal-access-panel.mjs"])+"\n"+common+"\n"+read("portal-dashboard.mjs"):
     read("../src/same-origin-post.mjs")+'\nconst PUBLIC_GALLERY=location.pathname==="/workspace/save/demo"?"https://demo.workspace.learnrudi.com":"https://rudi-projects-demo.pages.dev";\n'+common+"\n"+
     read("onboarding.mjs").replace(/^export /gm,"")+"\n"+
