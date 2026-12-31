@@ -1089,6 +1089,12 @@
       "title": "Restore the fixed Workspace release checkout after its local rename",
       "merged_at": "2026-12-31T21:39:56Z",
       "merge_commit_sha": "1a2a5645a736e43cc4c0f8a712dfd612bc95da5a"
+    },
+    {
+      "number": 188,
+      "title": "Allow full Worker downloads to finish during release verification",
+      "merged_at": "2026-12-31T22:51:30Z",
+      "merge_commit_sha": "b92d7ace5c9330ffaedb76b35f88ca77045cec7d"
     }
   ]
 }
