@@ -201,6 +201,17 @@ identities and reopening the receipt links in the web app. Repeat from
 Codex to Claude and in reverse on an approved, provisioned sample before
 claiming client adoption. SDK fixture names alone cannot verify installed hosts.
 
+### Check the 0.9.54 Owner recovery operator
+
+Run `node --test cloudflare/checks/owner-recovery.mjs cloudflare/checks/remote-mcp-release.mjs cloudflare/checks/retained-release.mjs`.
+These tests use the real candidate bundle, synthetic retained bytes and a
+simulated provider. Check fresh promotion, interrupted upload and explicit
+resume, automatic and manual recovery, drift during inspection and refusal
+to replay. Verify both modules by version even when the latest upload
+differs from the active version. Independently rehearse with the exact
+retained artifact before any [approved transition](remote-mcp.md#customer-operations-release-boundary-for-0954).
+Leave customer activation on hold.
+
 ### Verify the Owner tool fields
 
 Follow the [host verification guide](remote-mcp.md#check-the-loaded-tools-in-codex-and-claude-code).
