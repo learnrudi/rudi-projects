@@ -197,6 +197,37 @@ The base and reviewed portal plans declare the additive `workspace_profiles` tab
 
 For an approved company portal, use the exact verified company host and `/workspace/` for the viewer dashboard. A new portal or collaborative organization request may set `companySubdomain` to its own normalized company ID. This never renames an existing host. The older project-specific viewer link remains supported. The private owner uses `/projects/workspace/home` and guests keep their separate shared paths. Only the authorized viewer tabs and reviewed fields are available on either viewer path.
 
+### Rehearse both private addresses locally
+
+Phase 1 adds an entry point to the same RUDI Worker. Keep the current private address as the default for generated links. The proposed entry requires separate Cloudflare approval and verification before anyone uses it online. It creates no second database, file store, identity or client deployment.
+
+| Route | Behavior to preserve | Recovery |
+| --- | --- | --- |
+| `workspace.learnrudi.com/` and its `/workspace/*` routes | Dashboard at the root, existing bookmarks and internal invitations | Keep the current domain and Access destination throughout. |
+| `rudi.learnrudi.com/workspace` | Same plans, permissions and files. A trailing slash returns to this path. Other paths outside this subtree remain unavailable. | Return to the existing dashboard or put the same plan path and fragment on the existing host. |
+| `rudi-projects.learnrudi.com` | Original Workspace path, original projects and shared guest links keep their respective sign-in rules. | Retain all existing destinations and guest permissions. |
+| `demo.workspace.learnrudi.com` and `rudi-projects-demo.pages.dev` | Save online still opens the current private host. | Reopen the original demo in the same browser profile to recover its drafts. |
+| Customer portals | The organization switcher keeps the registered portal host and its separate sign-in. | Use the existing customer bookmark. No portal changes are part of this rehearsal. |
+| `workspace-mcp.learnrudi.com/mcp` and `project-files.learnrudi.com/s` | Agent and file access remain independent of the dashboard. | Leave existing agent connections and file URLs intact. |
+
+Run `node --test cloudflare/checks/workspace-{domain,profile,portfolio,switching}.mjs`, `python3 -B test/online_workspace.py` and `python3 -B test/workspace_switching.py` in this checkout. The tests use local fixtures and intercepted browser requests. They check sign-in recovery, same-origin writes, shared revisions, stale saves, revoked access, original project links, sharing and the return from Portfolio.
+
+The hostname setup command above only manages `workspace.learnrudi.com`. The release check accepts the additional exact path on the same Access application and verifies the Worker, zone and login challenge. A partial configuration must stop the release. Before any cutover, independently check DNS and TLS, verify a real sign-in and open an existing deep link through both addresses. A new host can require another sign-in. If those checks fail, retain the current URL and restore only the added hostname and Access settings to their reviewed prior state under separate approval. Leave plans, memberships and files in place.
+
+### Add the private RUDI address
+
+Use a clean reviewed main checkout with the exact approved web build already published. The interactive provisioner supports two separate commands for the RUDI address. Run the preview first.
+
+    node cloudflare/keychain.mjs --plan-rudi-workspace-domain
+
+Expect only the exact additional Access destination and one new hostname on the existing Worker. Stop if the existing sign-in, policy, issuer, zone, Worker or proposed hostname conflicts. With authorization for this specific change, run the setup.
+
+    node cloudflare/keychain.mjs --setup-rudi-workspace-domain
+
+Setup adds the protected path before binding the hostname. It refuses DNS replacement, preserves existing destinations and rechecks the root login. For an interrupted setup, repeat the preview before resuming. An Access destination without its domain blocks ordinary releases. Only this setup can resume that partial change.
+
+Verify both HTTPS entry points, the same private plan and a file with an authorized account, then run the preview again and recheck the base release plan. The new host serves only the Workspace subtree. Leave the existing host, guest links, file delivery and agent endpoints in place. This operation needs no database migration, file transfer or customer release.
+
 ## RUDI online pilot
 
 The [public demo](https://demo.workspace.learnrudi.com/) stays anonymous. Choosing **Save online** opens the authenticated [RUDI Workspace](https://workspace.learnrudi.com/) in a new tab. The browser checks the origin and the sending window before transferring a snapshot. No plan is sent in a URL. The owner reviews the snapshot before submitting it. If the browser separates the tabs, sign in, then try again from the original. Alternatively use **More → Export JSON** and **Import plan**. Keep exported files private.

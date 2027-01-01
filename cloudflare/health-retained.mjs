@@ -1,20 +1,20 @@
 // Operator only. Keep the existing collector while moving the monitored
-// Workspace web pair from #176 to the reviewed 0.9.54 build.
+// Workspace web pair from #189 to the private address build (#174).
 import {hash} from "./stage-candidate.mjs";
 import {bindingFingerprint,retainedSources} from "./retained-release.mjs";
 
 const worker="rudi-projects",root="/workers/scripts/"+worker;
 const retained={
-  version:"304abd98-a109-4853-a847-3493383c6356",
+  version:"97729a16-69d1-462a-ba47-22f98cae80fc",
   bindings:"a2c8dd08f57657a06505f1ce170641dd7436ad2eeaa8e51c9c6b6e2764bb6046",
-  release:"8ea308ed12932dd51c34",
-  base:"667e4251418dd764915147841d277f5788a2986542089088305b3c0311462154",
-  producer:"925fbbab10bb844fed93ad1f924a0776f8ba5766895f9e277340e12be84a371e"
-};
-const candidate={
   release:"506a436cc641b3697467",
   base:"f0bde3d05a25031a1e5fcc0da4420d1ca3997d7ea47f6e55d36873d57cff968f",
-  producer:"6daff4ccb93010fb9b49b90181dd1d51f257c0e5f67da1336f71b26c81ba899a",
+  producer:"6daff4ccb93010fb9b49b90181dd1d51f257c0e5f67da1336f71b26c81ba899a"
+};
+const candidate={
+  release:"7bc24f2d289dc3e72e5b",
+  base:"0130a9081c1f6fe179900eeb55b04f3de3b578f5c3c6a17e17e316d43aa1499e",
+  producer:"c1e67fc18ba002cb13e2208dd68626f862ccee1dfeeeeb34705a6cf4d9f9a68b",
   monitor:"94b339332a158fae25e2bac28026af9c5b0a7dd07d21644fad82b1e0c423b3d6"
 };
 const check=ok=>{if(!ok)throw Error("Retained web transition unavailable")};

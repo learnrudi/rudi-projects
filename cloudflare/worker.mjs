@@ -22,6 +22,7 @@ import {mailConfigured} from "./project-email.mjs";
 import {baseWorkspace,manageShares} from "./library-shares.mjs";
 import {attachment,downloadBody,uploadFile,verifyNewFiles,verifySmallFiles} from "./online-files.mjs";
 import {deliverFiles} from "./file-delivery.mjs";
+import {privateWorkspaceHost} from "./workspace-address.mjs";
 import {webPrincipal} from "./web-principal.mjs";
 import {workspaceRoute} from "./workspace-memberships.mjs";
 import {workspaceProjects} from "./portal-schedules.mjs";
@@ -170,6 +171,8 @@ async function guestPortal(request,env,actor,path){
   return reply(status,JSON.stringify(data),"application/json");
 }
 
+const privateWorkspaceOrigin="https://"+privateWorkspaceHost;
+
 async function workspace(request,env,actor,path){
   const space=/^\/workspace\/spaces\/([a-f0-9-]{36})(?:\/(project|portfolio))?$/.exec(path);
   if(request.method==="GET"&&space){
@@ -177,7 +180,8 @@ async function workspace(request,env,actor,path){
     if(!dest)return reply(404,"Workspace unavailable. Return to the RUDI workspace and check your sign-in.");
     return new Response(null,{status:302,headers:{...security,Location:dest}});
   }
-  if(request.method==="GET"&&path==="/workspace/save/demo"&&new URL(request.url).origin==="https://workspace.learnrudi.com")
+  if(request.method==="GET"&&path==="/workspace/save/demo"&&
+    ["https://workspace.learnrudi.com",privateWorkspaceOrigin].includes(new URL(request.url).origin))
     return portal();
   if(request.method==="GET"&&/^\/workspace(?:\/(?:save|import|members\/w-[a-f0-9]{64}|join\/[a-f0-9-]{36}))?$/.test(path))
     return portal();
@@ -220,14 +224,15 @@ async function organizationHome(request,env){
 
 async function serve(request,env){
   const url=new URL(request.url);
-  const alias=env.sample||url.origin==="https://workspace.learnrudi.com";
-  if(alias){
+  const rootAlias=env.sample||url.origin==="https://workspace.learnrudi.com";
+  const aliasHome=rootAlias?"/":url.origin===privateWorkspaceOrigin?"/workspace":null;
+  if(aliasHome){
     if(!baseWorkspace(env))return reply(404);
     if(request.method==="GET"){
       if(url.search&&url.search!=="?__cf_access_message=membership_restricted")return reply(404);
-      if(["/workspace","/workspace/"].includes(url.pathname))
-        return new Response(null,{status:302,headers:{...security,Location:"/"+url.search}});
-      if(url.pathname==="/")url.pathname="/workspace";
+      if(url.pathname==="/workspace/"||rootAlias&&url.pathname==="/workspace")
+        return new Response(null,{status:302,headers:{...security,Location:aliasHome+url.search}});
+      if(rootAlias&&url.pathname==="/")url.pathname="/workspace";
     }
     if(url.pathname!=="/workspace"&&!url.pathname.startsWith("/workspace/"))return reply(404);
   }else if(url.origin!=="https://"+env.HOST)return deliverFiles(request,env,url,changeBody);
@@ -265,7 +270,7 @@ async function serve(request,env){
   const audience=guest?env.SHARED_AUD:online?env.WORKSPACE_AUD:env.ACCESS_AUD;
   const identity=await identify(request,env,audience).catch(()=>null);
   const actor=identity&&!guest&&baseWorkspace(env)?webPrincipal(env,identity,audience):identity;
-  if(!actor)return workspaceHome?reply(401,alias?WORKSPACE_SIGN_IN.replace('href="/workspace"','href="/"'):WORKSPACE_SIGN_IN,"text/html"):reply(401);
+  if(!actor)return workspaceHome?reply(401,rootAlias?WORKSPACE_SIGN_IN.replace('href="/workspace"','href="/"'):WORKSPACE_SIGN_IN,"text/html"):reply(401);
   if(env.sample){
     if(actor.email!==env.login&&(!env.fallback||actor.email!==env.fallback))return reply(403);
     actor.email=env.WORKSPACE_OWNER;
@@ -293,7 +298,7 @@ async function serve(request,env){
   if(url.pathname==="/workspace/portfolio"){
     if(request.method!=="GET")return reply(405);
     if(!portfolioOwner)return reply(403);
-    const data=await workspaceProjects(env.DB,actor.email,true,alias);
+    const data=await workspaceProjects(env.DB,actor.email,true,aliasHome);
     if(data.projects.length<2)return reply(404,"Portfolio requires at least two active plans you own.");
     if(request.headers.get("Accept")==="application/json")return reply(200,safeData(data),"application/json");
     const html=PORTFOLIO_HTML.replace("~PORTFOLIO_DATA~",()=>safeData(data));
@@ -343,10 +348,10 @@ async function serve(request,env){
     const result=await history(env,target,actor,Number(feed[2]??Number.MAX_SAFE_INTEGER));
     return result?reply(200,JSON.stringify(result),"application/json"):reply(403);
   }
-  return projectRequest(request,env,actor,match[1],access,guest,file,portfolioOwner,alias);
+  return projectRequest(request,env,actor,match[1],access,guest,file,portfolioOwner,aliasHome);
 }
 
-async function projectRequest(request,env,actor,slug,access,guest,files,portfolioOwner,alias){
+async function projectRequest(request,env,actor,slug,access,guest,files,portfolioOwner,aliasHome){
   const target=hosted(env);
   const roles=env.PROJECT_ROLES==="v1";
   const withId=env.TASK_MANAGER==="1"&&actor.email===env.WORKSPACE_OWNER;
@@ -397,7 +402,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   const managerId=activity&&!env.sample&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=manager&&tabs.includes("team")?' data-permissions="managed"':owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
   const sharing=env.CLIENT==="rudi-online"&&owner&&actor.email===env.WORKSPACE_OWNER?' data-file-links="owner"':'';
-  let choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,alias):null;
+  let choices=portfolioOwner&&owner?await workspaceProjects(env.DB,actor.email,false,aliasHome):null;
   if(guest){
     const {plans}=await guestSummary(env,actor);
     if(plans.length>1)choices={projects:plans.map(({slug})=>({slug})),

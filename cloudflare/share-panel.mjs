@@ -2,7 +2,7 @@
 function showLink(parent,path,label){
   const box=node(parent,"div",undefined,"share");
   const input=node(box,"input");
-  const base=["workspace.learnrudi.com","rudi-projects.learnrudi.com"].includes(location.hostname);
+  const base=["workspace.learnrudi.com","rudi.learnrudi.com","rudi-projects.learnrudi.com"].includes(location.hostname);
   const origin=path.startsWith("/shared/")?"https://rudi-projects.learnrudi.com":"https://workspace.learnrudi.com";
   input.value=(base?origin:location.origin)+path;
   input.readOnly=true;

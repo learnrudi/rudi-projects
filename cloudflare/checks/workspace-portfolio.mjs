@@ -36,6 +36,15 @@ test("LearnRUDI portfolio combines only active owned original and online schedul
   assert.doesNotMatch(html,/Private (brief|lead|notes)|Excluded|Second <\/script>|id="(?:saveCopy|addTask|projectAccess)"/);
   const {projects,links}=parse(html,"schedule-data");
   assert.equal(links.portfolio,route);
+  for(const [site,home] of [["https://workspace.learnrudi.com","/"],["https://rudi.learnrudi.com","/workspace"]]){
+    for(const [path,id] of [[route,"schedule-data"],[editor,"portalProjects"]]){
+      const result=await send(path,owner,undefined,site,"online",undefined,undefined,site);
+      assert.equal(result.status,200);
+      const data=parse(await result.text(),id);
+      assert.deepEqual(data.links,{...links,home});
+      assert.deepEqual(data.projects.map(p=>p.path),[origin+"/projects/alpha",editor]);
+    }
+  }
   assert.deepEqual(projects.map(p=>p.path),["/projects/alpha",editor]);
   assert.equal(projects[1].name,"Second </script><img>");
   assert.deepEqual(Object.keys(projects[0].rows[0]).sort(),["end","group","kind","name","start","status"]);

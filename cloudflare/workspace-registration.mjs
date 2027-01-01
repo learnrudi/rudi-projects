@@ -8,13 +8,16 @@ import {currentBase} from "./publish.mjs";
 import {verifyPilot} from "./verify.mjs";
 import {workspaceAccess} from "./workspace-deploy.mjs";
 import {validWorkspace} from "./workspace-memberships.mjs";
+import {privateWorkspaceHost} from "./workspace-address.mjs";
+
+const validPortal=entry=>entry.host!==privateWorkspaceHost&&validWorkspace(entry);
 
 // Only the base directory is writable here. The owner portal stays on its
 // existing site with its own audiences, bindings and project membership.
 export async function recordMembership(run,identity,workspace,apply){
   const {email,issuer}=identity;
   const {name,host,slug,project,portfolio}=workspace;
-  if(!validWorkspace(workspace))throw Error("Invalid workspace destination or label");
+  if(!validPortal(workspace))throw Error("Invalid workspace destination or label");
   // Old operator inputs may verify a legacy label. Never add a project
   // title to the directory. The existing schema needs a non-null value.
   const read=async()=>{
@@ -40,7 +43,7 @@ export function verifiedWorkspace(input,base,site){
   const {target,receipt,prior}=site;
   const entry={name:input.name,host:target.host,slug:target.slug,project:input.project,
     portfolio:receipt.privateProjects?.length?1:0};
-  if(!validWorkspace(entry)||target.host!==input.host||target.slug!==input.slug||target.client!==input.client||
+  if(!validPortal(entry)||target.host!==input.host||target.slug!==input.slug||target.client!==input.client||
     !site.reviewed||site.previous!==prior.deployed||!prior.digest||receipt.pendingProject||
     receipt.issuer!==base.issuer||site.operator.email!==base.email||receipt.db===base.db||
     !receipt.editorAud||[base.audience,base.workspace,receipt.viewerAud].includes(receipt.editorAud))

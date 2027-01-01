@@ -17,6 +17,7 @@ CAPABILITIES = "/workspace/relationships/capabilities"
 # Fixture state is set out of band. The browser only sees real Worker routes.
 BRIDGE = """
 (async()=>{
+  process.env.MINIFLARE_ASSERT_BODIES_CONSUMED="true";
   const {createInterface}=require('node:readline');
   const {fixture,owner}=await import('./cloudflare/workspace-fixture.mjs');
   const {holdKey,readyKey}=await import('./cloudflare/recovery-gate.mjs');
@@ -31,14 +32,16 @@ BRIDGE = """
       if(state==='enabled')await worker.db.prepare('UPDATE relationship_settings SET enabled=1,opportunities=1').run();
       if(state==='error')await worker.bucket.put(holdKey,crypto.randomUUID());
       const response=await worker.send(path,state==='denied'?'staff@example.org':owner,body);
+      // Consume the Worker response before the recovery fixture issues more I/O.
+      const text=await response.text();
       if(state==='error'){
         const hold=await worker.bucket.get(holdKey);
         await worker.bucket.put(readyKey,await hold.text());
       }
-      console.log(JSON.stringify({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()}));
+      console.log(JSON.stringify({status:response.status,headers:Object.fromEntries(response.headers),body:text}));
     }
   }finally{await worker.dispose()}
-})().catch(error=>{console.error(error);process.exitCode=1});
+})().catch(error=>{console.error(error);process.stdin.destroy();process.exitCode=1});
 """
 
 

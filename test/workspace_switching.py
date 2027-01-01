@@ -14,6 +14,9 @@ from portfolio_controls import open_gantt
 root = Path(__file__).resolve().parents[1]
 base = "https://rudi-projects.learnrudi.com"
 home = base + "/workspace"
+private = "https://rudi.learnrudi.com"
+alias = "https://workspace.learnrudi.com"
+rudi_sites = (base, private, alias)
 studio = "https://example-studio-projects.learnrudi.com"
 owner = "owner@example.org"
 
@@ -23,7 +26,7 @@ def exercise(browser, pipe):
     actions = []
     visits = []
 
-    def session(email):
+    def session(email, start=home):
         context = browser.new_context(viewport={"width": 1240, "height": 800}, service_workers="block")
         context.set_default_timeout(6500)
 
@@ -40,10 +43,10 @@ def exercise(browser, pipe):
             parsed = urlsplit(req["url"])
             site = parsed.scheme + "://" + parsed.netloc
             headers = {k.lower(): v for k, v in req["headers"].items()}
-            if site not in (base, studio) or parsed.query:
+            if site not in (*rudi_sites, studio) or parsed.query:
                 issues.append("Unexpected URL")
                 return network.send("Fetch.failRequest", dict(requestId=request_id, errorReason="BlockedByClient"))
-            if site == studio and (headers.get("referer", "").startswith(base) or req["method"] != "GET"):
+            if site == studio and (headers.get("referer", "").startswith(rudi_sites) or req["method"] != "GET"):
                 issues.append("Unexpected handoff")
             info = dict(site=site, path=parsed.path, email=email, origin=headers.get("origin"))
             if req["method"] == "POST":
@@ -52,7 +55,7 @@ def exercise(browser, pipe):
             print(json.dumps(info), file=pipe.stdin, flush=True)
             result = json.loads(pipe.stdout.readline())
             visits.append((site, parsed.path, result["status"]))
-            if site == base and any(name in json.dumps(result) for name in
+            if site in rudi_sites and any(name in json.dumps(result) for name in
                                     ("Studio Launch", "Private training", "studio-launch")):
                 issues.append("Portal initiative returned from the base workspace")
             network.send("Fetch.fulfillRequest", dict(
@@ -62,10 +65,22 @@ def exercise(browser, pipe):
 
         network.on("Fetch.requestPaused", route_request)
         network.send("Fetch.enable", {"patterns": [{"urlPattern": "https://*"}]})
-        page.goto(home)
+        page.goto(start, timeout=45000)
         expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
         return page
 
+    # Capture the redirect itself and its destination without consulting public DNS.
+    for site, landing in [(private, "/workspace"), (alias, "/")]:
+        visits.clear()
+        redirected = session(owner, site + "/workspace/")
+        assert visits[:2] == [(site, "/workspace/", 302), (site, landing, 200)], visits
+        assert redirected.url == site + landing
+        redirected.locator("#workspaceSwitcher summary").click()
+        redirected.locator("#workspaceSwitcher").get_by_role("link", name="Example Studio").click()
+        redirected.wait_for_url(studio + "/projects/workspace/home")
+        expect(redirected.locator("#brandName")).to_have_text("Example Studio")
+        redirected.context.close()
+    print("Verified both private redirects and handoffs in an offline browser.")
     page = session(owner)
     toggle = page.locator("#workspaceSwitcher summary")
     menu = page.locator("#workspaceSwitcher .accountOptions")
