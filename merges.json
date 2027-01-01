@@ -1095,6 +1095,12 @@
       "title": "Allow full Worker downloads to finish during release verification",
       "merged_at": "2026-12-31T22:51:30Z",
       "merge_commit_sha": "b92d7ace5c9330ffaedb76b35f88ca77045cec7d"
+    },
+    {
+      "number": 189,
+      "title": "Load the public dashboard directly and cache verified demo assets",
+      "merged_at": "2027-01-01T13:34:00Z",
+      "merge_commit_sha": "b7007b201c7d19dc24ba029e13852fd39043a162"
     }
   ]
 }
