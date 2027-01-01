@@ -1037,6 +1037,12 @@
       "merge_commit_sha": "d75019cf62ba4da9ef2fbd670855ad4194f2efbf"
     },
     {
+      "number": 174,
+      "title": "Support a second protected address for RUDI Workspace",
+      "merged_at": "2027-01-01T22:53:47Z",
+      "merge_commit_sha": "1b06ba5eca238489ecead7958cf62ef7a06cd24d"
+    },
+    {
       "number": 175,
       "title": "Preserve monitored web recovery and Owner access for 0.9.52",
       "merged_at": "2026-12-31T02:58:13Z",
