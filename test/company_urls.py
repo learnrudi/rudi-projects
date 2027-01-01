@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from browser import launch_chrome
+from browser import launch_chrome, launch_webkit
 
 root = Path(__file__).resolve().parents[1]
 legacy = "https://demo.workspace.learnrudi.com"
@@ -110,6 +110,9 @@ if __name__ == "__main__":
             assert (sites[legacy] / (slug + ".html")).is_file()
             assert not (sites[current] / (slug + ".html")).exists()
             assert "\n/workspace/" + slug + "\n" in (sites[current] / "_headers").read_text()
-        browser = launch_chrome(pw)
-        check(browser, sites)
-        browser.close()
+        for launch in (launch_chrome, launch_webkit):
+            browser = launch(pw)
+            try:
+                check(browser, sites)
+            finally:
+                browser.close()

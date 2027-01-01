@@ -11,11 +11,15 @@ const copy=`const imported=new URLSearchParams(location.search).get("copy");
 
 export function migrationEditor(html,company){
   const marker='get("exportPlan").onclick=exportPlan;';
-  if(html.split(marker).length!==2||company&&html.split(view).length!==2)
+  const scroll="const y=chart.scrollTop;";
+  if(html.split(marker).length!==2||html.split(scroll).length!==2||company&&html.split(view).length!==2)
     throw Error("Check the public draft import template");
   const editor=company?html.replace(view,()=>copy):html;
-  return editor.replace("Changes stay in this browser until you save online.",
-    "Changes stay in this browser. Use More to export or import a draft.")
+  // Reading scrollTop forces layout during WebKit draft initialization.
+  // Only a tab change needs the previous scroll position.
+  return editor.replace(scroll,"const y=switching?chart.scrollTop:0;")
+    .replace("Changes stay in this browser until you save online.",
+      "Changes stay in this browser. Use More to export or import a draft.")
     .replace(marker,()=>marker+"\n"+migration);
 }
 
