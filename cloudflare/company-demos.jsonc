@@ -1,0 +1,10 @@
+{
+  "name": "rudi-company-demos",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}

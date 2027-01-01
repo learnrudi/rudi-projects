@@ -7,6 +7,7 @@ import {pathToFileURL} from "node:url";
 import {galleryPage,exampleStyles} from "./package.mjs";
 import {demoSamples} from "./demo-samples.mjs";
 import {demoEditor,demoGallery,demoLogin,demoPicker} from "./demo-page.mjs";
+import {migrationEditor,workspacePaths} from "./demo-routes.mjs";
 import {staticDemoFiles} from "./demo-delivery.mjs";
 import {demoWorkspace} from "./demo-workspace.mjs";
 import {pdfPolicy} from "../src/pdf-assets.mjs";
@@ -59,6 +60,7 @@ export function demoFiles({branded=false,folder}={}){
 
 function release(options,folder){
   if(!options.length)return {files:demoFiles()};
+  if(options.length===1&&options[0]==="--company-host")return {files:demoFiles({branded:true,folder}),nested:true};
   const [host,flag,slug,source,approved]=options;
   if(host!=="--workspace-host")throw Error("Expected --workspace-host");
   if(options.length===1)return {files:demoFiles({branded:true,folder})};
@@ -71,11 +73,12 @@ export function packageDemo([directory,...options],folder=companyFolder){
   if(!directory)throw Error("Provide a new output directory for the public demo.");
   if(options.length&&realpathSync(dirname(directory))===realpathSync(folder))
     throw Error("Build the site outside the company catalog");
-  const {files:source,register,slug}=release(options,folder);
-  const files=staticDemoFiles(source);
+  const {files:source,register,slug,nested}=release(options,folder);
+  const files=nested?workspacePaths(staticDemoFiles(source,migrationEditor)):staticDemoFiles(source);
   mkdirSync(directory);
   const created=[];
   try{
+    if(nested)mkdirSync(join(directory,"workspace"));
     for(const [name,contents] of Object.entries(files)){
       const path=join(directory,name);
       const fd=openSync(path,"wx");
@@ -85,6 +88,7 @@ export function packageDemo([directory,...options],folder=companyFolder){
     register?.();
   }catch(error){
     for(const path of created)unlinkSync(path);
+    if(nested)rmdirSync(join(directory,"workspace"));
     rmdirSync(directory);
     throw error;
   }

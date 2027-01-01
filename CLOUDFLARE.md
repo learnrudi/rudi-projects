@@ -138,6 +138,37 @@ build stops before generating a site. Do not reset editions for design changes.
 Each route gets a new script policy and search exclusion rules. Search
 exclusion is not access control.
 
+### Company URLs on the separate public demo host
+
+Build the new host from reviewed main with
+`node scripts/package-demo.mjs <temporary-directory>/site --company-host`.
+Copy `cloudflare/company-demos.jsonc` to that directory as `wrangler.jsonc`.
+This static service has its own deployment and no private bindings. It serves
+`demo.learnrudi.com/workspace` and `/workspace/{company}` for every approved
+catalog entry. Check the complete catalog and generated headers. Test with
+`python3 -B test/company_urls.py` and dry-run the exact directory before
+publishing. Keep the existing branded service and Pages site running without
+redirects. Their paths, browser keys and private save handoffs stay intact.
+The new host saves drafts locally. It has no private save handoff.
+
+For a first deployment confirm the account, active zone and absence of an
+existing service, conflicting Access policy, route or hostname. Upload only
+the reviewed static assets with previews and workers.dev disabled. Require a
+single addition in the custom domain change preview with no conflicts,
+updates or removals. Never override DNS or another service. Verify HTTPS,
+the exact live deployment, all company pages, editor assets, personal and
+portfolio links, and old drafts before sharing links. Stop on any uncertain
+result. Restore the previous verified static version on regression. For a
+first activation with no previous version, keep using the two original hosts
+and request approval to detach only the newly created binding.
+
+To move a draft, open its original link in the browser that holds it and
+choose **More → Export JSON**. Open the matching example or company view
+on the new host and choose **More → Import JSON**. Bookmark the new copy.
+Import creates a separate browser draft and never uploads the file. Keep
+the export as a backup. **More → Open original demo** returns to the earlier
+site. For a personal draft use the original saved URL to return to it.
+
 ### Publish a new company demo
 
 Review the generated fictional demo, its display name, documents, links
