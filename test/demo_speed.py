@@ -80,8 +80,10 @@ def click_through(browser, origin):
     def measure(name, action, selector, title):
         start = perf_counter()
         action()
-        page.wait_for_function("([selector, title]) => document.querySelector(selector)?.innerText.trim() === title",
-                               arg=[selector, title])
+        # Locator waits keep Chrome's script policy active throughout the test.
+        heading = page.locator(selector).first
+        heading.filter(has_text=title).wait_for()
+        assert heading.inner_text().strip() == title
         page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
         elapsed = round((perf_counter() - start) * 1000)
         size = page.evaluate("""() => performance.getEntries().filter(e =>
@@ -91,7 +93,8 @@ def click_through(browser, origin):
 
     measure("Home", lambda: page.goto(origin + "/", wait_until="commit"), ".metric strong", "3")
     page.locator("a[href='#portfolio']").first.click()
-    page.wait_for_function("document.querySelectorAll('.planRow').length === 3")
+    page.locator(".planRow").nth(2).wait_for()
+    assert page.locator(".planRow").count() == 3
     measure("Project", lambda: page.goto(origin + "/?example=project"), "#title", "Build RUDI Workspace")
     for tab in ["list", "team", "library", "gantt"]:
         button = page.locator("#" + tab + "Tab")
