@@ -107,7 +107,9 @@ policy and deployment. No launch or release command provisions this mode.
   `project_signin_links` entry. Recovery holds block a destination independently.
 - R2 receives content before the guarded D1 insert. A rejected commit
   can leave unreferenced bytes in that organization's bucket. No result
-  becomes visible through a run until its history row commits.
+  becomes visible through a run until its history row commits. An authorized
+  retry can reuse the same object key. See the [result retention
+  policy](operation-result-retention.md) before considering any cleanup.
 
 The Registry supplies four [operator skills](../README.md#agent-skills) and
 the `stack:rudi-projects` package. Codex or Claude Code can run authorized

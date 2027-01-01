@@ -22,7 +22,7 @@ export const listed=({library,...plan})=>library?{...plan,library:{...library,it
 export async function fixture(github,{manager=false,shared,mail=false,alternate,customer}={}){
   const {privateKey,publicKey}=await generateKeyPair("RS256");
   const jwk={...await exportJWK(publicKey),kid:"test",alg:"RS256",use:"sig"};
-  const mf=new Miniflare(convertV4MiniflareOptions({
+  const options={
     modules:true,script:await workerBundle(),compatibilityDate:"2026-08-01",
     d1Databases:["DB"],r2Buckets:["FILES"],
     ...(mail?{email:{send_email:[{name:"PROJECT_INVITES",allowed_sender_addresses:["projects@example.org"],
@@ -37,7 +37,13 @@ export async function fixture(github,{manager=false,shared,mail=false,alternate,
       if(request.url!==issuer+"/cdn-cgi/access/certs")throw Error("Unexpected remote request");
       return Response.json({keys:[jwk]});
     }
-  }));
+  };
+  const mf=new Miniflare(convertV4MiniflareOptions(options));
+  async function changeOwner(email){
+    const bindings={...options.bindings,WORKSPACE_OWNER:email};
+    await mf.setOptions(convertV4MiniflareOptions({...options,bindings}));
+    return mf.getD1Database("DB");
+  }
   const db=await mf.getD1Database("DB");
   for(const file of customer?["schema"]:["schema","workspace","activity","profile",...(manager?["manager","directory"]:[])]){
     const sql=readFileSync(new URL(file+".sql",import.meta.url),"utf8");
@@ -59,5 +65,5 @@ export async function fixture(github,{manager=false,shared,mail=false,alternate,
     return mf.dispatchFetch(publicOrigin+path,body===undefined?{}:{method:"POST",
       headers:{Origin:from,"Content-Type":"application/json"},body:JSON.stringify(body)});
   }
-  return {db,send,visit,tick:async cron=>(await mf.getWorker()).scheduled({cron}),dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
+  return {db,send,visit,changeOwner,tick:async cron=>(await mf.getWorker()).scheduled({cron}),dispose:()=>mf.dispose(),bucket:await mf.getR2Bucket("FILES")};
 }
