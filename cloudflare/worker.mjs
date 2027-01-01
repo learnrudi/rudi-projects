@@ -15,6 +15,8 @@ import {managePlan} from "./manager.mjs";
 import {codexProgress} from "./codex-progress.mjs";
 import {scheduled} from "./github.mjs";
 import {githubSettings} from "./github-settings.mjs";
+import {versionMenu} from "./version-reader.mjs";
+import {versionRequest} from "./initiative-versions.mjs";
 import {hosted,history,recordSave} from "./activity.mjs";
 import {accept,guestEmail,sharingEnabled,workspaceUser} from "./invitations.mjs";
 import {grantHuman} from "./grant-human.mjs";
@@ -285,6 +287,26 @@ async function serve(request,env){
     const result=await relationshipCapabilities(env,actor,{organization:"rudi",client:"rudi-online"});
     return reply(result.status,JSON.stringify(result.data??{}),"application/json");
   }
+  const historyPage=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/versions\/([1-9]\d{0,8})$/.exec(url.pathname);
+  if(historyPage){
+    if(!portfolioOwner||!actor.sub)return reply(403);
+    if(request.method!=="GET")return reply(405);
+    const saved=await versionMenu(env.DB,actor,historyPage[1],Number(historyPage[2]));
+    if(!saved)return reply(404,"Saved version unavailable for this account.");
+    // Derive recurring Operation limits exclusively from this historical snapshot.
+    const snapshot={role:"viewer",revision:"history-"+saved.number,document:JSON.stringify(saved.plan)};
+    return page(saved.plan,snapshot,saved.grant,
+      ' data-preview="History"',null,saved);
+  }
+  const versions=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/versions$/.exec(url.pathname);
+  if(versions){
+    if(!portfolioOwner||request.method!=="POST")return reply(403);
+    if(Number(request.headers.get("content-length"))>8192)return reply(413);
+    let input;
+    try{input=await changeBody(request)}catch{return reply(400)}
+    const {status,data}=await versionRequest(env,actor,versions[1],input);
+    return reply(status,JSON.stringify(data),"application/json");
+  }
   const flow=/^\/workspace\/plans\/(w-[a-f0-9]{64})\/workflows$/.exec(url.pathname);
   if(flow){
     if(!portfolioOwner||request.method!=="POST")return reply(403);
@@ -393,6 +415,8 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
   if(file)return body?attachment(body,file.filename,security):reply(404);
   if(contents)return reply(200,JSON.stringify(contents),"application/json");
   const activity=target&&owner&&actor.email===env.WORKSPACE_OWNER?' data-activity="enabled"':'';
+  const menu=activity&&portfolioOwner&&env.CLIENT==="rudi-online"&&await versionMenu(env.DB,actor,slug);
+  const versions=menu?' data-versions="enabled"':"";
   // The sandbox blocks saved-plan reports. Use the open copy without polling.
   const managerId=activity&&!env.sample&&project.planId?' data-manager-id="'+project.planId+'"':'';
   const controls=manager&&tabs.includes("team")?' data-permissions="managed"':owner?' data-permissions="'+(roles?"enabled":"owner-only")+'"':"";
@@ -403,7 +427,7 @@ async function projectRequest(request,env,actor,slug,access,guest,files,portfoli
     if(plans.length>1)choices={projects:plans.map(({slug})=>({slug})),
       links:{home:"/shared/portfolio",shared:true}};
   }
-  return page(JSON.parse(visible),project,grant,activity+managerId+controls+sharing,choices);
+  return page(JSON.parse(visible),project,grant,activity+versions+managerId+controls+sharing,choices,menu);
 }
 
 async function permissions(request,env,actor,project,allowed){
@@ -457,11 +481,13 @@ function safeData(data){
   return JSON.stringify(data).replaceAll("<","\\u003c");
 }
 
-function page(plan,project,grant,options,choices){
+function page(plan,project,grant,options,choices,menu){
+  const versions=menu?'<script type="application/json" id="versionMenu">'+
+    safeData({number:menu.number,rows:menu.rows,head:menu.head,stamp:menu.stamp,trash:menu.trash})+'</script>':"";
   const picker=choices?.projects.length>1&&choices.projects.some(p=>p.slug===project.slug)?
     '<script type="application/json" id="portalProjects">'+safeData(choices)+'</script>':"";
   const scope=grant?attributes(grant,options.includes("data-preview="))+memberSeries(project.document,plan):"";
-  const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker).replace('data-project-host="cloudflare"',
+  const html=PROJECTS_EDITOR.replace("<!-- PROJECT CHOICES -->",()=>picker+versions).replace('data-project-host="cloudflare"',
     'data-project-host="cloudflare" data-project-role="'+project.role+'"'+scope+options).replace('id="baseline">null</script>',()=>
     'id="baseline">'+encodePlan(plan,project.revision,true)+'</script>');
   const policy=security["Content-Security-Policy"].replace("; base-uri"," "+PDF_POLICY+"; base-uri");

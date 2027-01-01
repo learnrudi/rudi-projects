@@ -62,7 +62,7 @@ test("preview and explicit install preserve same-named legacy initiatives in sep
   const untracked=await readD1SchemaStatus(db,"rudi");
   assert.equal(untracked.version,0);
   assert.deepEqual(untracked.applied,[]);
-  assert.deepEqual(untracked.pending.map(s=>s.outcome),["pending","pending"]);
+  assert.deepEqual(untracked.pending.map(s=>s.outcome),["pending","pending","pending"]);
   assert.deepEqual(preview.pending.map(s=>s.id),[1,2]);
   assert.deepEqual(preview.pending.map(s=>s.checksum),[
     "06a94cdc230b52bf30ee2c025301cbbb45261fc2188da698fccf590c44ca5237",
@@ -82,7 +82,8 @@ test("preview and explicit install preserve same-named legacy initiatives in sep
   assert.equal(installed.enabled,false);
   assert.equal(installed.opportunities,false);
   const tracked=await readD1SchemaStatus(db,"rudi");
-  assert.equal(tracked.reason,"current");
+  assert.equal(tracked.reason,"pending");
+  assert.deepEqual(tracked.pending.map(s=>s.id),[3]);
   assert.equal(tracked.organization,"rudi");
   assert.deepEqual(tracked.applied.map(({outcome,...step})=>{
     assert.equal(outcome,"applied");

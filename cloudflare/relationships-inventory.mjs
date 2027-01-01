@@ -1,7 +1,7 @@
 // Operator only. Release and recovery read the same identity, settings and
 // schema evidence. Neither path installs a missing table or activates a feature.
 import {signature} from "./client-access.mjs";
-import {inspectD1SchemaStatus} from "./schema-upgrades.mjs";
+import {inspectD1SchemaStatus,recoverySchemaReady} from "./schema-upgrades.mjs";
 import {validId} from "./workspace-clients.mjs";
 
 export const relationshipTables=["relationship_settings","relationship_migrations",
@@ -36,6 +36,7 @@ export async function workspaceSchemaEvidence(run,tables,client,unseeded=false){
   // namespace as an untouched legacy store, even in a release preview.
   const objects=await run(`SELECT name,type FROM sqlite_schema WHERE sql IS NOT NULL AND
     (lower(name) GLOB 'relationship_*' OR lower(tbl_name) GLOB 'relationship_*'
+     OR lower(name) GLOB 'initiative_version_*' OR lower(tbl_name) GLOB 'initiative_version_*'
      OR lower(name)='client_workspace_identity' OR lower(tbl_name)='client_workspace_identity')`);
   const identity=names.has("client_workspace_identity");
   const other=objects.filter(row=>row.type!=="table"||row.name!=="client_workspace_identity");
@@ -46,7 +47,7 @@ export async function workspaceSchemaEvidence(run,tables,client,unseeded=false){
   if(present.length!==relationshipTables.length||present.some(n=>!relationshipTables.includes(n)))
     throw Error("Incomplete or unknown Relationships schema");
   const state=await inspectD1SchemaStatus(run,owner.organization,owner.client);
-  if(!state.ready)throw Error("Unverified Relationships schema");
+  if(!recoverySchemaReady(state))throw Error("Unverified Relationships schema");
   // Preserve the original paired-recovery fingerprint. Keep a separate
   // readable, tenant-free version receipt for onboarding and promotion.
   const applied=state.applied.map(({outcome,...step})=>step);
@@ -86,5 +87,9 @@ export async function relationshipInventory(run){
   const events=await run("SELECT * FROM relationship_events"+order);
   const receipts=await run("SELECT * FROM relationship_receipts"+order);
   const records=await run("SELECT * FROM relationship_records ORDER BY organization,project,id");
-  return {boundary,history:signature([events,receipts]),data:signature(records)};
+  const history=[events,receipts];
+  if(tables.some(t=>t.name==="initiative_version_records")){
+    history.push(await run("SELECT * FROM initiative_version_records ORDER BY project,number"));
+  }
+  return {boundary,history:signature(history),data:signature(records)};
 }

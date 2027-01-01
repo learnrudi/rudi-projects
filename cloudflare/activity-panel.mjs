@@ -22,7 +22,9 @@ if(cloudflareProject&&document.body.dataset.activity==="enabled"&&plan){
 function activityItem(root,{saved_at,details,revision}){
   const row=add(root,"div","managerRow");
   const merge=details.kind==="merge";
-  const title=details.progress?"Codex · "+details.progress.summary:merge?"#"+details.number+" · "+details.title:
+  const title=details.kind==="version"?(details.action==="name"?"Named V"+details.number:
+    details.action==="trash"?(details.number?"Moved versions through V"+details.number+" to Trash":"Recovered versions from Trash"):details.restore?"Restored V"+details.restore+" as V"+details.number:"Saved V"+details.number):
+    details.progress?"Codex · "+details.progress.summary:merge?"#"+details.number+" · "+details.title:
     details.kind==="edit"?"Plan saved by "+details.role:
     details.kind==="create"?"Plan saved online":
     details.kind==="connect"?"Connected "+details.repo+" · "+details.branch:

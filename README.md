@@ -677,6 +677,54 @@ and check it off when complete. These lists are independent of scheduled
 tasks. Rename a list in Customize tabs. You can remove an empty list or
 hide a populated one. Each plan keeps its own choices.
 
+## Initiative versions
+
+Select the **clock** next to the initiative name or choose **More → Version
+history**. The sidebar groups versions by month. Select any date or version
+number to browse a read-only copy on the same tab. On phones the list closes
+to show the plan. Tap the clock to reopen it. Select **Current version** or
+close history to resume work. Only the owner can open these views.
+
+Use the three dots beside a version to manage it.
+
+- **Name this version** saves a checkpoint of current work or renames an
+  existing version without changing its contents. Filter by **Named versions**
+  to find it again. Routine saves still go to activity.
+- **Make a copy** creates a separate private initiative from the selected
+  plan. Team, access, file contents, automation and history stay with the original.
+- **Delete this and older versions** moves the selected range to Trash after
+  confirmation. Use **Recover** at the bottom of history to bring them back.
+  The current version stays available.
+- **Compare versions** shows changes against the current plan or another saved
+  version. **View saved details** includes the original reason and recorded scope.
+
+Choose **Restore this version** from the preview or its menu. You can expand
+the changes before choosing **Restore**. This creates a new current version.
+If the previous plan had edits since the last checkpoint, Workspace
+also keeps that scope as an earlier version. Cancel leaves the plan unchanged.
+A concurrent save requires a fresh review.
+
+Agents keep working on the current plan while you browse. The
+[Owner connector](docs/remote-mcp.md#initiative-versions) reports both the
+latest checkpoint and the exact revision used for an edit.
+
+The version includes the brief, section order, tasks, decisions, dependencies,
+notes, deliverables and Library metadata. It cannot recover file contents.
+Restoration covers the name, objective, approach, success measure, earlier section
+order and compatible open work titles, sections, dates and dependencies. It keeps
+current progress, task retirement and priority, membership and access, later work and prerequisites,
+recurring schedules, decisions, approvals, comments, notes and attachments.
+Deleted tasks remain visible in history. Tasks that changed parents stay put.
+Incompatible dates and unverifiable dependencies stop the restore.
+
+For a disposable local example with the locked Worker dependencies installed,
+run `node cloudflare/local.mjs --versions` and open **Neighborhood workshops**.
+The three versions show a Saturday event, an evening session and a waitlist.
+The server binds to loopback and discards the sample on exit. The ordinary
+local workspace, standalone editor, exported files, CLI and MCP contracts are
+unchanged. See [the D1 rollout](docs/d1-migrations.md) before enabling this
+feature on hosted data.
+
 ## Keep your work
 
 Browser storage is local to this browser, file path and copy. File storage availability varies by browser. **More → Save copy** downloads an editable HTML snapshot with the current project, including any names and notes. Keep that file in the appropriate private workspace. Editing a page does not overwrite the original file or synchronize another person's browser. When a save fails, download a copy before closing the page.

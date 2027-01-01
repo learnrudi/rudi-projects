@@ -271,6 +271,24 @@ redaction and preserved file digests. Use no production records or runs.
 
 Run the portal, initiative and permissions Worker checks and the browser journeys in test/portal_workspace.py, test/online_workspace.py and test/work_views.py. Check old five-tab grants, independent Board and Calendar grants, combined Tasks and Board, hidden links, approved documents and denied writes. Compare owner previews with the corresponding viewer. Review the static demo and both company pages separately.
 
+## Initiative versions
+
+Run `node --test cloudflare/checks/initiative-versions.mjs cloudflare/checks/remote-mcp-versions.mjs` and
+`python3 -B test/initiative_versions.py`. Use synthetic Projects, Campaigns and
+Operations. Check the history icon and sidebar, one current row, named filtering,
+a routine edit, saved-to-saved switching, subtasks and dependencies. Verify private
+copies, reversible Trash, a comparison, cancellation and a confirmed restore
+without redundant checkpoints. Check direct links after permission loss. Verify historical
+pages contain only saved scope and cannot write. Confirm the independent Owner
+Worker reports the live revision and latest version, rejects stale guarded
+writes and accepts an exact retry once. Preserve retired work and current
+priorities when reviewing an earlier scope. Verify that a competing edit,
+revoked access, a missing migration and a failed activity receipt leave no
+partial restore. Rerun the [D1 migration checks](d1-migrations.md) and the full
+Worker suite. Confirm the prior release can still edit the unchanged plan
+format before an approved rollout. A private roadmap baseline and any subsequent
+realignment need their own review.
+
 ## Delivery evidence
 
 Record the accepted commit for each repository and the exact installed versions

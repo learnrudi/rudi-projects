@@ -17,6 +17,17 @@ are pending. An aborted batch leaves neither its objects nor a success receipt.
 | --- | --- | --- |
 | 1 | Bind one organization, create the history and initialize settings | Relationships and Opportunities remain off |
 | 2 | Add versioned records, append-only events and retry receipts | No conversion of plan JSON, grants, campaign data or files |
+| 3 | Add immutable owner-only initiative versions | Leaves existing plans, grants, files and version 2 recovery points intact |
+
+Only an explicit, reviewed Workspace upgrade installs version 3. The narrower
+Relationships operator still stops at 2. The private owner editor uses the new
+table only on the base Workspace with verified schema history and active owner
+membership. It fails closed on an unverified store. The version 2 recovery path
+still verifies its complete prefix while the additive upgrade is pending.
+Rehearse an upgrade against a disposable store and retain a new recovery point
+before a pilot. Version history contributes to the recovery fingerprint, so an
+older backup cannot silently discard later versions. Display names and the recoverable Trash boundary use append-only activity events. They leave the original snapshots intact. A plan restore never calls
+the database recovery operator.
 
 A bootstrap batch can prepare an explicitly new, empty customer database with
 the standard project schema and the approved organization ID. Existing customer

@@ -18,9 +18,9 @@ export async function workerBundle(){
   const fileHTML=workspacePage("file-page.html").replace("FILES_SCRIPT",()=>fileScript);
   const signInHTML=workspacePage("workspace-signin.html");
   const portfolio=portfolioAssets();
-  const activity=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("access-layout.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");
+  const activity=pickerScript()+"\n"+read("activity-panel.mjs")+"\n"+read("version-picker.mjs")+"\n"+read("versions-panel.mjs")+"\n"+read("access-layout.mjs")+"\n"+read("permissions-panel.mjs")+"\n"+read("file-panel.mjs");
   if(/<\/script/i.test(activity))throw Error("Unsafe activity script");
-  const template=page({hostedPDF:true,theme:read("file-panel.css")+pickerStyles()+read("access-layout.css")+read("operation-browser.css")}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
+  const template=page({hostedPDF:true,theme:read("versions-panel.css")+read("file-panel.css")+pickerStyles()+read("access-layout.css")+read("operation-browser.css")}).replace(/<script type="module">([\s\S]*?)<\/script>/,(_,script)=>
     '<script type="module">'+script+"\n"+activity+"</script>").replace("<body>",'<body data-project-host="cloudflare"><!-- PROJECT CHOICES -->');
   const source=template.split('<script type="module">')[1].split("</script>")[0];
   const scriptHash=createHash("sha256").update(source).digest("base64");
