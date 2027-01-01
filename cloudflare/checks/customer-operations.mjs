@@ -7,6 +7,7 @@ import {operationRequest} from "../operation-store.mjs";
 import {customerOperations,path,slug} from "../customer-operation-fixture.mjs";
 import {issuer,owner,viewer} from "../mcp-fixture.mjs";
 import {holdKey} from "../recovery-gate.mjs";
+import {inventory} from "../recovery-files.mjs";
 
 test("the Operations view serves only one enrolled owner and rejects other routes and identities",async t=>{
   const {stores:[a,b]}=await customerOperations(t);
@@ -235,10 +236,12 @@ test("a grant changed between storing evidence and committing the run blocks pub
   const args={runId,revision:a.revision,stepKey:"check"};
   const claimed=await browser(a,"runs_update",{...args,version:1,action:"claim",requestId:"claim-evidence"});
   const route={id:a.organization,name:"Desk",origin:a.origin,binding:"ORG_A"};
+  let uploadedKey;
   const files={
     get:key=>a.bucket.get(key),
     async put(key,bytes){
       await a.bucket.put(key,bytes);
+      uploadedKey=key;
       await a.db.prepare("UPDATE workspace_owners SET revision='replaced'").run();
     }
   };
@@ -252,6 +255,20 @@ test("a grant changed between storing evidence and committing the run blocks pub
   const {run}=await browser(a,"runs_read",{runId});
   assert.equal(run.version,2);
   assert.equal(run.steps[0].result,undefined);
+  assert.ok(uploadedKey);
+  const referenced=async()=>{
+    const snapshot=await inventory(async sql=>(await a.db.prepare(sql).all()).results);
+    return snapshot.files.some(file=>file.key===uploadedKey);
+  };
+  assert.equal(await referenced(),false);
+  assert.equal(await (await a.bucket.get(uploadedKey)).text(),submit.result);
+  assert.equal((await b.bucket.list()).objects.length,0);
+
+  // A fresh, authorized retry can commit the same key after a failed publication.
+  await browser(a,"runs_update",submit);
+  assert.equal(await referenced(),true);
+  assert.deepEqual((await a.bucket.list()).objects.map(o=>o.key),[uploadedKey]);
+  assert.equal((await browser(a,"runs_read",{runId})).run.steps[0].result,submit.result);
   assert.equal((await b.bucket.list()).objects.length,0);
 });
 
