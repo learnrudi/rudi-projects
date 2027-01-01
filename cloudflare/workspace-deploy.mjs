@@ -1,4 +1,4 @@
-import {hasWorkspaceHost} from "./workspace-domain.mjs";
+import {workspaceHosts} from "./workspace-domain.mjs";
 import {operatorRequest} from "./operator-request.mjs";
 import {enableSchedule,prepareLog,verifySchedule} from "./activity-operator.mjs";
 import {readFileSync} from "node:fs";
@@ -37,7 +37,9 @@ export async function workspaceAccess({api,email},{state,save},write){
   if(!app.aud||!knownWorkspace(app.name)||app.domain!==domain||app.type!=="self_hosted"||app.app_launcher_visible!==false||
     app.policies?.length!==1||app.policies[0].id!==state.workspacePolicy||app.session_duration!=="8h")
     throw Error("Unexpected workspace application");
-  return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone,...(hasWorkspaceHost(app)?{workspaceHost:true}:{})};
+  const {workspaceHost,privateWorkspace}=workspaceHosts(app);
+  return {WORKSPACE_AUD:app.aud,WORKSPACE_OWNER:email,WORKSPACE_DOMAIN:pilot.zone,
+    ...(workspaceHost?{workspaceHost}:{}),...(privateWorkspace?{privateWorkspace}:{})};
 }
 
 export async function probe(issuer,request=fetch){

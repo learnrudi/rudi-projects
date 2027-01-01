@@ -17,10 +17,13 @@ demo="https://rudi-projects-demo.pages.dev"
 branded_demo="https://demo.workspace.learnrudi.com"
 host="https://rudi-projects.learnrudi.com"
 alias="https://workspace.learnrudi.com"
+private="https://rudi.learnrudi.com"
+entry=private+"/workspace"
 def exercise(browser,pipe,folder):
     issues=[]
     def session(email, touch=False):
         ctx=browser.new_context(viewport={"width":390,"height":820},service_workers="block",has_touch=touch,is_mobile=touch)
+        ctx.set_offline(True)
         ctx.set_default_timeout(7000)
         def handle(route):
             req=route.request
@@ -33,7 +36,7 @@ def exercise(browser,pipe,folder):
                 return route.fulfill(path=site_files/asset,headers=headers,content_type="text/html; charset=utf-8")
             if req.url==host+"/cdn-cgi/access/logout" and req.method=="GET":
                 return route.fulfill(status=200,content_type="text/html",body="Simulated Access logout")
-            if not req.url.startswith((alias+"/",host+"/workspace",host+"/projects/",host+"/shared/")):
+            if not req.url.startswith((alias+"/",private+"/",host+"/workspace",host+"/projects/",host+"/shared/")):
                 issues.append("Unexpected network request")
                 return route.abort()
             url=urlsplit(req.url)
@@ -247,7 +250,8 @@ def exercise(browser,pipe,folder):
     restricted=workspace+"?__cf_access_message=membership_restricted"
     guest=session("")
     recovery=guest.new_page()
-    assert recovery.goto(restricted).status==401
+    # The first request also starts and seeds the isolated Worker.
+    assert recovery.goto(restricted,timeout=45000).status==401
     recovery.get_by_role("heading",name="Sign in with email").wait_for()
     assert recovery.get_by_text("Send login code",exact=True).is_visible()
     for width in (320,768,1280):
@@ -255,6 +259,9 @@ def exercise(browser,pipe,folder):
         screenshot(recovery,"workspace-sign-in-"+str(width))
     recovery.get_by_role("link",name="Continue to workspace").click()
     assert recovery.url==workspace
+    assert recovery.goto(entry+"?__cf_access_message=membership_restricted").status==401
+    recovery.get_by_role("link",name="Continue to workspace").click()
+    assert recovery.url==entry
     guest.close()
 
     owner=session("owner@example.org")
@@ -280,6 +287,23 @@ def exercise(browser,pipe,folder):
     assert restored.url==workspace
     restored.close()
     print("PASS sign-in instructions, clean retry after session expiry, verified return and tab restoration")
+    probe=owner.new_page()
+    for width,height in [(390,844),(820,1180),(1440,900)]:
+        probe.set_viewport_size({"width":width,"height":height})
+        probe.goto(entry)
+        probe.locator(".metrics").wait_for()
+        assert probe.url==entry
+        assert probe.locator(".metric strong").first.inner_text()=="2"
+        screenshot(probe,"rudi-workspace-"+str(width))
+        probe.get_by_role("link",name="Portfolio",exact=True).click()
+        expect(probe.locator(".planRow")).to_have_count(2)
+        assert probe.locator(".planName").first.get_attribute("href")==host+"/projects/building-rudi-projects#gantt"
+        open_gantt(probe)
+        probe.wait_for_url(entry+"/portfolio")
+        probe.locator(".portfolioHome").click()
+        probe.wait_for_url(entry)
+    probe.close()
+    print("PASS private path, original links and Portfolio return on phone, tablet and desktop")
     start=owner.new_page()
     start.goto(demo+"/")
     start.locator(".metrics").wait_for()
@@ -602,6 +626,20 @@ def exercise(browser,pipe,folder):
         q.get_by_role("button",name="Share project" if kind=="project" else "Invite team",exact=True).first.wait_for()
         assert q.locator("#title").inner_text()==name
         screenshot(q,kind+"-online")
+        alternate=owner.new_page()
+        plan_path=urlsplit(q.url).path
+        alternate.goto(private+plan_path+"#gantt")
+        expect(alternate.locator("#title")).to_have_text(name)
+        expect(alternate.locator("#onlineAction")).to_have_text("Share project" if kind=="project" else "Invite team")
+        screenshot(alternate,kind+"-private-path")
+        if kind=="project":
+            with owner.expect_page() as popup:alternate.locator("#onlineAction").click()
+            members=popup.value
+            members.get_by_role("heading",name="Share project").wait_for()
+            assert members.url==private+plan_path.replace("/plans/","/members/")
+            check_guest(members)
+            members.close()
+        alternate.close()
         click(q,"Task Manager")
         q.locator(".managerStats").wait_for()
         assert q.locator("body").get_attribute("data-manager-id").isdigit()
@@ -615,6 +653,8 @@ def exercise(browser,pipe,folder):
         click(q,"Check now")
         q.get_by_text("No reported changes since the last check").wait_for()
         q.keyboard.press("Escape")
+        if kind=="project":
+            q.goto(private+plan_path)
         q.locator("#projectSettings").click()
         q.locator("button.editBrief").click()
         q.get_by_label(label+" name",exact=True).fill(name+" updated")
@@ -622,6 +662,8 @@ def exercise(browser,pipe,folder):
         q.locator("#storageNote").filter(has_text="Saved to Cloudflare").wait_for()
         q.reload()
         assert q.locator("#title").inner_text()==name+" updated"
+        q.goto((alias if kind=="project" else private)+plan_path)
+        expect(q.locator("#title")).to_have_text(name+" updated")
         p.reload()
         assert p.locator("#title").inner_text()==name
         print("PASS "+kind+" in local, online and reloaded copies")
@@ -631,10 +673,10 @@ def exercise(browser,pipe,folder):
             continue
         with owner.expect_page() as popup:q.locator("#onlineAction").click()
         people=popup.value
-        check_guest(people)
         people.get_by_label("Email address").fill("friend@example.org")
         click(people,"Create link")
         url=people.get_by_label("Invitation link").input_value()
+        assert url.startswith(alias+"/workspace/join/")
         screenshot(people,"invite")
         before=owner.new_page()
         before.goto(host+people.get_by_role("link",name="Manage tab access").get_attribute("href"))

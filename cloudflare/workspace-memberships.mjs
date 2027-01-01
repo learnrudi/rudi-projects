@@ -22,7 +22,8 @@ async function registrations(env,actor){
   const {results}=await env.DB.prepare(
     "SELECT id,name,host,slug,portfolio FROM workspace_memberships WHERE issuer=? AND email=? AND enabled=1 AND role='owner' ORDER BY name COLLATE NOCASE,id"
   ).bind(env.ACCESS_ISSUER,actor.email).all();
-  return results.filter(row=>validId(row.id)&&validDestination(row));
+  // A web shortcut must never send someone back to the private RUDI host.
+  return results.filter(row=>validId(row.id)&&row.host!=="rudi.learnrudi.com"&&validDestination(row));
 }
 
 // Only organization names and opaque membership IDs leave the directory.

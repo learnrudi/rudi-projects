@@ -33,7 +33,7 @@ test("same-access Owner versions may differ only by their pinned build",()=>{
 
 test("retained monitoring refuses a changed candidate, recipient, schedule or live target",async()=>{
   const candidate=await healthModules();
-  const reviewed="f0bde3d05a25031a1e5fcc0da4420d1ca3997d7ea47f6e55d36873d57cff968f";
+  const reviewed="0130a9081c1f6fe179900eeb55b04f3de3b578f5c3c6a17e17e316d43aa1499e";
   const recipient="fixture@learnrudi.com",exerciseId="0".repeat(32);
   const state={exerciseId,verifiedPair:hash(JSON.stringify([exerciseId,hash(recipient)])),scheduled:true,mode:"deliver"};
   let requests=0;
@@ -43,10 +43,10 @@ test("retained monitoring refuses a changed candidate, recipient, schedule or li
     requests++;
     return {deployments:[{id:crypto.randomUUID(),versions:[{version_id:crypto.randomUUID(),percentage:100}]}]};
   };
-  const receipt={live:true,workspaceActive:true,releaseVersion:"304abd98-a109-4853-a847-3493383c6356",
-    workerTag:"tag",webMonitor:{release:"8ea308ed12932dd51c34",
-      base:"667e4251418dd764915147841d277f5788a2986542089088305b3c0311462154",
-      producer:"925fbbab10bb844fed93ad1f924a0776f8ba5766895f9e277340e12be84a371e"}};
+  const receipt={live:true,workspaceActive:true,releaseVersion:"97729a16-69d1-462a-ba47-22f98cae80fc",
+    workerTag:"tag",webMonitor:{release:"506a436cc641b3697467",
+      base:"f0bde3d05a25031a1e5fcc0da4420d1ca3997d7ea47f6e55d36873d57cff968f",
+      producer:"6daff4ccb93010fb9b49b90181dd1d51f257c0e5f67da1336f71b26c81ba899a"}};
   const check=(s,m,r,b=receipt)=>assert.rejects(retainedWeb(api,b,s,m,r),/unavailable/);
   for(const key of ["base","producer","monitor","release"])await check(state,{...candidate,[key]:"changed"},recipient);
   await check(state,candidate,"other@learnrudi.com");
@@ -54,11 +54,15 @@ test("retained monitoring refuses a changed candidate, recipient, schedule or li
   await check({...state,mode:"exercise"},candidate,recipient);
   await check({...state,verifiedPair:null},candidate,recipient);
   await check(state,candidate,recipient,{...receipt,releaseVersion:crypto.randomUUID()});
-  await check(state,candidate,recipient,{...receipt,webMonitor:{...receipt.webMonitor,producer:"changed"}});
+  // Reject the superseded #176 version even if paired with the current digests.
+  await check(state,candidate,recipient,{...receipt,releaseVersion:"304abd98-a109-4853-a847-3493383c6356"});
+  for(const key of ["base","producer","release"])
+    await check(state,candidate,recipient,{...receipt,webMonitor:{...receipt.webMonitor,[key]:"changed"}});
   assert.equal(requests,0);
   // Only this release may reach the live-version check. Later builds must stop locally.
   await check(state,candidate,recipient);
-  assert.equal(requests,hash(candidate.base)===reviewed?1:0);
+  await check({...state,mode:"capture"},candidate,recipient);
+  assert.equal(requests,hash(candidate.base)===reviewed?2:0);
 });
 
 function retainedFixture(){

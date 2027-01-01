@@ -1,6 +1,6 @@
 // Bundled with the private workspace page. Links always use the server's partition.
 const planKinds={project:"Projects",campaign:"Campaigns",role:"Operations"};
-const planHref=p=>p.path??(p.original?(location.hostname==="workspace.learnrudi.com"?"https://rudi-projects.learnrudi.com":"")+"/projects/"+p.slug:destination(p.slug));
+const planHref=p=>p.path??(p.original?(["workspace.learnrudi.com","rudi.learnrudi.com"].includes(location.hostname)?"https://rudi-projects.learnrudi.com":"")+"/projects/"+p.slug:destination(p.slug));
 const dayLabel=value=>value?new Date(value+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"Ongoing";
 const updatedLabel=value=>value?new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"—";
 const countLabel=(count,label)=>count+" "+label+(count===1?"":"s");

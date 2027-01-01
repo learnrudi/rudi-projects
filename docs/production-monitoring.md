@@ -227,11 +227,14 @@ receipt mismatch requires investigation before any further change. Never
 restore a database, remove a bucket, change an Access grant or modify a
 portal to roll this back.
 
-### Moving monitored Workspace from 0.9.52 to 0.9.54
+### Moving monitored Workspace from #189 to the private address build
 
-This transition retains only the reviewed #176 web version and its exact
-module pair. The 0.9.54 retirement build (#184) and the #178 collector are pinned in
-`cloudflare/health-retained.mjs`. A new build requires a new review.
+The rollback target is Workspace v80 from #189, release `506a436cc641b3697467`.
+The web and producer modules for that version and the #174 candidate
+(`7bc24f2d289dc3e72e5b`) are pinned in `cloudflare/health-retained.mjs`.
+The collector code stays unchanged. Verify the live version and bindings
+against the retained receipt before planning. A new build requires a new review.
+Keep the private hostname and Access setup separate from the web release.
 Verify both publisher records, the original binding fingerprint, healthy
 scheduled checks, no open incidents or held mail, and the existing verified
 recipient before starting. A mismatch stops the release. Keep the minute
@@ -258,9 +261,9 @@ and the stored receipt with Release Review before any new action.
    Verify two fresh healthy scheduled checks. Resume `deliver` only with
    explicit operational approval and `resumeVerifiedPair: true` for the
    same responder. Verify two more healthy checks and no missed or held mail.
-3. If promotion fails and #176 remains live or is restored, verify the
+3. If promotion fails and #189 remains live or is restored, verify the
    original publisher receipts and traffic before replanning. The upload
-   catalog may show the single reviewed successor while #176 serves all
+   catalog may show the single reviewed successor while #189 serves all
    traffic. In that case the operator checks the catalog against the new
    pair and fetches the old modules by version ID. An unexpected upload,
    split traffic, changed deployment or mismatched bytes requires a hold.

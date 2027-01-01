@@ -18,7 +18,7 @@ import {promote,requireVersion,stageVersion} from "./release-version.mjs";
 import {registeredTarget} from "./request.mjs";
 import {checksum} from "./storage.mjs";
 import {verifyPilot} from "./verify.mjs";
-import {probeWorkspaceHost} from "./workspace-domain.mjs";
+import {probeWorkspaceHost,verifyPrivateWorkspaceHost} from "./workspace-domain.mjs";
 import {profileStatus} from "./profile-schema.mjs";
 import {migrateWorkspace,probe,workspaceAccess} from "./workspace-deploy.mjs";
 import {verifySchedule} from "./activity-operator.mjs";
@@ -84,6 +84,7 @@ async function configuration(entry,workerTag,promoted=false){
     schedule=await verifySchedule(api);
     await probe(access.issuer,request);
     if(settings.workspaceHost&&!entry.pendingHost)await probeWorkspaceHost(access.issuer,settings.WORKSPACE_AUD,request);
+    await verifyPrivateWorkspaceHost(read,zone.id,state.workspaceApp,access.issuer,settings,request,entry.pendingPrivateHost);
     const run=(sql,params)=>query(api,state.db,sql,params);
     const [table]=await run("SELECT name FROM sqlite_master WHERE type='table' AND name='library_delivery'");
     if(table){
@@ -146,12 +147,12 @@ async function prepareEntry(entry,source){
 
 // File delivery is an explicit, separate operation. Reuse the same read-only
 // verification as a release, including every enrolled workspace binding.
-export async function currentBase(operator,{pendingHost=false}={}){
+export async function currentBase(operator,{pendingHost=false,pendingPrivateHost=false}={}){
   const anchor=await checkpoint(operator,false);
   const record=readRecord(pilot.client,journal(pilot.client),anchor);
-  const entry=await prepareEntry({...record,operator,pendingHost,verify:verifyPilot,request:fetch},await workerBundle());
+  const entry=await prepareEntry({...record,operator,pendingHost,pendingPrivateHost,verify:verifyPilot,request:fetch},await workerBundle());
   if(entry.change||entry.previous!==record.state.releaseVersion)
-    throw Error("Publish this exact base release before enabling file sharing");
+    throw Error("Publish this exact base release before changing the domain or file sharing settings");
   return {run:entry.run,zoneId:entry.zoneId};
 }
 
