@@ -23,8 +23,8 @@ async function setup(t,enable=true){
   const state=async()=> (await send(api)).json();
   let {revision}=await state();
   const create=(scope,user=owner)=>send(api,user,{action:"create",revision,days:7,...scope});
-  async function share(scope){
-    const response=await create(scope);
+  async function share(scope,user=owner){
+    const response=await create(scope,user);
     assert.equal(response.status,201);
     const {url,id}=await response.json();
     const link=new URL(url);
@@ -125,7 +125,28 @@ test("an existing link never grows and changes permanently retire affected links
   assert.deepEqual((await state()).links,[]);
 });
 
-test("recheck revocation, expiration, current owner, plan status and R2 integrity on download",async t=>{
+test("changing the configured owner retires old file links even when the issuer remains an enabled owner",async t=>{
+  const {db,slug,share,changeOwner}=await setup(t);
+  const next="next@example.org";
+  await db.prepare("INSERT INTO members VALUES(?,?,'owner',1)").bind(slug,next).run();
+  const old=await share({file:"one"});
+  assert.equal((await old.open()).status,200);
+  assert.equal(await (await old.open(0)).text(),"one contents");
+
+  const current=await changeOwner(next);
+  const issuer=await current.prepare(`SELECT m.role,m.enabled,s.revoked FROM library_shares s
+    JOIN members m ON m.project=s.project AND m.email=s.owner WHERE s.id=? AND s.owner=?`)
+    .bind(old.id,owner).first();
+  assert.deepEqual(issuer,{role:"owner",enabled:1,revoked:null});
+  assert.equal((await old.open()).status,404);
+  assert.equal((await old.open(0)).status,404);
+
+  const control=await share({file:"one"},next);
+  assert.equal((await control.open()).status,200);
+  assert.equal(await (await control.open(0)).text(),"one contents");
+});
+
+test("recheck revocation, expiration, membership, plan status and R2 integrity on download",async t=>{
   const {api,share,db,slug,send,bucket}=await setup(t);
   const first=await share({file:"one"});
   const input={action:"revoke",id:first.id};
