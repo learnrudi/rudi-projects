@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import test from "node:test";
 import {demoFiles,packageDemo} from "../scripts/package-demo.mjs";
+import {staticDemoFiles} from "../scripts/demo-delivery.mjs";
 import {plansTag} from "../scripts/company-editor.mjs";
 import {companyRelease} from "../scripts/retain-demo.mjs";
 
@@ -33,10 +34,11 @@ test("one company build registers the reviewed page for a fresh host build witho
   assert.deepEqual(catalog().slice(0,-1),prior);
   assert.equal(catalog().at(-1).slug,"sample-studio");
   assert.equal(catalog().at(-1).contentSha256,content(page));
-  assert.equal(hash(readFileSync(join(site,"sample-studio.html"))),hash(page));
-  for(const {slug} of prior)assert.equal(hash(readFileSync(join(site,slug+".html"))),hash(original[slug+".html"]));
+  const expected=staticDemoFiles(original);
+  assert.equal(content(readFileSync(join(site,"sample-studio.html"),"utf8")),content(page));
+  for(const {slug} of prior)assert.equal(hash(readFileSync(join(site,slug+".html"))),hash(expected[slug+".html"]));
   const headers=readFileSync(join(site,"_headers"),"utf8");
-  assert.ok(headers.startsWith(original._headers+"/sample-studio\n"));
+  assert.ok(headers.startsWith(expected._headers.split("/demo-*.js")[0]+"/sample-studio\n"));
   assert.match(headers.split("/sample-studio\n")[1],/Content-Security-Policy: .*connect-src 'none'.*\n  X-Robots-Tag: noindex/);
   const retained=fingerprint(folder);
   assert.equal(packageDemo([join(root,"retry"),...options],folder),undefined);
@@ -51,7 +53,7 @@ test("one company build registers the reviewed page for a fresh host build witho
   assert.deepEqual(fingerprint(rebuilt),fingerprint(site));
   const pages=join(root,"pages");
   packageDemo([pages],folder);
-  assert.deepEqual(readdirSync(pages).sort(),["404.html","_headers","index.html","portfolio.html","workspace.html"]);
+  assert.deepEqual(readdirSync(pages).filter(name=>!name.endsWith(".js")).sort(),["404.html","_headers","index.html","portfolio.html","workspace.html"]);
   assert.ok(!readFileSync(join(pages,"_headers"),"utf8").includes("/sample-studio"));
 });
 

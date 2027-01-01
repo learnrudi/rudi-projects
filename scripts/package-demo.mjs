@@ -7,6 +7,7 @@ import {pathToFileURL} from "node:url";
 import {galleryPage,exampleStyles} from "./package.mjs";
 import {demoSamples} from "./demo-samples.mjs";
 import {demoEditor,demoGallery,demoLogin,demoPicker} from "./demo-page.mjs";
+import {staticDemoFiles} from "./demo-delivery.mjs";
 import {demoWorkspace} from "./demo-workspace.mjs";
 import {pdfPolicy} from "../src/pdf-assets.mjs";
 import {planReader} from "../src/shell.mjs";
@@ -70,7 +71,8 @@ export function packageDemo([directory,...options],folder=companyFolder){
   if(!directory)throw Error("Provide a new output directory for the public demo.");
   if(options.length&&realpathSync(dirname(directory))===realpathSync(folder))
     throw Error("Build the site outside the company catalog");
-  const {files,register,slug}=release(options,folder);
+  const {files:source,register,slug}=release(options,folder);
+  const files=staticDemoFiles(source);
   mkdirSync(directory);
   const created=[];
   try{
