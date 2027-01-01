@@ -104,13 +104,13 @@ function policy(block,hashes){
   return updated;
 }
 
-export function staticDemoFiles(source){
+export function staticDemoFiles(source,adapt=(html)=>html){
   const files={"404.html":source["404.html"]};
   const renderer=asset(files,'document.getElementById("pdfAsset").textContent='+JSON.stringify(pdfAsset)+";\n");
   const hashes=new Set([renderer.integrity]);
   const dashboard=bundle(files,source["workspace.html"]);
   const editor=lazyPDF(source["index.html"].replace(/<head><script>[\s\S]*?<\/script>/,"<head>"),renderer);
-  entry(files,"index.html",bundle(files,editor),hashes,"",dashboard);
+  entry(files,"index.html",bundle(files,adapt(editor,false)),hashes,"",dashboard);
   entry(files,"workspace.html",dashboard,hashes);
   entry(files,"portfolio.html",bundle(files,source["portfolio.html"]),hashes);
 
@@ -124,7 +124,7 @@ export function staticDemoFiles(source){
     const plans=plansTag+data+"</script>";
     const shell=html.replace(plans,()=>plansTag+"</script>");
     const pins=new Set([renderer.integrity]);
-    entry(files,name,bundle(files,lazyPDF(shell,renderer)),pins,plans);
+    entry(files,name,bundle(files,adapt(lazyPDF(shell,renderer),true)),pins,plans);
     files._headers+="/"+policy(block,pins)+"\n";
   }
   files._headers+="/demo-*.js\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n";
