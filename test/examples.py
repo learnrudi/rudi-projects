@@ -23,6 +23,8 @@ with sync_playwright() as pw, TemporaryDirectory() as folder:
         page.screenshot(path=out / (label + ".png"))
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), label
 
+    # The operation example has tasks and deliverables in the week of January 11.
+    page.clock.set_fixed_time("2027-01-13T12:00:00")
     page.goto(url)
     assert find(".exampleGrid a").count() == 3
     snap("home")

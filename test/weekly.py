@@ -14,6 +14,8 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
     find = page.locator
+    # The operation example has tasks and deliverables in the week of January 11.
+    page.clock.set_fixed_time("2027-01-13T12:00:00")
     page.goto((root / "index.html").as_uri() + "?example=role")
     picker = find("#weekStart")
     assert picker.input_value() == "2027-01-11"

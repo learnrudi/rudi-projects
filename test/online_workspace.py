@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from browser import launch_chrome
+from demo_assets import demo_script
 from portfolio_controls import choose_type, open_gantt, view_sheet
 from tablet_header import check_tablet_header
 
@@ -26,6 +27,8 @@ def exercise(browser,pipe,folder):
         ctx.set_default_timeout(7000)
         def handle(route):
             req=route.request
+            if demo_script(route,demo,folder) or demo_script(route,branded_demo,folder.parent/"branded"):
+                return
             if req.url.split("?")[0] in (demo+"/",branded_demo+"/",demo+"/workspace",branded_demo+"/workspace") and req.method=="GET":
                 site_files=folder if req.url.startswith(demo+"/") else folder.parent/"branded"
                 headers=dict(row.strip().split(": ",1) for row in (site_files/"_headers").read_text().split("\n/",1)[0].splitlines()[1:])

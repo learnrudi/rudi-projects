@@ -247,6 +247,8 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
     check_calendar(page)
     check_delivery(page)
     print("PASS work layouts, filters, review, acceptance and permissions")
+    # The operation example has tasks and deliverables in the week of January 11.
+    page.clock.set_fixed_time("2027-01-13T12:00:00")
     for kind in ["project", "campaign", "role"]:
         check_spacing(page, kind)
     assert not errors, errors

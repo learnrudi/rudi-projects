@@ -118,15 +118,15 @@ before saving labels. Keep earlier profile connector notes intact.
 
 ## Workspace branding in 0.9.18
 
-Keep the existing Worker, Pages project, D1 database, R2 bucket, DNS records and registered Access audiences. The public dashboard, example editor and portfolio use the same Pages project and browser storage as before. Build the five files with `node scripts/package-demo.mjs <new-directory>` and test both the old bookmarks and the new sign-in destination. Verify the account, production branch and current deployment before an approved Pages release. Never upload a checkout or a private plan.
+Keep the existing Worker, Pages project, D1 database, R2 bucket, DNS records and registered Access audiences. The public dashboard, example editor and portfolio use the same Pages project and browser storage as before. Build the complete static site with `node scripts/package-demo.mjs <new-directory>` and test both the old bookmarks and the new sign-in destination. Verify the account, production branch and current deployment before an approved Pages release. Never upload a checkout or a private plan.
 
 The branded [public demo](https://demo.workspace.learnrudi.com/) runs on a separate static service.
 From the current accepted main revision, copy only `cloudflare/demo-static.jsonc`
 to `wrangler.jsonc` in a fresh temporary directory. Run
 `node scripts/package-demo.mjs <temporary-directory>/site --workspace-host`.
 This command includes the dashboard, editor, portfolio, error page, headers
-and **every** company in `assets/company-demos/catalog.json`. Never deploy
-the five-file Pages build to this host. A static upload replaces the entire site.
+and content-addressed scripts for the app and on-demand PDF viewer, plus **every** company in `assets/company-demos/catalog.json`. Never deploy
+the generic Pages build to this host. A static upload replaces the entire site.
 
 The catalog pins the SHA-256 of each packed company payload, including
 edition IDs, independently of its presentation. Every branded build renders
@@ -170,7 +170,11 @@ and dry-run the exact directory. Stop if a live page is missing from the
 candidate. Verify all catalog paths, their response headers and refresh in
 a browser before and after publishing. Retain the branded cache policy
 `public, no-cache, no-transform` to prevent injected analytics breaking the
-script hashes. Use `wrangler deploy --config <temporary-directory>/wrangler.jsonc`
+script hashes on HTML. The `/demo-*.js` rule replaces the HTML cache policy
+only for content-addressed scripts. Serve those assets with compression and
+a one-year immutable lifetime. Keep every generated file together. Verify
+the HTML policy, asset integrity, cache headers, transfer encoding, example
+switches, offline Save copy and PDF preview after a release. Use `wrangler deploy --config <temporary-directory>/wrangler.jsonc`
 only for the approved revision and existing static service. Keep it free of
 compute, private bindings, preview URLs and additional routes.
 
@@ -428,7 +432,7 @@ The workspace account menu sends a confirmed sign-out to the application domainâ
 
 The Worker uses the existing RUDI D1 and R2 bindings. The `/workspace` Access application has a separate audience from the original `/projects` pilot. The Worker checks the destination, identity, project partition and membership. The dashboard lists active plans with an enabled membership for the signed-in email. Only the designated RUDI owner with an enabled owner grant can also see an original RUDI project. Its link opens the original /projects path under its existing Access policy. Other clients, disabled plans and pending invitations stay out of the list. The original plans remain owner-only. Dashboard summaries include saved task counts, the earliest open task per plan and team profile names, types and roles. They omit file contents, notes and invitation codes.
 
-Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. Use the [organization release process](#publish-a-hosted-release) for hosted updates. The separate `--setup-workspace` action is only for initial RUDI workspace provisioning and refuses an active workspace. Publish the gallery separately using the five-file output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
+Run `npm --prefix cloudflare test` and `python3 -B test/online_workspace.py` from the Projects checkout to test with local Cloudflare storage and synthetic users. The browser test intercepts requests locally. Use the [organization release process](#publish-a-hosted-release) for hosted updates. The separate `--setup-workspace` action is only for initial RUDI workspace provisioning and refuses an active workspace. Publish the gallery separately using the complete output of `scripts/package-demo.mjs`. Keep the previous Worker and Pages versions for rollback and retain the database and files.
 
 ## Share files without a partner login
 

@@ -191,6 +191,8 @@ def check(page, grant):
     task("launch", "Follow-up review", 40, group="Opening")
     assert refresh(page).ok
     expect(row("Follow-up review")).to_be_visible()
+    # Fit is hidden when the chart already shows the whole schedule at auto scale.
+    page.get_by_label("Timeline scale").select_option("month")
     mode("Fit portfolio")
     assert page.locator("#chart").get_attribute("data-range-end") >= later
     check_same_day(page)
