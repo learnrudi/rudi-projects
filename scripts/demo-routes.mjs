@@ -9,6 +9,16 @@ const copy=`const imported=new URLSearchParams(location.search).get("copy");
     ?"?view="+chosen.type+"&copy="+imported
     :chosen===samples[0]?"":"?view="+chosen.type;`;
 
+// Use a single :has() argument for the demo's class lists. WebKit can
+// crash matching a list across repeated imports. :is() keeps the same
+// alternatives and specificity. Leave relative selectors untouched.
+const item=String.raw`\.[\w-]+(?::not\([^(),]+\))?`;
+const choices=new RegExp(String.raw`:has\((${item}(?:,${item})+)\)`,"g");
+
+function editorStyles(style){
+  return style.replace(choices,":has(:is($1))");
+}
+
 export function migrationEditor(html,company){
   const marker='get("exportPlan").onclick=exportPlan;';
   const scroll="const y=chart.scrollTop;";
@@ -18,6 +28,7 @@ export function migrationEditor(html,company){
   // Reading scrollTop forces layout during WebKit draft initialization.
   // Only a tab change needs the previous scroll position.
   return editor.replace(scroll,"const y=switching?chart.scrollTop:0;")
+    .replace(/<style>[\s\S]*?<\/style>/,editorStyles)
     .replace("Changes stay in this browser until you save online.",
       "Changes stay in this browser. Use More to export or import a draft.")
     .replace(marker,()=>marker+"\n"+migration);

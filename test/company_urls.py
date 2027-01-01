@@ -90,6 +90,41 @@ def exercise(browser, sites, width, path, title, target, live=False):
     print("PASS direct, local edits, JSON transfer, rejected invalid file, reload and isolation", width, path)
 
 
+def repeated_imports(browser, sites, count=12):
+    """Reuse the tab and browser storage across phone and desktop layouts."""
+    examples = [
+        ("/workspace/blavity", "Creator conference"),
+        ("/workspace/blavity?view=campaign", "Conference sponsorships"),
+        ("/?example=project", "Build RUDI Workspace"),
+    ]
+    context = browser.new_context(has_touch=True, service_workers="block")
+    context.route("**/*", lambda route: serve(route, sites))
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    copies = set()
+    try:
+        for i in range(count):
+            path, title = examples[i % len(examples)]
+            page.set_viewport_size({"width": 390 if i % 2 else 1366, "height": 844})
+            page.goto(current + path)
+            expect(page.locator("#title")).to_have_text(title)
+            page.locator("#moreActions summary").click()
+            with page.expect_download() as download:
+                page.locator("#exportPlan").click()
+            pick(page, download.value.path())
+            page.wait_for_url("**/*copy=*" if "workspace/" in path else "**/?draft=*")
+            expect(page.locator("#title")).to_have_text(title)
+            assert page.url not in copies
+            copies.add(page.url)
+            page.goto(page.url)
+            expect(page.locator("#title")).to_have_text(title)
+            page.locator("#listTab").click()
+            expect(page.locator(".taskTitle:visible").first).to_be_visible()
+    finally:
+        context.close()
+    print("PASS repeated imports and reopened copies", len(copies))
+
+
 def check(browser, sites, live=False):
     for width in (1366, 390):
         for slug, title in (("blavity", "Creator conference"), ("archwell", "Accounts payable")):
@@ -114,5 +149,7 @@ if __name__ == "__main__":
             browser = launch(pw)
             try:
                 check(browser, sites)
+                if launch is launch_webkit:
+                    repeated_imports(browser, sites)
             finally:
                 browser.close()
